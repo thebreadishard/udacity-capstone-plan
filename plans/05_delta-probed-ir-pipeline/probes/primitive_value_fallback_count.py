@@ -66,7 +66,7 @@ def _label(p: object, order: np.ndarray | None) -> str:
     if order is None:
         return str(p)
     atoms = [int(order[getattr(p, key)]) for key in ("a", "b", "c", "d") if hasattr(p, key)]
-    return f"{p} (canonical numbering; input atoms {atoms})"
+    return f"{p} (canonical numbering; input atoms, 0-based: {atoms})"
 
 
 def primitive_failures(symbols: Sequence[str], coords_bohr: np.ndarray, angle_choice: str) -> tuple[int, list[tuple[str, str, str]]]:
