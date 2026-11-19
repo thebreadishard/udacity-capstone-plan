@@ -269,11 +269,23 @@ def aggregate(messages: torch.Tensor, index: torch.Tensor, n: int, inv_degree: t
     return out
 
 
+def require_equal_body_widths(n_s: int, n_v: int) -> None:
+    """Refuse a body whose scalar and vector widths differ, before any layer is built.
+
+    The update adds the n_v-wide vector-vector product to the n_s-wide scalars, so such a body would fail with a shape error at its first
+    forward pass, after the data had loaded (TASKS 229).
+    """
+    if n_s != n_v:
+        raise ValueError(f"the body needs equal scalar and vector widths (n_s == n_v): the update adds the n_v-wide vector-vector "
+                         f"product to the n_s-wide scalars; got n_s={n_s}, n_v={n_v}")
+
+
 class Interaction(nn.Module):
     """One PaiNN interaction: message (scalars and vectors from neighbours, filtered by the radial basis and the pair invariants) + update
     (vector–vector products into scalars, gated vector rescaling)."""
 
     def __init__(self, n_s=N_S, n_v=N_V, n_filter_in=N_RBF + 16, tensor_input=False):
+        require_equal_body_widths(n_s, n_v)
         super().__init__()
         n_msg = n_s + (4 if tensor_input else 2) * n_v
         self.phi = nn.Sequential(nn.Linear(n_s, n_s), nn.SiLU(), nn.Linear(n_s, n_msg))
