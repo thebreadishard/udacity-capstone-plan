@@ -270,7 +270,7 @@ def aggregate(messages: torch.Tensor, index: torch.Tensor, n: int, inv_degree: t
 
 
 def require_equal_body_widths(n_s: int, n_v: int) -> None:
-    """Refuse a body whose scalar and vector widths differ, before any layer is built.
+    """Refuse a body whose scalar and vector widths differ, when the body is built, before any data is loaded.
 
     The update adds the n_v-wide vector-vector product to the n_s-wide scalars, so such a body would fail with a shape error at its first
     forward pass, after the data had loaded (TASKS 229).
