@@ -28,7 +28,6 @@ sys.path.insert(0, str(PLAN / "probes"))
 sys.path.insert(0, str(M05 / "m05"))
 import ano_step_read as A  # noqa: E402
 import cc_composite_full_check as C  # noqa: E402
-import e8_symmetry as SYM  # noqa: E402
 import geometry_term_check as GT  # noqa: E402
 from qc_common import write_atomic  # noqa: E402
 
@@ -66,23 +65,15 @@ class CcsdBlock:
 def ccsd_block(rows: Path, pf: C.PlaneFrame, basis: str, held: Path) -> CcsdBlock:
     """The symmetrised block of a `ccsd_oop_rows.py` file; refuses a file of another method, basis or geometry, and one whose
     step or frozen core differs from the held CCSD(T) Hessian it is compared with."""
-    n = len(pf.symbols)
     with np.load(held, allow_pickle=True) as h:
         level = ("ccsd", basis, float(h["step"]), int(h["frozen"]))
     with np.load(rows) as z:
         said = (str(z["method"]), str(z["basis"]), float(z["step"]), int(z["frozen"]))
         if said != level:
             raise SystemExit(f"{rows}: {said}, not {level} (method, basis, step and frozen core of {held.parent.name})")
-        if np.abs(np.asarray(z["coords_bohr"], float) - pf.coords).max() > C.FRAME_TOL_BOHR:
-            raise SystemExit(f"{rows}: not at the plane-frame geometry")
-        ks = [int(k) for k in z["ks"]]
-        row = {k: np.asarray(z[f"row_{k:02d}"], float) for k in ks}
-        route_gap = max(abs(row[k][k] - float(z[f"energy_route_{k:02d}"])) for k in ks)
-    asymmetry = max((abs(row[a][b] - row[b][a]) for a in ks for b in ks if a < b), default=0.0)
-    ops = SYM.point_group_ops(pf.symbols, pf.coords)
-    _, reps = SYM.unique_displacements(ops, n)
-    block_r, spread = C.assemble(rows, ops, reps, n, C.OUT_OF_PLANE)
-    return CcsdBlock(block_r, float(spread), float(route_gap), float(asymmetry))
+        route_gap = max(abs(float(z[f"row_{int(k):02d}"][int(k)]) - float(z[f"energy_route_{int(k):02d}"])) for k in z["ks"])
+    block_r, spread, asymmetry = C.oop_block(rows, pf)
+    return CcsdBlock(block_r, spread, float(route_gap), asymmetry)
 
 
 def check_problem(blocks: dict[str, CcsdBlock]) -> str | None:

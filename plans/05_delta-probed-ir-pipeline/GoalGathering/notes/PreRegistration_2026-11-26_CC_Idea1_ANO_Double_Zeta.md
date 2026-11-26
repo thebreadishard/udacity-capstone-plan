@@ -59,3 +59,21 @@ molecule; it does not yet change a label.
 
 The read script is run on synthetic records with its edge cases before this registration is committed
 (`tests/test_cc_idea1_read.py`), and the scripts are reviewed by an independent reviewer before they join the trunk.
+
+## Amendment 1 (26 Nov 14:53, before any number): what the independent review changed
+
+The review of the lane, the read and the tests (12 findings, none of a wrong result) came before the run was launched. The
+question, the recipe and the lines PASS, GAIN and NO GAIN are unchanged.
+
+- **The basis file is known by its content.** The lane refuses a file whose sha256 is not the one its folder's `SOURCE.md` records
+  and writes that hash into its out folder; the read refuses a folder whose hash is not the registered file's (f69b04fc…). A name
+  proved nothing: the Exchange's file named ano-pVTZ holds the same functions.
+- **Every start of the coupled-cluster runner in the folder's log** must be in that file, with frozen core 6 and the step 0.005
+  bohr, not only the first; the MP2 rows must say frozen core 6, spherical functions and that step.
+- **The lane checks the positions** against the plane frame's list before it computes anything.
+- **NO OUTCOME is a record.** A recipe 5 that does not read 7.12 ± 0.01, kernels without a passed two-route check, and a Hessian
+  that cannot be read (recipe 5's or the new one) all write the record with their reason, as the registration words them. A run of
+  another file, level or geometry, or an unfinished one, is refused outright: that is no outcome of the test but a wrong input.
+- **Said with the outcome:** whether the rms lies within 0.4 cm⁻¹ of a line, the margin of mixing density-fitted and
+  conventional MP2 rows.
+- One implementation of a row file's out-of-plane block (`cc_composite_full_check.oop_block`), used by this read and by test A's.
