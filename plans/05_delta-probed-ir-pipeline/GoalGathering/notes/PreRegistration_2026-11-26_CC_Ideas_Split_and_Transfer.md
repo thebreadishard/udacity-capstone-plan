@@ -91,6 +91,31 @@ The first smoke on water compared the analytic gradient with the two-point centr
 truncation (third derivative × δ²/6) and no fault of the gradient, so the smoke now takes the five-point difference at the
 same step, whose truncation is of the order δ⁴. The line stays 1e-6 a.u. Nothing of test A or B had been computed.
 
+## Amendment 2 (26 Nov 14:23): what the independent review changed
+
+The review of the scripts (14 findings, none of a wrong result) came after test B's read and before any number of test A was
+read; the cc-pVTZ rows of test A were still being computed.
+
+**Test A, before its read.**
+- The energy-route line goes from 1e-3 to **1e-4 a.u.** The reviewer put 1e-3 a.u. on the hydrogen coordinate's diagonal of the
+  held Hessians through the read's own route: ω5 moves by 12–13 cm⁻¹ and ω17 by 10. A check that lets that through guards
+  neither line. The route's own noise (three energies converged to 1e-9 over δ²) is of the order of 1e-4 a.u., about 1.3 cm⁻¹ on
+  ω5, so this check cannot certify beyond that and the outcome is said with the measured gap.
+- A third check: the element that both rows hold, H[2, 20], from the row of 2 against the row of 20, line **1e-4 a.u.**; the
+  symmetrisation used to average the two without a word.
+- The rows' step and frozen core are compared with the held CCSD(T) Hessian's own, not with a constant.
+
+**Test B, after its read (6.24 → 1.28, TRANSFERS).** Nothing here changes that outcome; each point is said because it was fixed
+late.
+- The two sentences TRANSFERS and NO TRANSFER can both be true when the composite's own rms lies between 2.0 and 3.0. The code
+  reads TRANSFERS first. The composite stood at 6.24, outside that window.
+- A variant that is only reported and cannot be read no longer takes the judged outcome with it; it is shown as unreadable. An
+  imaginary mode stops the read; it is not a NO OUTCOME.
+- Recorded with every variant: whether pairing the modes by the overlap of their vectors gives the same pairing as the order of
+  frequency. The mapping is refused when a mapped atom lies more than 0.5 bohr from its partner after the alignment.
+- Two controls, not registered and not judged: the judged variant with R's sign turned, and one number fitted on benzene (the
+  scale of its out-of-plane block) applied to pyridine — what a correction without atomic structure reaches.
+
 ## Both
 
 The read script is run on synthetic records with the edge cases of each test (a change exactly on a line, a failed check, a
