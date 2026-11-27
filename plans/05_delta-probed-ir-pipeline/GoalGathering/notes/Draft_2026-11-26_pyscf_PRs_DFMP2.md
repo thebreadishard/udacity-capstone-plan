@@ -159,3 +159,7 @@ with it; I reviewed the derivation and the code, ran the checks above and can ex
 
 - The composite step in cm⁻¹ through the new gradient (design note, validation 4).
 - Our comparison scripts `probes/upstream_dfmp2_grad/` are untracked until they have had their own review.
+
+## Validation 2, the second route inside pyscf (27 Nov, 19:57)
+
+The draft's DF-MP2 gradient against a second route inside pyscf that shares none of the draft's code: the MP2 densities handed to upstream's CCSD gradient code (`grad_elec(..., d1=, d2=)`), which does the orbital response, the transformation to atomic orbitals and the four-index contraction itself — through `pyscf.df.grad.ccsd` (pull request 3426) for the density-fitted case. First calibrated on upstream code alone: with a conventional reference the same densities through `pyscf.grad.ccsd` repeat `mp.MP2(mf).nuc_grad_method()` to 3.1e-15 (water), 1.8e-15 (water, frozen 1) and 3.7e-14 Eh/bohr (benzene, frozen 6), and a density scaled by 2 or 0.5 misses by 1e-2. Then the check, cc-pVDZ, the reference's fitting set: the draft against route A 5.1e-15 (water), 1.8e-15 (water, frozen 1), 5.0e-14 Eh/bohr (benzene, 114 functions, frozen 6); line 1e-8. What it does not test: the z-vector solve, which both routes take from the same upstream `cphf.solve` (TASKS 332), and a separate RI set on `mp.with_df` (3426's route has none). Script `probes/upstream_dfmp2_grad/route_a_check.py` (untracked with the folder, not reviewed), draft at `ffaec2595`, records `probes/results_m1/pyscf_dfmp2_route_a_2026-11-27/`.
