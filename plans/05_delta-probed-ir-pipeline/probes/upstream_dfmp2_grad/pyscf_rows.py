@@ -7,6 +7,11 @@ step, basis, frozen count — is copied from a row file of probes/dfmp2_rows.py 
 keys, so probes/dfmp2_swap_check.py reads the two routes' files side by side. The level is psi4's: a density-fitted RHF in
 <basis>-jkfit, the correlation part fitted in <basis>-ri. Resumable: the file is rewritten after every row.
 
+The SCF is converged on its orbital gradient too (ROWS_SCF). On the energy alone (1e-12, which leaves pyscf's conv_tol_grad
+at 1e-6) the MP2 gradient of naphthalene at one displaced geometry was 1.9e-7 Eh/bohr off, 2e-5 Eh/bohr² in a row
+(scf_tightness_gradient.py, 27 Nov 2026). With ROWS_SCF naphthalene's full Hessians came from 0.10 to 0.03 cm⁻¹ of psi4's
+(cc-pVDZ; cc-pVTZ 0.11 to 0.03); the rows' symmetry spread stayed at 1.2e-5 Eh/bohr², so that has another source.
+
     python pyscf_rows.py --like <psi4 row file.npz> --symbols-from <corpus geometry.json> --out <rows.npz> [--only-row k]…
 
 The gradient call is the draft's own (`DFMP2(mf).nuc_grad_method().kernel()`), made the same way in the draft's
@@ -19,14 +24,33 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TextIO
+from typing import Any, TextIO
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dfmp2_rows import Fitting, RowsPlan, central_row, method_parts, plan_from_like, rows_to_run, save_rows, stored_rows
-from draft_env import SCF_TOL, Draft, require_draft
+from draft_env import Draft, require_draft
 from library_log import PYSCF_LOG_NAME, pyscf_mole
+
+
+@dataclass(frozen=True)
+class ScfTolerance:
+    """When the reference counts as converged: the energy change, and the orbital gradient's norm (None: pyscf's own rule,
+    the square root of the energy's)."""
+    energy: float
+    orbital_gradient: float | None
+
+    def __post_init__(self) -> None:
+        if self.energy <= 0 or (self.orbital_gradient is not None and self.orbital_gradient <= 0):
+            raise ValueError(f"a convergence threshold must be positive: {self}")
+
+    def text(self) -> str:
+        return f"SCF {self.energy:g}/{'default' if self.orbital_gradient is None else format(self.orbital_gradient, 'g')}"
+
+
+ROWS_SCF = ScfTolerance(1e-10, 1e-8)   # within 3.5e-10 Eh/bohr of the gradient at 1e-9, in 19 SCF cycles against 12
+ACCEPTED_FACTOR = 3.0   # pyscf accepts the extra cycle after convergence up to three times conv_tol_grad (scf/hf.py, kernel)
 
 
 @dataclass(frozen=True)
@@ -36,9 +60,23 @@ class Machine:
     log: TextIO
 
 
-def method_text(draft: Draft, plan: RowsPlan, fitting: Fitting) -> str:
-    """Return what made the rows, as the file keeps it; the draft's commit is part of it, so rows of two commits never share a file."""
-    return f"DF-MP2 pyscf {draft.version} draft {draft.commit} ({fitting.scf} / {fitting.mp2}, frozen {plan.frozen})"
+def method_text(draft: Draft, plan: RowsPlan, fitting: Fitting, tolerance: ScfTolerance) -> str:
+    """Return what made the rows, as the file keeps it; the draft's commit and the SCF's thresholds are part of it, so rows of
+    two commits or two convergence settings never share a file."""
+    return (f"DF-MP2 pyscf {draft.version} draft {draft.commit} ({fitting.scf} / {fitting.mp2}, frozen {plan.frozen}, "
+            f"{tolerance.text()})")
+
+
+def refuse_loose_orbitals(mf: Any, tolerance: ScfTolerance) -> None:
+    """Refuse an SCF whose delivered orbital gradient is above what the row file's method text states. pyscf's extra cycle
+    after convergence is accepted on the energy or on the gradient, so `converged` alone does not say it; the norm is taken as
+    pyscf's own kernel takes it (scf/hf.py: numpy.linalg.norm(mf.get_grad(mo_coeff, mo_occ, fock)))."""
+    if tolerance.orbital_gradient is None:
+        return
+    norm = float(np.linalg.norm(mf.get_grad(mf.mo_coeff, mf.mo_occ)))
+    if norm > ACCEPTED_FACTOR * tolerance.orbital_gradient:
+        raise SystemExit(f"the SCF ended with an orbital gradient of {norm:.1e}, above {ACCEPTED_FACTOR:g} x "
+                         f"{tolerance.orbital_gradient:g} ({tolerance.text()})")
 
 
 def refuse_other_level(like_path: str, fitting: Fitting) -> None:
@@ -52,17 +90,20 @@ def refuse_other_level(like_path: str, fitting: Fitting) -> None:
         raise SystemExit(f"{like_path} was made at '{level}'; this script fits in {fitting.scf} / {fitting.mp2}")
 
 
-def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine: Machine) -> np.ndarray:
+def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine: Machine, tolerance: ScfTolerance) -> np.ndarray:
     """Return the draft's analytic DF-MP2 gradient at these coordinates, flattened, in Eh/bohr."""
     from pyscf import df, mp, scf
 
     mol = pyscf_mole(machine.log, atom=list(zip(plan.symbols, coords_bohr.reshape(-1, 3), strict=True)), basis=plan.basis,
                      unit="Bohr", cart=plan.cart, max_memory=machine.max_memory_mb)
     mf = scf.RHF(mol).density_fit(auxbasis=fitting.scf)
-    mf.conv_tol = SCF_TOL
+    mf.conv_tol = tolerance.energy
+    if tolerance.orbital_gradient is not None:
+        mf.conv_tol_grad = tolerance.orbital_gradient
     mf.kernel()
     if not mf.converged:
-        raise SystemExit("the SCF did not converge")
+        raise SystemExit(f"the SCF did not converge to {tolerance.text()} in {mf.max_cycle} cycles")
+    refuse_loose_orbitals(mf, tolerance)
     pt = mp.dfmp2.DFMP2(mf, frozen=plan.frozen)
     pt.with_df = df.DF(mol, auxbasis=fitting.mp2)
     pt.kernel()
@@ -75,7 +116,7 @@ def run(a: argparse.Namespace) -> int:
     plan = plan_from_like(a.like, a.symbols_from)
     fitting = Fitting.named_after(plan.basis)
     refuse_other_level(a.like, fitting)
-    method = method_text(draft, plan, fitting)
+    method = method_text(draft, plan, fitting, ROWS_SCF)
     out = Path(a.out)
     # dfmp2_rows' own reader: with no ' psi4 ' in the text it compares the whole method text, commit included.
     rows = stored_rows(out, plan, method)
@@ -92,7 +133,7 @@ def run(a: argparse.Namespace) -> int:
             for sign in (+1, -1):
                 x = plan.coords_bohr.ravel().copy()
                 x[k] += sign * plan.step
-                g.append(gradient(plan, fitting, x, machine))
+                g.append(gradient(plan, fitting, x, machine, ROWS_SCF))
             rows[k] = central_row(g[0], g[1], plan.step)
             save_rows(out, plan, rows, method)
             print(f"[{time.strftime('%H:%M:%S')}] df-mp2 pyscf {plan.basis} k={k}: H_kk {rows[k][k]:+.6f} ({time.time() - t0:.0f} s)",

@@ -10,7 +10,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-SCF_TOL = 1e-12   # the reference's convergence in every check of the draft
+SCF_TOL = 1e-12   # the reference's energy convergence in route_a_check.py; pyscf_rows.py has its own
+                  # ROWS_SCF, which bounds the orbital gradient too (TASKS 334 for the other checks)
 
 
 @dataclass(frozen=True)
