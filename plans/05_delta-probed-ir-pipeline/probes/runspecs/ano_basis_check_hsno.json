@@ -1,8 +1,8 @@
 {"name": "ano_basis_check_hsno",
- "purpose": "TASKS 320, step 1: the downloaded ano-pVQZ file with N, O and S (Basis Set Exchange, 27 Nov 2026, sha256 40be76c1…) read by two programs — conventional SCF and all-electron MP2 energies of HSNO (199 functions, a fixed geometry in bohr) in psi4 1.10.2 (PSIPATH, as psi4's tests/psithon2; energies as tests/scf1 and tests/mp2-1) and in pyscf (gto.basis.load, as pyscf's examples/gto/04-input_basis.py); the two must agree to 1e-8 E_h. pyscf alone gave SCF -527.3963375992, MP2 -528.1809919061 in about 12 minutes on 4 threads; psi4 on one thread had not finished in 70 minutes and was stopped, so this launch gives it eight.",
+ "purpose": "TASKS 320, step 1: the downloaded ano-pVQZ file with N, O and S (Basis Set Exchange, 27 Nov 2026, sha256 40be76c1…) read by two programs — conventional SCF and all-electron MP2 energies of HSNO (199 functions, a fixed geometry in bohr) in psi4 1.10.2 (PSIPATH, as psi4's tests/psithon2; energies as tests/scf1 and tests/mp2-1) and in pyscf (gto.basis.load, as pyscf's examples/gto/04-input_basis.py); the two must agree to 1e-8 E_h. pyscf alone gave SCF -527.3963375992, MP2 -528.1809919061 in about 12 minutes on 4 threads; psi4 on one thread had not finished in 70 minutes and was stopped, so the launches of 16:34, 16:40 and 16:51 gave it eight with 6 GB: each was killed by the kernel's OOM killer under the 10 GB cap about a minute in (journal 16:53:02). This launch: four threads, psi4 at 2 GB, the cap at 12 GB.",
  "host": "laptop",
  "workdir": "probes/results_m1",
- "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 10240 -- bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/ano_step_recipe_2026-11-27/basis_check.sh",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 12288 -- bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/ano_step_recipe_2026-11-27/basis_check.sh",
  "sources": [{"local": "probes/results_m1/ano_step_recipe_2026-11-27/basis_check.sh"},
              {"local": "probes/results_m1/ano_step_recipe_2026-11-27/basis_check_psi4.py"},
              {"local": "probes/results_m1/ano_step_recipe_2026-11-27/basis_check_pyscf.py"},
@@ -11,6 +11,6 @@
               "heartbeat_glob": "ano_step_recipe_2026-11-27/basis_check.txt*"},
  "marker_regex": "Traceback|KILLED|not converged|has not",
  "end_regex": "^=== BASIS CHECK done",
- "threads": 8,
- "estimate": {"hours": 1.0, "basis": "pyscf's half measured at 12 minutes on 4 threads; psi4's conventional integrals over the generally contracted set are the slow part: unfinished after 70 minutes on one thread, so some tens of minutes on eight"},
- "memory": {"peak_gb": 10.0, "basis": "a bound: probes/wsl_capped.sh stops the run at 10240 MB; psi4 is given 6 GB, pyscf held 1.7 GB resident"}}
+ "threads": 4,
+ "estimate": {"hours": 2.0, "basis": "pyscf's half measured at 12 minutes on 4 threads; psi4's conventional integrals over the generally contracted set are the slow part: unfinished after 70 minutes on one thread, so some tens of minutes on eight"},
+ "memory": {"peak_gb": 12.0, "basis": "a bound: probes/wsl_capped.sh stops the run at 12288 MB; psi4 on one thread with 2 GB held 3.1 GB resident, pyscf 1.7 GB; eight threads with 6 GB passed 10 GB"}}
