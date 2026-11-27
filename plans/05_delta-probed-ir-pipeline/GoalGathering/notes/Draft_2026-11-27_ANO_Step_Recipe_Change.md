@@ -160,3 +160,11 @@ are unchanged; two sentences of the registration above were wrong and are replac
 - Synthetic cases through the real path, lane layout: unchanged rows 0.00 HOLDS; noise of 1.4e-4 +3.04 MOVES (Au 841, share on
   the replaced orbits 0.61); a 2 % larger row +5.92 MOVES; an imaginary mode NO OUTCOME; refused: a non-finite row, the run's
   real in-plane fit file, a file with row 11 only, a row of 27 values.
+
+## Scope: the 13 anchors without F or Cl (27 Nov, 15:41)
+
+The user: 'We zouden bepaalde atomen, zoals F en Cl, toch niet meer doen?' — the supervisor's goals of 25 Nov set the elements to
+C, H, N, O, P, S, with F and Cl out. So decision 2 of this draft is settled: the 13 anchors without F or Cl (about 540
+machine-hours, about € 135, within a factor of two); the nine with F or Cl get no ano-pVQZ rows. Decision 1 narrows with it: basis
+files for N, O and S (P when an anchor with phosphorus exists), none for F or Cl. Still the user's: the word for that download,
+and whether the anchors of the running waves get ano-pVQZ rows from the start.
