@@ -168,3 +168,11 @@ C, H, N, O, P, S, with F and Cl out. So decision 2 of this draft is settled: the
 machine-hours, about € 135, within a factor of two); the nine with F or Cl get no ano-pVQZ rows. Decision 1 narrows with it: basis
 files for N, O and S (P when an anchor with phosphorus exists), none for F or Cl. Still the user's: the word for that download,
 and whether the anchors of the running waves get ano-pVQZ rows from the start.
+
+## Step 0, point 1: outcome HOLDS (27 Nov, 15:57)
+
+All five rows along z of naphthalene's plan (2, 8, 11, 32, 38) in ano-pVQZ with cc-pV5Z fitting sets, read by the registered line: the rows change by up to 1.1e-4 to 2.2e-4 E_h/bohr² against the same rows with cc-pVQZ fitting sets, and the largest move of a judged out-of-plane mode is +0.10 cm⁻¹ (Au 970 and B2g 980; B2g 770 −0.07; line 1.0), every overlap² 1.00 — **HOLDS**: the recipe keeps cc-pVQZ fitting sets. Stated limit of the read: the corpus frame's axis has cosine 0.988 along the plane's normal, so about 2 % of the out-of-plane block comes from rows not replaced; the mixed build's symmetry spread is 4.0e-4 against 3.2e-5 (`probes/results_m1/ano_step_naphthalene_2026-11-26/step0_five_rows/read_five_rows.{md,json}`). Ano1 fetched whole again: `FETCHED ano1_naphthalene_step0 52 files 2514169 bytes sha256-checked 2026-11-27 15:56:41` (`…/server_full_step0/`); the server may be deleted by the user.
+
+## Step 1: basis files for N, O and S (27 Nov, 15:57)
+
+The user: 'Ja, download N, O en S' — ano-pVQZ for H, C, N, O, S from the Basis Set Exchange API (psi4 and NWChem format and the reference list, fetched 15:44:21, in `probes/results_m1/ano_step_recipe_2026-11-27/basis/`; psi4 file sha256 40be76c1…); its H and C blocks are byte-identical to the file of 25 Nov; psi4 1.10.2 builds 199 functions on HSNO from it, cc-pVQZ's count. The comparison of SCF and MP2 energies between psi4 and pyscf on that molecule (`basis_check.sh` beside the folder) was still running at this stamp.
