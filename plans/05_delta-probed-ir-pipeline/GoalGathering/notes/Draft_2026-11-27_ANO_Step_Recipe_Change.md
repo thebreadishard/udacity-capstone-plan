@@ -1,0 +1,115 @@
+# Draft registration: the ano-pVQZ MP2 step in the reference recipe
+
+DRAFT, written 27 Nov 2026, 07:32, for the user's read (TASKS 320; the user, 27 Nov: 'Ja, bereid voor'). Nothing here is launched,
+downloaded or paid. It becomes a registration when the user has chosen among the options under 'Decisions' and the acceptance
+read below has run on synthetic records.
+
+## The change
+
+Every composite anchor's Hessian, at the corpus geometry:
+
+    now:  H = CCSD(T)/cc-pVDZ + (MP2/cc-pVTZ  − MP2/cc-pVDZ)
+    new:  H = CCSD(T)/cc-pVDZ + (MP2/ano-pVQZ − MP2/cc-pVDZ)
+
+The coupled-cluster part and the MP2/cc-pVDZ rows are the ones we hold. New per anchor: its symmetry-unique DF-MP2 rows in
+ano-pVQZ (Neese & Valeev 2011, doi 10.1021/ct100396y; cc-pVQZ fitting sets, step 0.005 bohr, psi4 through
+`probes/dfmp2_rows.py`, the lane of the naphthalene run). It changes a label: the anchors' Hessians, then the composite registry
+(decision 62), the network's training targets and the certificate's wording.
+
+## Evidence held
+
+- Benzene against CCSD(T)/ano-pV5Z (Semidalas & Martin 2023, doi 10.1080/00268976.2023.2263593): out of plane 30.2 → 7.1 cm⁻¹
+  rms, C–H stretch 7.6 → 3.5, other in plane 8.9 → 8.9 (`PreRegistration_2026-11-25_ANO_Step_Benzene.md`, outcome USEFUL).
+- Naphthalene against measured fundamentals (Martin, El-Yazal & François 1996, doi 10.1021/jp960598q): B2g 770 from −32.6 to
+  +20.0 (rise +52.6, line 20.0); all 13 judged out-of-plane modes above their fundamentals, lowest +4.6
+  (`probes/results_m1/ano_step_naphthalene_2026-11-26/read.md`, outcome TRANSFERS).
+- What the step does not repair: 7–10 cm⁻¹ on benzene's C–H wags, which sit in the coupled-cluster part. Ideas 1 and 2 of
+  TASKS 319 did not remove them (26 Nov: NO GAIN, (T) CARRIES IT).
+
+## Step 0 — two open points, before any anchor's rows
+
+1. **Fitting sets on an out-of-plane row.** On naphthalene the repeated row with cc-pV5Z fitting sets (an in-plane row) changed
+   by up to 1.5e-4 E_h/bohr², five times the rows' symmetry spread (3.2e-5); benzene's was 2.2e-5. Test: naphthalene's two
+   out-of-plane rows that carry B2g 770 once more with cc-pV5Z fitting sets (about 1.6 h each on a CCX33), and the composite's
+   out-of-plane frequencies with those rows swapped in. Lines: no judged mode moves by more than 1.0 cm⁻¹ → cc-pVQZ fitting sets
+   stay; more than 1.0 → the recipe uses cc-pV5Z fitting sets (16 % more time per row on naphthalene) and the bill below rises
+   by that.
+2. **Au 581 at +48.6 above its fundamental** (from +17.5; benzene's out-of-plane harmonics lie 5 to 22 above theirs). Desk
+   work, no run: the mode's character and its assignment in the measured list, the same difference at B3LYP and at the control,
+   and whether the pairing by frequency order inside the species holds for it. The step is not adopted for fused rings while
+   this stands unexplained; a wrong assignment in the measured list would close it.
+
+## Step 1 — basis files for the other elements
+
+The held file has H and C only. Needed from the Basis Set Exchange: N (11 anchors), O, S, F, Cl. Each is checked as the H/C file
+was: the family check (its functions are members of the larger sets), and one small molecule's SCF and MP2 energies equal in
+psi4 and pyscf to 1e-8 E_h. Whether ano-pVQZ exists there for S and Cl is not yet looked up. A download is on the user's word.
+
+## Step 2 — pilot on three anchors
+
+pyridine (the first with nitrogen, the cheapest), indole (48 rows, no symmetry beyond the plane) and anthracene (the largest:
+1,070 functions; naphthalene's 790 peaked at 20.7 GB, so it needs the 64 GB machine). Their measured minutes per row replace the
+estimate below before the rest is launched. One thing to measure in the pilot: naphthalene's rows used 2.2 of 8 cores (146 GB
+written to disk per run), so the row is bound by disk or memory, not by cores; one pilot row with all integrals in memory on the
+64 GB machine says whether the time per row falls.
+
+## Acceptance per anchor (the read; to be run on synthetic records before this is a registration)
+
+Built with `cc_composite_full_check.py build`, read against the anchor's current composite:
+- the water check of the lane passes on the server (1e-6 a.u.);
+- symmetry spread of the ano-pVQZ rows at or under 1e-4 a.u. (azulene's known exception is judged against its own cc-pVTZ spread);
+- the composite is VALID (no imaginary mode), by the registry's own rule;
+- where measured fundamentals are held: no out-of-plane harmonic above 300 cm⁻¹ more than 5.0 below its fundamental;
+- reported, not judged: every mode's move from the current composite, by family.
+An anchor that fails keeps its current composite and gets a row of its own; nothing is promoted by hand.
+
+## Step 3 — into the product
+
+New entries in the composite registry under a tier of their own (ANO), the cc-pVTZ entries kept. A measurement network on the
+ANO labels against one on the current labels under decision 57's composite rule; release networks (decision 66) follow that
+read. The certificate's wording names the recipe. For 20 January: only what this delivers, with these numbers.
+
+## Bill (estimate)
+
+Scaled from naphthalene's measured 82 min per row on a CCX33 (8 threads) with the third power of the number of basis functions;
+benzene (24 min on the laptop) and naphthalene together give an exponent near 2.8. Low-symmetry anchors and second-row elements
+are not measured: read every figure as right within a factor of two. S and Cl are taken as 59 functions (not checked). Rates:
+CCX33 € 0.2219/h, CCX43 € 0.4423/h (Hetzner's price-adjustment table, excluding VAT; not confirmed on the live price page).
+
+| anchor | corpus id | formula | rows | functions | hours | machine | € |
+|---|---|---|---|---|---|---|---|
+| pyridine | A_6e858b26e5 | C5H5N | 21 | 480 | 6 | CCX33 | 1 |
+| benzonitrile | A_3100da3761 | C7H5N | 27 | 590 | 15 | CCX33 | 3 |
+| anthracene | A_a1e6ec1862 | C14H10 | 21 | 1070 | 71 | CCX43 | 32 |
+| quinoxaline | A_7aa232d4e9 | C8H6N2 | 24 | 730 | 26 | CCX33 | 6 |
+| quinoline | A_ff98e1160d | C9H7N | 51 | 760 | 62 | CCX33 | 14 |
+| isoquinoline | A_d09f8d1ef8 | C9H7N | 51 | 760 | 62 | CCX33 | 14 |
+| azulene | A_d9139359ab | C10H8 | 33 | 790 | 45 | CCX33 | 10 |
+| acenaphthylene | A_45187bb7c8 | C12H8 | 33 | 900 | 67 | CCX33 | 15 |
+| indole | A_76e053ce6a | C8H7N | 48 | 705 | 47 | CCX33 | 10 |
+| quinazoline | A_d295f2fa80 | C8H6N2 | 48 | 730 | 52 | CCX33 | 11 |
+| indene | A_90df3e4aa9 | C9H8 | 48 | 735 | 53 | CCX33 | 12 |
+| pyridine+OH | B_02d75f732a | C5H5NO | 36 | 535 | 15 | CCX33 | 3 |
+| pyridine+SH | B_00e041576d | C5H5NS | 36 | 539 | 16 | CCX33 | 3 |
+| fluorobenzene | B_8b12a55d3a | C6H5F | 24 | 535 | 10 | CCX33 | 2 |
+| pyridine+F+F | B_0a7c8c539f | C5H3NF2 | 21 | 530 | 9 | CCX33 | 2 |
+| pyridine+F+F | B_0d3f41fdd7 | C5H3NF2 | 33 | 530 | 14 | CCX33 | 3 |
+| pyridine+F+Cl | B_119d605f16 | C5H3NFCl | 33 | 534 | 14 | CCX33 | 3 |
+| benzene+Cl | B_1ed01fda1b | C6H5Cl | 24 | 539 | 10 | CCX33 | 2 |
+| quinoxaline+F | A2_06067133dc | C8H5N2F | 48 | 755 | 57 | CCX33 | 13 |
+| indole+F | B_172a24dc77 | C8H6NF | 48 | 730 | 52 | CCX33 | 11 |
+| quinoxaline+Cl | A2_2f5e215666 | C8H5N2Cl | 48 | 759 | 58 | CCX33 | 13 |
+| isoquinoline+F | B_0d3c79f4c4 | C9H6NF | 51 | 785 | 68 | CCX33 | 15 |
+
+- All 22 composite anchors: about 829 machine-hours, about € 200.
+- Without the nine anchors that carry F or Cl (out of the supervisor's range since 25 Nov): about 537 hours, about € 135.
+- Step 0's two rows: about 3 hours, under € 1. The pilot (pyridine, indole, anthracene): about 124 hours, inside the totals.
+- Rows are independent, so the wall time is the hours divided by the number of machines.
+Benzene is a full CCSD(T)/cc-pVTZ anchor, not a composite; its ano-pVQZ rows are held (recipe 5). Naphthalene's are held.
+
+## Decisions for the user
+
+1. Step 0 now (one CCX33 for about 3 hours), or with the pilot.
+2. The download of the N, O, S, F, Cl files.
+3. Scope: all 22, or the 13 without F and Cl.
+4. The anchors of the running waves (anc1–5): the ano-pVQZ rows from the start, or after this read.
