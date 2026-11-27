@@ -129,3 +129,9 @@ Benzene is a full CCSD(T)/cc-pVTZ anchor, not a composite; its ano-pVQZ rows are
   mixed block's limit; any judged mode by more than 1.0 → MOVES, the recipe takes cc-pV5Z fitting sets. NO OUTCOME: a replaced
   build with an imaginary mode, modes that do not sort into the species, or a row file of another level or geometry.
 - Under HOLDS the other three out-of-plane rows (about 5 h more) make the block whole; that is the user's choice.
+
+## Step 0, point 2 (Au 581): answered at the desk (27 Nov, 07:56)
+
+Naphthalene's mode paired with the measured Au 581 lies 48 to 68 cm⁻¹ above 581 at every level that has no basis-set fault out of plane — B3LYP +52.5, ωB97X +68.2, MP2/ano-pVQZ +59.6, the ano-pVQZ composite +48.6 — while the other twelve judged modes lie +4 to +24 above their fundamentals at B3LYP and +5 to +28 with the ano-pVQZ composite. The ano-pVQZ mode vector and the B3LYP one are the same mode (overlap² 1.00 for all fifteen out-of-plane modes). So the outlier sits in the measured list's value, not in the step: four levels agree on about 630–650. Au modes are silent in D2h (neither infrared nor Raman active), so 581 cannot be a direct gas-phase band; one literature search did not find a paper that discusses this value, so that part stays unconfirmed (`probes/results_m1/ano_step_naphthalene_2026-11-26/au581_desk.{py,txt}`). Consequence for the recipe: Au 581 is no reason to hold the step back for fused rings;
+for the read of 27 Nov it means the measured Au 581 is not a counterpart to judge by. The outcome TRANSFERS does not rest on it
+(its lines are the rise of B2g 770 and no judged mode more than 5.0 below).
