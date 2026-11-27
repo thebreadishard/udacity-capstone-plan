@@ -113,3 +113,19 @@ Benzene is a full CCSD(T)/cc-pVTZ anchor, not a composite; its ano-pVQZ rows are
 2. The download of the N, O, S, F, Cl files.
 3. Scope: all 22, or the 13 without F and Cl.
 4. The anchors of the running waves (anc1–5): the ano-pVQZ rows from the start, or after this read.
+
+## Step 0, point 1, registered (27 Nov 2026, 07:50, before its rows exist; the user: 'Ja, stap 0')
+
+- **Rows:** displacements 11 (z of the fusion carbon) and 38 (z of a hydrogen of the second kind) of naphthalene's plan, with
+  cc-pV5Z fitting sets, everything else as the run of 26 Nov. In the ano-pVQZ composite they carry 0.48 and 0.28 of the B2g 770
+  mode's mass-weighted vector (the third carrier, displacement 2, 0.20). Run spec `probes/runspecs/ano_step0_fit5z_oop.json`.
+- **Read 1, the elements:** the largest change of any element of each of the two rows against the same row with cc-pVQZ fitting
+  sets, beside the in-plane row's 1.5e-4 E_h/bohr² and the rows' symmetry spread 3.2e-5.
+- **Read 2, the frequencies:** the MP2/ano-pVQZ Hessian built once from the 15 rows as they are and once with these two rows
+  replaced, each through the same symmetry build; the composite's 13 judged out-of-plane modes in both. A planar molecule's
+  out-of-plane block is built from the out-of-plane rows alone, so with two of its five rows replaced the block is mixed: the
+  read gives the modes these two orbits carry, and it is a lower bound on the fitting sets' effect for the others.
+- **Lines** (as in the draft): no judged mode moves by more than 1.0 cm⁻¹ → HOLDS, cc-pVQZ fitting sets stay, said with the
+  mixed block's limit; any judged mode by more than 1.0 → MOVES, the recipe takes cc-pV5Z fitting sets. NO OUTCOME: a replaced
+  build with an imaginary mode, modes that do not sort into the species, or a row file of another level or geometry.
+- Under HOLDS the other three out-of-plane rows (about 5 h more) make the block whole; that is the user's choice.

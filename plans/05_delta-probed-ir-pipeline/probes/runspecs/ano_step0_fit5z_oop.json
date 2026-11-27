@@ -1,0 +1,27 @@
+{
+ "name": "ano_step0_fit5z_oop",
+ "purpose": "TASKS 320, step 0 of GoalGathering/notes/Draft_2026-11-27_ANO_Step_Recipe_Change.md (the user, 27 Nov 2026: 'Ja, stap 0'): naphthalene's two out-of-plane DF-MP2 rows in ano-pVQZ that carry 76 % of the B2g 770 mode (displacements 11, the fusion carbon, and 38, a hydrogen), once more with cc-pV5Z fitting sets, on ano1 (CCX33, psi4 1.11) beside the finished rows of 26 Nov. The same call as that run's fitting row (probes/ano_step_naphthalene.sh: dfmp2_rows.py rows --df-basis-scf cc-pv5z-jkfit --df-basis-mp2 cc-pv5z-ri --only-row), whose water check passed on this server on 26 Nov (4.7e-9 / 4.9e-8 a.u.); upstream calls psi4 tests/dfmp2-grad1 and dfmp2-grad5, tests/psithon2 (PSIPATH). That row peaked at 20.9 GB with psi4 given 20 GB, under a system-scope cap of 28000 MB on a 30 GB machine. Paid compute on the user's word.",
+ "host": "ano1",
+ "workdir": "/root/ano2",
+ "command": "mkdir -p /root/ano2/rows_step0 && PSIPATH=/root/ano2/basis/psi PSI_SCRATCH=/root/psi4_scratch CAP_SCOPE=system bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows --geometry /root/ano2/geom/A_01f3186607/geometry.json --basis ano-pvqz --threads 8 --memory-gb 20 --out /root/ano2/rows_step0/rows_mp2_anopvqz_fit5z_oop.npz --df-basis-scf cc-pv5z-jkfit --df-basis-mp2 cc-pv5z-ri --only-row 11 --only-row 38",
+ "sources": [
+  {"local": "probes/dfmp2_rows.py", "remote": "/root/ano2/probes/dfmp2_rows.py"},
+  {"local": "probes/cc_composite_full_check.py", "remote": "/root/ano2/probes/cc_composite_full_check.py"},
+  {"local": "probes/dfmp2_swap_check.py", "remote": "/root/ano2/probes/dfmp2_swap_check.py"},
+  {"local": "probes/qc_common.py", "remote": "/root/ano2/probes/qc_common.py"},
+  {"local": "probes/e8_symmetry.py", "remote": "/root/ano2/probes/e8_symmetry.py"},
+  {"local": "probes/wsl_capped.sh", "remote": "/root/ano2/probes/wsl_capped.sh"}
+ ],
+ "progress": {
+  "regex": "^\\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\\] df-mp2 |^=== DF ROWS ",
+  "max_gap_minutes": 150,
+  "heartbeat_glob": "rows_step0/*.psi4.log"
+ },
+ "marker_regex": "Traceback|KILLED|refus",
+ "end_regex": "^=== DF ROWS DONE",
+ "threads": 8,
+ "estimate": {
+  "hours": 3.5,
+  "basis": "measured on this machine on 26 Nov: the plan's first row with cc-pV5Z fitting sets took 1 h 35 min wall; two rows."
+ }
+}
