@@ -771,5 +771,215 @@
   "chain": "release_v14",
   "note": "carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
   "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s1b_c00_control_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c01_control_parity_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c02_control_target_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c03_control_schedule_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c04_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c05_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c06_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c07_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c07_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c08_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c08_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c09_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c09_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c10_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c10_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c11_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c11_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c12_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c12_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c13_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c13_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c14_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c14_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c15_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c15_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c00_control_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c07_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c15_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c10_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c13_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
  }
 }
