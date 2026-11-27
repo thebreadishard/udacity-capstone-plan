@@ -1,0 +1,27 @@
+{
+ "name": "ano_pilot_pyridine",
+ "purpose": "TASKS 320, step 2 of GoalGathering/notes/Draft_2026-11-27_ANO_Step_Recipe_Change.md (the user, 27 Nov 2026: 'Ja, start de proef met pyridine op ano1'): pyridine's 21 DF-MP2 Hessian rows on the plan, geometry, step and frozen count of its carried composite's own row file (composite_rows_2026-10-07/mp2_rows_pyridine_ccpvdz.npz, sha256 4d5f22eb…, through --like), at three levels in turn: cc-pVDZ (the step's lower end, as in the benzene and naphthalene reads), cc-pVTZ (the control against the conventional rows of 7 Oct) and ano-pVQZ with cc-pVQZ fitting sets (step 0's outcome HOLDS, 27 Nov). The basis file is the Basis Set Exchange download of 27 Nov with N, O and S (sha256 40be76c1…, H and C blocks identical to the file of 25 Nov; psi4 1.11 on this server builds 480 functions on pyridine from it, cc-pVQZ's count: basis_count_check.py, PASS). Same runner, server, psi4 and call as ano_step_naphthalene and ano_step0_fit5z_oop, whose water check passed here on 26 Nov (4.7e-9 / 4.9e-8 a.u.); upstream calls psi4 tests/dfmp2-grad1 and dfmp2-grad5, tests/psithon2 (PSIPATH). Memory: naphthalene's row (790 functions) peaked at 20.7 GB with psi4 given 20 GB; pyridine has 480; system-scope cap 28000 MB on a 30 GB machine. Paid compute on the user's word.",
+ "host": "ano1",
+ "workdir": "/root/ano2",
+ "command": "mkdir -p /root/ano2/rows_pyridine && R=/root/ano2/rows_pyridine && L='--like /root/ano3/like/mp2_rows_pyridine_ccpvdz.npz --symbols-from /root/ano3/geom/A_6e858b26e5/geometry.json --threads 8 --memory-gb 20' && export PSIPATH=/root/ano3/basis/psi PSI_SCRATCH=/root/psi4_scratch CAP_SCOPE=system && bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows $L --out $R/rows_mp2_ccpvdz.npz && bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows $L --other-basis cc-pvtz --out $R/rows_mp2_ccpvtz.npz && bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows $L --other-basis ano-pvqz --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --out $R/rows_mp2_anopvqz.npz && echo '=== PILOT pyridine all rows done'",
+ "sources": [
+  {"local": "probes/dfmp2_rows.py", "remote": "/root/ano2/probes/dfmp2_rows.py"},
+  {"local": "probes/cc_composite_full_check.py", "remote": "/root/ano2/probes/cc_composite_full_check.py"},
+  {"local": "probes/dfmp2_swap_check.py", "remote": "/root/ano2/probes/dfmp2_swap_check.py"},
+  {"local": "probes/qc_common.py", "remote": "/root/ano2/probes/qc_common.py"},
+  {"local": "probes/e8_symmetry.py", "remote": "/root/ano2/probes/e8_symmetry.py"},
+  {"local": "probes/wsl_capped.sh", "remote": "/root/ano2/probes/wsl_capped.sh"}
+ ],
+ "progress": {
+  "regex": "^\\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\\] |^=== ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "rows_pyridine/*.psi4.log"
+ },
+ "marker_regex": "Traceback|KILLED|refus",
+ "end_regex": "^=== PILOT pyridine all rows done",
+ "threads": 8,
+ "estimate": {
+  "hours": 7,
+  "basis": "scaled, not measured: naphthalene's ano-pVQZ row took 82 min at 790 functions on this machine; with the third power of the function count pyridine's 480 give about 18 min per row, 21 rows; the cc-pVDZ and cc-pVTZ rows are minutes together. The first ano-pVQZ row's time line corrects it."
+ }
+}
