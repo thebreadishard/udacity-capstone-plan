@@ -18,7 +18,7 @@
   "heartbeat_glob": "rows_step0/*.psi4.log"
  },
  "marker_regex": "Traceback|KILLED|refus",
- "end_regex": "^=== DF ROWS DONE",
+ "end_regex": "^=== DF ROWS (PARTIAL|DONE)",
  "threads": 8,
  "estimate": {
   "hours": 3.5,
