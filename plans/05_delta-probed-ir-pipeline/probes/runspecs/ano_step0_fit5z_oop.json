@@ -14,7 +14,7 @@
  ],
  "progress": {
   "regex": "^\\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\\] df-mp2 |^=== DF ROWS ",
-  "max_gap_minutes": 150,
+  "max_gap_minutes": 120,
   "heartbeat_glob": "rows_step0/*.psi4.log"
  },
  "marker_regex": "Traceback|KILLED|refus",
