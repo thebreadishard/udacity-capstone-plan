@@ -135,3 +135,28 @@ Benzene is a full CCSD(T)/cc-pVTZ anchor, not a composite; its ano-pVQZ rows are
 Naphthalene's mode paired with the measured Au 581 lies 48 to 68 cm⁻¹ above 581 at every level that has no basis-set fault out of plane — B3LYP +52.5, ωB97X +68.2, MP2/ano-pVQZ +59.6, the ano-pVQZ composite +48.6 — while the other twelve judged modes lie +4 to +24 above their fundamentals at B3LYP and +5 to +28 with the ano-pVQZ composite. The ano-pVQZ mode vector and the B3LYP one are the same mode (overlap² 1.00 for all fifteen out-of-plane modes). So the outlier sits in the measured list's value, not in the step: four levels agree on about 630–650. Au modes are silent in D2h (neither infrared nor Raman active), so 581 cannot be a direct gas-phase band; one literature search did not find a paper that discusses this value, so that part stays unconfirmed (`probes/results_m1/ano_step_naphthalene_2026-11-26/au581_desk.{py,txt}`). Consequence for the recipe: Au 581 is no reason to hold the step back for fused rings;
 for the read of 27 Nov it means the measured Au 581 is not a counterpart to judge by. The outcome TRANSFERS does not rest on it
 (its lines are the rise of B2g 770 and no judged mode more than 5.0 below).
+
+## Step 0, point 1 — amendment 1 (27 Nov 2026, 08:01, before the rows exist): what the independent review of the read changed
+
+The review of `probes/ano_fit_check_read.py` and its tests gave 11 findings. The rows, the two reads and the line of 1.0 cm⁻¹
+are unchanged; two sentences of the registration above were wrong and are replaced.
+
+- **'A lower bound' is withdrawn.** The symmetry build averages H with its transpose, so an element that couples a replaced
+  orbit to one that is not carries half the change. The reviewer's test with a known change of the whole block: truth 1.54
+  (MOVES), all five rows 1.50, rows 11 and 38 alone 0.89 (HOLDS); per mode the two-row move was at times larger than the truth
+  or of the other sign. So with two rows: **a MOVES shows that the fitting sets matter; a HOLDS is not a verdict** until the
+  other three rows are replaced. The outcome sentence says so, and the record gives each mode's share on the replaced orbits.
+- **'Built from the out-of-plane rows alone' is withdrawn.** The corpus frame is tilted: the plane's normal has cosine 0.988
+  along z, so about 2 % of the out-of-plane block comes from the x and y rows, also when all five z rows are replaced, and a z
+  row's element changes include in-plane elements. The read computes the normal, refuses a frame under cosine 0.95 and says the
+  cosine with the outcome.
+- **The rows read are the rows named.** The lane's file lists the whole plan and gains a row at a time; the read takes the rows
+  that are there and refuses a file that does not hold exactly rows 11 and 38 (a file in the making would have read as a
+  result). The first version would have stopped on the real file with a KeyError; its synthetic files had another layout than
+  the lane's, and are rebuilt in the lane's.
+- **NO OUTCOME** is written for a build that cannot be read, naming which build. A fit file of another level, geometry or row
+  set, a damaged row and a row of another length are refused before any record: a wrong input, not an outcome of the test.
+- Added to the record: psi4's version for both files, the overlap² of each mode's two vectors (a pair under 0.5 is named).
+- Synthetic cases through the real path, lane layout: unchanged rows 0.00 HOLDS; noise of 1.4e-4 +3.04 MOVES (Au 841, share on
+  the replaced orbits 0.61); a 2 % larger row +5.92 MOVES; an imaginary mode NO OUTCOME; refused: a non-finite row, the run's
+  real in-plane fit file, a file with row 11 only, a row of 27 values.
