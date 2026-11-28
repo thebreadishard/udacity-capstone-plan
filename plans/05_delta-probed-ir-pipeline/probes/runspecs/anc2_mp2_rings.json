@@ -1,0 +1,29 @@
+{
+ "name": "anc2_mp2_rings",
+ "purpose": "TASKS 336 (the user, 28 Nov 2026: 'Ja, start'): the MP2 basis step for the fourteen measured single rings — DF-MP2 Hessian rows at cc-pVDZ and cc-pVTZ (psi4 1.11; check W passed on the server at this deploy, 11:44: 4.9e-9 / 4.9e-8 Eh/bohr against 1e-6), the lane and settings of anc2_mp2. List /root/mp2r/list.txt made at deploy by probes/deploy_dfmp2_lane.sh with WAVE_LIST=none DFT_BATCH=/root/dft2 (commit 627d2fa2): the DFT batch's fourteen molecules, each computed only when its result record is done without an imaginary mode (all fourteen are, by the blind check of 11:35). One lane of 4 threads under an 8 GB cap beside the CC wave anc2_wave_rings (16 threads on 16 cores: the same sharing as wave 1 with its MP2 lane). The wait condition is the DFT run's end line, already there: the lane starts at once. The rings have no manifest row; the rows stay under /root/mp2r until fetched.",
+ "host": "anc2",
+ "workdir": "/root/mp2r",
+ "command": "bash probes/dfmp2_lane.sh /root/mp2r MPR /root/dft2/anc2_dft_rings.log '=== \\(MR\\) all done'",
+ "sources": [
+  {
+   "local": "probes/dfmp2_lane.sh",
+   "remote": "/root/mp2r/probes/dfmp2_lane.sh"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/mp2r/probes/dfmp2_rows.py"
+  }
+ ],
+ "progress": {
+  "regex": "^(=== \\(MPR\\) waiting|  [A-Za-z0-9_]+ (ccpv[dt]z|SKIPPED) )",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(MPR\\) (armed|start|STOPPED|all done)",
+ "end_regex": "^=== \\(MPR\\) all done",
+ "dry_run_args": "--dry-run",
+ "threads": 4,
+ "estimate": {
+  "hours": 6,
+  "basis": "not measured at this size: pyridine's 21 rows took 2 min at cc-pVDZ and 7 min at cc-pVTZ on ano1 with 8 threads (27 Nov); these rings are as large or smaller, here with 4 threads shared with a CC wave, so 10 to 25 min per ring is assumed, fourteen rings"
+ }
+}
