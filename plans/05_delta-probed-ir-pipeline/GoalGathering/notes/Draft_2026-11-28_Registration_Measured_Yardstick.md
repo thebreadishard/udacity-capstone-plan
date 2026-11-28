@@ -79,7 +79,7 @@ the summed difference by less than 3 cm⁻¹; ambiguous pairs are scored both wa
 1. The **ceiling of a per-kind correction**: on VIBFREQ1295's rings, a one- and a two-parameter correction per kind applied
    to the published CCSD(T)-F12c harmonic values, leave-one-molecule-out, against the measured fundamentals. The referee's
    run gave MAE 5.1–5.8 (out of plane), 5.2–6.8 (other in plane), 10.9–11.3 cm⁻¹ (X–H stretch) on 132 values; it is
-   reproduced by a committed script before it is built on.
+   reproduced by a committed script before it is built on. **Reproduced 28 Nov, 11:17:** `probes/vibfreq_ceiling.py` (35 tests; reviewed, every table cell recomputed independently) on the dataset's 132 experimental fundamentals of six rings, record `probes/results_m1/vibfreq_ceiling_2026-11-28/ceiling.{md,json}`. Leaving one molecule out, the best of offset, scale and affine per kind leaves a mean absolute error of **4.6 cm⁻¹ out of plane** (38 modes; median 2.8; 16 within 2 cm⁻¹), **5.2 other in plane** (70; median 3.6; 19 within 2) and **10.9 X–H stretch** (24; median 8.4; at most 3 within 2); without any correction 9.2, 26.3 and 137.3. Fitted on all six molecules at once the errors are 4.4, 5.1 and 9.5: the bound is not an artefact of leaving one out. The referee's X–H and in-plane numbers are reproduced to the digit; his out-of-plane 5.1–5.8 counted two of furan's in-plane modes as out of plane (40 against 38). What it supports: a correction of one or two numbers per kind does not reach 2 cm⁻¹ on this dataset. What it does not separate: mode-specific anharmonicity (with resonances in the stretches), the harmonic values' own error, and the dataset's pairing and labels — furan and pyrrole each seem to have two labels exchanged, several values are rounded, six rows look mis-paired; with those reassigned and removed the reviewer still finds 3.8–4.0, 4.6 and 10.9.
 2. The **group-theory audit** of section 3 for every admitted molecule.
 
 ## 7. Five differences per mode
@@ -172,10 +172,22 @@ with our numbers beside each, not as a verdict on her goal.
 5. Which network is 'the release network' at the read (after the retrain on repaired inputs, TASKS 287).
 6. The read script and its run on synthetic records: a molecule with a wrong count per representation, an ambiguous pair, a
    resonance-flagged mode, a tier C band, a molecule with one admitted band, two molecules only (the interval's edge).
-7. The ceiling reproduced by a committed script (section 6).
+7. ~~The ceiling reproduced by a committed script (section 6).~~ Done 28 Nov, 11:17.
+8. The leave-one-anchor-out learning curve of the CC correction (TASKS 338): statement 1 of section 1 rests on it.
 
 ## 13. What may be done before the registration stands
 
 Everything that touches no test-side comparison: computing the rings (running: `anc2_dft_rings`), the band table, the ceiling,
 the group-theory audit, the reference-against-higher-theory differences on anchors, the ladder's rungs 1 and 2 on anchors
 (network bypassed), and the choose-side fits. The test side's read waits for sections 12.1 to 12.6.
+
+## 14. What the literature says about these numbers (28 Nov, 11:17; the user: 'Is een netwerk überhaupt in staat om van zo weinig data te leren?')
+
+A web search by an independent reader, every DOI confirmed on Crossref; 'full' means the text was read, 'abstract' only the abstract.
+
+- **Many cheap and few expensive labels (our 1,400 and 20).** The ratios that work run from 10 : 1 ([Smith et al. 2019](https://doi.org/10.1038/s41467-019-10827-4), full: 5.2 million DFT and 500,000 CC points, part of the network frozen against overfitting) to several hundred to one ([Qu et al. 2021](https://doi.org/10.1021/acs.jpclett.1c01142), full: 250,884 MP2 and 430 CC energies, for one molecule). Ours, 70 : 1, is inside that range. The absolute numbers are not: every success used hundreds of high-level points or tens of structures of one narrow system ([Nandi et al. 2021](https://doi.org/10.1063/5.0038301), abstract: 200 CC energies for CH₄, 4,696 for twelve atoms; [Kaur et al. 2025](https://arxiv.org/abs/2405.20217), abstract). No source was found in which a correction that holds across molecules is learned from about twenty molecules. For vibrational frequencies: [Käser et al. 2021](https://doi.org/10.1021/acs.jctc.1c00249), abstract — on CC-level surfaces more than 60 % of the fundamentals of eight small molecules within 10 cm⁻¹ of experiment.
+- **Learning from a handful of measurements.** A few observables shift a pre-trained model; they do not train a network ([Thaler & Zavadlav 2021](https://doi.org/10.1038/s41467-021-27241-4), full: many potentials reproduce the targets and differ on what was held out; [Röcken & Zavadlav 2024](https://doi.org/10.1038/s41524-024-01251-4), full: about 24 measured numbers beside 5,704 calculations; refining on the measurements alone took the energy error from 6 to 385 meV per atom).
+- **How many test systems.** A 95th percentile is not to be trusted below about 100 points and rankings are often not significant at 200 ([Pernot & Savin 2018](https://doi.org/10.1063/1.5016248), full). Scale factors from 358 molecules still have two significant digits, because the errors are systematic ([Irikura et al. 2005](https://doi.org/10.1021/jp052793n), abstract). A two-parameter calibration on 44 compounds depends on which compounds are in it ([Proppe & Reiher 2017](https://doi.org/10.1021/acs.jctc.7b00235), abstract).
+- **The molecule is the unit.** With intra-cluster correlation ρ the design effect is 1 + (m − 1)ρ ([Killip et al. 2004](https://doi.org/10.1370/afm.141), full): 200 bands of 10 molecules count as about 10 to 70 observations; with few clusters ordinary intervals are too narrow ([Cameron, Gelbach & Miller 2008](https://doi.org/10.1162/rest.90.3.414), abstract).
+
+What follows for this protocol (the searcher's arithmetic for the second point, not a source's): (a) twenty anchors can calibrate a mostly frozen network, not teach it — the evidence to produce is a **leave-one-anchor-out learning curve** (TASKS 338); (b) one to three global parameters on about ten measured molecules have precedent, with an interval from resampling molecules; (c) ten locked test molecules give a mean absolute error known to about ± 50 % (a measured 2.0 is compatible with 0.9 to 3.1) and no tail statistic — which is why section 8 reports an estimate with its interval and claims '≤ 2' only on the interval's upper bound.
