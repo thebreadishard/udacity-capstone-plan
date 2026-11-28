@@ -13,6 +13,12 @@ at 1e-6) the MP2 gradient of naphthalene at one displaced geometry was 1.9e-7 Eh
 (cc-pVDZ; cc-pVTZ 0.11 to 0.03); the rows' symmetry spread stayed at 1.2e-5 Eh/bohr², so that has another source.
 
     python pyscf_rows.py --like <psi4 row file.npz> --symbols-from <corpus geometry.json> --out <rows.npz> [--only-row k]…
+    python pyscf_rows.py --geometry <geometry.json> --basis <name> --out <rows.npz> …     # no psi4 file: the plan is made here
+
+A basis pyscf does not ship (ano-pVQZ) comes from a file in NWChem format (--basis-file), read per element as
+pyscf_grad.py reads it, and then has no fitting sets of its own name: --df-basis-scf and --df-basis-mp2 name them, both
+or neither (psi4's lane does the same: probes/dfmp2_lane.sh's FIT_SCF and FIT_MP2). With --geometry the rows are the
+geometry's symmetry-unique displacements, planned by dfmp2_rows.plan_from_geometry — the same plan psi4's route makes.
 
 The gradient call is the draft's own (`DFMP2(mf).nuc_grad_method().kernel()`), made the same way in the draft's
 pyscf/df/test/test_df_mp2_grad.py and in upstream's pyscf/df/test/test_df_ccsd_grad.py for CCSD.
@@ -29,8 +35,18 @@ from typing import TextIO
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from dfmp2_rows import Fitting, RowsPlan, central_row, method_parts, plan_from_like, rows_to_run, save_rows, stored_rows
-from draft_env import ROWS_SCF, Draft, ScfTolerance, converge, require_draft
+from dfmp2_rows import (
+    Fitting,
+    RowsPlan,
+    central_row,
+    method_parts,
+    plan_from_geometry,
+    plan_from_like,
+    rows_to_run,
+    save_rows,
+    stored_rows,
+)
+from draft_env import ROWS_SCF, Draft, ScfTolerance, converge, file_basis, file_mark, require_draft
 from library_log import PYSCF_LOG_NAME, pyscf_mole
 
 
@@ -41,11 +57,12 @@ class Machine:
     log: TextIO
 
 
-def method_text(draft: Draft, plan: RowsPlan, fitting: Fitting, tolerance: ScfTolerance) -> str:
-    """Return what made the rows, as the file keeps it; the draft's commit and the SCF's thresholds are part of it, so rows of
-    two commits or two convergence settings never share a file."""
+def method_text(draft: Draft, plan: RowsPlan, fitting: Fitting, tolerance: ScfTolerance, basis_mark: str | None = None) -> str:
+    """Return what made the rows, as the file keeps it; the draft's commit, the SCF's thresholds and the mark of a basis
+    file are part of it, so rows of two commits, two convergence settings or two basis files never share a file."""
+    file_part = "" if basis_mark is None else f", basis file {basis_mark}"
     return (f"DF-MP2 pyscf {draft.version} draft {draft.commit} ({fitting.scf} / {fitting.mp2}, frozen {plan.frozen}, "
-            f"{tolerance.text()})")
+            f"{tolerance.text()}{file_part})")
 
 
 def refuse_other_level(like_path: str, fitting: Fitting) -> None:
@@ -59,11 +76,14 @@ def refuse_other_level(like_path: str, fitting: Fitting) -> None:
         raise SystemExit(f"{like_path} was made at '{level}'; this script fits in {fitting.scf} / {fitting.mp2}")
 
 
-def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine: Machine, tolerance: ScfTolerance) -> np.ndarray:
-    """Return the draft's analytic DF-MP2 gradient at these coordinates, flattened, in Eh/bohr."""
+def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine: Machine, tolerance: ScfTolerance,
+             basis: dict[str, list] | None = None) -> np.ndarray:
+    """Return the draft's analytic DF-MP2 gradient at these coordinates, flattened, in Eh/bohr; in `basis` (draft_env.file_basis)
+    when given, else in the basis the plan names."""
     from pyscf import df, mp, scf
 
-    mol = pyscf_mole(machine.log, atom=list(zip(plan.symbols, coords_bohr.reshape(-1, 3), strict=True)), basis=plan.basis,
+    mol = pyscf_mole(machine.log, atom=list(zip(plan.symbols, coords_bohr.reshape(-1, 3), strict=True)),
+                     basis=plan.basis if basis is None else basis,
                      unit="Bohr", cart=plan.cart, max_memory=machine.max_memory_mb)
     mf = scf.RHF(mol).density_fit(auxbasis=fitting.scf)
     converge(mf, tolerance)
@@ -73,18 +93,38 @@ def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine:
     return np.asarray(pt.nuc_grad_method().kernel(), float).ravel()
 
 
+def refuse_bad_arguments(a: argparse.Namespace) -> None:
+    """Refuse options that do not combine, before pyscf is imported or a file is read."""
+    if (a.like is None) == (a.geometry is None):
+        raise SystemExit("give the plan once: --like with --symbols-from, or --geometry with --basis")
+    if a.like is not None and (a.symbols_from is None or a.basis is not None):
+        raise SystemExit("--like takes --symbols-from and its file's own basis; --basis belongs to --geometry")
+    if a.geometry is not None and (a.basis is None or a.symbols_from is not None):
+        raise SystemExit("--geometry takes --basis; --symbols-from belongs to --like")
+    if (a.df_basis_scf is None) != (a.df_basis_mp2 is None):
+        raise SystemExit("name both fitting sets (--df-basis-scf and --df-basis-mp2) or neither")
+    if a.basis_file is not None and a.df_basis_scf is None:
+        raise SystemExit("a basis from a file has no fitting sets of its name: give --df-basis-scf and --df-basis-mp2")
+    if a.basis_file is not None and not Path(a.basis_file).is_file():
+        raise SystemExit(f"no basis file {a.basis_file}")
+
+
 def run(a: argparse.Namespace) -> int:
     """Compute the plan's rows not yet in the file, saving after each."""
+    refuse_bad_arguments(a)
     draft = require_draft()
-    plan = plan_from_like(a.like, a.symbols_from)
-    fitting = Fitting.named_after(plan.basis)
-    refuse_other_level(a.like, fitting)
-    method = method_text(draft, plan, fitting, ROWS_SCF)
+    plan = plan_from_like(a.like, a.symbols_from) if a.like is not None else plan_from_geometry(a.geometry, a.basis)
+    fitting = Fitting.named_after(plan.basis, a.df_basis_scf, a.df_basis_mp2)
+    if a.like is not None:
+        refuse_other_level(a.like, fitting)
+    basis = file_basis(a.basis_file, plan.symbols) if a.basis_file is not None else None
+    method = method_text(draft, plan, fitting, ROWS_SCF, file_mark(a.basis_file) if a.basis_file is not None else None)
     out = Path(a.out)
     # dfmp2_rows' own reader: with no ' psi4 ' in the text it compares the whole method text, commit included.
     rows = stored_rows(out, plan, method)
     todo = rows_to_run(plan.ks, a.only_row)
-    print(f"[{time.strftime('%H:%M:%S')}] {len(todo)} rows of {plan.source} at {plan.basis}, {len(rows)} already done; "
+    print(f"[{time.strftime('%H:%M:%S')}] {len(todo)} rows of {plan.source} at {plan.basis} "
+          f"({'its file ' + a.basis_file if a.basis_file else 'pyscf\'s own'}; {fitting.scf} / {fitting.mp2}), {len(rows)} already done; "
           f"pyscf {draft.version} at {draft.root}, commit {draft.commit}", flush=True)
     with open(out.with_name(PYSCF_LOG_NAME), "a", encoding="utf-8") as log:
         machine = Machine(a.max_memory_mb, log)
@@ -96,7 +136,7 @@ def run(a: argparse.Namespace) -> int:
             for sign in (+1, -1):
                 x = plan.coords_bohr.ravel().copy()
                 x[k] += sign * plan.step
-                g.append(gradient(plan, fitting, x, machine, ROWS_SCF))
+                g.append(gradient(plan, fitting, x, machine, ROWS_SCF, basis))
             rows[k] = central_row(g[0], g[1], plan.step)
             save_rows(out, plan, rows, method)
             print(f"[{time.strftime('%H:%M:%S')}] df-mp2 pyscf {plan.basis} k={k}: H_kk {rows[k][k]:+.6f} ({time.time() - t0:.0f} s)",
@@ -110,8 +150,13 @@ def run(a: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--like", required=True, help="a row file of probes/dfmp2_rows.py whose plan is copied")
-    ap.add_argument("--symbols-from", required=True, help="the molecule's corpus geometry.json")
+    ap.add_argument("--like", help="a row file of probes/dfmp2_rows.py whose plan is copied")
+    ap.add_argument("--symbols-from", help="with --like: the molecule's corpus geometry.json")
+    ap.add_argument("--geometry", help="instead of --like: a geometry.json whose symmetry-unique displacements are the plan")
+    ap.add_argument("--basis", help="with --geometry: the orbital basis's name")
+    ap.add_argument("--basis-file", help="the orbital basis in NWChem format, for a basis pyscf does not ship")
+    ap.add_argument("--df-basis-scf", help="the SCF's fitting set instead of <basis>-jkfit")
+    ap.add_argument("--df-basis-mp2", help="the MP2 fitting set instead of <basis>-ri")
     ap.add_argument("--out", required=True)
     ap.add_argument("--only-row", type=int, action="append", help="compute this displacement of the plan only; repeatable")
     ap.add_argument("--max-memory-mb", type=float, default=6000.0, help="pyscf's max_memory")

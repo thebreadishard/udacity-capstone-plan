@@ -6,8 +6,10 @@ imported pyscf is not accepted as 'the worktree': the first PYTHONPATH entry mus
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -89,3 +91,21 @@ def converge(mf: Any, tolerance: ScfTolerance) -> None:
     if not mf.converged:
         raise SystemExit(f"the SCF did not converge to {tolerance.text()} in {mf.max_cycle} cycles")
     refuse_loose_orbitals(mf, tolerance)
+
+
+def file_basis(path: str, symbols: Iterable[str]) -> dict[str, list]:
+    """Return each element's set read from a basis file in NWChem format. An element the file lacks is refused: pyscf's
+    gto.basis.load would hand back every element's shells for it without a word (28 Nov 2026: 72 shells for Xe from a file of
+    H, C, N, O and S). The contractions are kept as the file gives them, as gto.basis.load keeps them by default."""
+    from pyscf.gto.basis import parse_nwchem
+    from pyscf.lib.exceptions import BasisNotFoundError
+
+    try:
+        return {symbol: parse_nwchem.load(path, symbol, optimize=False) for symbol in sorted(set(symbols))}
+    except BasisNotFoundError as missing:
+        raise SystemExit(f"{path} does not hold every element of {sorted(set(symbols))}: {missing}") from missing
+
+
+def file_mark(path: str) -> str:
+    """Return the twelve hex digits by which a record names the basis file that made it."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]

@@ -47,14 +47,14 @@ def main(argv: list[str]) -> int:
         raise SystemExit(USAGE)
     import resource  # Linux only; the helpers above are imported on Windows too
 
-    from draft_env import ROWS_SCF, converge, require_draft
+    from draft_env import ROWS_SCF, converge, file_basis, require_draft
     from pyscf import df, gto, lib, mp, scf
 
     geometry, basis_name, basis, jkfit, ri, frozen, max_memory, out = argv
     draft = require_draft()
     symbols, coords = load_geometry(Path(geometry))
     if Path(basis).is_file():
-        basis = {s: gto.basis.load(basis, s) for s in sorted(set(symbols))}
+        basis = file_basis(basis, symbols)
     mol = gto.M(atom=list(zip(symbols, coords, strict=True)), basis=basis, unit="Bohr", verbose=4, max_memory=float(max_memory))
     print(f"nao {mol.nao}, threads {lib.num_threads()}, max_memory {mol.max_memory} MB, pyscf {draft.version} at {draft.root}, "
           f"commit {draft.commit}", flush=True)
