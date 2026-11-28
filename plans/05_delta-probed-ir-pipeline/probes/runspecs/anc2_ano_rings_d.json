@@ -1,0 +1,29 @@
+{
+ "name": "anc2_ano_rings_d",
+ "purpose": "TASKS 336 and 320 (the user, 28 Nov 2026 22:0x: 'Heb je alles van de server gehaald dat je wilt bewaren? Zo ja, ga dan door met het rekenwerk dat gepland is'): lane d of four that replace anc2_ano_rings. That lane ran one 16-thread psi4 job and took 2,334 to 2,387 s per row of thiazole while the process used 1.3 cores; the same call with 4 threads and 6 GB took 872 s (smoke, 12:09) and 902 s beside the lane (anc2_ano_thread_test, 21:47) — psi4's DF-MP2 gradient does not use the extra threads at this size. So four lanes of 4 threads and 5 GB under a 7,000 MB cap each (28 GB of caps on the 30 GB machine), each with every fourth ring of the list (list_ano.txt's order, the test side's five-membered rings first; lane a keeps /root/anor and resumes thiazole's finished rows). Same call, basis file, fitting sets and lane script as anc2_ano_rings (commit d1ecf56d; check W passed at its deploy); the wait condition — the CC wave's end line — is already met, so the lane starts at once. Upstream calls: psi4 tests/dfmp2-grad1 and dfmp2-grad5, tests/psithon2 (PSIPATH). Owed: the fitting sets against cc-pV5Z ones on a sulfur ring.",
+ "host": "anc2",
+ "workdir": "/root/anor_d",
+ "command": "PSIPATH=/root/ano_basis/psi LANE_BASES=ano-pvqz FIT_SCF=cc-pvqz-jkfit FIT_MP2=cc-pvqz-ri THREADS=4 MEMORY_GB=5 CAP_MB=7000 bash /root/anor/probes/dfmp2_lane.sh /root/anor_d AND /root/dpir/anc2_wave_rings.log '=== \\(AS3W\\) wave done'",
+ "sources": [
+  {
+   "local": "probes/dfmp2_lane.sh",
+   "remote": "/root/anor/probes/dfmp2_lane.sh"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/anor/probes/dfmp2_rows.py"
+  }
+ ],
+ "progress": {
+  "regex": "^(=== \\(AND\\) waiting|  [A-Za-z0-9_]+ (anopvqz|SKIPPED) )",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(AND\\) (armed|start|STOPPED|all done)",
+ "end_regex": "^=== \\(AND\\) all done",
+ "dry_run_args": "--dry-run",
+ "threads": 4,
+ "estimate": {
+  "hours": 40,
+  "basis": "measured: 902 s per row of thiazole (369 functions) with 4 threads beside another job; 3 rings of 21 to 30 rows each, the azines at up to 450 functions scaled by the exponent 2.3 between thiazole and pyridine"
+ }
+}
