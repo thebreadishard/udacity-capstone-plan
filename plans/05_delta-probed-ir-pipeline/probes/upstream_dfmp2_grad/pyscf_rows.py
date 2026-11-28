@@ -24,33 +24,14 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TextIO
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dfmp2_rows import Fitting, RowsPlan, central_row, method_parts, plan_from_like, rows_to_run, save_rows, stored_rows
-from draft_env import Draft, require_draft
+from draft_env import ROWS_SCF, Draft, ScfTolerance, converge, require_draft
 from library_log import PYSCF_LOG_NAME, pyscf_mole
-
-
-@dataclass(frozen=True)
-class ScfTolerance:
-    """When the reference counts as converged: the energy change, and the orbital gradient's norm (None: pyscf's own rule,
-    the square root of the energy's)."""
-    energy: float
-    orbital_gradient: float | None
-
-    def __post_init__(self) -> None:
-        if self.energy <= 0 or (self.orbital_gradient is not None and self.orbital_gradient <= 0):
-            raise ValueError(f"a convergence threshold must be positive: {self}")
-
-    def text(self) -> str:
-        return f"SCF {self.energy:g}/{'default' if self.orbital_gradient is None else format(self.orbital_gradient, 'g')}"
-
-
-ROWS_SCF = ScfTolerance(1e-10, 1e-8)   # within 3.5e-10 Eh/bohr of the gradient at 1e-9, in 19 SCF cycles against 12
-ACCEPTED_FACTOR = 3.0   # pyscf accepts the extra cycle after convergence up to three times conv_tol_grad (scf/hf.py, kernel)
 
 
 @dataclass(frozen=True)
@@ -65,18 +46,6 @@ def method_text(draft: Draft, plan: RowsPlan, fitting: Fitting, tolerance: ScfTo
     two commits or two convergence settings never share a file."""
     return (f"DF-MP2 pyscf {draft.version} draft {draft.commit} ({fitting.scf} / {fitting.mp2}, frozen {plan.frozen}, "
             f"{tolerance.text()})")
-
-
-def refuse_loose_orbitals(mf: Any, tolerance: ScfTolerance) -> None:
-    """Refuse an SCF whose delivered orbital gradient is above what the row file's method text states. pyscf's extra cycle
-    after convergence is accepted on the energy or on the gradient, so `converged` alone does not say it; the norm is taken as
-    pyscf's own kernel takes it (scf/hf.py: numpy.linalg.norm(mf.get_grad(mo_coeff, mo_occ, fock)))."""
-    if tolerance.orbital_gradient is None:
-        return
-    norm = float(np.linalg.norm(mf.get_grad(mf.mo_coeff, mf.mo_occ)))
-    if norm > ACCEPTED_FACTOR * tolerance.orbital_gradient:
-        raise SystemExit(f"the SCF ended with an orbital gradient of {norm:.1e}, above {ACCEPTED_FACTOR:g} x "
-                         f"{tolerance.orbital_gradient:g} ({tolerance.text()})")
 
 
 def refuse_other_level(like_path: str, fitting: Fitting) -> None:
@@ -97,13 +66,7 @@ def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine:
     mol = pyscf_mole(machine.log, atom=list(zip(plan.symbols, coords_bohr.reshape(-1, 3), strict=True)), basis=plan.basis,
                      unit="Bohr", cart=plan.cart, max_memory=machine.max_memory_mb)
     mf = scf.RHF(mol).density_fit(auxbasis=fitting.scf)
-    mf.conv_tol = tolerance.energy
-    if tolerance.orbital_gradient is not None:
-        mf.conv_tol_grad = tolerance.orbital_gradient
-    mf.kernel()
-    if not mf.converged:
-        raise SystemExit(f"the SCF did not converge to {tolerance.text()} in {mf.max_cycle} cycles")
-    refuse_loose_orbitals(mf, tolerance)
+    converge(mf, tolerance)
     pt = mp.dfmp2.DFMP2(mf, frozen=plan.frozen)
     pt.with_df = df.DF(mol, auxbasis=fitting.mp2)
     pt.kernel()

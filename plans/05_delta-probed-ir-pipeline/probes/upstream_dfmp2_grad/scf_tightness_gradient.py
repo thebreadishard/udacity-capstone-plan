@@ -1,7 +1,7 @@
 """How far the DF-MP2 gradient moves with the SCF's convergence, at one displaced geometry of a row plan (TASKS 324).
 
 The gradient of pyscf_rows.py at a ladder of SCF thresholds, each against the tightest one, in Eh/bohr. It is the measurement
-behind pyscf_rows.ROWS_SCF (27 Nov 2026). The reference is the tightest rung, not an independent truth: on naphthalene the
+behind draft_env.ROWS_SCF (27 Nov 2026). The reference is the tightest rung, not an independent truth: on naphthalene the
 rungs at 1e-8 and 3e-9 both sit about 3e-10 from it, a floor from something else. The first rung differs from the others in
 both thresholds (energy 1e-12 with pyscf's default gradient rule; then energy 1e-10 with an explicit gradient threshold).
 An existing record is refused.
@@ -21,9 +21,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dfmp2_rows import Fitting, plan_from_like
-from draft_env import require_draft
+from draft_env import ROWS_SCF, ScfTolerance, require_draft
 from library_log import PYSCF_LOG_NAME
-from pyscf_rows import ROWS_SCF, Machine, ScfTolerance, gradient, refuse_other_level
+from pyscf_rows import Machine, gradient, refuse_other_level
 
 # From the setting the rows had until 27 Nov (energy alone) to the tightest; the last one is the reference.
 LADDER = (ScfTolerance(1e-12, None), ROWS_SCF, ScfTolerance(1e-10, 3e-9), ScfTolerance(1e-10, 1e-9))

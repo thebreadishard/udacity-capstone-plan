@@ -32,6 +32,13 @@ def test_equal_files_report_zero_and_the_sum_of_the_stage_times():
     assert "max |difference| 0.00e+00" in lines[3] and "sum 6" in lines[4] and "psi4 seconds (the whole gradient call) 40" in lines[4]
 
 
+def test_the_scf_setting_and_the_commit_are_printed_or_said_to_be_missing():
+    old = C.compare(record(), record(seconds=40.0))
+    assert old[-1] == "pyscf's side: thresholds not recorded, draft commit not recorded"
+    new = C.compare(record(scf=np.array("SCF 1e-10/1e-08"), commit=np.array("abc1234")), record(seconds=40.0))
+    assert new[-1] == "pyscf's side: thresholds SCF 1e-10/1e-08, draft commit abc1234"
+
+
 def test_the_largest_difference_of_any_element_is_reported():
     theirs = record()
     theirs["gradient"] = theirs["gradient"] + np.array([[0.0, 0.0, 0.0], [0.0, 3e-7, 0.0], [0.0, 0.0, -1e-7]])

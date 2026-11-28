@@ -27,6 +27,8 @@ def compare(ours: dict[str, np.ndarray], theirs: dict[str, np.ndarray]) -> list[
     if far:
         raise SystemExit(f"the energies differ by more than {ENERGY_LINE} Eh ({far}): not the same calculation")
     d = ours["gradient"] - theirs["gradient"]
+    made = ", ".join(f"{name} {ours[key]}" if key in ours else f"{name} not recorded"
+                     for name, key in (("thresholds", "scf"), ("draft commit", "commit")))
     lines = [f"level: {ours['level']}"]
     lines += [f"{name}: difference pyscf minus psi4 {delta:+.2e} Eh" for name, delta in energies.items()]
     lines.append(f"gradient: largest element {np.abs(ours['gradient']).max():.6f}, max |difference| {np.abs(d).max():.2e}, "
@@ -34,6 +36,7 @@ def compare(ours: dict[str, np.ndarray], theirs: dict[str, np.ndarray]) -> list[
     lines.append(f"pyscf seconds (scf, mp2, gradient) {np.round(ours['seconds'], 1).tolist()}, sum {float(np.sum(ours['seconds'])):.0f}, "
                  f"peak RSS of its process {float(ours['peak_gib']):.2f} GiB; psi4 seconds (the whole gradient call) "
                  f"{float(theirs['seconds']):.0f}, its memory not measured here")
+    lines.append(f"pyscf's side: {made}")
     return lines
 
 
