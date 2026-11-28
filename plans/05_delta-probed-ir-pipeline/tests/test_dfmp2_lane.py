@@ -18,10 +18,10 @@ FAKE_QC = """#!/usr/bin/env bash
 # stands in for the psi4 python: `-c …` prints a version; `dfmp2_rows.py rows --geometry G --basis B --out O …` writes O and the end
 # line — unless the geometry's folder is 'bad' (fails) or 'big' (writes a partial file and dies, as a kill at the cap leaves it)
 if [ "$1" = -c ]; then echo 1.11; exit 0; fi
-while [ $# -gt 0 ]; do case "$1" in --geometry) g=$2 ;; --basis) b=$2 ;; --out) o=$2 ;; esac; shift; done
+while [ $# -gt 0 ]; do case "$1" in --geometry) g=$2 ;; --basis) b=$2 ;; --out) o=$2 ;; --df-basis-scf) s=$2 ;; --df-basis-mp2) m=$2 ;; esac; shift; done
 case "$g" in */bad/*) echo "psi4 failed"; exit 3 ;; */big/*) echo partial > "$o"; exit 137 ;;
   */slow/*) for k in 0 1 2; do echo "[00:00:00] df-mp2 $b k=$k: H_kk +0.5 (1 s)"; sleep 1.5; done ;; esac
-echo "$b" > "$o"; echo "=== DF ROWS DONE $o (1 rows)"
+echo "$b ${s:-} ${m:-}" > "$o"; echo "=== DF ROWS DONE $o (1 rows)"
 """
 FAKE_CAPPED = """#!/usr/bin/env bash
 # stands in for wsl_capped.sh: <cap> -- command …
@@ -176,3 +176,55 @@ def test_a_long_basis_prints_a_line_when_its_row_count_has_grown(batch):
     assert beats and all(b.startswith("slow ccpv") and b.endswith("rows") for b in beats)
     counts = [int(b.split("progress: ")[1].split()[0]) for b in beats if b.startswith("slow ccpvdz")]
     assert counts == sorted(set(counts)) and "slow ccpvtz rows done" in done.stdout          # each count once, growing
+
+
+@needs_time
+def test_the_bases_and_fitting_sets_are_settings(batch):
+    env = {"LANE_BASES": "ano-pvqz", "FIT_SCF": "cc-pvqz-jkfit", "FIT_MP2": "cc-pvqz-ri"}
+    done = run(batch, [geom(batch, "m1")], env=env)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "1 of 1 row files to compute at ano-pvqz (fitting sets cc-pvqz-jkfit, cc-pvqz-ri)" in done.stdout
+    assert [line.split(" rows done")[0].strip() for line in done.stdout.splitlines() if "rows done" in line] == ["m1 anopvqz"]
+    assert (batch / "rows" / "m1" / "dfmp2_rows_anopvqz.npz").read_text().split() == ["ano-pvqz", "cc-pvqz-jkfit", "cc-pvqz-ri"]
+    assert not (batch / "rows" / "m1" / "dfmp2_rows_ccpvdz.npz").exists()
+    again = run(batch, [geom(batch, "m1")], env=env)
+    assert again.stdout.count("rows found") == 1 and "rows done" not in again.stdout
+
+
+@needs_time
+def test_without_the_settings_the_lane_names_no_fitting_set(batch):
+    done = run(batch, [geom(batch, "m1")])
+    assert "2 of 2 row files to compute at cc-pvdz cc-pvtz;" in done.stdout
+    assert (batch / "rows" / "m1" / "dfmp2_rows_ccpvdz.npz").read_text().split() == ["cc-pvdz"]
+
+
+@needs_time
+@pytest.mark.parametrize(("env", "says"), [
+    ({"LANE_BASES": "cc-pvdz; rm -rf x"}, "not a basis name"),
+    ({"LANE_BASES": "ANO-pVQZ"}, "not a basis name"),
+    ({"LANE_BASES": "cc-pvdz ccpvdz"}, "two bases of LANE_BASES give one file name"),
+    ({"LANE_BASES": "ano-pvqz", "FIT_SCF": "cc-pvqz-jkfit"}, "FIT_SCF and FIT_MP2 are given together or not at all"),
+    ({"LANE_BASES": "ano-pvqz", "FIT_MP2": "cc-pvqz-ri"}, "FIT_SCF and FIT_MP2 are given together or not at all"),
+    ({"LANE_BASES": "ano-pvqz", "FIT_SCF": "cc-pvqz-jkfit", "FIT_MP2": "--frozen-core"}, "not a basis name"),
+])
+def test_bases_and_fitting_sets_that_are_not_names_are_refused_before_the_wait(batch, env, says):
+    done = run(batch, [geom(batch, "m1")], env=env)
+    assert done.returncode == 1 and says in done.stdout and "start:" not in done.stdout
+    assert not (batch / "rows").exists()
+
+
+@needs_time
+def test_two_bases_with_fitting_sets_both_get_them(batch):
+    env = {"LANE_BASES": "cc-pvtz ano-pvqz", "FIT_SCF": "cc-pvqz-jkfit", "FIT_MP2": "cc-pvqz-ri"}
+    done = run(batch, [geom(batch, "m1")], env=env)
+    assert done.returncode == 0, done.stdout + done.stderr
+    for short, basis in (("ccpvtz", "cc-pvtz"), ("anopvqz", "ano-pvqz")):
+        assert (batch / "rows" / "m1" / f"dfmp2_rows_{short}.npz").read_text().split() == [basis, "cc-pvqz-jkfit", "cc-pvqz-ri"]
+
+
+@needs_time
+@pytest.mark.parametrize(("bases", "says"), [("   ", "LANE_BASES names no basis"), ("cc-pvdz\ncc-pvtz", "LANE_BASES is more than one line")])
+def test_a_bases_setting_that_would_lose_a_basis_is_refused(batch, bases, says):
+    done = run(batch, [geom(batch, "m1")], env={"LANE_BASES": bases})
+    assert done.returncode == 1 and says in done.stdout and "start:" not in done.stdout
+    assert not (batch / "rows").exists()
