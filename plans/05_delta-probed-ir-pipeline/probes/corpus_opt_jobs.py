@@ -29,7 +29,8 @@ sys.path.insert(0, str(CORPUS))
 DECK = CORPUS / "decks" / "deck_v1.json"
 
 
-NEUTRAL_SINGLET_LAYERS = {"A", "A2", "B", "G", "P3", "R4"}   # deck v1's charge 0, singlet; cations (P3c) take their own deck and parent geometry
+# deck v1's charge 0, singlet; cations (P3c) take their own deck and parent geometry. M: probes/measured_rings_candidates.py.
+NEUTRAL_SINGLET_LAYERS = {"A", "A2", "B", "G", "M", "P3", "R4"}
 
 
 def opt_job(row: dict, deck: dict, out_dir: str, source: dict) -> dict:
