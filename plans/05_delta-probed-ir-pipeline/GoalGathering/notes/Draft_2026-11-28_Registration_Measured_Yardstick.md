@@ -173,7 +173,7 @@ with our numbers beside each, not as a verdict on her goal.
 6. The read script and its run on synthetic records: a molecule with a wrong count per representation, an ambiguous pair, a
    resonance-flagged mode, a tier C band, a molecule with one admitted band, two molecules only (the interval's edge).
 7. ~~The ceiling reproduced by a committed script (section 6).~~ Done 28 Nov, 11:17.
-8. The leave-one-anchor-out learning curve of the CC correction (TASKS 338): statement 1 of section 1 rests on it.
+8. The learning curve of the CC correction along the anchor count: it exists up to ten training anchors (21 Oct: CH-oop 7.24 → 6.25 cm⁻¹ held out, still falling) and continues as the registered read of TASKS 291 (milestones 20 to 120 on 122 training and 49 test anchors); statement 1 of section 1 is read there, not here.
 
 ## 13. What may be done before the registration stands
 
