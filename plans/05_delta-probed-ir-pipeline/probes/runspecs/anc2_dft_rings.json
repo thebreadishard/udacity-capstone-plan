@@ -1,0 +1,25 @@
+{
+ "name": "anc2_dft_rings",
+ "purpose": "TASKS 336 (the user, 28 Nov 2026: 'Ja, reken door', then 'Prima, start op anc2'): the DFT step for fourteen single aromatic rings with measured gas-phase fundamentals that the corpus lacks (furan, pyrrole, thiophene, pyrazine, pyrimidine, pyridazine, s-triazine, both oxazoles, thiazole, imidazole, pyrazole, 1H- and 2H-tetrazole; 7 to 10 atoms) — psi4 deck v1 optimisation, then analytic B3LYP/ωB97X labels, the route and server environments of anc2_dft1 (ended 23 Nov, 0 failures). Batch probes/results_m1/measured_rings_dft_2026-11-28/anc2 (probes/measured_rings_candidates.py, commit 1bc2b3f1; the rings have no manifest row, so nothing merges them into the corpus), deployed by probes/deploy_opt_batch.sh with both water smokes passed at 10:08. anc2 is idle since its wave ended on 27 Nov (fully fetched): three lanes of 4 threads, each label under an 8 GB cap on a 30 GB machine. The wait condition is the batch's own ids.txt header: the run starts at once. Not shown before: analytic labels on a sulfur ring through this route (thiophene, thiazole) — a failure is named per molecule and the others continue.",
+ "host": "anc2",
+ "workdir": "/root/dft2",
+ "command": "CODE=/root/dft2/modules/05_support_predictor/corpus LANES=3 THREADS=4 CAP_MB=8192 LABEL_ARGS='--max-memory 6000' bash probes/labels_batch_ccx53.sh /root/dft2 MR /root/dft2/ids.txt '^#'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh",
+   "remote": "/root/dft2/probes/labels_batch_ccx53.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^  [A-Za-z0-9_]+ (optimised|labelled|labels started|KILLED|OPTIMISATION FAILED|LABELS FAILED) ",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(MR\\) ",
+ "end_regex": "^=== \\(MR\\) all done",
+ "dry_run_args": "--dry-run",
+ "threads": 12,
+ "estimate": {
+  "hours": 3,
+  "basis": "not measured for these: the anchor batch's molecules of 10-18 atoms took 1-2 h each at 4 shared threads beside a CC wave; these have 7-10 atoms on an idle machine, three at a time — minutes to a quarter of an hour each is the expectation, the first 'labelled' line corrects it"
+ }
+}
