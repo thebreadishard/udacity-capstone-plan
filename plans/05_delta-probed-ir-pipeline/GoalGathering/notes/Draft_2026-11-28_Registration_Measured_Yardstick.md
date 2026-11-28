@@ -170,6 +170,20 @@ with our numbers beside each, not as a verdict on her goal.
    ones first: 'within what, against what'.
 4. The anharmonic step's level for the rings, and whether it runs for out-of-plane modes by then (TASKS 53, 211).
 5. Which network is 'the release network' at the read (after the retrain on repaired inputs, TASKS 287).
+   **Decided 28 Nov, 22:29 (the user: 'Ja, leg vast'), with decision 66 (measurement networks measure, the release network
+   ships):** the test side is read on two measurement networks and the numbers are reported side by side —
+   (a) *relatives in*: the bare test rings held out of training, their substituted relatives (a test ring as the
+   molecule's whole scaffold; 102 of the ideal list of 600, TASKS 339) trained on — the error on a molecule whose family
+   the network knows, the product's ordinary case; (b) *relatives out*: those relatives held out as well — the error on a
+   ring type it never saw, the strict lower bound. The release network then trains on all anchors, the test rings' own
+   computed Hessians included; no network ever trains on a measured value of a test molecule. Every number in a report
+   names the network that made it. This replaces 'read once, on the release network' in section 2's table, which is to
+   be reworded before the registration stands: read once per measurement network; the release network's read of the
+   test side is reported as that of a network that has seen the rings' computed anchors. Why two: a split with close
+   relatives in training reads lower than a split by scaffold or by time (Sheridan 2013, doi:10.1021/ci400084k; Wu et al.
+   2018, doi:10.1039/C7SC02664A; Yang et al. 2019, doi:10.1021/acs.jcim.9b00237; Meredig et al. 2018,
+   doi:10.1039/C8ME00012C), and a claim must name the split that matches it (Kapoor & Narayanan 2023,
+   doi:10.1016/j.patter.2023.100804) — DOIs checked at Crossref on 28 Nov.
 6. The read script and its run on synthetic records: a molecule with a wrong count per representation, an ambiguous pair, a
    resonance-flagged mode, a tier C band, a molecule with one admitted band, two molecules only (the interval's edge).
 7. ~~The ceiling reproduced by a committed script (section 6).~~ Done 28 Nov, 11:17.
