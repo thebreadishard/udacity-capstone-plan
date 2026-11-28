@@ -76,3 +76,48 @@ is built. Against these counts the compilation's pyridine (10 / 3 / 5 / 9) and p
 
 The band values themselves, their uncertainties and tiers; the trace of pyrazine's 24 values to their first sources; the
 mechanical confirmation of section 2; tetrazole's species.
+
+## 4. The open papers: three downloaded and read, six refused automatic access (28 Nov, 11:54)
+
+On the user's word ('Ja, download'), into the new folder `Papers/open_2026-11-28/` (each file checked to begin with the PDF
+signature): `Boese_Martin_2004_JPCA_108_3085_arXiv.pdf` (309,187 bytes, arxiv.org/pdf/physics/0311069),
+`ZapataTrujillo_McKemmish_2022_VIBFREQ1295_arXiv.pdf` (2,943,704 bytes, arxiv.org/pdf/2302.03824) and
+`Xu_Biczysko_2024_FrontChem_12_1439194.pdf` (1,577,022 bytes, frontiersin.org). **Refused to a script (HTTP 403 or a page
+instead of the PDF) and not worked around:** Bejaoui 2025 (OUP), Pankoke 1993 and Bodenmüller 1998 (De Gruyter and the ZfN
+archive), Esselman 2025 (ACS and PMC), Forsting 2019 (RSC), Johnson 2018 (Elsevier). They are open in a browser: the user's
+to fetch.
+
+**The compilation's harmonic values** (Zapata Trujillo & McKemmish, read in the text): CCSD(T)(F12*)/cc-pVDZ-F12, each
+molecule at its own optimised geometry (tight criteria), Molpro 2020; the authors cite errors of 3–4 cm⁻¹ against the CCSD(T)
+limit for this model chemistry. That is the stated floor of 'difference b' in the draft registration, and it is the level
+`probes/vibfreq_ceiling.py` calls 'the dataset's harmonic value'. The selection rule is as the list of 28 Nov has it: at most
+14 atoms, gas phase, liquid and matrix values left out.
+
+**Boese & Martin 2004** (read in the text; Tables II–VIII give computed and observed fundamentals of benzene, pyridine,
+pyridazine, pyrimidine, pyrazine and s-triazine, with B97-1/TZ2P quartic force fields and the Fermi resonances they had to
+treat). What it says about the measured sets, in the authors' own judgement:
+
+- **benzene** — the compilation of Goodman, Ozkabak & Thakur and newer gas-phase measurements 'agree very well', except two
+  modes in strong Fermi resonance;
+- **pyridine** — the latest assignments are Klots's; the C–H stretches are heavily perturbed, one by 70 cm⁻¹ against their
+  calculation, attributed to a Fermi resonance;
+- **pyridazine** — gas data had to be completed from liquid or solid; all assignments were made with scaled small-basis force
+  fields; 'huge discrepancies' between sources, the out-of-plane values 'almost arbitrary' (one mode ranges from 765 to
+  949 cm⁻¹ between papers);
+- **pyrimidine** — few studies; two out-of-plane modes disputed, one in-plane mode reassigned by them; two modes in strong
+  Fermi resonance where 'the assignment of the two resonating modes appears to be purely arbitrary';
+- **pyrazine** — gas phase for the infrared-active modes, a melt for the Raman-active ones; every C–H stretch perturbed;
+- **s-triazine** — the two a2′ modes are inactive in infrared and Raman and known only from neutron scattering, which the
+  authors judge unreliable throughout (one such value is 124 cm⁻¹ off).
+
+**What this changes in the draft registration's section 2.** The reasons for the designed split rested on the list of 28 Nov,
+which took the azines' sets as 'complete or nearly so'. By this source they are not: pyrazine has gas-phase values for its
+infrared-active modes only (12 of 24 by symmetry: the u species), s-triazine lacks its two a2′ modes in any gas-phase form,
+pyrimidine has disputed modes, and pyridazine — on the choose side — is the worst documented of all, which fits its role.
+The split itself stands (a ring never changes sides), but the test side's admitted bands will be fewer than its mode count,
+and tier C will not be empty. The five-membered rings (furan, pyrrole, thiophene, the oxazoles, thiazole, pyrazole), whose
+sources are high-resolution gas-phase work, carry the 2 cm⁻¹ scoreboard; the azines carry mostly their infrared-active modes.
+The paper is also the first 'higher-level anharmonic shift' of the registration's difference c for the azines and benzene.
+
+**Xu & Biczysko 2024, Table 4** (benzonitrile: experimental values from a gas FTIR study and a threshold-ionisation study
+beside GVPT2 values) is in hand for the benzonitrile rows; not transcribed yet.
