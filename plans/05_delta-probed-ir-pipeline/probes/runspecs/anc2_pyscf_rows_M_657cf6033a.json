@@ -1,0 +1,72 @@
+{
+ "name": "anc2_pyscf_rows_M_657cf6033a",
+ "purpose": "TASKS 336 and 340 (the user, 29 Nov 2026, on the question whether our pyscf code should take the rings still waiting in psi4's queue on anc2: 'Ja, met pyscf'): the ano-pVQZ Hessian rows of yardstick ring M_657cf6033a, the last of lane b's list, by the pyscf draft's DF-MP2 gradient in the slot lane d left free (4 threads, 7,000 MB cap), instead of by psi4 after the lane's ring in progress. The plan is made from the geometry (pyscf_rows.py --geometry; smoked on pyridine on 29 Nov: the same plan as psi4's file and the row equal to 5.6e-10 Eh/bohr²); basis file and fitting sets as the psi4 lanes'. On the same server and settings thiazole's rows by this checkout equalled psi4's to 2.0e-6 Eh/bohr² and 0.001 cm-1 at 4.3 times the speed (run anc2_pyscf_rows_thiazole). The ring is a test molecule: nothing of this run prints a wavenumber. Lane b is stopped at the end of its ring in progress, so psi4 does not make the same rows again. The gradient call is the draft's own (DFMP2(mf).nuc_grad_method().kernel()), as in the draft's pyscf/df/test/test_df_mp2_grad.py and upstream's pyscf/df/test/test_df_ccsd_grad.py; the basis is read with parse_nwchem.load through draft_env.file_basis.",
+ "host": "anc2",
+ "workdir": "/root/pyscf_draft/out",
+ "command": "bash /root/pyscf_draft/probes/wsl_capped.sh 7000 -- env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/dft2/molecules/M_657cf6033a/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 5000 --out /root/pyscf_draft/out/M_657cf6033a_anopvqz_pyscf_rows.npz",
+ "sources": [
+  {
+   "local": "probes/upstream_dfmp2_grad/pyscf_rows.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py"
+  },
+  {
+   "local": "probes/upstream_dfmp2_grad/draft_env.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/draft_env.py"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_rows.py"
+  },
+  {
+   "local": "probes/library_log.py",
+   "remote": "/root/pyscf_draft/probes/library_log.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh",
+   "remote": "/root/pyscf_draft/probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/e8_symmetry.py",
+   "remote": "/root/pyscf_draft/probes/e8_symmetry.py"
+  },
+  {
+   "local": "probes/cc_composite_full_check.py",
+   "remote": "/root/pyscf_draft/probes/cc_composite_full_check.py"
+  },
+  {
+   "local": "probes/dfmp2_swap_check.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_swap_check.py"
+  },
+  {
+   "local": "probes/qc_common.py",
+   "remote": "/root/pyscf_draft/probes/qc_common.py"
+  },
+  {
+   "local": "src/dpir/__init__.py",
+   "remote": "/root/pyscf_draft/src/dpir/__init__.py"
+  },
+  {
+   "local": "src/dpir/symmetry.py",
+   "remote": "/root/pyscf_draft/src/dpir/symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/constants.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/constants.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/vibrations.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/vibrations.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== |^\\[[0-9:]+\\] ",
+  "max_gap_minutes": 60
+ },
+ "marker_regex": "FAILED|refusing|Traceback|KILLED",
+ "end_regex": "^=== PYSCF ROWS (DONE|PARTIAL)",
+ "threads": 4,
+ "estimate": {
+  "hours": 2.0,
+  "basis": "measured on this server and these settings: thiazole (369 functions) 207 s a row; an azine of up to 450 functions scaled by the exponent 2.3 to about 330 s, up to 27 rows"
+ }
+}
