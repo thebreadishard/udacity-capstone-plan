@@ -3,7 +3,7 @@
 *Concept van 29 november 2026, voor de supervisor. Alle bedragen en rekentijden zijn schattingen.*
 
 Het voorstel in één zin. We stellen een lijst voor van 600 moleculen met elk een CCSD(T)-referentie-Hessiaan, te maken in
-twee stappen: de 330 tot 360 goedkoopste nu, de overige grotere via een aanvraag voor Snellius; de methode is
+twee stappen: de 335 tot 370 goedkoopste nu, de overige grotere via een aanvraag voor Snellius; de methode is
 CCSD(T)/cc-pVDZ plus een basissetstap uit MP2, de software is PySCF.
 
 Waarom 600. Het doel is 2 cm⁻¹ per soort vibratie tegen de berekende referentie. In onze oefening met ωB97X als
@@ -11,14 +11,15 @@ plaatsvervanger daalde de fout van de C–H-buiging uit het vlak van 3,5 cm⁻¹
 moleculen waarop het netwerk niet getraind is). Doorgetrokken komt 2,0 bij ongeveer 520 tot 550 moleculen; voorbij 200 is
 dat niet gemeten. 600 laat daar ruimte boven.
 
-Welke moleculen. Aromatische moleculen van C, H, N, O en S, neutraal, van 114 tot 315 basisfuncties in cc-pVDZ (benzeen
-tot trifenyleen). Verdeeld naar wat het netwerk moet leren: stikstof in de ring 170, koolwaterstoffen met een zijgroep 75,
-stikstof in een zijgroep 75, carbonylen 117 (waarvan 70 aldehyden, verder ketonen en chinonen), zuurstof in de ring 45,
-zuurstof in een zijgroep 45, zwavel in de ring 40, zwavel in een zijgroep 20, onvertakte PAK's 13. Daarvan hebben of maken we
+Welke moleculen. Aromatische moleculen van C, H, N, O, P en S, neutraal, van 114 tot 315 basisfuncties in cc-pVDZ (benzeen
+tot trifenyleen). Verdeeld naar wat het netwerk moet leren: stikstof in de ring 140, koolwaterstoffen met een zijgroep 65,
+stikstof in een zijgroep 75, carbonylen 107 (waarvan 60 aldehyden, verder ketonen en chinonen), zuurstof in de ring 45,
+zuurstof in een zijgroep 45, zwavel in de ring 40, zwavel in een zijgroep 20, fosfor in de ring 30 (fosfinines en
+fosfolen), fosfor in een zijgroep 20 (fosfines), onvertakte PAK's 13. Daarvan hebben of maken we
 er 22; te maken zijn er 578. Zestien plaatsen zijn bewust voor de grootste moleculen, om de stap naar groter te kunnen
-meten. De volledige lijst met naam, structuur en geschatte rekentijd per molecuul sturen we mee. Fosfor staat er nog niet
-op. Denkt u bij fosfor aan een fosforatoom in de ring (zoals fosfinine, de fosforvariant van pyridine, of fosfol), aan een
-zijgroep (een fosfine –PH₂, een fosfine-oxide, een fosfonaat), of aan beide?
+meten. De volledige lijst met naam, structuur en geschatte rekentijd per molecuul sturen we mee. Fosfor is nieuw voor ons: de
+vijftig fosformoleculen hebben nog geen DFT-berekening en het netwerk kent het element nog niet. Het zijn alleen
+verbindingen met driewaardig fosfor; fosfine-oxiden en fosfonaten staan er niet bij.
 
 Methode. Per molecuul de Hessiaan uit eindige verschillen van analytische CCSD(T)/cc-pVDZ-gradiënten (bevroren kern), plus
 het verschil tussen MP2/ano-pVQZ en MP2/cc-pVDZ, met dichtheidsfitting. Gecontroleerd op pyridine: de MP2-stap met en
@@ -36,12 +37,12 @@ officiële versie zit. Die geeft dezelfde Hessiaan als psi4: de frequenties vers
 van thiazools Hessiaan ongeveer 200 s tegen ongeveer 900 s met psi4, ruim vier keer zo snel. Daarom stellen we PySCF voor;
 de kosten hieronder zijn met die snelheid gerekend. psi4 blijft de gecontroleerde terugvaloptie.
 
-Rekentijd en kosten. De 578 moleculen samen vragen ongeveer 810.000 core-uren (bij acht gemeten moleculen lag de
+Rekentijd en kosten. De 578 moleculen samen vragen ongeveer 780.000 core-uren (bij acht gemeten moleculen lag de
 werkelijke tijd tussen 0,7 en 1,6 keer onze schatting). Dat is te veel voor € 1.500 tot 2.000, vandaar twee stappen.
 Stap 1, met dat bedrag op de gehuurde servers die we nu gebruiken (16 cores, € 0,21 per uur, samen 115.000 tot 154.000
-core-uren): de 327 tot 364 goedkoopste moleculen, tot ongeveer 200 basisfuncties. Alle soorten zitten erin behalve de
-onvertakte PAK's; die zijn groter, en daarvan hebben we er al vier. Stap 2, de overige 214 tot 251 grotere moleculen:
-ongeveer 650.000 tot 690.000 core-uren. Dat past in een kleine NWO-aanvraag voor Snellius, die tot 1.000.000 core-uren
+core-uren): de 335 tot 372 goedkoopste moleculen, tot ongeveer 200 basisfuncties. Alle soorten zitten erin behalve de
+onvertakte PAK's; die zijn groter, en daarvan hebben we er al vier. Stap 2, de overige 206 tot 243 grotere moleculen:
+ongeveer 625.000 tot 665.000 core-uren. Dat past in een kleine NWO-aanvraag voor Snellius, die tot 1.000.000 core-uren
 gaat, niets kost en volgens SURF binnen één tot twee weken toegang geeft. Zo'n aanvraag wordt ingediend of ondertekend door
 een onderzoeker met een vaste aanstelling. Volgens SURF's documentatie installeren gebruikers er hun eigen software; wij
 hebben dat nog niet geprobeerd.
