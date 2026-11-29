@@ -559,6 +559,19 @@
    "checks": "MP2 row symmetry spread 4.9e-05 / 5.0e-05; basis step rms 7.5e-03; softest 92, 130 cm⁻¹",
    "note": "chain 33c promotion rule: VALID; soft modes within 38 cm⁻¹ of ωB97X",
    "sha16": "e4c7974366f3125d"
+  },
+  {
+   "mol_id": "A2_3740d0ba57",
+   "name": "quinoxaline+SH",
+   "path": "probes/results_m1/new_anchors_2026-11/A2_3740d0ba57/composite_A2_3740d0ba57.npz",
+   "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 15): cc-pVTZ − cc-pVDZ]",
+   "tier": "TZ",
+   "kind": "composite",
+   "status": "carried",
+   "date": "2026-11-29",
+   "checks": "MP2 row symmetry spread 4.3e-04 / 4.0e-04; basis step rms 5.9e-03; softest 99, 172 cm⁻¹",
+   "note": "chain 33c promotion rule: VALID; soft modes within 21 cm⁻¹ of ωB97X",
+   "sha16": "6963c86fcde6735d"
   }
  ]
 }
