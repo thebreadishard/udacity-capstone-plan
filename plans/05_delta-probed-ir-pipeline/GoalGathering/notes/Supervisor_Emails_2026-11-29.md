@@ -8,38 +8,30 @@ de lijst van 600 als Excel-bestand (`Supervisor_List_600_2026-11-29.xlsx`, in de
 
 ## E-mail 1 — de vervolgmail: wat we met het budget van 2026 doen
 
-*Gaat ná de Snellius-mail (e-mail 2 hieronder, door de gebruiker gepland voor 30 november 08:00). Herschreven op 29 november:
-de Snellius-mail zegt dat alle CCSD(T)- en MP2-berekeningen in één aanvraag passen; deze mail zegt waar het budget dan voor is.*
+*Gaat ná de Snellius-mail (e-mail 2 hieronder, door de gebruiker gepland voor 30 november 08:00). Herschreven op 29 november,
+twee keer: de Snellius-mail zegt dat alle CCSD(T)- en MP2-berekeningen in één aanvraag passen; deze mail zegt wat we met het
+budget zouden willen, zonder vragen, en legt de richting vast.*
 
-**Onderwerp:** Vervolg op Snellius: wat we met het budget van 2026 zouden doen
+**Onderwerp:** Vervolg op Snellius: het budget van 2026
 
 Beste [naam],
 
-In mijn vorige mail stond dat alle CCSD(T)- en MP2-berekeningen van de lijst in één Snellius-aanvraag passen. Dan blijft
-jouw vraag: wat doen we met het resterende budget van 2026, € 1.500 tot 2.000? Mijn voorstel: wat niet op Snellius kan
-wachten.
+In mijn vorige mail stond dat alle CCSD(T)- en MP2-berekeningen van de lijst in één Snellius-aanvraag passen. Daarmee ligt
+ook de richting vast: vanaf nu werken we aan één doel, het netwerk trainen tot 2 cm⁻¹ per soort trilling tegen de nieuwe
+CCSD(T)-referenties.
 
-1. **De voorbereiding.** Van de 600 moleculen hebben er 421 nog geen DFT-berekening (geometrie, B3LYP- en
-   ωB97X-Hessiaan). Die moet er zijn vóór de eerste CCSD(T)-berekening en is klein: ongeveer 4.500 core-uren plus het
-   optimaliseren van de geometrieën, enkele procenten van het budget. Met die gegevens kunnen we ook vooraf oefenen: het
-   netwerk op deze lijst trainen met ωB97X in de rol van CCSD(T), en zien of de lijst de 2 cm⁻¹ per soort trilling haalt.
-   Waar dat tegenvalt, passen we de lijst aan voordat de dure uren zijn besteed.
+Het resterende budget van 2026, € 1.500 tot 2.000, zouden we daar graag zo voor gebruiken:
 
-2. **Vast beginnen.** Met de rest rekenen we de goedkoopste referenties van de lijst, van klein naar groot. Het budget is
-   goed voor 115.000 tot 154.000 core-uren; dat zijn de 335 tot 372 goedkoopste moleculen. Zo begint het trainen op echte
-   CCSD(T)-referenties terwijl de aanvraag loopt, en gaat Snellius verder waar het budget ophoudt. Er wordt niets dubbel
-   gerekend. De aanvraag blijft voor alle 578: wat we zo al hebben, is de marge voor als de grote moleculen meer tijd kosten
-   dan geschat.
+1. **De goedkoopste CCSD(T)-referenties van de lijst, van klein naar groot.** Het budget is goed voor 115.000 tot 154.000
+   core-uren; dat zijn de 335 tot 372 goedkoopste moleculen. Dan trainen we al op echte referenties terwijl de aanvraag
+   loopt, en zien we hoe de fout daalt met het aantal referenties. Snellius gaat verder waar het budget ophoudt; er wordt
+   niets dubbel gerekend.
 
-Drie dingen zou ik daarvoor graag weten:
+2. **De DFT-berekeningen voor de 421 moleculen van de lijst die ze nog niet hebben**: de geometrie, de B3LYP-Hessiaan (die
+   het netwerk corrigeert) en de ωB97X-Hessiaan. Klein: ongeveer 4.500 core-uren plus het optimaliseren van de geometrieën.
+   Met ωB97X in de rol van CCSD(T) zien we daarmee ook vooraf of de lijst goed is samengesteld.
 
-- waar het budget besteed kan worden: alleen op het cluster van de universiteit, of ook aan gehuurde rekentijd, waar alles
-  al is ingericht;
-- vóór welke datum het besteed moet zijn;
-- als het het cluster is: of één taak 16 cores en 32 GB mag gebruiken en enkele uren mag lopen, en of gebruikers zelf
-  software mogen installeren (PySCF in een eigen map, zonder beheerdersrechten).
-
-Het voorstel van één pagina en de lijst stuur ik mee.
+De twee lopen naast elkaar. Het voorstel van één pagina en de lijst stuur ik mee.
 
 Groet,
 Frederic
