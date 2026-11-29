@@ -47,14 +47,15 @@ from dfmp2_rows import (
     stored_rows,
 )
 from draft_env import ROWS_SCF, Draft, ScfTolerance, converge, file_basis, file_mark, require_draft
-from library_log import PYSCF_LOG_NAME, pyscf_mole
+from library_log import HEARTBEAT_LEVEL, MAX_LEVEL, PYSCF_LOG_NAME, pyscf_mole
 
 
 @dataclass(frozen=True)
 class Machine:
-    """This run's share of the machine, and where pyscf's own log goes."""
+    """This run's share of the machine, and where pyscf's own log goes and at which level."""
     max_memory_mb: float
     log: TextIO
+    log_level: int = HEARTBEAT_LEVEL
 
 
 def method_text(draft: Draft, plan: RowsPlan, fitting: Fitting, tolerance: ScfTolerance, basis_mark: str | None = None) -> str:
@@ -82,7 +83,7 @@ def gradient(plan: RowsPlan, fitting: Fitting, coords_bohr: np.ndarray, machine:
     when given, else in the basis the plan names."""
     from pyscf import df, mp, scf
 
-    mol = pyscf_mole(machine.log, atom=list(zip(plan.symbols, coords_bohr.reshape(-1, 3), strict=True)),
+    mol = pyscf_mole(machine.log, machine.log_level, atom=list(zip(plan.symbols, coords_bohr.reshape(-1, 3), strict=True)),
                      basis=plan.basis if basis is None else basis,
                      unit="Bohr", cart=plan.cart, max_memory=machine.max_memory_mb)
     mf = scf.RHF(mol).density_fit(auxbasis=fitting.scf)
@@ -105,6 +106,9 @@ def refuse_bad_arguments(a: argparse.Namespace) -> None:
         raise SystemExit("name both fitting sets (--df-basis-scf and --df-basis-mp2) or neither")
     if a.basis_file is not None and a.df_basis_scf is None:
         raise SystemExit("a basis from a file has no fitting sets of its name: give --df-basis-scf and --df-basis-mp2")
+    if not HEARTBEAT_LEVEL <= a.pyscf_log_level <= MAX_LEVEL:
+        # below the heartbeat level the stages after the SCF print nothing: a stuck run cannot be told from a slow one
+        raise SystemExit(f"--pyscf-log-level takes {HEARTBEAT_LEVEL} to {MAX_LEVEL}, not {a.pyscf_log_level}")
     if a.basis_file is not None and not Path(a.basis_file).is_file():
         raise SystemExit(f"no basis file {a.basis_file}")
 
@@ -125,9 +129,9 @@ def run(a: argparse.Namespace) -> int:
     todo = rows_to_run(plan.ks, a.only_row)
     print(f"[{time.strftime('%H:%M:%S')}] {len(todo)} rows of {plan.source} at {plan.basis} "
           f"({'its file ' + a.basis_file if a.basis_file else 'pyscf\'s own'}; {fitting.scf} / {fitting.mp2}), {len(rows)} already done; "
-          f"pyscf {draft.version} at {draft.root}, commit {draft.commit}", flush=True)
+          f"pyscf {draft.version} at {draft.root}, commit {draft.commit}, log level {a.pyscf_log_level}", flush=True)
     with open(out.with_name(PYSCF_LOG_NAME), "a", encoding="utf-8") as log:
-        machine = Machine(a.max_memory_mb, log)
+        machine = Machine(a.max_memory_mb, log, a.pyscf_log_level)
         for k in todo:
             if k in rows:
                 continue
@@ -148,7 +152,8 @@ def run(a: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def parser() -> argparse.ArgumentParser:
+    """Return the command line's parser."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--like", help="a row file of probes/dfmp2_rows.py whose plan is copied")
     ap.add_argument("--symbols-from", help="with --like: the molecule's corpus geometry.json")
@@ -160,7 +165,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--only-row", type=int, action="append", help="compute this displacement of the plan only; repeatable")
     ap.add_argument("--max-memory-mb", type=float, default=6000.0, help="pyscf's max_memory")
-    return run(ap.parse_args(argv))
+    ap.add_argument("--pyscf-log-level", type=int, default=HEARTBEAT_LEVEL,
+                    help="pyscf's verbose for its own log; 6 adds the gradient's timer of every stage")
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    return run(parser().parse_args(argv))
 
 
 if __name__ == "__main__":
