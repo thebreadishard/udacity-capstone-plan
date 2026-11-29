@@ -6,39 +6,40 @@ de lijst van 600 als Excel-bestand (`Supervisor_List_600_2026-11-29.xlsx`, in de
 
 ---
 
-## E-mail 1 — het rekenbudget aan de universiteit
+## E-mail 1 — de vervolgmail: wat we met het budget van 2026 doen
 
-**Onderwerp:** Rekenbudget 2026: wat we ermee zouden willen berekenen
+*Gaat ná de Snellius-mail (e-mail 2 hieronder, door de gebruiker gepland voor 30 november 08:00). Herschreven op 29 november:
+de Snellius-mail zegt dat alle CCSD(T)- en MP2-berekeningen in één aanvraag passen; deze mail zegt waar het budget dan voor is.*
+
+**Onderwerp:** Vervolg op Snellius: wat we met het budget van 2026 zouden doen
 
 Beste [naam],
 
-Je vroeg wat we met het resterende budget van € 1.500 tot 2.000 zouden willen berekenen, en hoe. In het kort: de eerste en
-goedkoopste referentie-Hessianen van de lijst van 600, zodat we al kunnen beginnen terwijl de aanvraag voor Snellius loopt
-(daarover een aparte mail).
+In mijn vorige mail stond dat alle CCSD(T)- en MP2-berekeningen van de lijst in één Snellius-aanvraag passen. Dan blijft
+jouw vraag: wat doen we met het resterende budget van 2026, € 1.500 tot 2.000? Mijn voorstel: wat niet op Snellius kan
+wachten.
 
-Wat we zouden berekenen, in deze volgorde:
+1. **De voorbereiding.** Van de 600 moleculen hebben er 421 nog geen DFT-berekening (geometrie, B3LYP- en
+   ωB97X-Hessiaan). Die moet er zijn vóór de eerste CCSD(T)-berekening en is klein: ongeveer 4.500 core-uren plus het
+   optimaliseren van de geometrieën, enkele procenten van het budget. Met die gegevens kunnen we ook vooraf oefenen: het
+   netwerk op deze lijst trainen met ωB97X in de rol van CCSD(T), en zien of de lijst de 2 cm⁻¹ per soort trilling haalt.
+   Waar dat tegenvalt, passen we de lijst aan voordat de dure uren zijn besteed.
 
-1. De DFT-voorbereiding voor de 421 moleculen van de lijst die nog geen DFT-berekening hebben (geometrie, B3LYP- en
-   ωB97X-Hessiaan). Klein: ongeveer 4.500 core-uren, plus het optimaliseren van de geometrieën.
-2. De goedkoopste CCSD(T)-referenties zelf: CCSD(T)/cc-pVDZ plus de MP2-basissetstap. Op de servers die we nu huren
-   (16 cores, € 0,21 per uur) koopt het budget 115.000 tot 154.000 core-uren; daarmee zijn de 335 tot 372 goedkoopste
-   moleculen te maken, tot ongeveer 200 basisfuncties. Alle soorten zitten erin behalve de onvertakte PAK's, die groter
-   zijn en waarvan we er al vier hebben.
+2. **Vast beginnen.** Met de rest rekenen we de goedkoopste referenties van de lijst, van klein naar groot. Het budget is
+   goed voor 115.000 tot 154.000 core-uren; dat zijn de 335 tot 372 goedkoopste moleculen. Zo begint het trainen op echte
+   CCSD(T)-referenties terwijl de aanvraag loopt, en gaat Snellius verder waar het budget ophoudt. Er wordt niets dubbel
+   gerekend. De aanvraag blijft voor alle 578: wat we zo al hebben, is de marge voor als de grote moleculen meer tijd kosten
+   dan geschat.
 
-Hoe: met PySCF, open source, zonder licentie. Eén molecuul is een reeks losse taken van 16 cores (CCSD(T)) of 4 cores
-(MP2), die elk een half uur tot enkele uren duren en hervat kunnen worden; een taak die wordt afgebroken kost hooguit één
-gradiënt. Tot 250 basisfuncties past alles in 32 GB. De software installeren we zelf in een eigen map (een Conda-omgeving
-en een eigen build van PySCF); we hebben geen beheerdersrechten nodig.
+Drie dingen zou ik daarvoor graag weten:
 
-Om te weten of dit op het cluster van de universiteit kan, zou ik graag vier dingen weten:
+- waar het budget besteed kan worden: alleen op het cluster van de universiteit, of ook aan gehuurde rekentijd, waar alles
+  al is ingericht;
+- vóór welke datum het besteed moet zijn;
+- als het het cluster is: of één taak 16 cores en 32 GB mag gebruiken en enkele uren mag lopen, en of gebruikers zelf
+  software mogen installeren (PySCF in een eigen map, zonder beheerdersrechten).
 
-- hoeveel cores en hoeveel geheugen één taak mag gebruiken (wij hebben 16 cores en 32 GB nodig);
-- hoe lang een taak mag lopen;
-- of gebruikers zelf software mogen installeren, en of de rekennodes bij internet kunnen (voor de installatie);
-- hoe het budget daar wordt afgerekend: per core-uur, en tegen welk tarief.
-
-Als het cluster dit niet toelaat, kan hetzelfde werk op de gehuurde servers waar we nu op rekenen; daar is alles al
-ingericht. Het voorstel van één pagina en de lijst stuur ik mee.
+Het voorstel van één pagina en de lijst stuur ik mee.
 
 Groet,
 Frederic
