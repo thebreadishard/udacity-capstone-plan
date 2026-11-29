@@ -1,9 +1,11 @@
 """The ideal list of coupled-cluster anchors by the supervisor's criteria (TASKS 339; the user, 28 Nov 2026: 'laten we een lijst
 van 600 maken, beredeneerd, de ideale lijst').
 
-Scope: neutral closed-shell molecules of C, H, N, O and S, one fragment, no atom with a formal charge (nitro groups and
-N-oxides are left out with it), with an aromatic ring of five atoms or more or a quinone ring; fluorine and chlorine are out (the supervisor, 25 Nov
-2026). The fourteen rings of the measured yardstick are never anchors: a test molecule is not trained on
+Scope: neutral closed-shell molecules of C, H, N, O, P and S (phosphorus since 29 Nov 2026, the user: as the other
+elements the supervisor named; no corpus row holds it, so its classes are the named PHOSPHORUS_ENTRIES), one fragment,
+no atom with a formal charge (nitro groups and N-oxides are left out with it), with an aromatic ring of five atoms or more
+or a quinone ring; fluorine and chlorine are out (the supervisor, 25 Nov 2026). The fourteen rings of the
+measured yardstick are never anchors: a test molecule is not trained on
 (GoalGathering/notes/Draft_2026-11-28_Registration_Measured_Yardstick.md). Their substituted relatives are listed and counted
 in the report — whether they may be trained on is a decision this tool does not take.
 
@@ -53,9 +55,11 @@ import anchor_plan as AP
 
 PLAN = Path(__file__).resolve().parents[1]
 REGISTRY = PLAN / "modules" / "05_support_predictor" / "out" / "ANCHORS_STATUS.json"
-ALLOWED_ELEMENTS = frozenset({"H", "C", "N", "O", "S"})
-HETERO = frozenset({"N", "O", "S"})
-ANO_PVQZ_FUNCTIONS = {"H": 30, "C": 55, "N": 55, "O": 55, "S": 59}   # thiazole 369, pyridine 480 (psi4's counts, 28 Nov 2026)
+ALLOWED_ELEMENTS = frozenset({"H", "C", "N", "O", "P", "S"})
+HETERO = frozenset({"N", "O", "P", "S"})
+# thiazole 369, pyridine 480 (psi4's counts, 28 Nov 2026); phosphorus is taken as sulfur, its neighbour in the row, and was
+# not counted by a program
+ANO_PVQZ_FUNCTIONS = {"H": 30, "C": 55, "N": 55, "O": 55, "P": 59, "S": 59}
 SKIPPED_LAYERS = frozenset({"C", "P3c"})          # QM9; the cations
 NAMED_LAYERS = frozenset({"A", "T", "D"})         # the corpus's molecules from the literature
 UNUSABLE_STATUS = frozenset({"failed", "moved"})  # a corpus row whose DFT failed, or that left the corpus
@@ -72,10 +76,13 @@ YARDSTICK_RINGS = (   # probes/measured_rings_candidates.py's RINGS; a test pins
     "c1ccoc1", "c1cc[nH]c1", "c1ccsc1", "c1cnccn1", "c1cncnc1", "c1ccnnc1", "c1ncncn1", "c1cocn1", "c1cnoc1", "c1cscn1",
     "c1c[nH]cn1", "c1cn[nH]c1", "c1nnn[nH]1", "c1nn[nH]n1")
 QUOTAS = {   # 600 in all. The supervisor's weights: hydrocarbons and nitrogen first, carbonyl as its own question (aldehydes
-             # and quinones), sulfur least; aromatic hydrocarbons and quinones are set by how many exist at this size
-    "aromatic hydrocarbon": 30, "hydrocarbon with side group": 75, "nitrogen in ring": 140, "nitrogen side group": 75,
-    "carbonyl: aldehyde": 70, "carbonyl: quinone": 10, "carbonyl: ring ketone": 15, "carbonyl: ketone": 15,
-    "carbonyl: other": 20, "oxygen in ring": 45, "oxygen side group": 45, "sulfur in ring": 40, "sulfur side group": 20}
+             # and quinones), sulfur least; aromatic hydrocarbons and quinones are set by how many exist at this size.
+             # Phosphorus (29 Nov 2026): the fifty named entries, its places taken from nitrogen in ring (30, which the
+             # overflow gives back), the aldehydes (10) and the hydrocarbons with a side group (10)
+    "aromatic hydrocarbon": 30, "hydrocarbon with side group": 65, "nitrogen in ring": 110, "nitrogen side group": 75,
+    "carbonyl: aldehyde": 60, "carbonyl: quinone": 10, "carbonyl: ring ketone": 15, "carbonyl: ketone": 15,
+    "carbonyl: other": 20, "oxygen in ring": 45, "oxygen side group": 45, "sulfur in ring": 40, "sulfur side group": 20,
+    "phosphorus in ring": 30, "phosphorus side group": 20}
 OVERFLOW = ("nitrogen in ring", "hydrocarbon with side group")   # the cheaper class first
 NEW_ENTRIES = {   # named molecules that may be missing from the corpus: larger PAHs, quinones, the detected cyano-PAHs
     "anthracene": "c1ccc2cc3ccccc3cc2c1", "phenanthrene": "c1ccc2c(c1)ccc1ccccc12", "pyrene": "c1cc2ccc3cccc4ccc(c1)c2c34",
@@ -104,6 +111,33 @@ NEW_ENTRIES = {   # named molecules that may be missing from the corpus: larger 
     "benzo[h]quinoline": "c1ccc2c(c1)ccc1cccnc12", "dibenzofuran": "c1ccc2c(c1)oc1ccccc12", "benzofuran": "c1ccc2occc2c1",
     "1-naphthol": "Oc1cccc2ccccc12", "2-naphthol": "Oc1ccc2ccccc2c1", "dibenzothiophene": "c1ccc2c(c1)sc1ccccc12",
     "benzothiophene": "c1ccc2sccc2c1", "thianthrene": "c1ccc2c(c1)Sc1ccccc1S2"}
+PHOSPHORUS_ENTRIES = {   # the corpus holds no phosphorus (29 Nov 2026), so both classes are these structures and nothing else:
+    # phosphinines and phospholes with the side groups of the hydrocarbon classes, their benzo-fused forms; aryl, benzyl and
+    # styryl phosphines and two phosphaalkynes. Trivalent phosphorus only (a test holds it): a phosphine oxide or a
+    # phosphonate also holds oxygen and is not listed. The phospholes are listed knowingly: RDKit calls their ring
+    # aromatic, the real ones are pyramidal at phosphorus and weakly aromatic at most, and a 1H-phosphole can shift its
+    # hydrogen to carbon — the anchor is the Hessian at the listed structure's minimum, as for every other entry. All
+    # fifty lie within the breadth limit, so none depends on a depth place.
+    "phosphinine": "c1ccpcc1", "2-methylphosphinine": "Cc1ccccp1", "3-methylphosphinine": "Cc1cccpc1",
+    "4-methylphosphinine": "Cc1ccpcc1", "2,6-dimethylphosphinine": "Cc1cccc(C)p1", "2,4,6-trimethylphosphinine": "Cc1cc(C)pc(C)c1",
+    "2-ethylphosphinine": "CCc1ccccp1", "2-vinylphosphinine": "C=Cc1ccccp1", "2-ethynylphosphinine": "C#Cc1ccccp1",
+    "4-ethynylphosphinine": "C#Cc1ccpcc1", "1,3-diphosphinine": "c1cpcpc1", "1,4-diphosphinine": "c1cpccp1",
+    "1,3,5-triphosphinine": "c1pcpcp1", "1H-phosphole": "c1cc[pH]c1", "1-methylphosphole": "Cp1cccc1",
+    "2-methyl-1H-phosphole": "Cc1ccc[pH]1", "3-methyl-1H-phosphole": "Cc1cc[pH]c1", "2,5-dimethyl-1H-phosphole": "Cc1ccc(C)[pH]1",
+    "3,4-dimethyl-1H-phosphole": "Cc1c[pH]cc1C", "1H-phosphindole": "c1ccc2[pH]ccc2c1", "1-methylphosphindole": "Cp1ccc2ccccc21",
+    "2H-isophosphindole": "c1ccc2c[pH]cc2c1", "phosphinoline": "c1ccc2pcccc2c1", "isophosphinoline": "c1ccc2cpccc2c1",
+    "2-methylphosphinoline": "Cc1ccc2ccccc2p1", "5H-benzo[b]phosphindole": "c1ccc2c(c1)[pH]c1ccccc12",
+    "acridophosphine": "c1ccc2pc3ccccc3cc2c1", "2-phenylphosphinine": "c1ccc(-c2ccccp2)cc1",
+    "4-phenylphosphinine": "c1ccc(-c2ccpcc2)cc1", "1-phenylphosphole": "c1ccc(-p2cccc2)cc1",
+    "phenylphosphine": "Pc1ccccc1", "methylphenylphosphine": "CPc1ccccc1", "dimethylphenylphosphine": "CP(C)c1ccccc1",
+    "benzylphosphine": "PCc1ccccc1", "2-tolylphosphine": "Cc1ccccc1P", "3-tolylphosphine": "Cc1cccc(P)c1",
+    "4-tolylphosphine": "Cc1ccc(P)cc1", "1,2-phenylenediphosphine": "Pc1ccccc1P", "1,4-phenylenediphosphine": "Pc1ccc(P)cc1",
+    "1-naphthylphosphine": "Pc1cccc2ccccc12", "2-naphthylphosphine": "Pc1ccc2ccccc2c1", "diphenylphosphine": "c1ccc(Pc2ccccc2)cc1",
+    "phenylphosphaethyne": "P#Cc1ccccc1", "mesitylphosphaethyne": "Cc1cc(C)c(C#P)c(C)c1",
+    "(E)-styrylphosphine": "P/C=C/c1ccccc1",
+    "2,6-dimethylphenylphosphine": "Cc1cccc(C)c1P", "mesitylphosphine": "Cc1cc(C)c(P)c(C)c1",
+    "ethylphenylphosphine": "CCPc1ccccc1", "4-ethylphenylphosphine": "CCc1ccc(P)cc1", "2-ethylphenylphosphine": "CCc1ccccc1P"}
+NEW_ENTRIES.update(PHOSPHORUS_ENTRIES)
 
 
 @dataclass(frozen=True)
@@ -226,6 +260,10 @@ def _element_class(mol: Chem.Mol) -> str:
     if heavy == {"C"}:
         return "aromatic hydrocarbon" if all(a.GetIsAromatic() for a in mol.GetAtoms()) else "hydrocarbon with side group"
     in_rings = {a.GetSymbol() for a in mol.GetAtoms() if a.IsInRing()}
+    # the rarer element names the class: a molecule with phosphorus and sulfur fills a phosphorus place, as one with sulfur
+    # and oxygen fills a sulfur place
+    if "P" in heavy:
+        return "phosphorus in ring" if "P" in in_rings else "phosphorus side group"
     if "S" in heavy:
         return "sulfur in ring" if "S" in in_rings else "sulfur side group"
     if "O" in heavy:

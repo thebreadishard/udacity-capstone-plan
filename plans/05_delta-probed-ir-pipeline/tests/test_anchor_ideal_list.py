@@ -66,13 +66,19 @@ def canonical(smiles: str) -> str:
     ("c1ccc2sccc2c1", "sulfur in ring"),
     ("c1ccc2c(c1)Sc1ccccc1S2", "sulfur in ring"),
     ("Sc1ccccc1", "sulfur side group"),
+    ("c1ccpcc1", "phosphorus in ring"),
+    ("c1ccc2[pH]ccc2c1", "phosphorus in ring"),
+    ("Pc1ccccc1", "phosphorus side group"),
+    ("P#Cc1ccccc1", "phosphorus side group"),
+    ("Pc1ccc2sccc2c1", "phosphorus side group"),
+    ("CP(C)(=O)c1ccccc1", "phosphorus side group"),
 ])
 def test_a_molecule_in_scope_gets_its_most_specific_class(smiles: str, kind: str) -> None:
     assert L.classify(Chem.MolFromSmiles(smiles)) == kind
 
 
 @pytest.mark.parametrize("smiles", [
-    "Fc1ccccc1", "Clc1ccccc1", "Brc1ccccc1", "c1ccc(P)cc1",          # elements
+    "Fc1ccccc1", "Clc1ccccc1", "Brc1ccccc1", "c1ccc([SiH3])cc1",     # elements
     "C1CCCCC1", "CCO", "O=C1CCCCC1", "O=C1C=C1",                     # no aromatic ring and no quinone ring
     "O=C1CCC(=O)CC1", "O=C1CCC(=O)C1", "O=C1C=CC1=O",                # saturated or four-membered diketones are no quinones
     "c1cc[nH+]cc1", "O=[N+]([O-])c1ccccc1", "[O-][n+]1ccccc1",       # a charged atom: cation, nitro, N-oxide
@@ -90,10 +96,39 @@ def test_the_quotas_are_six_hundred_and_the_new_entries_are_the_named_molecules(
                 "acenaphthylene": "C12H8", "tetracene": "C18H12", "chrysene": "C18H12", "triphenylene": "C18H12",
                 "benz[a]anthracene": "C18H12", "9,10-anthraquinone": "C14H8O2", "phenalenone": "C13H8O",
                 "9-cyanoanthracene": "C15H9N", "2-cyanoindene": "C10H7N", "1-cyanopyrene": "C17H9N", "1,10-phenanthroline": "C12H8N2",
-                "benzo[h]quinoline": "C13H9N", "thianthrene": "C12H8S2", "p-benzoquinone": "C6H4O2"}
+                "benzo[h]quinoline": "C13H9N", "thianthrene": "C12H8S2", "p-benzoquinone": "C6H4O2",
+                "phosphinine": "C5H5P", "1H-phosphole": "C4H5P", "phosphinoline": "C9H7P", "phenylphosphine": "C6H7P",
+                "phenylphosphaethyne": "C7H5P", "5H-benzo[b]phosphindole": "C12H9P", "1,3,5-triphosphinine": "C3H3P3"}
     assert {name: formulas[name] for name in expected} == expected
     assert len({canonical(s) for s in L.NEW_ENTRIES.values()}) == len(L.NEW_ENTRIES)
     assert all(L.classify(Chem.MolFromSmiles(s)) in L.QUOTAS for s in L.NEW_ENTRIES.values())
+
+
+def test_phosphorus_has_fifty_entries_thirty_in_the_ring_and_all_trivalent_without_another_hetero_element() -> None:
+    mols = [Chem.MolFromSmiles(s) for s in L.PHOSPHORUS_ENTRIES.values()]
+    assert all(a.GetTotalValence() == 3 for mol in mols for a in mol.GetAtoms() if a.GetSymbol() == "P")
+    kinds = [L.classify(mol) for mol in mols]
+    assert kinds.count("phosphorus in ring") == L.QUOTAS["phosphorus in ring"] == 30
+    assert kinds.count("phosphorus side group") == L.QUOTAS["phosphorus side group"] == 20
+    assert all(L.is_plain(Chem.MolFromSmiles(s)) for s in L.PHOSPHORUS_ENTRIES.values())
+    assert all(L.PHOSPHORUS_ENTRIES[name] == L.NEW_ENTRIES[name] for name in L.PHOSPHORUS_ENTRIES)
+
+
+def test_a_phosphorus_molecule_is_priced_with_sulfurs_function_counts() -> None:
+    row = {"id": "N_p", "name": "phosphinine", "smiles": "c1ccpcc1", "layer": "new", "status": "not in corpus"}
+    made = L.candidate(row, PRICES)
+    assert made is not None and made.functions == 5 * 14 + 18 + 5 * 5
+    assert made.core_hours == pytest.approx(PRICES.core_hours(11, 113, 5 * 55 + 59 + 5 * 30))
+
+
+def test_every_phosphorus_entry_lies_within_the_breadth_limit_and_states_its_double_bonds() -> None:
+    limit = L.ListPlan().breadth_limit
+    for name, smiles in L.PHOSPHORUS_ENTRIES.items():
+        made = L.candidate({"id": name, "name": name, "smiles": smiles, "layer": "new", "status": "not in corpus"}, PRICES)
+        assert made is not None and made.functions <= limit, name
+        mol = Chem.MolFromSmiles(smiles)
+        Chem.FindPotentialStereoBonds(mol)
+        assert not any(b.GetStereo() == Chem.BondStereo.STEREOANY for b in mol.GetBonds()), name
 
 
 def test_the_yardsticks_rings_are_the_candidates_tools_own() -> None:
