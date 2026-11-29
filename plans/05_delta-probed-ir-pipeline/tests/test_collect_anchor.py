@@ -96,6 +96,91 @@ def test_a_run_that_ended_in_a_failure_still_comes_home_and_ends_with_its_own_co
     assert (server["out"] / "cc" / "grad_00_p.npy").exists() and not (server["out"] / "mp2").exists()
 
 
+def make_imaginary(server, apt_line):
+    """The stand-in run as the wave leaves an imaginary CC/DZ Hessian: the file under its other name, the log's two lines."""
+    (server["run"] / "hessian_ccsd_t.npz").rename(server["run"] / "hessian_ccsd_t_IMAGINARY.npz")
+    (server["cc"] / "anchors.log").write_text(f"=== (AS3) {ID} hessian IMAGINARY 2026-11-29\n" + apt_line)
+
+
+@linux
+def test_an_imaginary_hessian_with_its_apt_is_passed_on_to_the_mp2_rows_and_the_composite(server):
+    make_imaginary(server, f"=== (AS3) {ID} apt PASS {{}}\n")
+    waits = collect(server)
+    assert waits.returncode == 2 and "passed on; the composite is what is judged" in waits.stdout, waits.stdout + waits.stderr
+    assert "softest modes within 40" in waits.stdout
+    assert "MP2 rows of both bases are not finished yet" in waits.stdout
+    assert (server["out"] / "cc" / "hessian_ccsd_t_IMAGINARY.npz").exists()
+    finish_mp2(server)
+    stub = server["ssh"].parent / "bin"                       # a python that only says what it was asked to build, and fails
+    stub.mkdir()
+    (stub / "python").write_text('#!/usr/bin/env bash\necho "asked: $*"\nexit 1\n', newline="\n")
+    (stub / "python").chmod(0o755)
+    server["env"]["PATH"] = f"{stub}{os.pathsep}{server['env']['PATH']}"
+    built = collect(server)
+    assert built.returncode == 1 and "COMPOSITE BUILD FAILED" in built.stdout
+    asked = (server["out"] / "composite_build.log").read_text()
+    assert "cc_composite_full_check.py build" in asked and "/cc/hessian_ccsd_t_IMAGINARY.npz" in asked
+
+
+@linux
+def test_an_imaginary_hessian_whose_apt_failed_or_whose_file_is_missing_is_not_passed_on(server):
+    make_imaginary(server, f"=== (AS3) {ID} apt FAIL {{}}\n")
+    failed = collect(server)
+    assert failed.returncode == 3 and "ended as APT_FAILED" in failed.stdout
+    (server["cc"] / "anchors.log").write_text(f"=== (AS3) {ID} hessian IMAGINARY x\n=== (AS3) {ID} apt PASS {{}}\n")
+    (server["run"] / "apt_ccsd_t_field.npz").unlink()
+    waiting = collect(server)
+    assert waiting.returncode == 2 and "nothing fetched" in waiting.stdout
+
+
+@linux
+def test_an_imaginary_hessian_without_an_apt_line_names_the_relaunch_and_waits_while_its_apt_runs(server):
+    make_imaginary(server, "")
+    title = f"python cc_apt_field.py geom --out results/{ID}_ccpvdz/apt_ccsd_t_field.npz"       # the wave's own, relative form
+    at_work = subprocess.Popen([BASH, "-c", f"exec -a '{title}' sleep 30"])
+    try:
+        busy = collect(server)
+        assert busy.returncode == 2 and "nothing fetched" in busy.stdout and not server["out"].exists(), busy.stdout + busy.stderr
+    finally:
+        at_work.kill()
+        at_work.wait()
+    for title in (f"python cc_apt_field_check.py results/{ID}_ccpvdz/apt_ccsd_t_field.npz", "bash /root/dpir/probes/anchor_wave.sh list"):
+        at_work = subprocess.Popen([BASH, "-c", f"exec -a '{title}' sleep 30"])     # the APT's check; a wave still on another molecule
+        try:
+            busy = collect(server)
+            assert busy.returncode == 2 and not server["out"].exists(), title + busy.stdout + busy.stderr
+        finally:
+            at_work.kill()
+            at_work.wait()
+    left = collect(server)
+    assert left.returncode == 3 and "relaunch the wave" in left.stdout and "ended as IMAGINARY" in left.stdout
+
+
+@linux
+def test_a_copy_that_the_server_has_outgrown_is_named_as_that(server):
+    make_imaginary(server, "")
+    (server["run"] / "apt_ccsd_t_field.npz").rename(server["run"].parent / "apt_made_later.npz")
+    assert collect(server).returncode == 3                                        # home without its APT
+    (server["run"].parent / "apt_made_later.npz").rename(server["run"] / "apt_ccsd_t_field.npz")
+    (server["cc"] / "anchors.log").write_text(f"=== (AS3) {ID} hessian IMAGINARY x\n=== (AS3) {ID} apt PASS {{}}\n")
+    grown = collect(server)
+    assert grown.returncode == 1 and "sha256 MISMATCH" in grown.stdout and "has grown since this copy" in grown.stdout
+    (server["run"] / "e8_fd.log").write_text("changed on the server\n")
+    changed = collect(server)
+    assert changed.returncode == 1 and "sha256 MISMATCH" in changed.stdout and "has grown" not in changed.stdout
+
+
+@linux
+def test_the_accepted_apt_of_an_imaginary_hessian_counts_and_a_missing_hessian_file_waits(server):
+    make_imaginary(server, f"=== (AS3) {ID} apt ACCEPTED by the user\n")
+    (server["run"] / "hessian_ccsd_t_IMAGINARY.npz").rename(server["run"].parent / "aside.npz")
+    waiting = collect(server)
+    assert waiting.returncode == 2 and "nothing fetched" in waiting.stdout
+    (server["run"].parent / "aside.npz").rename(server["run"] / "hessian_ccsd_t_IMAGINARY.npz")
+    passed = collect(server)
+    assert passed.returncode == 2 and "passed on" in passed.stdout and "MP2 rows" in passed.stdout
+
+
 @linux
 def test_the_user_s_accepted_apt_counts_as_an_end(server):
     (server["cc"] / "anchors.log").write_text(f"=== (AS3) {ID} hessian DONE 2026-11-22\n=== (AS3) {ID} apt ACCEPTED by the user\n")

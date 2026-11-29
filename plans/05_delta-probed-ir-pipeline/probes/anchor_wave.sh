@@ -3,12 +3,15 @@
 # anchor server bootstrapped by probes/bootstrap_anchors_cpx62.sh. One line per molecule in the list: name|geometry.json|workers|threads|mem_mb.
 # Per molecule, in order:
 #   1. the CCSD(T)/cc-pVDZ FD Hessian, through probes/run_anchors_hel23_parallel.sh with that one entry (its own ANCHOR … lines go to the log);
-#   2. if the Hessian is DONE, the CC APT by the field route (probes/cc_apt_field.py, 16 threads), checked by probes/cc_apt_field_check.py.
+#   2. if the Hessian is DONE or IMAGINARY, the CC APT by the field route (probes/cc_apt_field.py, 16 threads), checked by probes/cc_apt_field_check.py.
 #      The sum rule must be ≤ 1e-6. The FD run writes its own CC APT from the captured relaxed dipoles (apt_ccsd_t.npz, since 3 Oct), so the
 #      two routes are compared as F2 compared them on benzene: max |ΔP| ≤ 1e-3 e (water smoke on anchors3, 12 Oct).
 # Results go to /root/dpir/probes/results/<name>_ccpvdz/. The log is /root/dpir/anchors.log. Its markers are lines starting
 # "=== (AS3) ": "<name> hessian DONE|FAILED|IMAGINARY", "<name> apt PASS|FAIL", and "wave done" at the end. probes/watch.sh reports them
 # (check_anchors3). A molecule whose Hessian file already exists is not recomputed, so a relaunch resumes the wave.
+# An IMAGINARY CC/DZ Hessian is not the anchor's verdict (29 Nov 2026, TASKS 344): at the DFT geometry the cc-pVDZ bonds are
+# compressed, which can turn a soft bend imaginary, and the composite with the MP2 basis step is a minimum (benzonitrile, three
+# molecules of wave 1). So the APT is made for it too, and probes/collect_anchor.sh judges the composite.
 #   setsid nohup bash /root/dpir/probes/anchor_wave.sh /root/dpir/wave1.txt > /dev/null 2>&1 < /dev/null &
 # TWO_ROUTE (default 'energy' since 13 Oct 2026) goes to the anchor runner: the reference gradient is checked by the energy route after the partial
 # runs instead of pyscf's slow (T) route before them. WAIT_PGREP=<pattern>: wait while a process matching it runs (a run started by an earlier wave).
@@ -32,10 +35,12 @@ while IFS='|' read -r name geom W T M; do
   out="results/${name}_ccpvdz"
   if [ -f "$out/hessian_ccsd_t.npz" ]; then
     mark "$name hessian DONE (found, not recomputed)"
+  elif [ -f "$out/hessian_ccsd_t_IMAGINARY.npz" ]; then
+    mark "$name hessian IMAGINARY (found, not recomputed)"
   else
     ROOT="$ROOT" PY="$PY" LOG="$LOG" ANCHOR_LIST="$name|$geom|$out|$W|$T|$M|$FAST" bash "$ROOT/run_anchors_hel23_parallel.sh" < /dev/null
     if [ -f "$out/hessian_ccsd_t.npz" ]; then mark "$name hessian DONE"
-    elif [ -f "$out/hessian_ccsd_t_IMAGINARY.npz" ]; then mark "$name hessian IMAGINARY"; continue
+    elif [ -f "$out/hessian_ccsd_t_IMAGINARY.npz" ]; then mark "$name hessian IMAGINARY"
     else mark "$name hessian FAILED (see $out/e8_fd.log)"; continue; fi
   fi
   apt="$out/apt_ccsd_t_field.npz"
