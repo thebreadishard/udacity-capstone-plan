@@ -3,7 +3,7 @@
 *Concept van 29 november 2026. Alle bedragen en rekentijden zijn schattingen.*
 
 Het voorstel in één zin. Een lijst van 600 moleculen met elk een CCSD(T)-referentie-Hessiaan, te maken in
-één aanvraag voor Snellius, met het budget van 2026 voor de DFT-berekeningen die eraan voorafgaan; de methode is
+één aanvraag voor Snellius, met het budget van 2026 voor de DFT-berekeningen; de methode is
 CCSD(T)/cc-pVDZ plus een basissetstap uit MP2, de software is PySCF.
 
 Waarom 600. Het doel is 2 cm⁻¹ per soort vibratie tegen de berekende referentie. In een oefening met ωB97X als
