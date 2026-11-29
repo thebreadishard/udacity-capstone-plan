@@ -59,17 +59,17 @@ def ring_rows(manifest: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda r: (r["n_atoms"], r["id"]))
 
 
-def write_batch(folder: Path, rows: list[dict], deck: dict, server_root: str) -> None:
+def write_batch(folder: Path, rows: list[dict], deck: dict, server_root: str, list_name: str = LIST_NAME) -> None:
     """One host's batch as `probes/deploy_opt_batch.sh` takes it: molecules/<id>/job.json and ids.txt, smallest first."""
     (folder / "molecules").mkdir(parents=True)
     for row in rows:
         job = corpus_opt_jobs.opt_job(row, deck, f"{server_root}/{row['id']}",
-                                      {"list": LIST_NAME, "name": row["name"], "smiles": row["smiles"]})
+                                      {"list": list_name, "name": row["name"], "smiles": row["smiles"]})
         if len(job["xyz_angstrom"]) != row["n_atoms"]:
             raise SystemExit(f"{row['name']}: {len(job['xyz_angstrom'])} atoms embedded, the SMILES has {row['n_atoms']}")
         (folder / "molecules" / row["id"]).mkdir()
         (folder / "molecules" / row["id"] / "job.json").write_text(json.dumps(job, indent=1), encoding="utf-8", newline="\n")
-    (folder / "ids.txt").write_text(f"# {LIST_NAME}, smallest first\n" + "".join(r["id"] + "\n" for r in rows),
+    (folder / "ids.txt").write_text(f"# {list_name}, smallest first\n" + "".join(r["id"] + "\n" for r in rows),
                                     encoding="utf-8", newline="\n")
 
 
