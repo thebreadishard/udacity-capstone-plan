@@ -57,7 +57,7 @@ the corpus's sizes (the four large PAHs stay a separate read); anything against 
 
 ## 7. Open choices for the user
 
-1. Run on the 179 molecules now (a first, weak read at once) or wait for the 533.
+1. Decided by the user on 29 Nov 2026: wait for the 533; nothing is trained on the 179.
 2. Where the DFT of the 354 runs: the laptop (about three weeks alone), a rented server (about 116 EUR of labels plus the
    optimisations), or the university.
 3. The lines of section 4: 4 cm⁻¹ and ten molecules for a hole are my proposal.
