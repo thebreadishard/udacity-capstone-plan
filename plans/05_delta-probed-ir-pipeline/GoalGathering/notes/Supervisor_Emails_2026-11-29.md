@@ -24,9 +24,8 @@ Van het resterende budget van 2026 hebben we dan maar een klein deel nodig. We z
 DFT-berekeningen van de 421 moleculen van de lijst die ze nog niet hebben: de geometrie, de B3LYP-Hessiaan (die het netwerk
 corrigeert) en de ωB97X-Hessiaan. Dat is ongeveer 4.500 core-uren plus het optimaliseren van de geometrieën.
 
-Als dat nu al loopt, kan Snellius vanaf de eerste dag aan elk molecuul van de lijst beginnen, en heeft het netwerk voor elke
-nieuwe referentie meteen zijn invoer. Met ωB97X in de rol van CCSD(T) zien we bovendien vooraf of de lijst goed is
-samengesteld.
+Dan heeft het netwerk voor elke nieuwe referentie meteen zijn invoer, en zien we met ωB97X in de rol van CCSD(T) vooraf
+of de lijst goed is samengesteld.
 
 Het voorstel van één pagina en de lijst stuur ik mee.
 
