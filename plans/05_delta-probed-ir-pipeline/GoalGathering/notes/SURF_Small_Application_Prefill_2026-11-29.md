@@ -76,7 +76,7 @@ far the real time was 0.7 to 1.6 times our estimate, and the largest molecules w
 We therefore request 1,000,000 SBU on Snellius, CPU only, no GPU.
 
 Software: PySCF (open source), built by us from source in our own space, with our own analytic DF-MP2 gradient, which
-is under review for PySCF and not yet in a release; Python 3.12 with NumPy, SciPy and h5py in a virtual or Conda
+we are contributing to PySCF and which is not yet in a release; Python 3.12 with NumPy, SciPy and h5py in a virtual or Conda
 environment; compilers and CMake from the system's modules. Psi4 (Conda package) as a second program for cross-checks.
 No licensed software.
 
