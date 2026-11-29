@@ -32,10 +32,10 @@ Leave empty: this is not a continuation.
 
 ## Local facilities
 
-[HERS to confirm what her institute offers; a draft:] The project needs about 600,000 to 800,000 core-hours within a
-year, as some 200 to 240 independent calculations of 16 cores each, the largest with more than 32 GB of memory. Our own
-means so far are rented 16-core cloud servers paid from the group's budget, on which the first, cheapest third of the
-molecules is being computed; the remaining, larger molecules exceed that budget and the capacity available to us locally.
+[HERS to confirm what her institute offers; a draft:] The project needs about 780,000 core-hours within a year, as
+578 independent calculations of 16 cores each, the largest with more than 32 GB of memory. Our own means so far are
+rented 16-core cloud servers, on which the first 22 molecules were computed; the full set exceeds that budget many
+times over and the capacity available to us locally.
 
 ## Scientific project description
 
@@ -52,8 +52,8 @@ extrapolated, 2 cm⁻¹ needs about 520 to 550 molecules.
 
 We therefore compute a designed set of 600 reference Hessians at CCSD(T)/cc-pVDZ with an MP2 basis-set correction to
 ano-pVQZ: aromatic molecules of C, H, N, O, P and S, 114 to 315 cc-pVDZ basis functions, chosen by class (heteroatom in
-the ring or in a side group, carbonyls, unsubstituted PAHs). The cheapest 335 to 372 are computed on our own means. This
-application covers the remaining 206 to 243 larger molecules. The reference set, the network and the code will be
+the ring or in a side group, carbonyls, unsubstituted PAHs). Twenty-two of them exist or are being computed on our own means;
+this application covers the other 578. The reference set, the network and the code will be
 published openly.
 
 ## Technical project requirements
@@ -65,13 +65,13 @@ gradients are kept, so a job that reaches the wall-time limit loses one gradient
 each other.
 
 A typical job uses 16 cores (CCSD(T)) or 4 cores (MP2). A CCSD(T) gradient takes from half an hour to several hours;
-a whole molecule takes from about 1,000 to about 15,600 core-hours, median about 2,100 to 2,700. Memory: molecules of up
+a whole molecule takes from about 25 to about 15,600 core-hours, median about 670. Memory: molecules of up
 to 250 basis functions fit the 32 GB of the servers we rent now; the 16 largest, up to 315 basis functions, need more, which we
 would measure on a fat node first. Scratch on the node's local disk: up to roughly 100 GB per job, removed at the job's
 end. Output: under 1 GB per molecule, under 200 GB in total, copied to our own storage as each molecule finishes; no
 long-term storage at SURF is needed.
 
-Total: 206 to 243 molecules, estimated at 625,000 to 665,000 core-hours on thin nodes. On eight molecules measured so
+Total: 578 molecules, estimated at 780,000 core-hours on thin nodes. On eight molecules measured so
 far the real time was 0.7 to 1.6 times our estimate, and the largest molecules will run on fat nodes at a higher rate.
 We therefore request 1,000,000 SBU on Snellius, CPU only, no GPU.
 
@@ -113,6 +113,7 @@ Yes.
 - Whether a master's student at another institution may be a user on her project (SURF's call: users may be students;
   the form's first line concerns applicants).
 - Which local facilities her institute has, for the 'Local facilities' field.
-- Whether to ask for the whole list (578 molecules, about 780,000 core-hours) here instead of only step 2 — then her
-  2026 budget stays free, and the request is still within 1,000,000 SBU before the fat-node rate.
+- Decided by the user on 29 Nov 2026: the request covers the whole list (578 molecules), not only the larger ones. The
+  margin under 1,000,000 SBU is then about a quarter: if the real times run at the upper end of our spread (1.6 times)
+  the allocation does not cover everything, and an interim raise is not possible above the small application's limit.
 - The memory of the 16 largest molecules is not measured; the scratch figure is an estimate.

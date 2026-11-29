@@ -3,7 +3,7 @@
 *Concept van 29 november 2026, voor de supervisor. Alle bedragen en rekentijden zijn schattingen.*
 
 Het voorstel in één zin. We stellen een lijst voor van 600 moleculen met elk een CCSD(T)-referentie-Hessiaan, te maken in
-twee stappen: de 335 tot 370 goedkoopste nu, de overige grotere via een aanvraag voor Snellius; de methode is
+één aanvraag voor Snellius, waarbij uw budget van 2026 de goedkoopste moleculen alvast kan laten rekenen; de methode is
 CCSD(T)/cc-pVDZ plus een basissetstap uit MP2, de software is PySCF.
 
 Waarom 600. Het doel is 2 cm⁻¹ per soort vibratie tegen de berekende referentie. In onze oefening met ωB97X als
@@ -38,14 +38,14 @@ van thiazools Hessiaan ongeveer 200 s tegen ongeveer 900 s met psi4, ruim vier k
 de kosten hieronder zijn met die snelheid gerekend. psi4 blijft de gecontroleerde terugvaloptie.
 
 Rekentijd en kosten. De 578 moleculen samen vragen ongeveer 780.000 core-uren (bij acht gemeten moleculen lag de
-werkelijke tijd tussen 0,7 en 1,6 keer onze schatting). Dat is te veel voor € 1.500 tot 2.000, vandaar twee stappen.
-Stap 1, met dat bedrag op de gehuurde servers die we nu gebruiken (16 cores, € 0,21 per uur, samen 115.000 tot 154.000
+werkelijke tijd tussen 0,7 en 1,6 keer onze schatting). Dat past in één kleine NWO-aanvraag voor Snellius: tot 1.000.000 core-uren, kosteloos, volgens SURF binnen één tot
+twee weken toegang, in te dienen door een onderzoeker met een vaste aanstelling. Een concept met een tekst per veld van
+het formulier sturen we mee. De marge is ongeveer een kwart; valt de werkelijke tijd aan de bovenkant van onze
+spreiding uit, dan dekt de toekenning niet alles. Uw budget kan daarnaast, of in afwachting van de toekenning, de
+goedkoopste moleculen laten rekenen: met € 1.500 tot 2.000 op de gehuurde servers die we nu gebruiken (16 cores, € 0,21 per uur, samen 115.000 tot 154.000
 core-uren): de 335 tot 372 goedkoopste moleculen, tot ongeveer 200 basisfuncties. Alle soorten zitten erin behalve de
-onvertakte PAK's; die zijn groter, en daarvan hebben we er al vier. Stap 2, de overige 206 tot 243 grotere moleculen:
-ongeveer 625.000 tot 665.000 core-uren. Dat past in een kleine NWO-aanvraag voor Snellius, die tot 1.000.000 core-uren
-gaat, niets kost en volgens SURF binnen één tot twee weken toegang geeft. Zo'n aanvraag wordt ingediend of ondertekend door
-een onderzoeker met een vaste aanstelling. Volgens SURF's documentatie installeren gebruikers er hun eigen software; wij
+onvertakte PAK's; die zijn groter, en daarvan hebben we er al vier. Volgens SURF's documentatie installeren gebruikers er hun eigen software; wij
 hebben dat nog niet geprobeerd.
 
-Volgorde. Eerst stap 1, waar u dat het liefst laat rekenen. Bij 200 en bij 300 moleculen meten we de fout opnieuw, zodat de
-aanvraag voor stap 2 op een gemeten curve rust in plaats van op een doorgetrokken lijn.
+Volgorde. De goedkoopste moleculen eerst, de grootste het laatst. Bij 200 en bij 300 moleculen meten we de fout opnieuw,
+zodat we weten of 600 nodig is of dat het doel eerder bereikt wordt.
