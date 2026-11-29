@@ -1,7 +1,7 @@
 # Twee e-mails aan de supervisor — concept van 29 november 2026
 
 *Concept, niet verstuurd. De gebruiker verstuurt zelf. Alle rekentijden en bedragen zijn schattingen. Bijlagen bij beide:
-de lijst van 600 (`probes/results_m1/anchor_ideal_2026-11-29/pyscf_speed/ideal_list.tsv`) en het voorstel van één pagina
+de lijst van 600 als Excel-bestand (`Supervisor_List_600_2026-11-29.xlsx`, in deze map) en het voorstel van één pagina
 (`Supervisor_Proposal_Reference_Hessians_2026-11-29.md`).*
 
 ---
