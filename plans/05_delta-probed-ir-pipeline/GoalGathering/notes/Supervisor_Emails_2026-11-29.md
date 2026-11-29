@@ -12,7 +12,7 @@ de lijst van 600 als Excel-bestand (`Supervisor_List_600_2026-11-29.xlsx`, in de
 twee keer: de Snellius-mail zegt dat alle CCSD(T)- en MP2-berekeningen in één aanvraag passen; deze mail zegt wat we met het
 budget zouden willen, zonder vragen, en legt de richting vast.*
 
-**Onderwerp:** Vervolg op Snellius: het budget van 2026
+**Onderwerp:** Vervolg op Snellius: DFT-berekeningen uit het budget van 2026
 
 Beste [naam],
 
@@ -20,14 +20,32 @@ In mijn vorige mail stond dat alle CCSD(T)- en MP2-berekeningen van de lijst in 
 ook de richting vast: vanaf nu werken we aan één doel, het netwerk trainen tot 2 cm⁻¹ per soort trilling tegen de nieuwe
 CCSD(T)-referenties.
 
-Van het resterende budget van 2026 hebben we dan maar een klein deel nodig. We zouden het graag gebruiken voor de
-DFT-berekeningen van de 421 moleculen van de lijst die ze nog niet hebben: de geometrie, de B3LYP-Hessiaan (die het netwerk
-corrigeert) en de ωB97X-Hessiaan. Dat is ongeveer 4.500 core-uren plus het optimaliseren van de geometrieën.
+Van het resterende budget van 2026 is dan maar een klein deel nodig. We zouden het graag gebruiken voor de DFT-berekeningen
+van de moleculen van de lijst die ze nog niet hebben. Hieronder wat je nodig hebt als je er een aanvraag voor moet invullen.
 
-Dan heeft het netwerk voor elke nieuwe referentie meteen zijn invoer, en zien we met ωB97X in de rol van CCSD(T) vooraf
-of de lijst goed is samengesteld.
+**Welke moleculen.** 421 van de 600 moleculen van de lijst; in het Excel-bestand zijn het de rijen met "DFT aanwezig: nee".
+Aromatisch, neutraal, gesloten schil, van C, H, N, O, P en S, 9 tot 30 atomen (mediaan 17). Naar soort: 145 met stikstof
+(94 in de ring, 51 in een zijgroep), 80 carbonylen, 57 met zuurstof buiten een carbonyl, 36 met zwavel, 50 met fosfor en
+53 koolwaterstoffen zonder heteroatoom.
 
-Het voorstel van één pagina en de lijst stuur ik mee.
+**Wat we per molecuul berekenen.**
+1. De geometrie, geoptimaliseerd met B3LYP/6-31G* (psi4).
+2. Op die geometrie de harmonische Hessiaan en de dipoolafgeleiden, analytisch, met B3LYP/6-31G* en met ωB97X/6-31G* (PySCF).
+
+**Waarvoor.** De B3LYP-geometrie is het punt waarop later de CCSD(T)-Hessiaan wordt berekend. De B3LYP-Hessiaan is de invoer
+van het netwerk: dat is wat het naar CCSD(T) corrigeert. De ωB97X-Hessiaan gebruiken we als plaatsvervanger voor CCSD(T),
+om vooraf te zien of de lijst goed is samengesteld.
+
+**Rekentijd.** Ongeveer 540 taak-uren van 8 cores, dus ongeveer 4.500 core-uren. Per molecuul 6 minuten tot 7 uur, mediaan
+een uur. De schatting komt uit de gemeten tijden van 705 moleculen die we met dezelfde methode al hebben gerekend, tot en
+met 30 atomen. Het optimaliseren komt erbij en is klein: op de veertien ringen van vorige week 13 tot 19 seconden tegen
+800 tot 1.500 seconden voor de Hessianen.
+
+**Wat één taak nodig heeft.** Eén molecuul per taak, 8 cores, de taken onafhankelijk van elkaar en per molecuul te
+hervatten. Geheugen: 1,2 tot 1,6 GB gemeten bij 7 tot 10 atomen; voor de grootste moleculen meer, binnen een gewone node.
+Uitvoer: enkele MB per molecuul. Software: psi4 en PySCF, beide open source, in een eigen Conda-omgeving, geen licentie.
+
+Het voorstel en de lijst zaten bij mijn vorige mail.
 
 Groet,
 Frederic
