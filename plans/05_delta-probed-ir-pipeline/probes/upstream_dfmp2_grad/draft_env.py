@@ -46,7 +46,9 @@ def require_draft() -> Draft:
     changed = _git(imported, "status", "--porcelain", "--", "pyscf")
     if changed:
         raise SystemExit(f"{imported} has uncommitted or untracked files under pyscf/; a record could not name what made it")
-    return Draft(imported, _git(imported, "rev-parse", "--short", "HEAD"), pyscf.__version__)
+    # twelve digits, not git's own choice: that length grows with a repository's objects, and one commit must read the same
+    # from the laptop's worktree and from a server's fresh clone (compare_rows.py --one-program compares the texts)
+    return Draft(imported, _git(imported, "rev-parse", "--short=12", "HEAD"), pyscf.__version__)
 
 
 @dataclass(frozen=True)
