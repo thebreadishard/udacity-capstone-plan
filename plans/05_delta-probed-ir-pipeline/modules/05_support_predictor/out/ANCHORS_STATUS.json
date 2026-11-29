@@ -507,6 +507,19 @@
    "checks": "MP2 row symmetry spread 9.1e-04 / 8.8e-04; basis step rms 5.9e-03; softest 149, 174 cm⁻¹",
    "note": "chain 33c promotion rule: VALID",
    "sha16": "27ac4036262d2a64"
+  },
+  {
+   "mol_id": "B_0399263529",
+   "name": "quinoline+OH",
+   "path": "probes/results_m1/new_anchors_2026-11/B_0399263529/composite_B_0399263529.npz",
+   "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
+   "tier": "TZ",
+   "kind": "composite",
+   "status": "carried",
+   "date": "2026-11-29",
+   "checks": "MP2 row symmetry spread 1.8e-03 / 1.8e-03; basis step rms 5.8e-03; softest 122, 171 cm⁻¹",
+   "note": "chain 33c promotion rule: VALID",
+   "sha16": "965ca7397530759e"
   }
  ]
 }

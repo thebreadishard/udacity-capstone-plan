@@ -25,7 +25,7 @@ The unit of inference is the **molecule**, never the band. Four roles, fixed her
 
 | role | meaning | molecules |
 |---|---|---|
-| test | locked; read once, on the release network; used to choose nothing | furan, pyrrole, thiophene, pyrazine, pyrimidine, s-triazine, 1,3-oxazole, 1,2-oxazole, thiazole, pyrazole |
+| test | locked; read once per measurement network (one with the rings' substituted relatives in training, one without; section 12, item 5) — the release network's own read is reported apart, as that of a network that has seen the rings' computed anchors; used to choose nothing | furan, pyrrole, thiophene, pyrazine, pyrimidine, s-triazine, 1,3-oxazole, 1,2-oxazole, thiazole, pyrazole |
 | choose | may tune the one correction of section 9 and help choose between recipes; leave-one-molecule-out | pyridazine, imidazole; isotopologues of any molecule not on the test side (C₆D₆, pyridine-d₅) |
 | trained | in the corpus, not a CC anchor; only network-bypassed quantities are used | benzofuran, benzothiophene |
 | anchor | a CC anchor of the corpus; only network-bypassed quantities are used | benzene, pyridine, naphthalene, indole, indene, benzonitrile (its CC Hessian is not VALID: reference terms not read on it) |
@@ -177,9 +177,9 @@ with our numbers beside each, not as a verdict on her goal.
    the network knows, the product's ordinary case; (b) *relatives out*: those relatives held out as well — the error on a
    ring type it never saw, the strict lower bound. The release network then trains on all anchors, the test rings' own
    computed Hessians included; no network ever trains on a measured value of a test molecule. Every number in a report
-   names the network that made it. This replaces 'read once, on the release network' in section 2's table, which is to
-   be reworded before the registration stands: read once per measurement network; the release network's read of the
-   test side is reported as that of a network that has seen the rings' computed anchors. Why two: a split with close
+   names the network that made it. Section 2's table says so since 29 Nov 2026 (it read 'read once, on the release network'): read once per measurement
+   network; the release network's read of the test side is reported as that of a network that has seen the rings'
+   computed anchors. Why two: a split with close
    relatives in training reads lower than a split by scaffold or by time (Sheridan 2013, doi:10.1021/ci400084k; Wu et al.
    2018, doi:10.1039/C7SC02664A; Yang et al. 2019, doi:10.1021/acs.jcim.9b00237; Meredig et al. 2018,
    doi:10.1039/C8ME00012C), and a claim must name the split that matches it (Kapoor & Narayanan 2023,
