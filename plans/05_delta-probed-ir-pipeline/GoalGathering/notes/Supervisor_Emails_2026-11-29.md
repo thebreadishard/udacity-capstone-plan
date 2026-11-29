@@ -60,6 +60,11 @@ Ik heb de aanvraag geschreven voor de hele lijst: 578 moleculen, geschat op 780.
 1.000.000 is ongeveer een kwart; bij acht gemeten moleculen lag de werkelijke tijd tussen 0,7 en 1,6 keer onze schatting.
 Valt het tegen, dan vangt het budget van de universiteit dat op.
 
+Wat erin zit: 578 kleine aromatische moleculen van 9 tot 30 atomen, opgebouwd uit C, H, N, O, P en S. Ingedeeld naar
+hun hoofdkenmerk zijn het 207 moleculen met stikstof (in de ring of in een zijgroep), 107 carbonylen, 86 met zuurstof
+buiten een carbonyl, 56 met zwavel, 50 met fosfor en 72 koolwaterstoffen zonder heteroatoom. De hele lijst, met per
+molecuul de soort en de geschatte rekentijd, staat in het Excel-bestand.
+
 Eén keuze vooraf. De MP2-stap rekenen we met een gradiënt die we zelf voor PySCF hebben geschreven en die nog niet in een
 officiële versie zit: een voorbereidende wijziging is door de beheerders van PySCF goedgekeurd, de gradiënt zelf dienen we
 nog in. We kunnen (a) nu aanvragen en onze eigen build op Snellius installeren, wat SURF's documentatie toestaat, of
