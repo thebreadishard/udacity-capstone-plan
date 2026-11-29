@@ -1,0 +1,76 @@
+{
+ "name": "anc2_pyscf_row_indole",
+ "purpose": "TASKS 340 (the user, 29 Nov 2026, before hel1-2 is deleted: 'Draai de pyscf-tests eerst nog op hel1-2'): the larger molecule still owed. One ano-pVQZ Hessian row (row 0) of indole (A_76e053ce6a, 16 atoms, about 705 functions against thiazole's 369) by the pyscf draft's DF-MP2 gradient with 8 threads under a 20,000 MB cap: the time of a row and the peak memory at twice the size measured so far, beside psi4's rows of the same molecule running on ano1 (TASKS 320). Runs beside the furan run (4 threads) on 16 cores.",
+ "host": "anc2",
+ "workdir": "/root/pyscf_draft/out",
+ "command": "bash /root/pyscf_draft/probes/wsl_capped.sh 20000 -- env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/pyscf_draft/geom/A_76e053ce6a/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 14000 --out /root/pyscf_draft/out/A_76e053ce6a_anopvqz_pyscf_row0.npz --only-row 0",
+ "sources": [
+  {
+   "local": "probes/upstream_dfmp2_grad/pyscf_rows.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py"
+  },
+  {
+   "local": "probes/upstream_dfmp2_grad/draft_env.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/draft_env.py"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_rows.py"
+  },
+  {
+   "local": "probes/library_log.py",
+   "remote": "/root/pyscf_draft/probes/library_log.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh",
+   "remote": "/root/pyscf_draft/probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/e8_symmetry.py",
+   "remote": "/root/pyscf_draft/probes/e8_symmetry.py"
+  },
+  {
+   "local": "probes/cc_composite_full_check.py",
+   "remote": "/root/pyscf_draft/probes/cc_composite_full_check.py"
+  },
+  {
+   "local": "probes/dfmp2_swap_check.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_swap_check.py"
+  },
+  {
+   "local": "probes/qc_common.py",
+   "remote": "/root/pyscf_draft/probes/qc_common.py"
+  },
+  {
+   "local": "src/dpir/__init__.py",
+   "remote": "/root/pyscf_draft/src/dpir/__init__.py"
+  },
+  {
+   "local": "src/dpir/symmetry.py",
+   "remote": "/root/pyscf_draft/src/dpir/symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/constants.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/constants.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/vibrations.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/vibrations.py"
+  },
+  {
+   "local": "probes/results_m1/new_anchors_2026-11/A_76e053ce6a/server/geometry.json",
+   "remote": "/root/pyscf_draft/geom/A_76e053ce6a/geometry.json"
+  }
+ ],
+ "progress": {
+  "regex": "^=== |^\\[[0-9:]+\\] ",
+  "max_gap_minutes": 60
+ },
+ "marker_regex": "FAILED|refusing|Traceback|KILLED",
+ "end_regex": "^=== PYSCF ROWS (DONE|PARTIAL)",
+ "threads": 8,
+ "estimate": {
+  "hours": 1.5,
+  "basis": "a guess this run replaces: thiazole's 207 s a row at 4 threads, scaled by (705/369)^3 and halved for 8 threads, is about 12 minutes; the scaling exponent is not measured at this size"
+ }
+}

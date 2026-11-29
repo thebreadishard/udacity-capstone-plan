@@ -1,0 +1,72 @@
+{
+ "name": "anc2_pyscf_rows_furan",
+ "purpose": "TASKS 340 (the user, 29 Nov 2026, before hel1-2 is deleted: 'Draai de pyscf-tests eerst nog op hel1-2'): the oxygen-ring comparison still owed. All 15 ano-pVQZ Hessian rows of furan (yardstick ring M_b911597a90) by the pyscf draft's DF-MP2 gradient, same settings as the ring of the morning (4 threads, 7,000 MB cap), to be compared row by row with psi4's file of the same ring fetched today (compare_rows.py; differences only, the ring is a test molecule and no wavenumber of it is printed).",
+ "host": "anc2",
+ "workdir": "/root/pyscf_draft/out",
+ "command": "bash /root/pyscf_draft/probes/wsl_capped.sh 7000 -- env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/dft2/molecules/M_b911597a90/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 5000 --out /root/pyscf_draft/out/M_b911597a90_anopvqz_pyscf_rows.npz",
+ "sources": [
+  {
+   "local": "probes/upstream_dfmp2_grad/pyscf_rows.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py"
+  },
+  {
+   "local": "probes/upstream_dfmp2_grad/draft_env.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/draft_env.py"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_rows.py"
+  },
+  {
+   "local": "probes/library_log.py",
+   "remote": "/root/pyscf_draft/probes/library_log.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh",
+   "remote": "/root/pyscf_draft/probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/e8_symmetry.py",
+   "remote": "/root/pyscf_draft/probes/e8_symmetry.py"
+  },
+  {
+   "local": "probes/cc_composite_full_check.py",
+   "remote": "/root/pyscf_draft/probes/cc_composite_full_check.py"
+  },
+  {
+   "local": "probes/dfmp2_swap_check.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_swap_check.py"
+  },
+  {
+   "local": "probes/qc_common.py",
+   "remote": "/root/pyscf_draft/probes/qc_common.py"
+  },
+  {
+   "local": "src/dpir/__init__.py",
+   "remote": "/root/pyscf_draft/src/dpir/__init__.py"
+  },
+  {
+   "local": "src/dpir/symmetry.py",
+   "remote": "/root/pyscf_draft/src/dpir/symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/constants.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/constants.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/vibrations.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/vibrations.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== |^\\[[0-9:]+\\] ",
+  "max_gap_minutes": 60
+ },
+ "marker_regex": "FAILED|refusing|Traceback|KILLED",
+ "end_regex": "^=== PYSCF ROWS (DONE|PARTIAL)",
+ "threads": 4,
+ "estimate": {
+  "hours": 1.0,
+  "basis": "measured on this server at these settings: 140-152 s a row on a 7-atom ring, 207 s on thiazole; furan has 9 atoms and 15 rows"
+ }
+}
