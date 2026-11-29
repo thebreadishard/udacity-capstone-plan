@@ -481,6 +481,19 @@
    "checks": "MP2 row symmetry spread 5.7e-05 / 5.2e-05; basis step rms 6.0e-03; softest 128, 174 cm⁻¹",
    "note": "chain 33c promotion rule: VALID",
    "sha16": "3e6818360e0566be"
+  },
+  {
+   "mol_id": "B_222ec4b9bc",
+   "name": "isoquinoline+OH",
+   "path": "probes/results_m1/new_anchors_2026-11/B_222ec4b9bc/composite_B_222ec4b9bc.npz",
+   "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
+   "tier": "TZ",
+   "kind": "composite",
+   "status": "carried",
+   "date": "2026-11-29",
+   "checks": "MP2 row symmetry spread 3.8e-05 / 3.3e-05; basis step rms 5.9e-03; softest 116, 180 cm⁻¹",
+   "note": "chain 33c promotion rule: VALID",
+   "sha16": "33e863c10293cf85"
   }
  ]
 }
