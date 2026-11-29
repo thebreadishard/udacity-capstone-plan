@@ -42,7 +42,8 @@ met 30 atomen. Het optimaliseren komt erbij en is klein: op de veertien ringen v
 800 tot 1.500 seconden voor de Hessianen.
 
 **Wat één taak nodig heeft.** Eén molecuul per taak, 8 cores, de taken onafhankelijk van elkaar en per molecuul te
-hervatten. Geheugen: 1,2 tot 1,6 GB gemeten bij 7 tot 10 atomen; voor de grootste moleculen meer, binnen een gewone node.
+hervatten. Geheugen: gemeten 1,2 tot 1,7 GB bij 7 tot 10 atomen en 3 tot 4 GB bij 16 tot 18 atomen; voor de grootste (30 atomen)
+niet gemeten, naar schatting rond 10 GB. Met 16 GB per taak is er ruimte.
 Uitvoer: enkele MB per molecuul. Software: psi4 en PySCF, beide open source, in een eigen Conda-omgeving, geen licentie.
 
 Het voorstel en de lijst zaten bij mijn vorige mail.
