@@ -533,6 +533,32 @@
    "checks": "MP2 row symmetry spread 2.0e-05 / 1.8e-05; basis step rms 5.9e-03; softest 92, 173 cm⁻¹",
    "note": "chain 33c promotion rule: VALID; soft modes within 21 cm⁻¹ of ωB97X",
    "sha16": "0632e78545bd7b3b"
+  },
+  {
+   "mol_id": "A2_2ca281c2d5",
+   "name": "quinoxaline+CN",
+   "path": "probes/results_m1/new_anchors_2026-11/A2_2ca281c2d5/composite_A2_2ca281c2d5.npz",
+   "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 12): cc-pVTZ − cc-pVDZ]",
+   "tier": "TZ",
+   "kind": "composite",
+   "status": "carried",
+   "date": "2026-11-29",
+   "checks": "MP2 row symmetry spread 6.6e-05 / 5.3e-05; basis step rms 7.5e-03; softest 89, 119 cm⁻¹",
+   "note": "chain 33c promotion rule: VALID; soft modes within 36 cm⁻¹ of ωB97X",
+   "sha16": "acf57dae42c0f57e"
+  },
+  {
+   "mol_id": "B_10592ae395",
+   "name": "indole+CN",
+   "path": "probes/results_m1/new_anchors_2026-11/B_10592ae395/composite_B_10592ae395.npz",
+   "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
+   "tier": "TZ",
+   "kind": "composite",
+   "status": "carried",
+   "date": "2026-11-29",
+   "checks": "MP2 row symmetry spread 4.9e-05 / 5.0e-05; basis step rms 7.5e-03; softest 92, 130 cm⁻¹",
+   "note": "chain 33c promotion rule: VALID; soft modes within 38 cm⁻¹ of ωB97X",
+   "sha16": "e4c7974366f3125d"
   }
  ]
 }
