@@ -3,7 +3,7 @@
 *Concept van 29 november 2026, voor de supervisor. Alle bedragen en rekentijden zijn schattingen.*
 
 Het voorstel in één zin. We stellen een lijst voor van 600 moleculen met elk een CCSD(T)-referentie-Hessiaan, te maken in
-één aanvraag voor Snellius, waarbij jouw budget van 2026 de goedkoopste moleculen alvast kan laten rekenen; de methode is
+één aanvraag voor Snellius, met jouw budget van 2026 voor de DFT-berekeningen die eraan voorafgaan; de methode is
 CCSD(T)/cc-pVDZ plus een basissetstap uit MP2, de software is PySCF.
 
 Waarom 600. Het doel is 2 cm⁻¹ per soort vibratie tegen de berekende referentie. In onze oefening met ωB97X als
@@ -27,25 +27,28 @@ zonder dichtheidsfitting verschilt 0,04 tot 0,26 cm⁻¹ (rms per soort vibratie
 molecuul tot 1·10⁻⁵ a.u. De ano-pVQZ-stap verschuift pyridines banden ongeveer 5 cm⁻¹ (rms) ten opzichte van dezelfde stap
 met cc-pVTZ, uit het vlak omhoog; dat is de richting die Semidalas en Martin voor benzeen vinden
 ([doi 10.1080/00268976.2023.2263593](https://doi.org/10.1080/00268976.2023.2263593)). Of het een verbetering is tegen
-experiment, meten we op veertien ringen met gemeten gasfasespectra. Hun berekeningen zijn vandaag klaar; de vergelijking
-met de gemeten banden volgt daarna.
+experiment, meten we op veertien ringen met gemeten gasfasespectra. Hun berekeningen zijn klaar; de vergelijking met de
+gemeten banden volgt.
 
 Software. PySCF voor beide delen, open source. De CCSD(T)-gradiënt gebruiken we al; onze correcties daarop zijn in
 PySCF opgenomen. Voor de MP2-stap hebben we zelf een analytische gradiënt voor PySCF geschreven, die nog niet in de
-officiële versie zit. Die geeft dezelfde Hessiaan als psi4: de frequenties verschillen hooguit 0,023 cm⁻¹ op pyridine en
-0,001 cm⁻¹ op thiazool, in ano-pVQZ. En onze code is sneller: op dezelfde server, met dezelfde vier threads, kost een rij
-van thiazools Hessiaan ongeveer 200 s tegen ongeveer 900 s met psi4, ruim vier keer zo snel. Daarom stellen we PySCF voor;
-de kosten hieronder zijn met die snelheid gerekend. psi4 blijft de gecontroleerde terugvaloptie.
+officiële versie zit. Die geeft dezelfde Hessiaan als psi4: de frequenties verschillen hooguit 0,023 cm⁻¹ op pyridine,
+0,001 op thiazool en 0,005 op furaan, in ano-pVQZ. In die basisset is onze code vier keer zo snel: op dezelfde server, met
+dezelfde vier threads, kost een rij van furaans Hessiaan ongeveer 210 s tegen ongeveer 830 s met psi4. In cc-pVTZ zijn
+de twee even snel; het verschil komt van de integraalbibliotheek van PySCF, die een algemeen gecontracteerde basisset als
+ano-pVQZ beter afhandelt ([doi 10.1002/jcc.23981](https://doi.org/10.1002/jcc.23981)). Daarom stellen we PySCF voor; de
+kosten hieronder zijn met die snelheid gerekend. psi4 blijft de gecontroleerde terugvaloptie.
 
 Rekentijd en kosten. De 578 moleculen samen vragen ongeveer 780.000 core-uren (bij acht gemeten moleculen lag de
 werkelijke tijd tussen 0,7 en 1,6 keer onze schatting). Dat past in één kleine NWO-aanvraag voor Snellius: tot 1.000.000 core-uren, kosteloos, volgens SURF binnen één tot
 twee weken toegang, in te dienen door een onderzoeker met een vaste aanstelling. Een concept met een tekst per veld van
-het formulier sturen we mee. De marge is ongeveer een kwart; valt de werkelijke tijd aan de bovenkant van onze
-spreiding uit, dan dekt de toekenning niet alles. Jouw budget kan daarnaast, of in afwachting van de toekenning, de
-goedkoopste moleculen laten rekenen: met € 1.500 tot 2.000 op de gehuurde servers die we nu gebruiken (16 cores, € 0,21 per uur, samen 115.000 tot 154.000
-core-uren): de 335 tot 372 goedkoopste moleculen, tot ongeveer 200 basisfuncties. Alle soorten zitten erin behalve de
-onvertakte PAK's; die zijn groter, en daarvan hebben we er al vier. Volgens SURF's documentatie installeren gebruikers er hun eigen software; wij
-hebben dat nog niet geprobeerd.
+het formulier sturen we mee. De marge is ongeveer een kwart. Volgens SURF's documentatie installeren gebruikers er hun
+eigen software; wij hebben dat nog niet geprobeerd.
+
+Jouw budget van 2026. Daarvan is dan maar een klein deel nodig: de DFT-berekeningen van de 421 moleculen van de lijst die
+ze nog niet hebben (geometrie, B3LYP- en ωB97X-Hessiaan), ongeveer 4.500 core-uren plus het optimaliseren van de
+geometrieën. Als dat nu al loopt, kan Snellius vanaf de eerste dag aan elk molecuul beginnen, en zien we met ωB97X als
+plaatsvervanger vooraf of de lijst goed is samengesteld.
 
 Volgorde. De goedkoopste moleculen eerst, de grootste het laatst. Bij 200 en bij 300 moleculen meten we de fout opnieuw,
 zodat we weten of 600 nodig is of dat het doel eerder bereikt wordt.
