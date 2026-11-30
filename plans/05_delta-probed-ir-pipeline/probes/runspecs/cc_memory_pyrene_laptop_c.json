@@ -1,0 +1,34 @@
+{
+ "name": "cc_memory_pyrene_laptop_c",
+ "purpose": "TASKS 339, third launch of the memory test (the user, 30 Nov 2026: 'Ja, herstart'): one reference CCSD(T)/cc-pVDZ gradient of pyrene (274 functions) with --max-memory 9000 under a 12,288 MB cap; /usr/bin/time -v gives the peak and the wall time. The second launch (cc_memory_pyrene_laptop_b) spent 16 h in the inline two-route check: pyscf's Python (T)-lambda route sizes its block from max_memory minus the memory in use, got block size 1 and had about 19 h to go before the gradient itself (stack read with py-spy, 30 Nov 22:29). The check is not part of the memory question, so this launch passes --two-route-check separate: the reference skips it and is marked unchecked. The command is otherwise the same; outputs go to out_c beside the second launch's out.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/cc_memory_pyrene_2026-11-29",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 12288 -- env OMP_NUM_THREADS=8 PYSCF_TMPDIR=/home/thebreadishard/qc_tmp /usr/bin/time -v /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/e8_cc_hessian_fd.py /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus/molecules/A_cce0ad25a5/geometry.json /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/cc_memory_pyrene_2026-11-29/out_c --threads 8 --only-reference --max-memory 9000 --fast-t-density --fast-t-lambda --two-route-check separate",
+ "sources": [
+  {
+   "local": "probes/e8_cc_hessian_fd.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  }
+ ],
+ "progress": {
+  "regex": "^\\[|ANCHOR|CCSD|cycle|E\\(|Elapsed|Maximum resident",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "cc_memory_pyrene_2026-11-29/out_c/*"
+ },
+ "marker_regex": "Traceback|KILLED|MemoryError|Killed|oom",
+ "end_regex": "Exit status: ",
+ "threads": 8,
+ "estimate": {
+  "hours": 4.0,
+  "basis": "measured on the second launch: CCSD 2,457 s and the (T) energy 3,134 s wall, 1.6 h together; the C-kernel lambda, the lambda iterations and the gradient contraction are not measured at this size and are taken as about as long again"
+ },
+ "memory": {
+  "peak_gb": 12.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 12,288 MB; pyscf's max_memory is 9,000 MB"
+ }
+}
