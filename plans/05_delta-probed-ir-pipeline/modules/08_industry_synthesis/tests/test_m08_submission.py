@@ -158,14 +158,22 @@ def test_the_facts_the_cation_refusal_states_hold(tmp_path: Path) -> None:
     holds cation rows, not all of them are computed, the pipeline takes neutral closed-shell input only, and the registry carries
     no cation anchor."""
     with paths.resolve("modules/05_support_predictor/corpus/manifest.csv").open(encoding="utf-8", newline="") as fh:
-        cations = [row for row in csv.DictReader(fh) if row["layer"] == CATION_LAYER]
+        rows = list(csv.DictReader(fh))
+    layer_of = {row["id"]: row["layer"] for row in rows}
+    cations = [row for row in rows if row["layer"] == CATION_LAYER]
     assert cations, "the corpus holds cation rows"
     assert [row for row in cations if row["status"] != "done"], "'not all computed yet' (CATION_NEEDED)"
     with pytest.raises(ValueError, match="neutral closed-shell"):
         P.PipelineConfig(name="cation", out_root=tmp_path, smiles="c1ccccc1", charge=1, multiplicity=2, psi4_python=Path(sys.executable))
     registry = json.loads(paths.resolve(ANCHOR_REGISTRY).read_text(encoding="utf-8"))["anchors"]
-    carried = [e["name"] for e in registry if e["status"] == "carried"]
-    assert carried and not [n for n in carried if "+" in n or "⁺" in n or "cation" in n]
+    carried = [e for e in registry if e["status"] == "carried"]
+    assert carried, "the registry carries anchors"
+    # a substituted anchor is named parent+group (pyridine+SH), so a '+' in a name says nothing about charge: the manifest's layer does
+    assert not [e["name"] for e in carried if e["mol_id"] not in layer_of], "every carried anchor is a corpus molecule"
+    assert not [e["name"] for e in carried if layer_of[e["mol_id"]] == CATION_LAYER], "no carried anchor is a cation"
+    # the registry does not check a mol_id, so a parent cation entered under its neutral's id is caught by the corpus's name for it
+    marked = [e["name"] for e in carried if e["name"].endswith("+") or "⁺" in e["name"] or "cation" in e["name"].lower()]
+    assert not marked, "no carried anchor is named as a cation (benzene+)"
 
 
 def test_the_stored_run_is_a_pipeline_certificate_of_the_carried_network() -> None:
