@@ -3,6 +3,5 @@
 # reaches the right IP may be talking to the wrong machine (157.180.32.149 was hel1-23 on 30 Sep and is the CCX53 now). tools/hosts.sh refuses
 # a machine whose id differs. Columns are TAB-separated: name, ip, machine-id, what it is.
 
-anc1	95.217.235.89	74bfa0491df54b2aa9a76ea376fbdf41	CPX62 Helsinki (ubuntu-32gb-hel1-1), new CC anchors from 21 Nov 2026 (the user rented it: 'Servers gehuurd. Maak nieuwe ankers.')
 anc3	2.29.223.93	ce9b5fb29e3743e4b1959ba9408ba7cc	CPX62 Helsinki (ubuntu-32gb-hel1-3), new CC anchors from 21 Nov 2026 (the user rented it: 'Servers gehuurd. Maak nieuwe ankers.')
 
