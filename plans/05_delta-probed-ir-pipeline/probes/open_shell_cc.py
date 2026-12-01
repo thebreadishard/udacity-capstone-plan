@@ -1,19 +1,25 @@
 """One open-shell CCSD(T) point for an anchor: a stable UHF, UCCSD(T), the explicit (T) lambda and the analytic gradient — or a refusal.
 
-A radical cation's point can fail where a closed shell's cannot: the UHF lands on a saddle, the spin contamination is large, or an
-amplitude or lambda solve stops short. On the closed-shell path such things were warnings in a log; here each is a refusal, because a
-Hessian differenced from a point on another solution is wrong without looking wrong. The lines are the registration's
-(GoalGathering/notes/PreRegistration_2026-12-01_Open_Shell_Anchor_Recipe.md), held in `open_shell_anchor_gate.REGISTERED`.
+A radical cation's point can fail where a closed shell's cannot: the UHF lands on a saddle, the spin contamination is large, an
+amplitude or lambda solve stops short, or the orbital-response solve inside the gradient does. On the closed-shell path such things
+were warnings in a log; here each is a refusal, because a Hessian differenced from a point on another solution is wrong without
+looking wrong. The lines are the registration's (GoalGathering/notes/PreRegistration_2026-12-01_Open_Shell_Anchor_Recipe.md), held in
+`open_shell_anchor_gate.REGISTERED`.
 
 pyscf must carry the blocked open-shell (T) code (`pyscf.cc.uccsd_t_blocked`, pull request 3548, on master since 19 Nov 2026): without it
 the (T) lambda and densities are whole o³v³ arrays and nothing beyond benzene⁺ runs. Upstream calls made here, as in pyscf's
 grad/test/test_uccsd_t.py::test_uccsd_t_grad_frozen: `uccsd_t_lambda.kernel(mycc, eris, t1, t2)` and then
 `uccsd_t.Gradients(mycc).kernel(t1, t2, l1, l2, eris=eris)`; the stability loop is examples/scf/17-stability.py's.
+
+Not guarded here: each point starts its UHF from pyscf's own guess, not from the reference's density, so that two displaced points
+can in principle converge onto different solutions — the read rule's spin-drift and energy-route checks are what sees that.
 """
 from __future__ import annotations
 
 import importlib.util
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -38,8 +44,11 @@ class Tolerances:
     stability_rounds: int = 3
 
     def __post_init__(self) -> None:
-        if min(self.scf, self.cc, self.cc_normt, self.t_lambda) <= 0 or self.stability_rounds < 1:
-            raise ValueError(f"thresholds must be positive and at least one stability round allowed: {self}")
+        thresholds = (self.scf, self.cc, self.cc_normt, self.t_lambda)
+        if not all(isinstance(t, float) and 0 < t < 1 for t in thresholds):      # a NaN fails the comparison too
+            raise ValueError(f"thresholds must be numbers between 0 and 1: {self}")
+        if isinstance(self.stability_rounds, bool) or not isinstance(self.stability_rounds, int) or self.stability_rounds < 1:
+            raise ValueError(f"thresholds come with a whole number of stability rounds, at least one: {self}")
 
 
 @dataclass(frozen=True)
@@ -47,7 +56,8 @@ class Diagnostics:
     """What the read rule needs from one point, beside its energy and gradient."""
 
     s2: float
-    orbital_hessian: float
+    orbital_hessian_lowest: float
+    cphf_residual: float
     stability_rounds: int
     e_hf: float
     e_ccsd: float
@@ -66,8 +76,14 @@ class Point:
     diagnostics: Diagnostics
 
 
-def require_blocked_pyscf() -> None:
-    """Refuse a pyscf without the blocked open-shell (T) code, before any integral is computed."""
+def require_open_shell(mol: Any) -> None:
+    """Refuse, before any integral, what this path must not be given: a closed shell, point-group symmetry, an old pyscf."""
+    if mol.spin < 1:
+        raise OpenShellRefusal(f"2S = {mol.spin}: the open-shell path computes open shells only")
+    if mol.symmetry:
+        # with symmetry on, pyscf's stability analysis leaves out the rotations that break it — the instability a cation's UHF may have
+        raise OpenShellRefusal("the molecule was built with point-group symmetry: the UHF stability analysis would not see a "
+                               "symmetry-breaking instability; build it with symmetry=False")
     if importlib.util.find_spec(BLOCKED_MODULE) is None:
         import pyscf
 
@@ -76,9 +92,14 @@ def require_blocked_pyscf() -> None:
 
 
 def stable_uhf(mol: Any, tolerances: Tolerances) -> tuple[Any, int, float]:
-    """Return a converged, internally stable UHF, the number of re-starts it took and the lowest eigenvalue of its orbital Hessian
-    (how far it is from an instability; pyscf's stability analysis leaves it in `scf_summary`); refuse when there is no stable
-    solution within the rounds."""
+    """Return a converged, internally stable UHF, the number of re-starts it took and the lowest eigenvalue of its orbital Hessian —
+    how far the solution is from an internal instability — as pyscf's stability analysis leaves it in `scf_summary`. Refuse when
+    there is no stable solution within the rounds.
+
+    Limits of that number: pyscf's Davidson solve converges it to 1e-4 Eh and its convergence flag is not returned; only internal
+    (UHF to UHF) stability is tested, not UHF to GHF or real to complex. Against a full diagonalisation it agreed to 1e-5 Eh on seven
+    small radicals (the review of 1 Dec 2026).
+    """
     from pyscf import scf
 
     mf = scf.UHF(mol)
@@ -104,18 +125,64 @@ def spin_contamination(mf: Any, two_s: int, refuse_above_line: bool) -> float:
     return s2
 
 
+def response_residual(fvind: Any, mo_energy: Any, mo_occ: Any, h1: Any, mo1: Any) -> float:
+    """Return the largest-norm residual of the UHF orbital-response equations (1 + A/Δε) x = −h/Δε for the solution `mo1`, in the
+    form pyscf's `ucphf.solve_nos1` solves them (one right-hand side, no level shift) — one more application of A."""
+    gaps = np.hstack([(energy[occ == 0, None] - energy[occ > 0]).ravel() for energy, occ in zip(mo_energy, mo_occ, strict=True)])
+    rhs = -np.hstack([np.asarray(part).ravel() for part in h1]) / gaps
+    x = np.hstack([np.asarray(part).ravel() for part in mo1])
+    return float(np.linalg.norm(rhs - x - np.asarray(fvind(x.reshape(1, -1))).ravel() / gaps))
+
+
+@contextmanager
+def response_residuals() -> Iterator[list[float]]:
+    """Collect the true residual of every UHF orbital-response solve made inside the block. pyscf's UCCSD gradient takes the
+    solution of `ucphf.solve` and drops whether it converged (grad/uccsd.py; the solver itself only warns), so the solver is wrapped
+    for the length of one gradient and put back however the block ends."""
+    from pyscf.scf import ucphf
+
+    found: list[float] = []
+    original = ucphf.solve
+
+    def solve(fvind: Any, mo_energy: Any, mo_occ: Any, h1: Any, **options: Any) -> Any:
+        if options.get("s1") is not None or options.get("level_shift"):
+            raise NotImplementedError("the residual is written for the gradient's call: no first-order overlap, no level shift")
+        mo1, e1 = original(fvind, mo_energy, mo_occ, h1, **options)
+        found.append(response_residual(fvind, mo_energy, mo_occ, h1, mo1))
+        return mo1, e1
+
+    ucphf.solve = solve
+    try:
+        yield found
+    finally:
+        ucphf.solve = original
+
+
+def gradient_with_residual(mycc: Any, amplitudes: tuple, lambdas: tuple, eris: Any) -> tuple[np.ndarray, float]:
+    """Return the UCCSD(T) gradient and the residual of its one orbital-response solve; a residual above the line is a refusal."""
+    from pyscf.grad import uccsd_t as uccsd_t_grad
+
+    with response_residuals() as residuals:
+        gradient = np.asarray(uccsd_t_grad.Gradients(mycc).kernel(*amplitudes, *lambdas, eris=eris))
+    if len(residuals) != 1:
+        raise OpenShellRefusal(f"the gradient made {len(residuals)} orbital-response solves where one was expected: its residual is unknown")
+    if not residuals[0] <= REGISTERED.cphf_residual:
+        raise OpenShellRefusal(f"the gradient's orbital-response solve stopped at a residual of {residuals[0]:.1e}, "
+                               f"above the registered line {REGISTERED.cphf_residual:.0e}")
+    return gradient, residuals[0]
+
+
 def uccsd_t_point(mol: Any, frozen: int, tolerances: Tolerances, is_reference: bool) -> Point:
     """Return the UHF-CCSD(T) energy and analytic gradient of `mol` with the point's diagnostics, or raise OpenShellRefusal.
 
     `is_reference` applies the spin-contamination line; displaced points are read against the reference's <S²> afterwards
     (rule D1 of the registration), since a displacement may move <S²> slightly across the line without changing the state.
     """
+    require_open_shell(mol)
     from pyscf import cc
     from pyscf.cc import uccsd_t_lambda
-    from pyscf.grad import uccsd_t as uccsd_t_grad
 
-    require_blocked_pyscf()
-    mf, restarts, orbital_hessian = stable_uhf(mol, tolerances)
+    mf, restarts, lowest = stable_uhf(mol, tolerances)
     s2 = spin_contamination(mf, mol.spin, refuse_above_line=is_reference)
     mycc = cc.UCCSD(mf, frozen=frozen)
     mycc.conv_tol = tolerances.cc
@@ -127,11 +194,12 @@ def uccsd_t_point(mol: Any, frozen: int, tolerances: Tolerances, is_reference: b
     e_t = mycc.ccsd_t(eris=eris)
     start = time.time()
     # The (T) lambda is solved explicitly: Gradients.kernel() without l1, l2 once fell back to the CCSD lambda (29 Sep 2026).
-    converged, l1, l2 = uccsd_t_lambda.kernel(mycc, eris, t1, t2, tol=tolerances.t_lambda)
+    converged, l1, l2 = uccsd_t_lambda.kernel(mycc, eris, t1, t2, tol=tolerances.t_lambda, verbose=mycc.verbose)
     if not converged:
         raise OpenShellRefusal(f"UCCSD(T) lambda not converged to {tolerances.t_lambda:.0e}")
     solved = time.time()
-    gradient = np.asarray(uccsd_t_grad.Gradients(mycc).kernel(t1, t2, l1, l2, eris=eris))
-    diagnostics = Diagnostics(s2=s2, orbital_hessian=orbital_hessian, stability_rounds=restarts, e_hf=float(mf.e_tot), e_ccsd=float(e_corr), e_t=float(e_t),
+    gradient, residual = gradient_with_residual(mycc, (t1, t2), (l1, l2), eris)
+    diagnostics = Diagnostics(s2=s2, orbital_hessian_lowest=lowest, cphf_residual=residual, stability_rounds=restarts,
+                              e_hf=float(mf.e_tot), e_ccsd=float(e_corr), e_t=float(e_t),
                               seconds_lambda=solved - start, seconds_gradient=time.time() - solved)
     return Point(energy=float(mf.e_tot + e_corr + e_t), gradient=gradient, diagnostics=diagnostics)

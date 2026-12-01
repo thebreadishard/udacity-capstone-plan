@@ -21,8 +21,9 @@ def source() -> str:
 
 def pure_helpers() -> dict:
     sys.path.insert(0, str(SRC.parent))
+    import open_shell_cc
     from qc_common import CORE_ORBITALS
     text = source()
-    ns = {"np": np, "os": os, "json": json, "time": time, "Path": Path, "CORE_ORBITALS": CORE_ORBITALS}
+    ns = {"np": np, "os": os, "json": json, "time": time, "Path": Path, "CORE_ORBITALS": CORE_ORBITALS, "OS": open_shell_cc}
     exec(text[text.index(START): text.index(END)], ns)
     return ns
