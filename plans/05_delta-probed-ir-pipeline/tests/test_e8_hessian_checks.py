@@ -214,7 +214,7 @@ def test_real_benzonitrile_is_imaginary_with_the_two_bends():
 
 def test_probe_and_chain_are_wired_to_the_split_check():
     probe = (PLAN / "probes" / "e8_cc_hessian_fd.py").read_text(encoding="utf-8")
-    assert "chk = HC.classify_hessian(asm.H, x0, masses, asm.asym, ediag)" in probe
+    assert "chk = HC.classify_hessian(asm.H, job.x0, job.masses, asm.asym, rows.ediag)" in probe      # in finish(), since 1 Dec 2026
     assert 'save_atomic(os.path.join(a.out, f"ener_{k:02d}_{sign}.npy"), lambda fh, e=e: np.save(fh, np.array(e)))' in probe   # energies stored
     assert '"IMAGINARY": "hessian_ccsd_t_IMAGINARY.npz"' in probe and "raise SystemExit(4)" in probe
     assert "SELF-CHECK FAILED" in probe and "raise SystemExit(2)" in probe
@@ -223,6 +223,7 @@ def test_probe_and_chain_are_wired_to_the_split_check():
     chain = (PLAN / "probes" / "run_anchors_hel23_parallel.sh").read_text(encoding="utf-8")
     assert 'finish "$name" "$out" "$rc"' in chain and '|| rc=$?' in chain                              # the verdict comes from the exit code
     assert 'rm -f "$out/hessian_ccsd_t.npz" "$out/hessian_ccsd_t_INVALID.npz" "$out/hessian_ccsd_t_IMAGINARY.npz"' in chain   # no stale file
+    assert '"$out/hessian_ccsd_t_REFUSED.npz"' in chain and 'REFUSED_HESSIAN_FILE = "hessian_ccsd_t.npz", "hessian_ccsd_t_REFUSED.npz"' in probe
 
 
 def _reference(run_dir, checked):
