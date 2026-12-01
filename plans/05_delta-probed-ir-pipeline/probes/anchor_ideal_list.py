@@ -280,6 +280,13 @@ def is_plain(mol: Chem.Mol) -> bool:
     return len({a.GetSymbol() for a in mol.GetAtoms()} & HETERO) <= 1 and sum(kinds) <= 1
 
 
+def eligible_structure(mol: Chem.Mol) -> bool:
+    """Rings of five or six atoms only, and no mobile hydrogen written in its minor form (a hydroxy- or mercapto-azine).
+    Shared with the cation list (probes/cation_list_by_kind.py): what the anchor list refuses, that list refuses too."""
+    return ({len(ring) for ring in mol.GetRingInfo().AtomRings()} <= PLAIN_RING_SIZES
+            and not any(mol.HasSubstructMatch(p) for p in MOBILE_H))
+
+
 def candidate(row: Mapping[str, str], prices: Prices) -> Candidate | None:
     """Return the candidate of one manifest-like row (id, name, smiles, layer, status), or None when it is out of scope.
     An unreadable SMILES is an error, not a molecule to skip."""
@@ -292,8 +299,7 @@ def candidate(row: Mapping[str, str], prices: Prices) -> Candidate | None:
     with_h = Chem.AddHs(mol)
     atoms, functions = with_h.GetNumAtoms(), AP.basis_functions(row["smiles"])
     ano = sum(ANO_PVQZ_FUNCTIONS[a.GetSymbol()] for a in with_h.GetAtoms())
-    eligible = ({len(ring) for ring in mol.GetRingInfo().AtomRings()} <= PLAIN_RING_SIZES
-                and row["status"] not in UNUSABLE_STATUS and not any(mol.HasSubstructMatch(p) for p in MOBILE_H))
+    eligible = eligible_structure(mol) and row["status"] not in UNUSABLE_STATUS
     return Candidate(row["id"], row["name"], row["smiles"], Chem.MolToSmiles(mol), row["layer"], row["status"], kind, atoms,
                      functions, prices.core_hours(atoms, functions, ano), MurckoScaffold.MurckoScaffoldSmiles(mol=mol),
                      is_plain(mol), eligible)
