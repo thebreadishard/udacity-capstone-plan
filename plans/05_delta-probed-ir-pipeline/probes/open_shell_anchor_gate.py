@@ -26,7 +26,9 @@ class Lines:
 
     s2_excess: float = 0.10            # UHF <S²> above S(S+1) at the reference geometry
     s2_drift: float = 0.01             # |<S²>(displaced) − <S²>(reference)|: a jump means another UHF solution
-    curvature: float = 5e-4            # Eh/bohr²: energy second difference against the gradient's first difference, per displacement
+    orbital_hessian: float | None = None   # Eh: smallest allowed lowest eigenvalue of the UHF orbital Hessian over all points; no
+    #                                        line is registered yet (set by amendment after the pilot), so the rule is UNCHECKED
+    energy_gradient: float = 2e-5      # Eh/bohr: the runner's energy route, max |g0_k − (E(+h) − E(−h))/2h| (its ENERGY_GRAD_LIMIT)
     asymmetry: float = 1e-4            # Eh/bohr²: max |H − Hᵀ| of the assembled Hessian (the closed-shell rows' line)
     rohf_shift: float = 2.0            # cm⁻¹: a mode's frequency on the UHF Hessian against ROHF-CCSD(T) energies along that mode
     rohf_modes_min: int = 6            # fewer checked modes than this is UNCHECKED, not PASS
@@ -75,7 +77,8 @@ def expected_s2(two_s: int) -> float:
 
 
 def reference_findings(record: dict[str, Any], lines: Lines) -> list[Finding]:
-    """Rules R1–R2: the reference point's convergence, stability and spin contamination."""
+    """Rules R1–R3: the reference point's convergence, stability and spin contamination, and how far every point's UHF is from an
+    orbital instability (the lowest eigenvalue of its orbital Hessian; Crawford et al. 1997: force constants go wrong near one)."""
     ref = _section(record, "reference", dict)
     flags = {name: _flag(ref, name, "reference") for name in ("scf_converged", "uhf_stable", "ccsd_converged", "lambda_converged")}
     failed = [name for name, ok in flags.items() if not ok]
@@ -83,31 +86,48 @@ def reference_findings(record: dict[str, Any], lines: Lines) -> list[Finding]:
     return [
         Finding("R1 converged", REFUSE if failed else PASS, ", ".join(failed) if failed else "SCF, UCCSD and (T) lambda converged, UHF stable"),
         Finding("R2 spin contamination", REFUSE if excess > lines.s2_excess else PASS, f"<S²> excess {excess:+.4f} (line {lines.s2_excess})"),
+        _instability_finding(record, lines),
     ]
 
 
+def _instability_finding(record: dict[str, Any], lines: Lines) -> Finding:
+    """Rule R3 over the reference and every displaced point."""
+    values = [(_number(_section(record, "reference", dict), "orbital_hessian", "reference"), "the reference")]
+    for i, pair in enumerate(_section(record, "displacements", list)):
+        if not isinstance(pair, dict):
+            raise RecordError(f"displacement {i} is not an object")
+        label = str(pair.get("label", i))
+        values += [(_number(pair, key, f"displacement {label}"), f"{label} {key[-1]}") for key in ("orbital_hessian_p", "orbital_hessian_m")]
+    lowest, at = min(values)
+    detail = f"lowest orbital-Hessian eigenvalue {lowest:+.2e} Eh at {at} over {len(values)} points"
+    if lines.orbital_hessian is None:
+        return Finding("R3 orbital instability", UNCHECKED, detail + " (no line registered)")
+    return Finding("R3 orbital instability", REFUSE if lowest < lines.orbital_hessian else PASS, detail + f" (line {lines.orbital_hessian:.0e})")
+
+
 def displacement_findings(record: dict[str, Any], lines: Lines) -> list[Finding]:
-    """Rules D1–D2: every displaced pair stays on the reference's state (spin drift, and energy against gradient curvature)."""
+    """Rules D1–D2: every displaced point stays on the reference's state — its <S²> does not jump, and the displaced energies
+    differentiate to the reference gradient (the runner's energy route; a point on another UHF solution breaks it)."""
     pairs = _section(record, "displacements", list)
     if not pairs:
         return [Finding("D1 spin drift", UNCHECKED, "no displacement in the record"), Finding("D2 same state", UNCHECKED, "no displacement in the record")]
     s2_ref = _number(_section(record, "reference", dict), "s2", "reference")
-    worst_drift, worst_gap, drift_at, gap_at = 0.0, 0.0, "", ""
+    gap = _number(record, "energy_route_gradient", "record")
+    if gap < 0:
+        raise RecordError("record: 'energy_route_gradient' is an absolute difference and must not be negative")
+    worst_drift, drift_at = 0.0, ""
     for i, pair in enumerate(pairs):
         if not isinstance(pair, dict):
             raise RecordError(f"displacement {i} is not an object")
         label = str(pair.get("label", i))
         drift = max(abs(_number(pair, key, f"displacement {label}") - s2_ref) for key in ("s2_plus", "s2_minus"))
-        gap = abs(_number(pair, "curvature_energy", f"displacement {label}") - _number(pair, "curvature_gradient", f"displacement {label}"))
         if drift >= worst_drift:
             worst_drift, drift_at = drift, label
-        if gap >= worst_gap:
-            worst_gap, gap_at = gap, label
     return [
         Finding("D1 spin drift", REFUSE if worst_drift > lines.s2_drift else PASS,
                 f"largest |Δ<S²>| {worst_drift:.4f} at {drift_at} over {len(pairs)} pairs (line {lines.s2_drift})"),
-        Finding("D2 same state", REFUSE if worst_gap > lines.curvature else PASS,
-                f"largest curvature gap {worst_gap:.2e} Eh/bohr² at {gap_at} (line {lines.curvature:.0e})"),
+        Finding("D2 same state", REFUSE if gap > lines.energy_gradient else PASS,
+                f"energy route to the reference gradient off by {gap:.1e} Eh/bohr at most (line {lines.energy_gradient:.0e})"),
     ]
 
 
@@ -142,8 +162,10 @@ def rohf_findings(record: dict[str, Any], lines: Lines) -> list[Finding]:
                     f"largest |ω(UHF) − ω(ROHF)| {worst:.2f} cm⁻¹ at {at:.0f} cm⁻¹ over {len(modes)} modes (line {lines.rohf_shift})")]
 
 
-def read(record: dict[str, Any], lines: Lines = REGISTERED) -> list[Finding]:
-    """Return every rule's finding for one anchor record; raise RecordError for a record the rule cannot read."""
+def read(record: dict[str, Any], lines: Lines | None = None) -> list[Finding]:
+    """Return every rule's finding for one anchor record against `lines` (the registered ones when None); raise RecordError for a
+    record the rule cannot read."""
+    lines = REGISTERED if lines is None else lines
     if not isinstance(record, dict):
         raise RecordError("the record is not a JSON object")
     return [*reference_findings(record, lines), *displacement_findings(record, lines), *hessian_findings(record, lines), *rohf_findings(record, lines)]

@@ -47,6 +47,7 @@ class Diagnostics:
     """What the read rule needs from one point, beside its energy and gradient."""
 
     s2: float
+    orbital_hessian: float
     stability_rounds: int
     e_hf: float
     e_ccsd: float
@@ -74,8 +75,10 @@ def require_blocked_pyscf() -> None:
                                "build whole o³v³ arrays; run on a build of master at or after 705cbdc45")
 
 
-def stable_uhf(mol: Any, tolerances: Tolerances) -> tuple[Any, int]:
-    """Return a converged, internally stable UHF and the number of re-starts it took; refuse when there is none within the rounds."""
+def stable_uhf(mol: Any, tolerances: Tolerances) -> tuple[Any, int, float]:
+    """Return a converged, internally stable UHF, the number of re-starts it took and the lowest eigenvalue of its orbital Hessian
+    (how far it is from an instability; pyscf's stability analysis leaves it in `scf_summary`); refuse when there is no stable
+    solution within the rounds."""
     from pyscf import scf
 
     mf = scf.UHF(mol)
@@ -86,7 +89,7 @@ def stable_uhf(mol: Any, tolerances: Tolerances) -> tuple[Any, int]:
             raise OpenShellRefusal(f"UHF not converged to {tolerances.scf:.0e} (after {restarts} stability re-starts)")
         orbitals, _, stable, _ = mf.stability(return_status=True)
         if stable:
-            return mf, restarts
+            return mf, restarts, float(np.min(mf.scf_summary["stability_eigenvalue"]["internal"]))
         if restarts < tolerances.stability_rounds:
             mf.kernel(dm0=mf.make_rdm1(orbitals, mf.mo_occ))
     raise OpenShellRefusal(f"UHF still internally unstable after {tolerances.stability_rounds} re-starts along the instability")
@@ -112,7 +115,7 @@ def uccsd_t_point(mol: Any, frozen: int, tolerances: Tolerances, is_reference: b
     from pyscf.grad import uccsd_t as uccsd_t_grad
 
     require_blocked_pyscf()
-    mf, restarts = stable_uhf(mol, tolerances)
+    mf, restarts, orbital_hessian = stable_uhf(mol, tolerances)
     s2 = spin_contamination(mf, mol.spin, refuse_above_line=is_reference)
     mycc = cc.UCCSD(mf, frozen=frozen)
     mycc.conv_tol = tolerances.cc
@@ -129,6 +132,6 @@ def uccsd_t_point(mol: Any, frozen: int, tolerances: Tolerances, is_reference: b
         raise OpenShellRefusal(f"UCCSD(T) lambda not converged to {tolerances.t_lambda:.0e}")
     solved = time.time()
     gradient = np.asarray(uccsd_t_grad.Gradients(mycc).kernel(t1, t2, l1, l2, eris=eris))
-    diagnostics = Diagnostics(s2=s2, stability_rounds=restarts, e_hf=float(mf.e_tot), e_ccsd=float(e_corr), e_t=float(e_t),
+    diagnostics = Diagnostics(s2=s2, orbital_hessian=orbital_hessian, stability_rounds=restarts, e_hf=float(mf.e_tot), e_ccsd=float(e_corr), e_t=float(e_t),
                               seconds_lambda=solved - start, seconds_gradient=time.time() - solved)
     return Point(energy=float(mf.e_tot + e_corr + e_t), gradient=gradient, diagnostics=diagnostics)

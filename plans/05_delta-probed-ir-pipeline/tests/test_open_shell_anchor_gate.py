@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -20,11 +22,12 @@ def good() -> dict[str, Any]:
     """A doublet cation's record with every rule comfortably inside its line."""
     return {
         "two_s": 1,
-        "reference": {"s2": 0.78, "scf_converged": True, "uhf_stable": True, "ccsd_converged": True, "lambda_converged": True},
+        "reference": {"s2": 0.78, "orbital_hessian": 0.021, "scf_converged": True, "uhf_stable": True, "ccsd_converged": True, "lambda_converged": True},
         "displacements": [
-            {"label": f"q{i}", "s2_plus": 0.781, "s2_minus": 0.779, "curvature_energy": 0.4000 + i, "curvature_gradient": 0.4001 + i}
+            {"label": f"q{i}", "s2_plus": 0.781, "s2_minus": 0.779, "orbital_hessian_p": 0.020 + i * 1e-3, "orbital_hessian_m": 0.022}
             for i in range(4)
         ],
+        "energy_route_gradient": 3e-6,
         "hessian": {"asymmetry": 2e-5, "imaginary": 0},
         "rohf_modes": [{"omega_uhf": 400.0 + 300 * i, "omega_rohf": 400.5 + 300 * i} for i in range(LINES.rohf_modes_min)],
     }
@@ -43,10 +46,28 @@ def changed(path: list[Any], value: Any) -> dict[str, Any]:
     return record
 
 
-def test_a_good_record_is_accepted_with_every_rule_passing() -> None:
-    findings = G.read(good())
-    assert [finding.verdict for finding in findings] == [G.PASS] * 7
+WITH_LINE = dataclasses.replace(LINES, orbital_hessian=5e-3)
+
+
+def test_a_good_record_is_accepted_with_every_rule_passing_once_the_instability_line_exists() -> None:
+    findings = G.read(good(), WITH_LINE)
+    assert [finding.verdict for finding in findings] == [G.PASS] * 8
     assert G.verdict(findings) == "ACCEPTED"
+
+
+def test_without_a_registered_instability_line_no_record_is_accepted() -> None:
+    assert LINES.orbital_hessian is None
+    findings = G.read(good())
+    assert [f.verdict for f in findings if f.rule.startswith("R3")] == [G.UNCHECKED]
+    assert G.verdict(findings) == "INCOMPLETE"
+
+
+@pytest.mark.parametrize(("where", "expected_at"), [(["reference", "orbital_hessian"], "the reference"),
+                                                    (["displacements", 2, "orbital_hessian_m"], "q2 m")])
+def test_a_point_near_an_orbital_instability_refuses_and_is_named(where: list[Any], expected_at: str) -> None:
+    finding = next(f for f in G.read(changed(where, 4e-3), WITH_LINE) if f.rule.startswith("R3"))
+    assert finding.verdict == G.REFUSE
+    assert expected_at in finding.detail
 
 
 @pytest.mark.parametrize("flag", ["scf_converged", "uhf_stable", "ccsd_converged", "lambda_converged"])
@@ -82,19 +103,16 @@ def test_a_spin_jump_at_one_displaced_point_refuses(drift: float, expected: str,
     assert "q2" in finding.detail
 
 
-@pytest.mark.parametrize(("gap", "expected"), [(LINES.curvature * 0.9, G.PASS), (LINES.curvature * 1.1, G.REFUSE), (-LINES.curvature * 1.1, G.REFUSE)])
-def test_energy_against_gradient_curvature_catches_a_state_flip(gap: float, expected: str) -> None:
-    record = good()
-    record["displacements"][1]["curvature_energy"] = record["displacements"][1]["curvature_gradient"] + gap
-    finding = next(f for f in G.read(record) if f.rule.startswith("D2"))
-    assert finding.verdict == expected
-    assert "q1" in finding.detail
+@pytest.mark.parametrize(("gap", "expected"), [(LINES.energy_gradient * 0.99, G.PASS), (LINES.energy_gradient * 1.01, G.REFUSE), (0.0, G.PASS)])
+def test_the_energy_route_to_the_reference_gradient_at_its_line(gap: float, expected: str) -> None:
+    assert verdict_of(changed(["energy_route_gradient"], gap), "D2") == expected
 
 
-def test_a_near_zero_curvature_is_read_on_the_absolute_line() -> None:
-    record = good()
-    record["displacements"][0].update(curvature_energy=1e-6, curvature_gradient=-1e-6)
-    assert verdict_of(record, "D2") == G.PASS
+def test_the_energy_route_line_is_the_runners() -> None:
+    runner = (Path(__file__).resolve().parents[1] / "probes" / "e8_cc_hessian_fd.py").read_text(encoding="utf-8")
+    stated = re.search(r"^ENERGY_GRAD_LIMIT = (\S+)", runner, flags=re.MULTILINE)
+    assert stated is not None
+    assert float(stated.group(1)) == LINES.energy_gradient
 
 
 def test_no_displacement_is_unchecked_and_the_record_incomplete() -> None:
@@ -116,7 +134,7 @@ def test_too_few_rohf_modes_is_unchecked_even_when_they_agree() -> None:
     record = good()
     record["rohf_modes"] = record["rohf_modes"][: LINES.rohf_modes_min - 1]
     assert verdict_of(record, "S1") == G.UNCHECKED
-    assert G.verdict(G.read(record)) == "INCOMPLETE"
+    assert G.verdict(G.read(record, WITH_LINE)) == "INCOMPLETE"
 
 
 @pytest.mark.parametrize(("shift", "expected"), [(LINES.rohf_shift - 0.01, G.PASS), (LINES.rohf_shift + 0.01, G.REFUSE), (-LINES.rohf_shift - 0.01, G.REFUSE)])
@@ -141,10 +159,14 @@ def test_a_refusal_outranks_an_unchecked_rule() -> None:
         (["reference", "s2"], math.nan),
         (["reference", "s2"], "0.78"),
         (["reference", "s2"], True),
+        (["reference", "orbital_hessian"], None),
+        (["displacements", 1, "orbital_hessian_p"], "0.02"),
         (["reference", "uhf_stable"], 1),
         (["displacements"], None),
         (["displacements", 0], "q0"),
-        (["displacements", 0, "curvature_energy"], math.inf),
+        (["displacements", 0, "s2_minus"], math.inf),
+        (["energy_route_gradient"], -1e-6),
+        (["energy_route_gradient"], None),
         (["hessian", "asymmetry"], -1e-5),
         (["hessian", "imaginary"], -1),
         (["rohf_modes"], None),
@@ -157,7 +179,7 @@ def test_a_record_the_rule_cannot_read_raises_instead_of_judging(path: list[Any]
         G.read(changed(path, value))
 
 
-@pytest.mark.parametrize("key", ["s2_plus", "curvature_gradient"])
+@pytest.mark.parametrize("key", ["s2_plus", "s2_minus"])
 def test_a_missing_displacement_field_raises(key: str) -> None:
     record = good()
     del record["displacements"][0][key]
@@ -170,10 +192,12 @@ def test_a_record_that_is_not_an_object_raises() -> None:
         G.read([good()])  # type: ignore[arg-type]  the wrong type is the point
 
 
-def test_the_command_line_accepts_only_when_every_record_is_accepted(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_command_line_accepts_only_when_every_record_is_accepted(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
     fine, flipped = tmp_path / "fine.json", tmp_path / "flipped.json"
     fine.write_text(json.dumps(good()), encoding="utf-8")
     flipped.write_text(json.dumps(changed(["hessian", "imaginary"], 1)), encoding="utf-8")
+    monkeypatch.setattr(G, "REGISTERED", WITH_LINE)
     assert G.main([str(fine)]) == 0
     assert G.main([str(fine), str(flipped)]) == 1
     printed = capsys.readouterr().out

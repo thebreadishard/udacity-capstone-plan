@@ -16,6 +16,7 @@ import open_shell_anchor_gate as G
 import open_shell_cc as C
 
 TOL = C.Tolerances(scf=1e-11, cc=1e-9, cc_normt=1e-7, t_lambda=1e-8)
+TIGHT = C.Tolerances(scf=1e-12, cc=1e-10, cc_normt=1e-8, t_lambda=1e-8)   # a derivative test needs energies below its own line
 LINE = G.REGISTERED.s2_excess
 
 
@@ -28,6 +29,7 @@ class ScriptedUHF:
     def __init__(self, mol: Any) -> None:
         self.mol, self.conv_tol, self.converged, self.mo_occ, self.kernels = mol, None, False, "occ", []
         self.checks = iter(type(self).script)
+        self.scf_summary: dict[str, dict[str, np.ndarray]] = {}
 
     def kernel(self, dm0: Any = None) -> float:
         self.kernels.append(dm0)
@@ -37,7 +39,9 @@ class ScriptedUHF:
     def stability(self, return_status: bool = False) -> tuple[str, None, bool, None]:
         if not return_status:
             raise AssertionError("the status must be asked for")
-        return "rotated", None, next(self.checks), None
+        stable = next(self.checks)
+        self.scf_summary["stability_eigenvalue"] = {"internal": np.array([0.031 if stable else -0.2, 0.5])}
+        return "rotated", None, stable, None
 
     def make_rdm1(self, orbitals: str, occupations: str) -> tuple[str, str]:
         return orbitals, occupations
@@ -56,8 +60,9 @@ def scripted(monkeypatch: pytest.MonkeyPatch) -> type[ScriptedUHF]:
 @pytest.mark.parametrize(("script", "restarts"), [([True], 0), ([False, True], 1), ([False, False, False, True], 3)])
 def test_a_uhf_is_restarted_along_its_instability_until_stable(scripted: type[ScriptedUHF], script: list[bool], restarts: int) -> None:
     scripted.script = script
-    mf, took = C.stable_uhf("mol", TOL)
+    mf, took, lowest = C.stable_uhf("mol", TOL)
     assert took == restarts
+    assert lowest == pytest.approx(0.031)
     assert mf.conv_tol == TOL.scf
     assert mf.kernels == [None] + [("rotated", "occ")] * restarts
 
@@ -131,10 +136,12 @@ def test_the_gradient_is_the_derivative_of_the_energy_on_water_cation() -> None:
     plus = C.uccsd_t_point(water_cation(+step), frozen=1, tolerances=TOL, is_reference=False)
     minus = C.uccsd_t_point(water_cation(-step), frozen=1, tolerances=TOL, is_reference=False)
     slope = (plus.energy - minus.energy) / (2 * step)
-    print(f"water⁺: analytic {point.gradient[0, 2]:+.8f}, finite difference {slope:+.8f}, <S²> {point.diagnostics.s2:.4f}")
+    print(f"water⁺: analytic {point.gradient[0, 2]:+.8f}, finite difference {slope:+.8f}, <S²> {point.diagnostics.s2:.4f}, "
+          f"lowest orbital-Hessian eigenvalue {point.diagnostics.orbital_hessian:.4f}")
     assert point.gradient[0, 2] == pytest.approx(slope, abs=1e-6)
     assert abs(point.gradient.sum(axis=0)).max() < 1e-7                     # no net force
     assert point.diagnostics.s2 == pytest.approx(0.75, abs=0.02)
+    assert point.diagnostics.orbital_hessian > 0.01                         # a well-behaved doublet, far from an instability
     assert abs(plus.diagnostics.s2 - point.diagnostics.s2) < G.REGISTERED.s2_drift
     assert point.energy == pytest.approx(point.diagnostics.e_hf + point.diagnostics.e_ccsd + point.diagnostics.e_t, abs=1e-12)
 
@@ -150,21 +157,22 @@ OTHER_OPEN_SHELLS = {
 def test_the_gradient_is_the_derivative_of_the_energy_on_other_open_shells(name: str) -> None:
     from pyscf import gto
 
-    spec, step = OTHER_OPEN_SHELLS[name], 2e-3
+    spec, step = OTHER_OPEN_SHELLS[name], 1e-3
     slopes = {}
 
     def point(shift: float) -> C.Point:
         atoms = [(sym, (x, y, z + (shift if sym == "O" else 0.0))) for sym, (x, y, z) in spec["atoms"]]
         mol = gto.M(atom=atoms, unit="Bohr", basis="6-31g", charge=spec["charge"], spin=spec["spin"], verbose=0)
         # without the spin line: this test is about dE/dx, and NO's stable UHF sits above the line (the next test)
-        return C.uccsd_t_point(mol, frozen=2 if name == "NO" else 1, tolerances=TOL, is_reference=False)
+        return C.uccsd_t_point(mol, frozen=2 if name == "NO" else 1, tolerances=TIGHT, is_reference=False)
 
     reference = point(0.0)
     for h in (step, 2 * step):
         slopes[h] = (point(+h).energy - point(-h).energy) / (2 * h)
-    slope = (4 * slopes[step] - slopes[2 * step]) / 3      # Richardson: NO's h² term alone is 4e-6 at this step (measured 1 Dec 2026)
+    slope = (4 * slopes[step] - slopes[2 * step]) / 3      # Richardson: NO's h² term alone is 1e-6 at 1e-3 bohr (measured 1 Dec 2026)
     oxygen = next(i for i, (sym, _) in enumerate(spec["atoms"]) if sym == "O")
-    print(f"{name}: analytic {reference.gradient[oxygen, 2]:+.8f}, finite difference {slope:+.8f}, <S²> {reference.diagnostics.s2:.4f}")
+    print(f"{name}: analytic {reference.gradient[oxygen, 2]:+.8f}, finite difference {slope:+.8f}, <S²> {reference.diagnostics.s2:.4f}, "
+          f"lowest orbital-Hessian eigenvalue {reference.diagnostics.orbital_hessian:.4f}")
     assert reference.gradient[oxygen, 2] == pytest.approx(slope, abs=1e-6)
 
 
