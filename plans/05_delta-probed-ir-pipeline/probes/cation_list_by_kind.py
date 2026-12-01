@@ -5,15 +5,19 @@
 Which radical cations (charge +1, doublet) the corpus should gain. A candidate is the cation of a neutral molecule that the corpus
 holds computed and that the anchor list would take: the elements C, H, N, O, P, S, no formal charge in its notation (so no nitro
 group and no N-oxide), one of the kinds of the list of 600, rings of five or six atoms only and no mobile hydrogen in its minor
-form (`anchor_ideal_list`: `in_scope`, `classify`, `eligible_structure`). Each kind is filled up to `per_kind` cations — those the
-manifest marks done counted in — and within a kind the cations are spread evenly over the sizes, so that a kind is not filled
-with its smallest molecules only. A cation must fit a size cap and a memory cap; the pure aromatic hydrocarbons get wider caps,
+form (`anchor_ideal_list`: `in_scope`, `classify`, `eligible_structure`); and, for cations only (the user, 1 Dec 2026), no hydroxy
+or mercapto group on a five-membered aromatic ring and no enol, forms that exist mainly as their keto tautomer. The yardstick's
+rings, which the anchor list keeps out, are possible parents here. Each kind is filled up to `per_kind` cations — those the
+manifest marks done counted in — and within a kind the candidates are taken at even steps through their order by size, so that
+a kind is not filled with its smallest molecules only. A cation must fit a size cap and a memory cap; the pure aromatic hydrocarbons get wider caps,
 because few of them are small.
 
 Times and peak memory are the power-law fit of `compute_prices.py` on the laptop's finished cation runs (6 threads). The memory
 cap is held against the fit times the largest ratio by which a measured peak exceeded it; the hours are the fit as it is, and
-the report says how far measured times lie from it. A cation with more basis functions than the largest measured run is marked
-as an extrapolation.
+the report says how far measured times lie from it. A run whose time lies more than three times from the fit of all runs (a
+resumed run, a stalled one) is set aside and named. A cation with more basis functions than the largest measured run is marked
+as an extrapolation, and one that is also above nine tenths of its memory cap as near the cap: it stays on the list (the
+large cations are the scarce ones) and wants more memory than the cap when it is run.
 
 A molecule that the manifest holds under two neutral ids is one molecule here. It replaces the selection of
 `compute_prices.py cations`, whose domain (decision 52's cells) allowed only C and N in a ring. Writes `cation_list.csv` and
@@ -45,12 +49,17 @@ PURE_PAH = "aromatic hydrocarbon"
 LAPTOP_THREADS = 6            # the thread count of the runs behind the fit: laptop hours × 6 = core-hours
 NOTED_PARENT = re.compile(r"parent (\S+?);")
 COLUMNS = ("order", "id", "parent_id", "name", "parent_smiles", "kind", "charge", "multiplicity", "n_atoms", "functions_631gs",
-           "laptop_hours", "peak_gb_fit", "peak_gb_with_margin", "extrapolated", "in_manifest")
+           "laptop_hours", "peak_gb_fit", "peak_gb_with_margin", "extrapolated", "near_cap", "in_manifest")
 LIST_NAME, REPORT_NAME = "cation_list.csv", "cation_list.md"
+OUTLIER_FACTOR = 3.0          # a run this far from the fit of all runs did not measure the time of one calculation
+NEAR_CAP = 0.9                # an extrapolated cation above this share of its memory cap is marked
+MINOR_FORMS = [Chem.MolFromSmarts(s) for s in ("[OX2H,SX2H][c;r5]", "[OX2H][CX3]=[CX3]")]
 OTHER_ELEMENT = "an element outside C, H, N, O, P, S"
-CHARGED_NOTATION = "a formal charge in the notation (nitro, N-oxide) or more than one fragment"
+CHARGED_NOTATION = "a formal charge in the notation (nitro, N-oxide), a radical, or more than one fragment"
 NO_KIND = "no kind of the list of 600"
 STRUCTURE = "a ring that is not five- or six-membered, or a mobile hydrogen in its minor form"
+MINOR_FORM = "a hydroxy or mercapto group on a five-membered aromatic ring, or an enol"
+REASONS = (OTHER_ELEMENT, CHARGED_NOTATION, NO_KIND, STRUCTURE, MINOR_FORM)
 
 
 @dataclass(frozen=True)
@@ -64,6 +73,8 @@ class Rule:
 
     def __post_init__(self) -> None:
         values = dataclasses.astuple(self)
+        if not all(isinstance(v, int) for v in (self.per_kind, self.max_atoms, self.pah_max_atoms)):
+            raise ValueError("the rule's counts are whole numbers")
         if not all(math.isfinite(v) and v > 0 for v in values) or min(self.per_kind, self.max_atoms, self.pah_max_atoms) < 1:
             raise ValueError("the rule's counts and caps must be positive, finite numbers")
         if self.pah_max_atoms < self.max_atoms or self.pah_cap_gb < self.cap_gb:
@@ -84,6 +95,7 @@ class CostModels:
     largest_functions: int
     peak_margin: float
     wall_ratio_range: tuple[float, float]
+    set_aside: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -100,6 +112,7 @@ class Candidate:
     peak_gb_fit: float
     peak_gb: float
     extrapolated: bool        # more functions than the largest measured run
+    near_cap: bool            # extrapolated, and above NEAR_CAP of its kind's memory cap
     in_manifest: bool         # a pending row of the cation layer already names it
 
 
@@ -125,7 +138,9 @@ def left_out(smiles: str) -> str | None:
         return CHARGED_NOTATION
     if ail.classify(mol) is None:
         return NO_KIND
-    return None if ail.eligible_structure(mol) else STRUCTURE
+    if not ail.eligible_structure(mol):
+        return STRUCTURE
+    return MINOR_FORM if any(mol.HasSubstructMatch(p) for p in MINOR_FORMS) else None
 
 
 def kind_of(smiles: str) -> str | None:
@@ -143,12 +158,18 @@ def cost_models(cation_log: Path, manifest: Mapping[str, Mapping[str, str]]) -> 
     if unknown:
         raise ValueError(f"{cation_log} names runs the manifest does not hold: {unknown[:3]}")
     functions = {i: ap.basis_functions(manifest[i]["smiles"], ap.BASIS_FUNCTIONS_631GS) for i in runs}
-    wall = ap.fit_power_law([(functions[i], seconds) for i, (_, seconds) in runs.items()])
-    peak = ap.fit_power_law([(functions[i], gb) for i, (gb, _) in runs.items()])
-    wall_ratios = [seconds / cp.power(wall, functions[i]) for i, (_, seconds) in runs.items()]
-    return CostModels(wall=wall, peak=peak, runs=len(runs), largest_functions=max(functions.values()),
-                      peak_margin=max(1.0, *(gb / cp.power(peak, functions[i]) for i, (gb, _) in runs.items())),
-                      wall_ratio_range=(min(wall_ratios), max(wall_ratios)))
+    first = ap.fit_power_law([(functions[i], seconds) for i, (_, seconds) in runs.items()])
+    set_aside = tuple(sorted(i for i, (_, seconds) in runs.items()
+                             if not 1 / OUTLIER_FACTOR <= seconds / cp.power(first, functions[i]) <= OUTLIER_FACTOR))
+    kept = {i: run for i, run in runs.items() if i not in set_aside}
+    if len(kept) < 3:
+        raise ValueError(f"only {len(kept)} cation runs lie within {OUTLIER_FACTOR:g} times the fit of all {len(runs)}; no fit")
+    wall = ap.fit_power_law([(functions[i], seconds) for i, (_, seconds) in kept.items()])
+    peak = ap.fit_power_law([(functions[i], gb) for i, (gb, _) in kept.items()])
+    wall_ratios = [seconds / cp.power(wall, functions[i]) for i, (_, seconds) in kept.items()]
+    return CostModels(wall=wall, peak=peak, runs=len(kept), largest_functions=max(functions[i] for i in kept),
+                      peak_margin=max(gb / cp.power(peak, functions[i]) for i, (gb, _) in kept.items()),
+                      wall_ratio_range=(min(wall_ratios), max(wall_ratios)), set_aside=set_aside)
 
 
 def cation_statuses(manifest: Mapping[str, Mapping[str, str]]) -> dict[str, tuple[str, str | None]]:
@@ -184,12 +205,12 @@ def parents(manifest: Mapping[str, Mapping[str, str]], computed: set[str], noted
 
 
 def priced(parent_id: str, row: Mapping[str, str], kind: str, models: CostModels, pending: bool) -> Candidate:
-    """The cation of one parent row with its fitted time and peak."""
+    """The cation of one parent row with its fitted time and peak; `near_cap` is set by `choose`, which knows the rule."""
     n = ap.basis_functions(row["smiles"], ap.BASIS_FUNCTIONS_631GS)
     fit = cp.power(models.peak, n)
     return Candidate(cation_id=f"{CATION_LAYER}_{parent_id.split('_', 1)[1]}", parent_id=parent_id, name=row["name"], smiles=row["smiles"],
                      kind=kind, n_atoms=int(row["n_atoms"]), functions=n, hours=cp.power(models.wall, n) / 3600, peak_gb_fit=fit,
-                     peak_gb=fit * models.peak_margin, extrapolated=n > models.largest_functions, in_manifest=pending)
+                     peak_gb=fit * models.peak_margin, extrapolated=n > models.largest_functions, near_cap=False, in_manifest=pending)
 
 
 def survey(manifest: Mapping[str, Mapping[str, str]], computed: set[str], models: CostModels) -> Survey:
@@ -206,15 +227,17 @@ def survey(manifest: Mapping[str, Mapping[str, str]], computed: set[str], models
             pending_out[reason] += state == "pending"
             done_out[reason] += state == "done"
             continue
+        kind = ail.classify(Chem.MolFromSmiles(smiles))
+        done[kind] += state == "done"
         if not is_computed:
             continue
-        kind = ail.classify(Chem.MolFromSmiles(smiles))
         neutrals[kind] += 1
-        if state == "done":
-            done[kind] += 1
-        else:
+        if state != "done":
             candidates.setdefault(kind, []).append(priced(parent_id, manifest[parent_id], kind, models, state == "pending"))
-    return Survey(neutrals, done, candidates, pending_out, done_out)
+    orphans = sorted(set(status) - set(stand_in))
+    if orphans:
+        raise ValueError(f"{len(orphans)} cation rows have no usable neutral row of their molecule, e.g. {CATION_LAYER}_{orphans[0]}")
+    return Survey(neutrals, +done, candidates, pending_out, done_out)
 
 
 def spread(ordered: list[Candidate], want: int) -> list[Candidate]:
@@ -237,10 +260,12 @@ def choose(found: Survey, rule: Rule) -> list[Candidate]:
         max_atoms, cap_gb = rule.caps(kind)
         fits = sorted((c for c in found.candidates[kind] if c.n_atoms <= max_atoms and c.peak_gb <= cap_gb),
                       key=lambda c: (c.hours, c.parent_id))
-        chosen += spread(fits, rule.per_kind - found.done[kind])
-    twice = [i for i, n in Counter(c.cation_id for c in chosen).items() if n > 1]
-    if twice:
-        raise RuntimeError(f"the list names a cation twice: {twice[:3]}")
+        chosen += [dataclasses.replace(c, near_cap=c.extrapolated and c.peak_gb > NEAR_CAP * cap_gb)
+                   for c in spread(fits, rule.per_kind - found.done[kind])]
+    for what, names in (("cation", [c.cation_id for c in chosen]), ("molecule", [Chem.CanonSmiles(c.smiles) for c in chosen])):
+        twice = [name for name, n in Counter(names).items() if n > 1]
+        if twice:
+            raise RuntimeError(f"the list names a {what} twice: {twice[:3]}")
     return chosen
 
 
@@ -253,22 +278,26 @@ def csv_text(chosen: list[Candidate]) -> str:
         writer.writerow({"order": order, "id": c.cation_id, "parent_id": c.parent_id, "name": c.name, "parent_smiles": c.smiles,
                          "kind": c.kind, "charge": 1, "multiplicity": 2, "n_atoms": c.n_atoms, "functions_631gs": c.functions,
                          "laptop_hours": f"{c.hours:.1f}", "peak_gb_fit": f"{c.peak_gb_fit:.1f}", "peak_gb_with_margin": f"{c.peak_gb:.1f}",
-                         "extrapolated": "yes" if c.extrapolated else "no", "in_manifest": "pending" if c.in_manifest else "no"})
+                         "extrapolated": "yes" if c.extrapolated else "no", "near_cap": "yes" if c.near_cap else "no",
+                         "in_manifest": "pending" if c.in_manifest else "no"})
     return buf.getvalue()
 
 
-def _totals(chosen: list[Candidate]) -> str:
+def _totals(chosen: list[Candidate], models: CostModels) -> str:
     if not chosen:
         return "**0 cations**."
     hours = [c.hours for c in chosen]
+    core = LAPTOP_THREADS * sum(hours)
+    low, high = models.wall_ratio_range
     return (f"**{len(chosen)} cations**, {min(c.n_atoms for c in chosen)}–{max(c.n_atoms for c in chosen)} atoms (median "
-            f"{statistics.median(c.n_atoms for c in chosen):g}); {sum(hours):,.0f} laptop hours at {LAPTOP_THREADS} threads = "
-            f"{LAPTOP_THREADS * sum(hours):,.0f} core-hours ({min(hours):.1f}–{max(hours):.1f} h a cation, median "
-            f"{statistics.median(hours):.1f}); largest peak with the margin {max(c.peak_gb for c in chosen):.1f} GB; "
-            f"{sum(c.in_manifest for c in chosen)} are pending rows of the manifest already.")
+            f"{statistics.median(c.n_atoms for c in chosen):g}); about {round(sum(hours), -1):,.0f} laptop hours at {LAPTOP_THREADS} "
+            f"threads = about {round(core, -2):,.0f} core-hours by the fit, and {round(core * low, -2):,.0f} to "
+            f"{round(core * high, -2):,.0f} if every cation ran as far from the fit as the fastest or the slowest measured run "
+            f"({min(hours):.1f}–{max(hours):.1f} h a cation, median {statistics.median(hours):.1f}); largest peak with the margin "
+            f"{max(c.peak_gb for c in chosen):.1f} GB; {sum(c.in_manifest for c in chosen)} are pending rows of the manifest already.")
 
 
-def report(found: Survey, chosen: list[Candidate], rule: Rule, models: CostModels) -> str:
+def report(found: Survey, chosen: list[Candidate], rule: Rule, models: CostModels, corpus_note: str = "") -> str:
     """The list's summary: the totals, how far the fit may be off, what the rule leaves out, and per kind what the corpus has
     and gains."""
     per_kind = Counter(c.kind for c in chosen)
@@ -277,17 +306,22 @@ def report(found: Survey, chosen: list[Candidate], rule: Rule, models: CostModel
         "# The cation list by kind", "",
         f"Rule: {rule.per_kind} cations per kind with those done counted in; at most {rule.max_atoms} atoms and {rule.cap_gb:g} GB, "
         f"for the pure aromatic hydrocarbons {rule.pah_max_atoms} atoms and {rule.pah_cap_gb:g} GB; spread over the sizes within a kind.",
-        "", _totals(chosen), "",
+        "", _totals(chosen, models), "",
         f"Times and peaks: a power-law fit on {models.runs} finished cation runs of at most {models.largest_functions} 6-31G* "
         f"functions; {sum(c.extrapolated for c in chosen)} cations of the list are larger — an extrapolation, marked in the list. "
         f"Measured peaks lie up to {models.peak_margin:.2f} times above the fit, and the memory caps are held against the fit times "
-        f"that margin. Measured times lie between {low:.2f} and {high:.2f} times the fit, so the hours are an order of size.", "",
+        f"that margin. Measured times lie between {low:.2f} and {high:.2f} times the fit. "
+        + (f"Set aside as no measurement of one calculation's time (more than {OUTLIER_FACTOR:g} times from the fit of all runs): "
+           f"{', '.join(models.set_aside)}. " if models.set_aside else "")
+        + f"**{sum(c.near_cap for c in chosen)} cations are extrapolations above {NEAR_CAP:.0%} of their memory cap** (marked "
+        "`near_cap`): they stay on the list and want more memory than the cap when they are run.",
+        *([corpus_note] if corpus_note else []), "",
         "Cations in the manifest whose parent the rule leaves out (pending / done):"]
-    lines += [f"- {reason}: {found.left_out_pending[reason]} / {found.left_out_done[reason]}"
-              for reason in (OTHER_ELEMENT, CHARGED_NOTATION, NO_KIND, STRUCTURE)]
+    lines += [f"- {reason}: {found.left_out_pending[reason]} / {found.left_out_done[reason]}" for reason in REASONS]
     lines += ["", "| kind | neutral molecules computed | cations done | candidates | chosen | laptop hours |", "|---|---|---|---|---|---|"]
     lines += [f"| {kind} | {found.neutrals[kind]} | {found.done[kind]} | {len(found.candidates.get(kind, []))} | {per_kind[kind]} | "
-              f"{sum(c.hours for c in chosen if c.kind == kind):.0f} |" for kind in sorted(found.neutrals, key=lambda k: (-found.neutrals[k], k))]
+              f"{sum(c.hours for c in chosen if c.kind == kind):.0f} |"
+              for kind in sorted(set(ail.QUOTAS) | set(found.neutrals) | set(found.done), key=lambda k: (-found.neutrals[k], k))]
     return "\n".join(lines) + "\n"
 
 
@@ -298,22 +332,32 @@ def publish(texts: Mapping[Path, str]) -> None:
     if taken:
         raise FileExistsError(f"{taken} exist — a list is a record; name another folder")
     temps = {path: path.with_name(path.name + ".tmp") for path in texts}
+    linked: list[Path] = []
     try:
         for path, text in texts.items():
             temps[path].write_text(text, encoding="utf-8", newline="\n")
         for path in texts:
             os.link(temps[path], path)
+            linked.append(path)
+    except OSError:
+        for path in linked:   # all or nothing: a list without its report would close the folder for good
+            path.unlink()
+        raise
     finally:
         for temp in temps.values():
             temp.unlink(missing_ok=True)
 
 
-def computed_neutrals(manifest: Mapping[str, Mapping[str, str]], corpus: Path) -> set[str]:
-    """`anchor_plan.computed_ids`, refused where the corpus folder holds no fetched shard: a checkout without the corpus data
-    (a worktree before `tools/worktree_data.py link`) would otherwise give a shorter list without a word."""
-    if not any(corpus.glob("shards_*")):
-        raise FileNotFoundError(f"{corpus} holds no shards_* folder — the corpus data is not here; a list drawn without it is short")
-    return ap.computed_ids(list(manifest.values()), corpus)
+def computed_neutrals(manifest: Mapping[str, Mapping[str, str]], corpus: Path) -> tuple[set[str], str]:
+    """`anchor_plan.computed_ids` and a sentence for the report with its two counts. Refused where the corpus folder holds no
+    shard Hessian: a checkout without the corpus data (a worktree before `tools/worktree_data.py link`) would otherwise give a
+    shorter list without a word; the counts let two drawings be compared."""
+    computed = ap.computed_ids(list(manifest.values()), corpus)
+    marked = {i for i, row in manifest.items() if row["status"] == "done"}
+    if computed == marked:
+        raise FileNotFoundError(f"{corpus} holds no shard Hessian — the corpus data is not here; a list drawn without it is short")
+    return computed, (f"Computed molecules: {len(marked)} rows the manifest marks done and {len(computed - marked)} more with a "
+                      "Hessian in a fetched shard.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -333,9 +377,10 @@ def main(argv: list[str] | None = None) -> int:
     src = cp.Sources()
     manifest = cp.read_manifest(src.manifest)
     models = cost_models(src.cation_log, manifest)
-    found = survey(manifest, computed_neutrals(manifest, src.corpus), models)
+    computed, corpus_note = computed_neutrals(manifest, src.corpus)
+    found = survey(manifest, computed, models)
     chosen = choose(found, rule)
-    text = report(found, chosen, rule, models)
+    text = report(found, chosen, rule, models, corpus_note)
     a.out_dir.mkdir(parents=True, exist_ok=True)
     publish({targets[0]: csv_text(chosen), targets[1]: text})
     print(f"written {targets[0]} and {targets[1]}: {len(chosen)} cations")

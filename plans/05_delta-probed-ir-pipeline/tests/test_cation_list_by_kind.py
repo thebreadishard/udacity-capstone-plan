@@ -13,8 +13,8 @@ PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "probes"))
 import cation_list_by_kind as CL  # noqa: E402  the probes folder is put on the path just above
 
-APPROVED = PLAN / "modules" / "05_support_predictor" / "out" / "anchor_plan" / "cation_list_2026-12-01b" / "cation_list.csv"
-APPROVED_SHA256 = "61473326a0b814b5190d0efc2b3ccd72b33dd49d288f735c78c6637ba560532f"
+APPROVED = PLAN / "modules" / "05_support_predictor" / "out" / "anchor_plan" / "cation_list_2026-12-01c" / "cation_list.csv"
+APPROVED_SHA256 = "96a2ada1a094224aebfcc1d009dc31efa451e9f0edcfdaefff68432f89fc077d"
 APPROVED_ROWS = 253
 # hours = functions / 100; fitted GB = functions / 16, and measured peaks up to 1.25 times the fit:
 # furan (83 functions) 0.83 h, 5.19 GB fitted, 6.48 with the margin; coronene (384) 24.0 GB fitted, 30.0 with the margin
@@ -23,6 +23,7 @@ MODELS = CL.CostModels(wall=(math.log(36.0), 1.0), peak=(math.log(1 / 16), 1.0),
 FURANS = ["c1ccoc1", "Cc1ccco1", "Cc1ccc(C)o1", "CCc1ccco1", "c1ccc2occc2c1", "Cc1cc2ccccc2o1", "c1ccc2c(c1)oc1ccccc12"]
 CORONENE, METHYLCORONENE = "c1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61", "Cc1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61"
 NITROBENZENE, AZULENE, HYDROXYPYRIDINE = "O=[N+]([O-])c1ccccc1", "c1ccc2cccc2cc1", "Oc1ccccn1"
+MINOR_FORMS = ("Oc1cccs1", "Oc1ccc[nH]1", "Oc1ccoc1", "Sc1ccco1", "Sc1cc2ccccc2s1", "C=C(O)c1ccccn1")
 
 
 def atoms_of(smiles: str) -> int:
@@ -54,6 +55,13 @@ def furan_corpus() -> dict[str, dict]:
     return corpus({f"f{k}": s for k, s in enumerate(FURANS)})
 
 
+def shard_hessian(corpus_dir: Path, molecule_id: str) -> None:
+    """An empty file where a fetched shard keeps a molecule's ωB97X Hessian."""
+    folder = corpus_dir / "shards_a" / "lane" / molecule_id
+    folder.mkdir(parents=True)
+    (folder / "hessian_wb97x.npz").write_bytes(b"")
+
+
 def ids(chosen: list) -> list[str]:
     return [c.cation_id for c in chosen]
 
@@ -64,7 +72,7 @@ def test_kind_of_follows_the_list_of_600():
     assert CL.kind_of("c1ccoc1") == "oxygen in ring"
     assert CL.kind_of("c1ccsc1") == "sulfur in ring"
     assert CL.kind_of("c1ccc2[pH]ccc2c1") == "phosphorus in ring"
-    assert all(CL.kind_of(s) is None for s in ("Fc1ccccc1", NITROBENZENE, "CCO", AZULENE, HYDROXYPYRIDINE))
+    assert all(CL.kind_of(s) is None for s in ("Fc1ccccc1", NITROBENZENE, "CCO", AZULENE, HYDROXYPYRIDINE, *MINOR_FORMS))
 
 
 def test_what_the_rule_leaves_out_is_named_by_its_reason():
@@ -74,6 +82,9 @@ def test_what_the_rule_leaves_out_is_named_by_its_reason():
     assert CL.left_out("CCO") == CL.NO_KIND
     assert CL.left_out(AZULENE) == CL.STRUCTURE                      # a seven- and a five-membered ring
     assert CL.left_out(HYDROXYPYRIDINE) == CL.STRUCTURE              # the minor form of 2-pyridone
+    assert all(CL.left_out(s) == CL.MINOR_FORM for s in MINOR_FORMS)     # they exist mainly as their keto forms
+    assert CL.left_out("Oc1ccccc1") is None and CL.left_out("Oc1ccc2occc2c1") is None   # a phenol is no minor form
+    assert CL.left_out("[CH2]c1ccccc1") == CL.CHARGED_NOTATION and CL.left_out("c1ccccc1.c1ccoc1") == CL.CHARGED_NOTATION
     with pytest.raises(ValueError, match="unreadable"):
         CL.left_out("not a molecule")
 
@@ -159,9 +170,9 @@ def test_a_list_that_names_a_cation_twice_is_refused():
 
 
 @pytest.mark.parametrize("bad", [{"per_kind": 0}, {"max_atoms": 0}, {"cap_gb": 0.0}, {"cap_gb": float("nan")}, {"pah_cap_gb": float("inf")},
-                                 {"pah_max_atoms": 20}, {"pah_cap_gb": 8.0}])
+                                 {"pah_max_atoms": 20}, {"pah_cap_gb": 8.0}, {"per_kind": 2.5}])
 def test_a_rule_that_cannot_be_meant_is_refused(bad):
-    with pytest.raises(ValueError, match=r"caps|positive"):
+    with pytest.raises(ValueError, match=r"caps|positive|whole"):
         CL.Rule(**bad)
 
 
@@ -221,10 +232,13 @@ def test_a_list_is_a_record_and_is_never_written_over(tmp_path):
 
 
 def test_a_corpus_folder_without_its_data_is_refused(tmp_path):
-    with pytest.raises(FileNotFoundError, match="shards"):
+    (tmp_path / "shards_a").mkdir()                                   # a shard folder without a Hessian is no data either
+    with pytest.raises(FileNotFoundError, match="no shard Hessian"):
         CL.computed_neutrals(furan_corpus(), tmp_path)
-    (tmp_path / "shards_a").mkdir()
-    assert CL.computed_neutrals(furan_corpus(), tmp_path) == {f"A_f{k}" for k in range(7)}
+    shard_hessian(tmp_path, "A_new")
+    computed, note = CL.computed_neutrals(furan_corpus(), tmp_path)
+    assert computed == {f"A_f{k}" for k in range(7)} | {"A_new"}
+    assert "7 rows the manifest marks done and 1 more" in note
 
 
 def test_main_writes_the_list_once_and_takes_the_rule_from_its_options(tmp_path, monkeypatch, capsys):
@@ -233,7 +247,7 @@ def test_main_writes_the_list_once_and_takes_the_rule_from_its_options(tmp_path,
         writer = csv.DictWriter(fh, fieldnames=["id", "layer", "smiles", "name", "n_atoms", "status", "note"])
         writer.writeheader()
         writer.writerows({"id": i, **row} for i, row in furan_corpus().items())
-    (tmp_path / "corpus" / "shards_a").mkdir(parents=True)
+    shard_hessian(tmp_path / "corpus", "A_elsewhere")
     monkeypatch.setattr(CL.cp, "Sources", lambda: SimpleNamespace(manifest=manifest, corpus=tmp_path / "corpus", cation_log=tmp_path / "log"))
     monkeypatch.setattr(CL.cp, "cation_runs", lambda _log: {f"A_f{k}": (n / 16, 36.0 * n) for k, n in ((0, 83), (1, 102), (4, 136))})
     out = tmp_path / "list"
@@ -267,3 +281,63 @@ def test_the_approved_list_of_1_december_is_unchanged_and_keeps_its_rule():
     per_kind = Counter(r["kind"] for r in rows)
     assert max(per_kind.values()) <= rule.per_kind
     assert per_kind["oxygen in ring"] == per_kind["sulfur in ring"] == 30      # the two kinds the cation layer did not hold
+
+
+def test_a_run_far_from_the_others_is_set_aside_and_named(monkeypatch, tmp_path):
+    sizes = {"a": "c1ccoc1", "b": "c1ccccc1", "c": "c1ccc2ccccc2c1", "d": "Cc1ccccc1", "e": "c1ccc2occc2c1", "f": "c1ccc2c(c1)oc1ccccc12"}
+    manifest = corpus(sizes)
+    functions = {i: CL.ap.basis_functions(row["smiles"], CL.ap.BASIS_FUNCTIONS_631GS) for i, row in manifest.items()}
+    runs = {i: (n / 16, 36.0 * n) for i, n in functions.items()}
+    runs["A_f"] = (runs["A_f"][0], runs["A_f"][1] / 20)                # the largest run was resumed: a twentieth of its time
+    monkeypatch.setattr(CL.cp, "cation_runs", lambda _log: runs)
+    models = CL.cost_models(tmp_path / "log", manifest)
+    assert models.set_aside == ("A_f",) and models.runs == 5
+    assert models.largest_functions == functions["A_c"]                # naphthalene, 166: the run set aside does not bound the fit
+    assert models.wall == pytest.approx((math.log(36.0), 1.0)) and models.wall_ratio_range == pytest.approx((1.0, 1.0))
+    monkeypatch.setattr(CL.cp, "cation_runs", lambda _log: {"A_a": (5.0, 1.0), "A_b": (6.0, 5e6), "A_c": (7.0, 3.0)})
+    with pytest.raises(ValueError, match="no fit"):
+        CL.cost_models(tmp_path / "log", manifest)
+
+
+def test_a_cation_row_is_never_lost_from_the_counts():
+    done_before_its_parent = {**neutral("A", "a", "c1ccoc1", status="pending"), **cation("a", "c1ccoc1", "done")}
+    found = CL.survey(done_before_its_parent, set(), MODELS)
+    assert found.done == Counter({"oxygen in ring": 1}) and not found.neutrals and not found.candidates
+    with pytest.raises(ValueError, match="no usable neutral row"):
+        CL.survey({**neutral("A", "a", "c1ccoc1", status="moved"), **cation("a", "c1ccoc1", "pending")}, {"A_a"}, MODELS)
+
+
+def test_an_extrapolated_cation_near_its_cap_stays_and_is_marked():
+    manifest = corpus({"p": "c1ccccc1", "c": CORONENE})
+    found = CL.survey(manifest, set(manifest), MODELS)
+    marks = {c.cation_id: (c.extrapolated, c.near_cap) for c in CL.choose(found, CL.Rule())}
+    assert marks == {"P3c_p": (False, False), "P3c_c": (True, True)}      # coronene: 384 functions, 30.0 GB of a 32 GB cap
+    wide = {c.cation_id: c.near_cap for c in CL.choose(found, CL.Rule(pah_cap_gb=40.0))}
+    assert wide == {"P3c_p": False, "P3c_c": False}                       # 30.0 GB is under nine tenths of 40
+    text = CL.report(found, CL.choose(found, CL.Rule()), CL.Rule(), CL.dataclasses.replace(MODELS, set_aside=("P3c_x", "P3c_y")), "Computed: 2.")
+    assert "**1 cations are extrapolations above 90% of their memory cap**" in text
+    assert "Set aside as no measurement of one calculation's time (more than 3 times from the fit of all runs): P3c_x, P3c_y." in text
+    assert "\nComputed: 2.\n" in text
+    assert "| carbonyl: quinone | 0 | 0 | 0 | 0 | 0 |" in text and "| phosphorus in ring | 0 | 0 | 0 | 0 | 0 |" in text
+    assert [r["near_cap"] for r in csv.DictReader(CL.csv_text(CL.choose(found, CL.Rule())).splitlines())] == ["no", "yes"]
+
+
+def test_one_molecule_under_two_hashes_is_refused():
+    manifest = {**neutral("A", "a", "c1ccoc1"), **neutral("B", "b", "o1cccc1")}       # furan written twice
+    with pytest.raises(RuntimeError, match="molecule twice"):
+        CL.choose(CL.survey(manifest, {"A_a", "B_b"}, MODELS), CL.Rule())
+
+
+def test_a_list_whose_report_cannot_be_written_leaves_nothing(tmp_path, monkeypatch):
+    real_link, calls = CL.os.link, []
+
+    def second_fails(src, dst):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("no hard links here")
+        real_link(src, dst)
+
+    monkeypatch.setattr(CL.os, "link", second_fails)
+    with pytest.raises(OSError, match="no hard links"):
+        CL.publish({tmp_path / CL.LIST_NAME: "list\n", tmp_path / CL.REPORT_NAME: "report\n"})
+    assert list(tmp_path.iterdir()) == []                                 # the folder can be used again
