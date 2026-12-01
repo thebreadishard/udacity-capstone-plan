@@ -47,7 +47,7 @@ class Lines:
     #                                               no line is registered yet (an amendment after the pilot), so the rule is UNCHECKED
     cphf_residual: float = 1e-6        # the orbital-response (Z-vector) solve's true residual in the gradient, over all points
     energy_gradient: float = 2e-5      # Eh/bohr: the runner's energy route, max |g0_k − (E(+h) − E(−h))/2h| (its ENERGY_GRAD_LIMIT)
-    rohf_shift: float = 2.0            # cm⁻¹: a mode's frequency on the UHF Hessian against ROHF-CCSD(T) energies along that mode
+    rohf_shift: float = 2.0            # cm⁻¹: a mode's frequency from ROHF-CCSD(T) energies against the same from UHF-CCSD(T) energies
     rohf_modes_min: int = 6            # fewer checked modes than this is UNCHECKED, not PASS
 
     def __post_init__(self) -> None:
@@ -215,7 +215,8 @@ def surface_findings(record: dict[str, Any], found: Points, lines: Lines) -> lis
 
 
 def rohf_findings(record: dict[str, Any], lines: Lines) -> list[Finding]:
-    """Rule S1: the second route — ROHF-CCSD(T) energies along chosen modes against the UHF Hessian's frequencies."""
+    """Rule S1: the second route — a frequency from ROHF-CCSD(T) energies along each chosen mode against the same from UHF-CCSD(T)
+    energies at the same points (`open_shell_second_route.py`)."""
     shifts, seen = [], set()
     for i, entry in enumerate(_list(record, "rohf_modes")):
         mode = _object(entry, MODE_KEYS, f"rohf mode {i}")
