@@ -43,10 +43,11 @@ CC_TOL = 1e-9
 CC_TOL_NORMT = 1e-7
 OPEN_SHELL_TOLERANCES = OS.Tolerances(scf=SCF_TOL, cc=CC_TOL, cc_normt=CC_TOL_NORMT, t_lambda=LAMBDA_TOL, stability_rounds=3)
 OPEN_SHELL_REFUSAL_EXIT = 7  # a point an anchor may not be built on (open_shell_cc.OpenShellRefusal)
-OPEN_SHELL_RECORD_EXIT = 8   # the Hessian is written and VALID, but its open-shell record could not be built or the read rule refuses it
+OPEN_SHELL_RECORD_EXIT = 8   # the Hessian is sound by its own checks, but its open-shell record could not be built or the rule refuses it
 DISPLACED_ENERGY_FILE = re.compile(r"ener_(\d{2,})_p\.npy")   # coordinate 100 and up has three digits (34 atoms without symmetry)
 OPEN_SHELL_POINTS_FILE = "open_shell_points.jsonl"   # one line per computed open-shell point: its label and diagnostics
 VALID_HESSIAN_FILE, REFUSED_HESSIAN_FILE = "hessian_ccsd_t.npz", "hessian_ccsd_t_REFUSED.npz"
+VALID_STATUS, REFUSED_STATUS = "VALID", "REFUSED"   # REFUSED: sound by the Hessian's own checks, without an acceptable open-shell record
 OPEN_SHELL_RECORD_FILE = "open_shell_record.json"    # the anchor's record for the read rule, written when the Hessian is assembled
 REFERENCE_POINT = GATE.REFERENCE_LABEL
 
@@ -221,7 +222,7 @@ def _uhf_gradient(mol, s: CCSettings, log, point: str):
 
 def gradient(symbols, coords_bohr, s: CCSettings, log, check_fast: bool = False, lib_log: TextIO | None = None,  # noqa: PLR0913  (below)
              *, point: str = REFERENCE_POINT):
-    """CCSD(T) energy, gradient and (closed shell) relaxed dipole at one geometry: RHF-CCSD(T) for spin 0, UHF-UCCSD(T) otherwise. `check_fast`
+    """CCSD(T) energy, gradient and relaxed dipole at one geometry: RHF-CCSD(T) for spin 0, UHF-UCCSD(T) otherwise. `check_fast`
     runs the C kernels' two-route checks (the reference gradient); `lib_log` receives pyscf's own log (none when None); `point` names
     the geometry in an open-shell run's point records — a seventh argument, because the first six are the gate-1 tests' signature."""
     build = dict(atom=[(sym.capitalize(), tuple(c)) for sym, c in zip(symbols, coords_bohr, strict=True)], unit="Bohr", basis=s.basis,
@@ -578,14 +579,7 @@ def require_energy_route(job: Job, g0: np.ndarray) -> dict:
     return er
 
 
-@dataclass(frozen=True)
-class RecordStop:
-    """Why an open-shell run may not end as a success, and whether it is the read rule refusing the anchor."""
-    reason: str
-    anchor_refused: bool
-
-
-def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -> RecordStop | None:
+def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -> str | None:
     """Write the open-shell anchor's record from this run folder and log the read rule's findings on it. Returns why the run may not
     end as a success — the record could not be built, or the rule refuses the anchor — else None. The second route (S1) is not run
     here, so the verdict of a sound run is INCOMPLETE, not ACCEPTED; that is no reason to stop."""
@@ -594,22 +588,28 @@ def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -
                                       route, status)
         findings = GATE.read(record)
     except GATE.RecordError as problem:
-        return RecordStop(f"OPEN-SHELL RECORD NOT BUILT: {problem} — the read rule cannot judge this anchor", anchor_refused=False)
+        return f"OPEN-SHELL RECORD NOT BUILT: {problem} — the read rule cannot judge this anchor"
     write_json(os.path.join(job.a.out, OPEN_SHELL_RECORD_FILE), record)
     job.log(GATE.report(OPEN_SHELL_RECORD_FILE, findings))
     refused = [finding.rule for finding in findings if finding.verdict == GATE.REFUSE]
-    if not refused:
-        return None
-    return RecordStop(f"OPEN-SHELL ANCHOR REFUSED by the read rule ({', '.join(refused)}): not an anchor", anchor_refused=True)
+    return f"OPEN-SHELL ANCHOR REFUSED by the read rule ({', '.join(refused)}): not an anchor" if refused else None
 
 
-def set_refused_aside(job: Job, out_name: str) -> None:
-    """Rename the Hessian of an anchor the read rule refuses: files are found by name (the chains, the registry), and
-    `hessian_ccsd_t.npz` says 'an anchor'."""
-    if out_name != VALID_HESSIAN_FILE:
-        return      # already named INVALID or IMAGINARY by its own checks
-    os.replace(os.path.join(job.a.out, out_name), os.path.join(job.a.out, REFUSED_HESSIAN_FILE))
-    job.log(f"the Hessian is kept as {REFUSED_HESSIAN_FILE}")
+def settle_anchor_name(job: Job, out_name: str, stop: str | None) -> str:
+    """Leave no Hessian under an anchor's name that is not one, and return the status its polar tensor is to state. Files are found
+    by name (the chains, the registry): a run without an acceptable record keeps its Hessian as the REFUSED file, and a sound run
+    removes a REFUSED file an earlier attempt left."""
+    refused = os.path.join(job.a.out, REFUSED_HESSIAN_FILE)
+    if stop is None:
+        if os.path.exists(refused):
+            os.remove(refused)
+            job.log(f"removed {REFUSED_HESSIAN_FILE} of an earlier attempt")
+        return VALID_STATUS
+    job.log(stop)
+    if out_name == VALID_HESSIAN_FILE:      # an INVALID or IMAGINARY Hessian already has its own name
+        os.replace(os.path.join(job.a.out, out_name), refused)
+        job.log(f"the Hessian is kept as {REFUSED_HESSIAN_FILE}")
+    return REFUSED_STATUS
 
 
 def write_hessian(job: Job, asm: Assembly, chk: dict, ref: Reference) -> str:
@@ -721,12 +721,12 @@ def finish(job: Job, rows: Displaced, ref: Reference) -> None:
     route = require_energy_route(job, ref.gradient)
     chk = HC.classify_hessian(asm.H, job.x0, job.masses, asm.asym, rows.ediag)
     out_name = write_hessian(job, asm, chk, ref)
-    stop = write_open_shell_record(job, rows.ks, route, chk["status"]) if job.a.spin else None
-    if stop:
-        job.log(stop.reason)
-        if stop.anchor_refused:
-            set_refused_aside(job, out_name)
-    write_apt(job, rows.ks, rows.ops, rows.reps, chk["status"])
+    stop, apt_status = None, chk["status"]
+    if job.a.spin:
+        stop = write_open_shell_record(job, rows.ks, route, chk["status"])
+        named = settle_anchor_name(job, out_name, stop)
+        apt_status = named if chk["status"] == VALID_STATUS else chk["status"]
+    write_apt(job, rows.ks, rows.ops, rows.reps, apt_status)
     stop_on_status(job, chk, out_name)
     if stop:      # after the Hessian's own verdict has had its exit code
         raise SystemExit(OPEN_SHELL_RECORD_EXIT)

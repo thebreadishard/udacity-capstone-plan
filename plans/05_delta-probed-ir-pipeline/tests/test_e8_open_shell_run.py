@@ -113,7 +113,20 @@ def test_an_anchor_the_read_rule_refuses_stops_the_run_after_its_hessian_is_writ
     out = tmp_path / "out"
     assert (out / E.REFUSED_HESSIAN_FILE).exists() and not (out / E.VALID_HESSIAN_FILE).exists(), "no file that says 'an anchor'"
     assert (out / E.OPEN_SHELL_RECORD_FILE).exists()
+    with np.load(out / "apt_ccsd_t.npz") as apt:
+        assert str(apt["hessian_status"]) == E.REFUSED_STATUS
     assert "OPEN-SHELL ANCHOR REFUSED by the read rule (D1 spin drift): not an anchor" in log_of(tmp_path)
+
+
+def test_a_sound_run_removes_the_refused_file_an_earlier_attempt_left(tmp_path, monkeypatch):
+    run(tmp_path, monkeypatch, fake_point())
+    out = tmp_path / "out"
+    (out / E.VALID_HESSIAN_FILE).rename(out / E.REFUSED_HESSIAN_FILE)
+    assert run(tmp_path, monkeypatch, fake_point()) is None
+    assert (out / E.VALID_HESSIAN_FILE).exists() and not (out / E.REFUSED_HESSIAN_FILE).exists()
+    assert f"removed {E.REFUSED_HESSIAN_FILE} of an earlier attempt" in log_of(tmp_path)
+    with np.load(out / "apt_ccsd_t.npz") as apt:
+        assert str(apt["hessian_status"]) == E.VALID_STATUS
 
 
 def test_a_run_folder_is_not_resumed_as_another_job(tmp_path, monkeypatch):
@@ -166,7 +179,7 @@ def test_a_record_that_cannot_be_built_is_said_after_the_hessian_is_written(tmp_
     with pytest.raises(SystemExit) as stopped:
         run(tmp_path, monkeypatch, fake_point())
     assert stopped.value.code == E.OPEN_SHELL_RECORD_EXIT
-    assert (out / "hessian_ccsd_t.npz").exists(), "the Hessian is sound and stays"
+    assert (out / E.REFUSED_HESSIAN_FILE).exists() and not (out / E.VALID_HESSIAN_FILE).exists(), "kept, not under an anchor's name"
     assert not (out / E.OPEN_SHELL_RECORD_FILE).exists()
     assert "OPEN-SHELL RECORD NOT BUILT" in log_of(tmp_path) and problem in log_of(tmp_path)
 
@@ -180,6 +193,8 @@ def test_the_hessians_own_verdict_is_not_masked_by_a_record_problem(tmp_path, mo
     with pytest.raises(SystemExit) as stopped:
         run(tmp_path, monkeypatch, fake_point())
     assert stopped.value.code == 4, "IMAGINARY's exit code, not the record's"
+    assert (out / "hessian_ccsd_t_IMAGINARY.npz").exists() and not (out / E.REFUSED_HESSIAN_FILE).exists(), "its own name stays"
+    assert "OPEN-SHELL RECORD NOT BUILT" in log_of(tmp_path)
 
 
 CLASSIFIED = {"H_projected": np.eye(9), "freq_cm": np.arange(9.0), "vib_cm": np.arange(3.0), "trans_sum_rule": 0.0, "tr_max_cm": 0.0,

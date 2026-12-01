@@ -232,10 +232,14 @@ def test_only_per_spin_densities_are_kept_and_get_veff_is_put_back() -> None:
         mf.get_veff(mf.mol)
         mf.get_veff(mf.mol, 2 * stacked)
     assert [float(d.sum()) for d in seen] == [28.0, 56.0]
-    assert mf.get_veff.__func__ is RecordedUHF.get_veff
+    assert "get_veff" not in vars(mf), "the object is as it was: no attribute left over its method"
     with pytest.raises(RuntimeError, match="boom"), C.spin_densities_given_to_veff(mf):
         raise RuntimeError("boom")
-    assert mf.get_veff.__func__ is RecordedUHF.get_veff
+    assert "get_veff" not in vars(mf)
+    mf.get_veff = own = lambda mol, dm=None: None                           # an object that had its own: that one comes back
+    with C.spin_densities_given_to_veff(mf):
+        assert mf.get_veff is not own
+    assert mf.get_veff is own
 
 
 def test_the_dipole_is_nuclei_minus_electrons_with_half_the_symmetrised_correlation() -> None:
@@ -383,3 +387,34 @@ def test_the_dipole_is_the_field_derivative_of_the_energy(name: str) -> None:
     assert dipole[2] == pytest.approx(numeric, abs=1e-6)
     assert abs(dipole[0]) < 1e-8 and abs(dipole[1]) < 1e-8                  # the molecule lies in the yz plane, symmetric in y
     assert abs(dipole[2]) > 0.05, "a dipole of zero would make the comparison empty"
+
+
+@pytest.mark.slow
+def test_every_component_of_the_dipole_on_a_molecule_without_symmetry() -> None:
+    """Water⁺ with one hydrogen pulled out of the plane and stretched (C1): three non-zero components, all against the field."""
+    from pyscf import cc, gto, scf
+
+    atoms = [("O", (0.0, 0.0, 0.2217)), ("H", (0.35, 1.5309, -0.8867)), ("H", (0.0, -1.4309, -0.8867))]
+    mol = gto.M(atom=atoms, unit="Bohr", basis="6-31g", charge=1, spin=1, verbose=0)
+    dipole = C.uccsd_t_point(mol, 1, TIGHT, is_reference=False).dipole
+
+    def energy(field: np.ndarray) -> float:
+        mf = scf.UHF(mol)
+        mf.conv_tol = 1e-12
+        core = scf.hf.get_hcore(mol) + np.einsum("x,xij->ij", field, mol.intor("int1e_r", comp=3))
+        mf.get_hcore = lambda *args, **options: core
+        mf.kernel()
+        mycc = cc.UCCSD(mf, frozen=1)
+        mycc.conv_tol, mycc.conv_tol_normt, mycc.max_cycle = 1e-11, 1e-9, 200
+        eris = mycc.ao2mo()
+        return float(mf.e_tot + mycc.kernel(eris=eris)[0] + mycc.ccsd_t(eris=eris)
+                     - np.einsum("a,ax,x->", mol.atom_charges(), mol.atom_coords(), field))
+
+    numeric = np.zeros(3)
+    for axis in range(3):
+        unit = np.eye(3)[axis]
+        slopes = {f: (energy(f * unit) - energy(-f * unit)) / (2 * f) for f in (1e-4, 2e-4)}
+        numeric[axis] = -(4 * slopes[1e-4] - slopes[2e-4]) / 3
+    print(f"C1 water⁺: dipole from the gradient's density {np.round(dipole, 7)}, from the field derivative {np.round(numeric, 7)}")
+    assert np.abs(numeric).min() > 0.01, "every component is to be a real comparison"
+    assert dipole == pytest.approx(numeric, abs=1e-6)

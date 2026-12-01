@@ -164,7 +164,7 @@ def response_residuals() -> Iterator[list[float]]:
 def spin_densities_given_to_veff(mf: Any) -> Iterator[list[np.ndarray]]:
     """Collect every per-spin AO density, a (2, nao, nao) array, that is handed to `mf.get_veff` inside the block."""
     seen: list[np.ndarray] = []
-    original, nao = mf.get_veff, mf.mol.nao
+    original, nao, was_set_on_the_object = mf.get_veff, mf.mol.nao, "get_veff" in vars(mf)
 
     def recording(mol: Any, dm: Any = None, *args: Any, **options: Any) -> Any:
         if dm is not None and np.shape(dm) == (2, nao, nao):
@@ -175,7 +175,10 @@ def spin_densities_given_to_veff(mf: Any) -> Iterator[list[np.ndarray]]:
     try:
         yield seen
     finally:
-        mf.get_veff = original
+        if was_set_on_the_object:
+            mf.get_veff = original
+        else:
+            del mf.get_veff      # the class's method again, not an attribute that a copy of mf would carry
 
 
 def relaxed_dipole(mf: Any, correlation: np.ndarray) -> np.ndarray:
