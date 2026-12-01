@@ -63,10 +63,16 @@ Searched 1 Dec 2026 by an independent agent; every DOI confirmed on Crossref.
   | NO | −0.08998403 | −0.08998389 (Richardson, 1e-3 and 2e-3) | 1.4e-7 | 0.8646 | 0.0000 |
   | triplet water | −0.14823370 | −0.14823369 (Richardson) | 1e-8 | 2.0038 | 0.1201 |
 
-  The blocked route equals the whole-array route on water⁺ to 2.4e-13 Eh/bohr. NO was 1.5e-5 off on pyscf 2.14.0. NO's
-  eigenvalue of zero is its degenerate Π state — the case Szalay et al. name — and the diagnostic sees it.
-- pyscf's CPHF now reports when its Krylov solve stops above its tolerance (seen on NO: residual 1.2e-7 against 1e-9 asked);
-  the gradient was still right to 1.4e-7. The number is not yet in the point's record (open, below).
+  The blocked route equals the whole-array route on water⁺ to 1e-12 Eh/bohr or better (5e-14 to 3e-13 over runs). NO was
+  1.5e-5 off on pyscf 2.14.0; NO's raw central difference at 1e-3 bohr is 1.1e-6 off through its h² term, hence the two
+  steps. NO's eigenvalue of zero is its degenerate Π state — the case Szalay et al. name — and the diagnostic sees it.
+- pyscf's orbital-response (CPHF) solve warns when its Krylov solver stops above the 1e-9 it asks, and does so on all three
+  molecules (water⁺ 5.0e-9, triplet water 1.2e-8, NO 1.2e-7); its UCCSD gradient drops the solver's flag. `open_shell_cc`
+  measures the residual itself with one more application of the operator (equal to pyscf's warned numbers) and keeps it per
+  point (rule R4).
+- The whole route on water⁺/cc-pVDZ through the runner on that build (1 Dec, 21:36): gate 1 passes on both paths (UHF gradient
+  against finite differences 1.2e-7), 18 gradients, Hessian VALID, energy route 3.4e-6 Eh/bohr, and the record read as
+  INCOMPLETE — R3 without a line, S1 not run — with every other rule passing.
 
 ## The recipe proposed
 
@@ -76,14 +82,17 @@ per anchor by the rules below, and a guard that fails means *not an anchor*, nev
 
 | rule | what is read | line | basis of the line |
 |---|---|---|---|
-| R1 | every point: SCF converged, UHF internally stable (at most 3 re-starts along the instability), UCCSD and (T) lambda converged | all true | a refusal at the point, in the runner |
+| at the point | SCF converged, UHF internally stable (at most 3 re-starts along the instability), UCCSD and (T) lambda converged; no point-group symmetry in the calculation (it would hide a symmetry-breaking instability) | all true | a refusal in the runner (`open_shell_cc`): the run stops, so a record holds only points that passed |
 | R2 | UHF <S²> − S(S+1) at the reference | ≤ 0.10 | a screen, not a physical line (finding 1): benzene⁺ is at 0.075 (30 Sep), NO at 0.115 |
-| R3 | lowest eigenvalue of the UHF orbital Hessian, over all points | **not registered** | finding 1; no number in the literature — set by amendment after the pilot (below); until then no record is ACCEPTED |
+| R3 | lowest eigenvalue of the UHF orbital Hessian, over all points | **not registered** | finding 1; no number in the literature — set by amendment after the pilot (below); until then no record is ACCEPTED. Any positive line refuses every linear Π radical (NO: 0.0000), which is intended |
+| R4 | the true residual of the orbital-response solve inside each gradient, over all points | ≤ 1e-6 | pyscf asks 1e-9 and only warns when its solver stops above it; measured 5.0e-9 (water⁺), 1.2e-8 (triplet water), 1.2e-7 (NO), with gradients right to 1.4e-7 or better; also a refusal at the point |
 | D1 | \|<S²>(displaced) − <S²>(reference)\| | ≤ 0.01 | a jump is another UHF solution |
-| D2 | the runner's energy route: max \|g0_k − (E(+h) − E(−h))/2h\| | ≤ 2e-5 Eh/bohr | the runner's existing `ENERGY_GRAD_LIMIT`; a point on another solution breaks it |
-| H1 | max \|H − Hᵀ\| of the assembled Hessian | ≤ 1e-4 Eh/bohr² | the closed-shell rows' line |
-| H2 | imaginary frequencies | 0 | a minimum |
-| S1 | second route: ROHF-CCSD(T) *energies* at ± a step along at least 6 normal modes (chosen before the run: the lowest, the highest, and four spread over the families), against the UHF Hessian's frequency of that mode | ≤ 2.0 cm⁻¹ | the product's target; fewer than 6 modes is UNCHECKED |
+| D2 | the runner's energy route: max \|g0_k − (E(+h) − E(−h))/2h\| over every planned coordinate | ≤ 2e-5 Eh/bohr | the runner's existing `ENERGY_GRAD_LIMIT`; a point on another solution breaks it |
+| H1 | the runner's own verdict on the assembled Hessian (`e8_hessian_checks`: asymmetry, translational sum rule, null space, imaginary modes, energy route to H_kk) | VALID | the closed-shell anchors' checks, unchanged |
+| S1 | second route: ROHF-CCSD(T) *energies* at ± a step along at least 6 distinct normal modes (chosen before the run: the lowest, the highest, and four spread over the families), against the UHF Hessian's frequency of that mode | ≤ 2.0 cm⁻¹ | the product's target; fewer than 6 modes is UNCHECKED. A diagonal check only |
+
+The record states how many displaced pairs the run planned; R3, R4, D1 and D2 are UNCHECKED until all of them are in it (a
+refusal already seen is not hidden by that).
 
 Verdicts: REFUSED on any refusal; INCOMPLETE while a rule is unchecked; ACCEPTED otherwise. A record the rule cannot read
 (a missing or non-finite number) raises instead of judging.
@@ -112,11 +121,16 @@ in psi4 and 356 becomes a different task (an OMP2 gradient).
 - That 0.10 and 0.01 are the right lines: R2 is a screen by intent; R3 has none yet.
 - That ROHF-CCSD(T) is the better of the two when S1 disagrees (finding 2 says it need not be). A disagreement means *not an
   anchor until understood*, not that UHF is wrong.
-- The CPHF residual of each gradient (pyscf warns; the point does not record it yet — TASKS 98).
+- That each displaced point is on the reference's solution by construction: a point starts its UHF from pyscf's own guess,
+  not from the reference's density; D1 and D2 are what would see another solution.
+- Stability beyond UHF → UHF (not UHF → GHF, not real → complex); pyscf's eigenvalue is converged to 1e-4 Eh.
 - Anything about intensities (TASKS 360).
 
 ## The read script on synthetic records
 
-`tests/test_open_shell_anchor_gate.py` (52 tests, 1 Dec): every rule's switch and both sides of every line, a triplet, a record
-without displacements or with too few S1 modes (UNCHECKED, INCOMPLETE), a refusal outranking an unchecked rule, no record
-ACCEPTED while R3 has no line, 17 malformed records raising, and the command line's exit code.
+`tests/test_open_shell_anchor_gate.py` (1 Dec, after an independent review that found a fractional count of imaginary modes
+and a record with one displaced pair accepted): every rule's switch and both sides of every line; a triplet; records with
+missing pairs, a short energy route or too few S1 modes (UNCHECKED, INCOMPLETE, and a refusal still seen); no record ACCEPTED
+while R3 has no line, through the command line too; malformed records raising — a wrong type, a non-integer count, a
+duplicate label or mode, an unknown or misspelt entry, an <S²> below the exact value; the lines themselves checked when
+built; and the record built from a run folder's point lines.
