@@ -113,7 +113,7 @@ def test_a_run_folder_is_not_resumed_as_another_job(tmp_path, monkeypatch):
     before = (tmp_path / "out" / "hessian_ccsd_t.npz").read_bytes()
     geometry = tmp_path / "geometry.json"
     monkeypatch.setattr(sys, "argv", ["e8", str(geometry), str(tmp_path / "out"), "--threads", "1"])       # the same folder as a neutral
-    with pytest.raises(SystemExit, match=r"is the reference of another job (charge, spin differ"):
+    with pytest.raises(SystemExit, match=r"is the reference of another job \(charge, spin differ"):
         E.main()
     assert (tmp_path / "out" / "hessian_ccsd_t.npz").read_bytes() == before
     moved = {**WATER, "coords_bohr": [[0.0, 0.0, 0.2317], *WATER["coords_bohr"][1:]]}
