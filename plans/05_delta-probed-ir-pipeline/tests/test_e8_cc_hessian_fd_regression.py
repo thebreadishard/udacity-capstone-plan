@@ -39,7 +39,10 @@ CASES = {
     "fast_kernels": [["--symmetry", "--fast-t-density", "--fast-t-lambda"]],
     "separate_then_only": [["--two-route-check", "separate", "--only-reference"], ["--two-route-check", "only"], ["--symmetry"]],
     "partial_then_energy": [["--symmetry", "--ks", "0:2"], ["--symmetry", "--two-route-check", "energy"]],
-    "uhf_cation": [["--symmetry", "--charge", "1", "--spin", "1"]],
+    # since 1 Dec 2026 an open shell runs through open_shell_cc, which needs a pyscf with the blocked (T) code: on the pinning
+    # environment (2.14.0) the run is refused at its reference point, and --symmetry with --spin before that
+    "refuse_uhf_on_old_pyscf": [["--charge", "1", "--spin", "1"]],
+    "refuse_symmetry_uhf": [["--symmetry", "--charge", "1", "--spin", "1"]],
     "refuse_frozen": [["--frozen", "3"]],
     "refuse_fast_uhf": [["--fast-t-density", "--charge", "1", "--spin", "1"]],
 }

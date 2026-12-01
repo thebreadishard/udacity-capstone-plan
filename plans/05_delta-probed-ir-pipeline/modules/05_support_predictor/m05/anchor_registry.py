@@ -1,6 +1,6 @@
 """Anchor registry (7 Oct 2026; the user: "kan het plan uitgevoerd worden zonder oude berekeningen te verliezen … en dat een berekening de 'beste' is?").
 
-Every coupled-cluster Hessian the project has computed is one entry: molecule, file, level of theory, tier, kind, status, date, the checks it passed
+Every coupled-cluster Hessian the project has computed is one entry: molecule, charge, file, level of theory, tier, kind, status, date, the checks it passed
 and why it has its status. Nothing is deleted or overwritten: a better version is a new entry and the old one becomes `superseded`. Exactly one
 entry per molecule may be `carried` — the best version we have — and every read that uses anchors (T3, the Atlas, training) takes the carried file
 or refuses (`require_carried_anchor`, override `--allow-any-anchor`, named in the record). The anchors of one read must share one tier
@@ -11,26 +11,33 @@ correctly, not a minimum — the small-basis arene artefact), `invalid` (a known
 Tiers: `TZ` (CCSD(T)/cc-pVTZ, or a composite that stands in for it: CC/DZ + [MP2/TZ − MP2/DZ] over the whole Hessian), `DZ` (CCSD(T)/cc-pVDZ),
 `DZ+oop` (CC/DZ with only the out-of-plane block corrected — test 3).
 
-    python m05/anchor_registry.py --check            # every entry: file present, hash unchanged, keys, status rules; one carried per molecule
+The charge (since 1 Dec 2026, TASKS 345) is checked against the file, where it states one, and against the manifest: a cation's anchor is
+registered under its cation row's id, never under its neutral's.
+
+    python m05/anchor_registry.py --check            # every entry: file present, hash unchanged, keys, charge, status rules; one carried per molecule
     python m05/anchor_registry.py --write-overview   # modules/ANCHORS.md
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 import numpy as np
+from holdout_twins import CATION_LAYER
 
 PLAN = Path(__file__).resolve().parents[3]
 STATUS_FILE = PLAN / "modules" / "05_support_predictor" / "out" / "ANCHORS_STATUS.json"
 OVERVIEW = PLAN / "modules" / "ANCHORS.md"
+MANIFEST = PLAN / "modules" / "05_support_predictor" / "corpus" / "manifest.csv"
 STATUSES = ("carried", "superseded", "imaginary", "invalid", "experimental")
 TIERS = ("TZ", "DZ", "DZ+oop")
 KINDS = ("full", "composite", "composite-oop")
-FIELDS = ("mol_id", "name", "path", "level", "tier", "kind", "status", "date", "sha16", "checks", "note")
+FIELDS = ("mol_id", "name", "charge", "path", "level", "tier", "kind", "status", "date", "sha16", "checks", "note")
 
 
 def sha16(path: Path) -> str:
@@ -48,8 +55,33 @@ def save(entries: list[dict], status_file: Path = STATUS_FILE) -> None:
                                       indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def check_entry(e: dict, root: Path = PLAN) -> list[str]:
-    """Problems of one entry (empty list = fine)."""
+def manifest_layers(manifest: Path = MANIFEST) -> dict[str, str]:
+    """id → layer of every manifest row."""
+    with manifest.open(encoding="utf-8", newline="") as handle:
+        return {row["id"]: row["layer"] for row in csv.DictReader(handle)}
+
+
+def charge_problems(e: dict, stored: np.lib.npyio.NpzFile | None, layers: Mapping[str, str] | None) -> list[str]:
+    """What is wrong with an entry's charge: not a whole number, not the charge its file states (a Hessian written since 1 Dec 2026
+    states one), or not the charge of its molecule's manifest layer — a cation row for +1, any other row for 0. Without `layers`
+    the manifest is not consulted (synthetic entries in tests); a cation registered under its neutral's id is what it catches."""
+    charge = e["charge"]
+    if isinstance(charge, bool) or not isinstance(charge, int):
+        return [f"{e['path']}: charge {charge!r} is not a whole number"]
+    problems = []
+    if stored is not None and "charge" in stored.files and int(stored["charge"]) != charge:
+        problems.append(f"{e['path']}: registered with charge {charge}, the file states {int(stored['charge'])}")
+    if layers is not None:
+        if e["mol_id"] not in layers:
+            problems.append(f"{e['path']}: {e['mol_id']} is not a manifest id")
+        elif charge != (1 if layers[e["mol_id"]] == CATION_LAYER else 0):
+            problems.append(f"{e['path']}: charge {charge} under {e['mol_id']}, a row of layer {layers[e['mol_id']]} "
+                            f"(layer {CATION_LAYER} holds the cations)")
+    return problems
+
+
+def check_entry(e: dict, root: Path = PLAN, layers: Mapping[str, str] | None = None) -> list[str]:
+    """Problems of one entry (empty list = fine); `layers` (id → manifest layer) adds the charge's check against the manifest."""
     p = []
     missing = [f for f in FIELDS if f not in e]
     if missing:
@@ -62,9 +94,11 @@ def check_entry(e: dict, root: Path = PLAN) -> list[str]:
         p.append(f"{e['path']}: kind {e['kind']!r} not in {KINDS}")
     f = root / e["path"]
     if not f.exists():
-        return p + [f"{e['path']}: file missing"]
+        return p + charge_problems(e, None, layers) + [f"{e['path']}: file missing"]
     if sha16(f) != e["sha16"]:
         p.append(f"{e['path']}: file changed since it was registered (sha {sha16(f)} vs {e['sha16']})")
+    with np.load(f) as z:
+        p += charge_problems(e, z, layers)
     if e["status"] == "carried":
         z = np.load(f)
         if not {"H_raw", "H_projected"} <= set(z.files):
@@ -75,8 +109,8 @@ def check_entry(e: dict, root: Path = PLAN) -> list[str]:
     return p
 
 
-def check_all(entries: list[dict], root: Path = PLAN) -> list[str]:
-    problems = [q for e in entries for q in check_entry(e, root)]
+def check_all(entries: list[dict], root: Path = PLAN, layers: Mapping[str, str] | None = None) -> list[str]:
+    problems = [q for e in entries for q in check_entry(e, root, layers)]
     carried = {}
     for e in entries:
         if e.get("status") == "carried":
@@ -131,9 +165,11 @@ def require_one_tier(found: dict[str, dict | None], allow: bool = False) -> str 
     return tiers.pop() if len(tiers) == 1 and all(found.values()) else None
 
 
-def register(entry: dict, promote: bool = False, entries: list[dict] | None = None, root: Path = PLAN, status_file: Path = STATUS_FILE) -> list[dict]:
+def register(entry: dict, promote: bool = False, entries: list[dict] | None = None, root: Path = PLAN, status_file: Path = STATUS_FILE,
+             layers: Mapping[str, str] | None = None) -> list[dict]:
     """Add one entry (sha computed here). promote=True: the entry becomes carried and the molecule's previous carried entry superseded, with a note.
-    Refuses a path that is already registered and anything that breaks check_all; writes the status file only when everything passes."""
+    Refuses a path that is already registered and anything that breaks check_all; writes the status file only when everything passes.
+    `layers` is the manifest's id → layer for the charge check; every registration of a real anchor passes it."""
     entries = [dict(e) for e in (entries if entries is not None else load(status_file))]
     rel = _rel(root / entry["path"], root) if not Path(entry["path"]).is_absolute() else _rel(Path(entry["path"]), root)
     if any(e["path"] == rel for e in entries):
@@ -146,7 +182,7 @@ def register(entry: dict, promote: bool = False, entries: list[dict] | None = No
                 e["status"] = "superseded"
                 e["note"] = f"{e['note']}; superseded {new['date']} by {rel} ({new['level']})"
     entries.append(new)
-    problems = check_all(entries, root)
+    problems = check_all(entries, root, layers)
     if problems:
         raise SystemExit("registry not written: " + "; ".join(problems))
     save(entries, status_file)
@@ -172,17 +208,23 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--write-overview", action="store_true")
-    ap.add_argument("--register", metavar="PATH", help="add PATH as a new entry (with --mol, --name, --level, --tier, --kind, --status, --date, --checks, --note)")
+    ap.add_argument("--register", metavar="PATH",
+                    help="add PATH as a new entry (with --mol, --name, --charge, --level, --tier, --kind, --status, --date, --checks, --note)")
     ap.add_argument("--promote", action="store_true", help="with --register: the new entry becomes carried, the previous carried one superseded")
     for f in ("mol", "name", "level", "tier", "kind", "status", "date", "checks", "note"):
         ap.add_argument(f"--{f}", default="experimental" if f == "status" else "—")
+    ap.add_argument("--charge", type=int, help="with --register: the anchor's charge (required; +1 goes with a cation row's id)")
     a = ap.parse_args(argv)
+    layers = manifest_layers()
     if a.register:
-        register(dict(mol_id=a.mol, name=a.name, path=a.register, level=a.level, tier=a.tier, kind=a.kind, status=a.status, date=a.date,
-                      checks=a.checks, note=a.note), promote=a.promote)
+        if a.charge is None:
+            ap.error("--register needs --charge")
+        new = dict(mol_id=a.mol, name=a.name, charge=a.charge, path=a.register, level=a.level, tier=a.tier, kind=a.kind, status=a.status,
+                   date=a.date, checks=a.checks, note=a.note)
+        register(new, promote=a.promote, layers=layers)
         print(f"registered {a.register} for {a.mol} ({'carried' if a.promote else a.status})")
     entries = load()
-    problems = check_all(entries)
+    problems = check_all(entries, layers=layers)
     for q in problems:
         print("PROBLEM:", q)
     if a.write_overview:

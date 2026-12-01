@@ -59,7 +59,7 @@ Searched 1 Dec 2026 by an independent agent; every DOI confirmed on Crossref.
 
   | molecule | analytic dE/dz(O) | finite differences of the energy | difference | UHF <S²> | lowest orbital-Hessian eigenvalue |
   |---|---|---|---|---|---|
-  | water⁺ | −0.03479337 | −0.03479364 (step 2e-3) | 2.7e-7 | 0.7553 | 0.1473 |
+  | water⁺ | −0.03479337 | −0.03479337 (Richardson, 1e-3 and 2e-3) | below 1e-8 | 0.7553 | 0.1473 |
   | NO | −0.08998403 | −0.08998389 (Richardson, 1e-3 and 2e-3) | 1.4e-7 | 0.8646 | 0.0000 |
   | triplet water | −0.14823370 | −0.14823369 (Richardson) | 1e-8 | 2.0038 | 0.1201 |
 
@@ -82,7 +82,7 @@ per anchor by the rules below, and a guard that fails means *not an anchor*, nev
 
 | rule | what is read | line | basis of the line |
 |---|---|---|---|
-| at the point | SCF converged, UHF internally stable (at most 3 re-starts along the instability), UCCSD and (T) lambda converged; no point-group symmetry in the calculation (it would hide a symmetry-breaking instability) | all true | a refusal in the runner (`open_shell_cc`): the run stops, so a record holds only points that passed |
+| at the point | SCF converged, UHF internally stable (at most 3 re-starts along the instability), UCCSD and (T) lambda converged; no point-group symmetry in the calculation (it would hide a symmetry-breaking instability) and none in the differencing: every coordinate is displaced, the runner refuses `--symmetry` for an open shell (a UHF that breaks the symmetry makes equivalent displacements inequivalent, and a reconstruction would impose the symmetry on the Hessian) | all true | a refusal in the runner (`open_shell_cc`): the run stops, so a record holds only points that passed |
 | R2 | UHF <S²> − S(S+1) at the reference | ≤ 0.10 | a screen, not a physical line (finding 1): benzene⁺ is at 0.075 (30 Sep), NO at 0.115 |
 | R3 | lowest eigenvalue of the UHF orbital Hessian, over all points | **not registered** | finding 1; no number in the literature — set by amendment after the pilot (below); until then no record is ACCEPTED. Any positive line refuses every linear Π radical (NO: 0.0000), which is intended |
 | R4 | the true residual of the orbital-response solve inside each gradient, over all points | ≤ 1e-6 | pyscf asks 1e-9 and only warns when its solver stops above it; measured 5.0e-9 (water⁺), 1.2e-8 (triplet water), 1.2e-7 (NO), with gradients right to 1.4e-7 or better; also a refusal at the point |
@@ -97,9 +97,12 @@ refusal already seen is not hidden by that).
 Verdicts: REFUSED on any refusal; INCOMPLETE while a rule is unchecked; ACCEPTED otherwise. A record the rule cannot read
 (a missing or non-finite number) raises instead of judging.
 
-**Left out up front:** cations whose neutral has a degenerate HOMO (point groups with E species: benzene⁺, triphenylene⁺,
-coronene⁺, corannulene⁺ and their like) — Jahn–Teller cases, where a harmonic Hessian at one minimum is not a reference.
-Benzene⁺ stays a *software* test molecule only.
+**Left out up front:** cations whose neutral's point group has degenerate species (benzene⁺, triphenylene⁺, coronene⁺,
+corannulene⁺ and their like, and linear molecules) — Jahn–Teller cases when the highest orbital is one of them, where a
+harmonic Hessian at one minimum is not a reference. The screen (`probes/cation_anchor_selection.py`) reads the neutral's
+computed geometry: an operation of order three or more, or linearity. It is wider than needed (a group with degenerate
+species does not make the highest orbital degenerate) and it does not see a near-degeneracy without symmetry — R3 is the
+guard for that. Benzene⁺ stays a *software* test molecule only.
 
 **The MP2 basis step is not settled by this note.** By finding 3, UMP2 is the part most likely to fail. TASKS 358 measures, on one
 small ring cation without a Jahn–Teller case and with a direct CCSD(T)/cc-pVTZ Hessian as the counterpart: the step by UMP2
@@ -115,6 +118,14 @@ in psi4 and 356 becomes a different task (an OMP2 gradient).
    table of <S²> and the lowest orbital-Hessian eigenvalue that the literature does not have. It sets R3's line by amendment and
    may move R2's.
 2. One small ring cation through the whole recipe, S1 on all its modes: what UHF costs against ROHF, in cm⁻¹.
+
+## What follows for the price and for the machines
+
+- An open-shell anchor is 6·N gradients; the symmetry saving of the closed-shell anchors is not available to it.
+- The runner's gate-1 stamp covers `open_shell_cc.py` (it computes the gradient) and not the read rule's file, so an
+  amended line does not put the closed-shell lanes' stamps out of date; this change itself does, once, on every machine.
+- The anchor servers' deploy list carries the two new files (`bootstrap_anchors_cpx62.sh`); a pyscf release without the
+  blocked (T) code (2.15.1 and older) refuses an open shell at its reference point, exit code 7.
 
 ## What this registration does not show
 

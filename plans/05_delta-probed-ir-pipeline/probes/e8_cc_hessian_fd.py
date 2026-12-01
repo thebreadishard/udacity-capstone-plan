@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -42,6 +43,8 @@ CC_TOL = 1e-9
 CC_TOL_NORMT = 1e-7
 OPEN_SHELL_TOLERANCES = OS.Tolerances(scf=SCF_TOL, cc=CC_TOL, cc_normt=CC_TOL_NORMT, t_lambda=LAMBDA_TOL, stability_rounds=3)
 OPEN_SHELL_REFUSAL_EXIT = 7  # a point an anchor may not be built on (open_shell_cc.OpenShellRefusal)
+OPEN_SHELL_RECORD_EXIT = 8   # the Hessian is written and VALID, but the anchor's record could not be built from the run folder
+DISPLACED_ENERGY_FILE = re.compile(r"ener_(\d{2,})_p\.npy")   # coordinate 100 and up has three digits (34 atoms without symmetry)
 OPEN_SHELL_POINTS_FILE = "open_shell_points.jsonl"   # one line per computed open-shell point: its label and diagnostics
 OPEN_SHELL_RECORD_FILE = "open_shell_record.json"    # the anchor's record for the read rule, written when the Hessian is assembled
 REFERENCE_POINT = GATE.REFERENCE_LABEL
@@ -101,8 +104,9 @@ def energy_route_gradient_check(out_dir, g0, step):
     g0 = np.asarray(g0, float).ravel()
     rows = {}
     for f in sorted(os.listdir(out_dir)):
-        if f.startswith("ener_") and f.endswith("_p.npy"):
-            k = int(f[5:7])
+        named = DISPLACED_ENERGY_FILE.fullmatch(f)
+        if named:
+            k = int(named.group(1))
             fm = os.path.join(out_dir, f"ener_{k:02d}_m.npy")
             if os.path.exists(fm):
                 fd = (float(np.load(os.path.join(out_dir, f))) - float(np.load(fm))) / (2 * step)
@@ -293,7 +297,7 @@ def frequencies(Hmw_projected):
 GATE1_STAMP = os.path.expanduser("~/.dpir_gate1.json")   # written by tests/test_acceptance_water.py when gate 1 passes (30 Sep 2026)
 _HERE = os.path.dirname(os.path.abspath(__file__))
 GATE1_FILES = (os.path.join(_HERE, "e8_cc_hessian_fd.py"), os.path.join(_HERE, "e8_hessian_checks.py"),
-               os.path.join(_HERE, "open_shell_cc.py"), os.path.join(_HERE, "open_shell_anchor_gate.py"),
+               os.path.join(_HERE, "open_shell_cc.py"),     # not open_shell_anchor_gate.py: an amended line changes no gradient
                os.path.join(_HERE, "t_density_kernel", "t_density_fast.py"), os.path.join(_HERE, "t_density_kernel", "ccsd_t_rdm_kernel.so"),
                os.path.join(_HERE, "..", "tests", "test_acceptance_water.py"))
 
@@ -508,7 +512,7 @@ def displaced_pair(job: Job, k: int, e0: float) -> dict[str, np.ndarray]:
         x = job.x0.copy()
         x.flat[k] += s * a.step
         t0 = time.time()
-        e, gr, mu = gradient(job.symbols, x, job.s, job.log, lib_log=job.log.lib, point=f"{k:02d}_{sign}")
+        e, gr, mu = gradient(job.symbols, x, job.s, job.log, lib_log=job.log.lib, point=GATE.point_label(k, sign))
         save_atomic(p, lambda fh, gr=gr: np.save(fh, gr))
         gs[sign] = gr
         save_atomic(os.path.join(a.out, f"ener_{k:02d}_{sign}.npy"), lambda fh, e=e: np.save(fh, np.array(e)))
@@ -559,18 +563,19 @@ def require_energy_route(job: Job, g0: np.ndarray) -> dict:
     return er
 
 
-def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -> None:
-    """The open-shell anchor's record from this run folder, and the read rule's findings on it in the log. The second route (S1) is
-    not run here, so the verdict of a sound run is INCOMPLETE, not ACCEPTED."""
-    with open(job.log.points_path, encoding="utf-8") as fh:
-        lines = [json.loads(line) for line in fh if line.strip()]
+def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -> str | None:
+    """Write the open-shell anchor's record from this run folder and log the read rule's findings on it; return why it could not
+    be built, else None. The second route (S1) is not run here, so the verdict of a sound run is INCOMPLETE, not ACCEPTED. The
+    caller acts on a problem only after the Hessian's own verdict has had its say."""
     try:
-        record = GATE.record_from_run(job.a.spin, [f"{k:02d}" for k in ks], lines, route, status)
+        record = GATE.record_from_run(job.a.spin, [GATE.pair_label(k) for k in ks], GATE.read_point_lines(Path(job.log.points_path)),
+                                      route, status)
         findings = GATE.read(record)
     except GATE.RecordError as problem:
-        raise SystemExit(f"the open-shell record cannot be built from {job.log.points_path}: {problem}") from problem
+        return str(problem)
     write_json(os.path.join(job.a.out, OPEN_SHELL_RECORD_FILE), record)
     job.log(GATE.report(OPEN_SHELL_RECORD_FILE, findings))
+    return None
 
 
 def write_hessian(job: Job, asm: Assembly, chk: dict, ref: Reference) -> str:
@@ -579,7 +584,8 @@ def write_hessian(job: Job, asm: Assembly, chk: dict, ref: Reference) -> str:
     save_atomic(os.path.join(a.out, out_name), lambda fh: np.savez(
         fh, H_raw=asm.H, H_projected=chk["H_projected"], freq_cm=chk["freq_cm"], energy=ref.energy, gradient=ref.gradient, coords_bohr=job.x0,
         step=a.step, basis=a.basis, symmetry_reduced=bool(a.symmetry), symmetry_spread=(asm.spread if asm.spread is not None else -1.0),
-        frozen=job.s.frozen, status=chk["status"], vib_cm=chk["vib_cm"], trans_sum_rule=chk["trans_sum_rule"]))
+        frozen=job.s.frozen, status=chk["status"], vib_cm=chk["vib_cm"], trans_sum_rule=chk["trans_sum_rule"],
+        charge=a.charge, spin=a.spin))      # stated since 1 Dec 2026: the anchor registry checks its entry's charge against them
     job.log(f"Hessian written ({chk['status']}); FD asymmetry max {asm.asym:.2e} a.u.; vibrational frequencies (cm-1): "
             f"{np.round(chk['vib_cm'], 0).astype(int).tolist()}")
     job.log(f"two-route checks: translational sum rule {chk['trans_sum_rule']:.1e} E_h/bohr² (limit {HC.TRANS_SUM_LIMIT:.0e}); "
@@ -637,6 +643,10 @@ def run(a, log: RunLog) -> None:
     symbols, x0, masses = g["symbols"], np.array(g["coords_bohr"], float), np.array(g["masses_amu"])
     frozen, derived = resolve_frozen(a, symbols)
     job = Job(a, symbols, x0, masses, CCSettings(a.basis, frozen, a.charge, a.spin, a.max_memory, fast), log)
+    if a.spin and a.symmetry:
+        # the reconstruction imposes the point group on the Hessian; a UHF that breaks it — what the open-shell recipe guards
+        # against — makes equivalent displacements inequivalent, and only a run over all of them can show that
+        raise SystemExit("--symmetry with --spin > 0 is refused: an open-shell anchor is differenced over every coordinate")
     log(header(job, derived))
     if a.two_route_check == "energy":
         return energy_check(job)
@@ -659,10 +669,12 @@ def run(a, log: RunLog) -> None:
     route = require_energy_route(job, ref.gradient)
     chk = HC.classify_hessian(asm.H, x0, masses, asm.asym, ediag)
     out_name = write_hessian(job, asm, chk, ref)
-    if a.spin:
-        write_open_shell_record(job, ks, route, chk["status"])
+    record_problem = write_open_shell_record(job, ks, route, chk["status"]) if a.spin else None
     write_apt(job, ks, ops, reps, chk["status"])
     stop_on_status(job, chk, out_name)
+    if record_problem:
+        log(f"OPEN-SHELL RECORD NOT BUILT: {record_problem} — the Hessian is written, but the read rule cannot judge this anchor")
+        raise SystemExit(OPEN_SHELL_RECORD_EXIT)
     return None
 
 

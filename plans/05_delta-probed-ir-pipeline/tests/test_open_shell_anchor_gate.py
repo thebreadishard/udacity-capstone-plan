@@ -189,6 +189,7 @@ def test_a_refusal_outranks_an_unchecked_rule() -> None:
         (["two_s"], True),
         (["expected_pairs"], N_PAIRS - 1),          # more pairs in the record than planned
         (["expected_pairs"], 4.0),
+        (["displacements", 0, "label"], "  "),
         (["expected_pairs"], None),
         (["reference"], None),
         (["reference", "s2"], math.nan),
@@ -231,12 +232,20 @@ def test_a_missing_displacement_field_raises_and_is_named(key: str) -> None:
         G.read(record)
 
 
-@pytest.mark.parametrize("key", ["two_s", "expected_pairs", "reference", "displacements", "energy_route", "rohf_modes"])
+@pytest.mark.parametrize("key", ["two_s", "expected_pairs", "reference", "displacements", "energy_route", "hessian_status", "rohf_modes"])
 def test_a_missing_top_level_entry_raises(key: str) -> None:
     record = good()
     del record[key]
     with pytest.raises(G.RecordError):
         G.read(record)
+
+
+def test_a_record_without_a_planned_pair_raises_even_when_everything_else_would_pass() -> None:
+    record = good()
+    record.update(expected_pairs=0, displacements=[])
+    record["energy_route"]["n_coordinates"] = 0
+    with pytest.raises(G.RecordError, match="no displaced pair was planned"):
+        G.read(record, WITH_LINE)
 
 
 def test_a_record_that_is_not_an_object_raises() -> None:
@@ -281,15 +290,40 @@ def test_a_half_computed_pair_is_not_a_pair_and_leaves_the_record_incomplete() -
 
 @pytest.mark.parametrize(("lines", "problem"), [
     (RUN_LINES[1:], "no diagnostics line of the reference"),
-    ([*RUN_LINES, line("07_p")], "neither the reference nor a planned coordinate"),
-    ([*RUN_LINES, line("02_x")], "neither the reference nor a planned coordinate"),
-    ([*RUN_LINES, line(None)], "neither the reference nor a planned coordinate"),      # type: ignore[arg-type]  a wrong label is the point
+    ([*RUN_LINES, line("2_p")], "neither the reference nor a displaced point"),
+    ([*RUN_LINES, line("02_x")], "neither the reference nor a displaced point"),
+    ([*RUN_LINES, line(None)], "neither the reference nor a displaced point"),      # type: ignore[arg-type]  a wrong label is the point
+    ([*RUN_LINES, {k: v for k, v in line("05_m").items() if k != "s2"}], "'s2' is missing"),
+    ([*RUN_LINES, line("05_m", s2=float("nan"))], "not a finite number"),
     ([*RUN_LINES, line("02_p", surprise=1.0)], "unknown entries"),
     ([*RUN_LINES, "02_p"], "not an object"),
 ])
 def test_a_line_the_builder_cannot_place_raises(lines: list[Any], problem: str) -> None:
     with pytest.raises(G.RecordError, match=problem):
         G.record_from_run(1, PLANNED, lines, ROUTE, "VALID")
+
+
+def test_another_runs_points_in_the_folder_are_left_out() -> None:
+    record = G.record_from_run(1, PLANNED, [*RUN_LINES, line("07_p"), line("07_m"), line("113_p")], ROUTE, "VALID")
+    assert [p["label"] for p in record["displacements"]] == PLANNED
+
+
+def test_the_labels_have_one_implementation() -> None:
+    assert (G.pair_label(2), G.point_label(2, "p"), G.point_label(113, "m")) == ("02", "02_p", "113_m")
+    assert all(G.POINT_LABEL.fullmatch(G.point_label(k, sign)) for k in (0, 7, 99, 100) for sign in G.SIGNS)
+    with pytest.raises(ValueError, match="'p' or 'm'"):
+        G.point_label(2, "x")
+
+
+def test_the_points_file_is_read_or_named_as_unreadable(tmp_path: Path) -> None:
+    path = tmp_path / "open_shell_points.jsonl"
+    with pytest.raises(G.RecordError, match=r"no points file open_shell_points\.jsonl"):
+        G.read_point_lines(path)
+    path.write_text(json.dumps(line("reference")) + "\n\n" + json.dumps(line("02_p")) + "\n", encoding="utf-8")
+    assert [entry["point"] for entry in G.read_point_lines(path)] == ["reference", "02_p"]
+    path.write_text(json.dumps(line("reference")) + '\n{"point": "02_p", "s2": 0.7', encoding="utf-8")      # killed while writing
+    with pytest.raises(G.RecordError, match="not JSON"):
+        G.read_point_lines(path)
 
 
 def test_the_builder_knows_every_entry_of_a_points_diagnostics() -> None:

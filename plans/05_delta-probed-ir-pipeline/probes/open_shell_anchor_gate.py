@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from dataclasses import dataclass, fields
 from pathlib import Path
@@ -30,6 +31,8 @@ RECORD_KEYS = frozenset({"two_s", "expected_pairs", "reference", "displacements"
 POINT_KEYS = ("s2", "orbital_hessian_lowest", "cphf_residual")
 MODE_KEYS = frozenset({"mode", "omega_uhf", "omega_rohf"})
 REFERENCE_LABEL = "reference"
+SIGNS = ("p", "m")
+POINT_LABEL = re.compile(r"\d{2,}_[pm]")
 # what a point's diagnostics line holds beside the three numbers the rules read (open_shell_cc.Diagnostics)
 EXTRA_POINT_KEYS = frozenset({"stability_rounds", "e_hf", "e_ccsd", "e_t", "seconds_lambda", "seconds_gradient"})
 
@@ -132,16 +135,18 @@ def points(record: dict[str, Any]) -> Points:
     reference = _object(record.get("reference"), frozenset(POINT_KEYS), "reference")
     rows = [("the reference", {key: _number(reference, key, "reference") for key in POINT_KEYS})]
     expected = _count(record, "expected_pairs", "record")
+    if expected < 1:
+        raise RecordError("record: no displaced pair was planned — a Hessian has at least one")
     pairs = _list(record, "displacements")
-    pair_keys = frozenset({"label", *(f"{key}_{sign}" for key in POINT_KEYS for sign in "pm")})
+    pair_keys = frozenset({"label", *(f"{key}_{sign}" for key in POINT_KEYS for sign in SIGNS)})
     labels = []
     for i, entry in enumerate(pairs):
         pair = _object(entry, pair_keys, f"displacement {i}")
-        if not isinstance(pair.get("label"), str) or not pair["label"]:
+        if not isinstance(pair.get("label"), str) or not pair["label"].strip():
             raise RecordError(f"displacement {i}: 'label' must be a name ({pair.get('label')!r})")
         labels.append(pair["label"])
         rows += [(f"{pair['label']} {sign}", {key: _number(pair, f"{key}_{sign}", f"displacement {pair['label']}") for key in POINT_KEYS})
-                 for sign in "pm"]
+                 for sign in SIGNS]
     if len(set(labels)) != len(labels):
         raise RecordError("two displacements share a label")
     if len(pairs) > expected:
@@ -199,7 +204,9 @@ def surface_findings(record: dict[str, Any], found: Points, lines: Lines) -> lis
         same_state = Finding("D2 same state", UNCHECKED, f"{detail}; over {covered} of {found.expected_pairs} coordinates")
     else:
         same_state = Finding("D2 same state", PASS, detail)
-    status = record.get("hessian_status")
+    if "hessian_status" not in record:
+        raise RecordError("'hessian_status' is missing (null says: no Hessian assembled yet)")
+    status = record["hessian_status"]
     if status is None:
         return [same_state, Finding("H1 Hessian checks", UNCHECKED, "no assembled Hessian in the record")]
     if status not in HESSIAN_STATUSES:
@@ -234,28 +241,54 @@ def read(record: dict[str, Any], lines: Lines | None = None) -> list[Finding]:
             *rohf_findings(record, lines)]
 
 
+def pair_label(coordinate: int) -> str:
+    """The label of a displaced coordinate's pair, as the runner numbers its files."""
+    return f"{coordinate:02d}"
+
+
+def point_label(coordinate: int, sign: str) -> str:
+    """The label of one displaced point: its pair's label and 'p' or 'm'."""
+    if sign not in SIGNS:
+        raise ValueError(f"a displaced point is 'p' or 'm', not {sign!r}")
+    return f"{pair_label(coordinate)}_{sign}"
+
+
+def read_point_lines(path: Path) -> list[dict[str, Any]]:
+    """The diagnostics lines of a run folder's points file; a missing file or a line that is not JSON (a run killed while writing)
+    is a record that cannot be built, not a crash."""
+    try:
+        with path.open(encoding="utf-8") as handle:
+            return [json.loads(line) for line in handle if line.strip()]
+    except FileNotFoundError as problem:
+        raise RecordError(f"no points file {path.name}: the folder was computed before the open-shell path kept one") from problem
+    except json.JSONDecodeError as problem:
+        raise RecordError(f"{path.name} holds a line that is not JSON ({problem})") from problem
+
+
 def record_from_run(two_s: int, planned: list[str], point_lines: list[dict[str, Any]], energy_route: dict[str, Any],
                     hessian_status: str | None) -> dict[str, Any]:
     """Build an anchor's record from what its run folder holds: the diagnostics line of every computed point (label 'reference' or
-    '<coordinate>_p' / '<coordinate>_m'; a point computed twice counts by its last line), the planned coordinates' labels, the
-    runner's energy-route result and its verdict on the Hessian. The second route (S1) is added by its own run and starts empty.
-    A line this cannot place raises: a record is never built around a point it does not understand."""
-    last: dict[str, dict[str, Any]] = {}
+    a `point_label`; a point computed twice counts by its last line), the planned pairs' labels, the runner's energy-route result
+    and its verdict on the Hessian. The second route (S1) is added by its own run and starts empty. A displaced point of a
+    coordinate that is not planned (a folder that also holds another run's points) is left out; a line that is neither that nor
+    readable raises RecordError: a record is never built around a point it does not understand."""
+    last: dict[str, dict[str, float]] = {}
     for line in point_lines:
         label = _object(line, frozenset({"point", *POINT_KEYS}) | EXTRA_POINT_KEYS, "a point line").get("point")
-        if label != REFERENCE_LABEL and (not isinstance(label, str) or label[:-2] not in planned or label[-2:] not in ("_p", "_m")):
-            raise RecordError(f"a point line is labelled {label!r}: neither the reference nor a planned coordinate's ± point")
-        last[label] = line
+        if label != REFERENCE_LABEL and not (isinstance(label, str) and POINT_LABEL.fullmatch(label)):
+            raise RecordError(f"a point line is labelled {label!r}: neither the reference nor a displaced point")
+        last[label] = {key: _number(line, key, f"point {label}") for key in POINT_KEYS}
     if REFERENCE_LABEL not in last:
         raise RecordError("the run folder has no diagnostics line of the reference point")
-    pairs = [{"label": k, **{f"{key}_{sign}": last[f"{k}_{sign}"][key] for key in POINT_KEYS for sign in "pm"}}
-             for k in planned if f"{k}_p" in last and f"{k}_m" in last]
+    pairs = [{"label": k, **{f"{key}_{sign}": last[f"{k}_{sign}"][key] for key in POINT_KEYS for sign in SIGNS}}
+             for k in planned if all(f"{k}_{sign}" in last for sign in SIGNS)]
     return {
         "two_s": two_s,
         "expected_pairs": len(planned),
-        "reference": {key: last[REFERENCE_LABEL][key] for key in POINT_KEYS},
+        "reference": last[REFERENCE_LABEL],
         "displacements": pairs,
-        "energy_route": {key: energy_route[key] for key in ("max_grad_diff", "n_coordinates")},
+        "energy_route": {"max_grad_diff": _number(energy_route, "max_grad_diff", "the energy route"),
+                         "n_coordinates": _count(energy_route, "n_coordinates", "the energy route")},
         "hessian_status": hessian_status,
         "rohf_modes": [],
     }

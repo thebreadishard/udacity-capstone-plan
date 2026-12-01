@@ -1,0 +1,33 @@
+kind,name,neutral_smiles,source,n_atoms,functions_ccpvdz,gradients,hours_python,hours_c
+aromatic hydrocarbon,naphthalene,c1ccc2ccccc2c1,P3c_01f3186607,18,180,108,5150,368
+aromatic hydrocarbon,biphenyl,c1ccc(-c2ccccc2)cc1,P3c_fdc27f1bd1,22,218,132,24059,1719
+aromatic hydrocarbon,phenanthrene,c1ccc2c(c1)ccc1ccccc12,P3c_541c53d1a5,24,246,144,61154,4368
+carbonyl: aldehyde,oxazole+CHO,O=Cc1cocn1,P3c_0f265bbf9e,10,113,60,110,8
+carbonyl: aldehyde,imidazole+CHO,O=Cc1ncc[nH]1,P3c_130bab9818,11,118,66,164,12
+carbonyl: aldehyde,benzene+NH2+CHO,Nc1ccc(C=O)cc1,P3c_1c8899b178,16,161,96,2097,150
+carbonyl: ketone,pyridine+CHO+vinyl,C=CC(=O)c1ccccn1,P3c_07f1917382,17,175,102,3994,285
+carbonyl: ketone,benzophenone,O=C(c1ccccc1)c1ccccc1,P3c_08dde334d8,24,246,144,61154,4368
+carbonyl: other,oxazole+CONH2,NC(=O)c1cnco1,P3c_07e6c03ae6,12,132,72,392,28
+carbonyl: other,benzene+NH2+CONH2,NC(=O)c1ccc(N)cc1,P3c_026a2accef,18,180,108,5150,368
+carbonyl: other,pyridine+COOH+vinyl,C=Cc1ccc(C(=O)O)cn1,P3c_0f65cb0031,18,189,108,7247,518
+hydrocarbon with side group,phenylacetylene,C#Cc1ccccc1,P3c_a848c04a21,14,142,84,762,54
+hydrocarbon with side group,indene,C1=Cc2ccccc2C1,P3c_90df3e4aa9,17,166,102,2760,197
+hydrocarbon with side group,1-methylnaphthalene,Cc1cccc2ccccc12,P3c_ea73419366,21,204,126,14431,1031
+nitrogen in ring,pyridine,c1ccncc1,P3c_6e858b26e5,11,109,66,94,7
+nitrogen in ring,imidazole+CH3,Cc1ncc[nH]1,P3c_04927bf562,12,114,72,140,10
+nitrogen in ring,pyrimidine+NH2,Nc1ncccn1,P3c_00f2e907c2,12,123,72,239,17
+nitrogen side group,benzene+CN,N#Cc1ccccc1,P3c_3100da3761,13,137,78,550,39
+nitrogen side group,benzene+CH3+NH2,Cc1ccc(N)cc1,P3c_c66f269f67,17,157,102,1868,133
+nitrogen side group,benzene+NH2+ethynyl,C#Cc1ccccc1N,P3c_74e12973b2,16,161,96,2097,150
+oxygen in ring,oxazole+CN,N#Cc1cocn1,P3c_052693bd01,9,108,54,72,5
+oxygen in ring,oxazole+CH3,Cc1cocn1,P3c_15f6f91ace,11,109,66,94,7
+oxygen in ring,furan+CH3,Cc1ccco1,P3c_29ee41c012,12,114,72,140,10
+oxygen side group,pyrimidine+OH,Oc1cncnc1,P3c_8547b2389b,11,118,66,164,12
+oxygen side group,benzene+CH3+OH,Cc1ccc(O)cc1,P3c_188d8de09c,16,152,96,1402,100
+oxygen side group,pyridine+CH3+OCH3,COc1cccnc1C,P3c_0cd01dba4e,18,171,108,3597,257
+sulfur in ring,thiazole+NH2,Nc1nccs1,P3c_25401903ed,10,108,60,80,6
+sulfur in ring,thiazole+ethynyl,C#Cc1nccs1,P3c_12997d50c3,10,117,60,140,10
+sulfur in ring,thiophene+CN,N#Cc1ccsc1,P3c_2d18aa2dde,10,117,60,140,10
+sulfur side group,pyrimidine+SH,Sc1cncnc1,P3c_56a1db2b9b,11,122,66,207,15
+sulfur side group,pyridine+SH+SH,Sc1cncc(S)c1,P3c_1e9ccb2ea3,13,145,78,819,58
+sulfur side group,benzene+OCH3+SH,COc1ccccc1S,P3c_10bab624bc,17,170,102,3260,233

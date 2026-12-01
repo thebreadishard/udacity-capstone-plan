@@ -97,8 +97,8 @@ def stable_uhf(mol: Any, tolerances: Tolerances) -> tuple[Any, int, float]:
     there is no stable solution within the rounds.
 
     Limits of that number: pyscf's Davidson solve converges it to 1e-4 Eh and its convergence flag is not returned; only internal
-    (UHF to UHF) stability is tested, not UHF to GHF or real to complex. Against a full diagonalisation it agreed to 1e-5 Eh on seven
-    small radicals (the review of 1 Dec 2026).
+    (UHF to UHF) stability is tested, not UHF to GHF or real to complex. The first review of this file (1 Dec 2026) compared it
+    with a full diagonalisation on seven small radicals and reported agreement to 1e-5 Eh; that comparison is not kept as a test.
     """
     from pyscf import scf
 
