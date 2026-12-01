@@ -94,6 +94,11 @@ per anchor by the rules below, and a guard that fails means *not an anchor*, nev
 The record states how many displaced pairs the run planned; R3, R4, D1 and D2 are UNCHECKED until all of them are in it (a
 refusal already seen is not hidden by that).
 
+The runner ends an open-shell run with exit code 7 at a refused point, and — after the Hessian's own verdict — with exit code
+8 when the record cannot be built from the run folder or the rule refuses the anchor; a sound run ends with 0 and a record
+that reads INCOMPLETE until S1 is run and R3 has its line. The anchor registry takes a cation's anchor as an entry but does
+not let it be *carried* yet (TASKS 363).
+
 Verdicts: REFUSED on any refusal; INCOMPLETE while a rule is unchecked; ACCEPTED otherwise. A record the rule cannot read
 (a missing or non-finite number) raises instead of judging.
 

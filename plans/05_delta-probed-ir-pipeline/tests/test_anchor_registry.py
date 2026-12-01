@@ -73,7 +73,7 @@ def test_the_project_registry_is_consistent():
     present = [e for e in entries if (AR.PLAN / e["path"]).exists()]
     if len(present) < len(entries):
         pytest.skip("anchor files not on this machine (CI)")
-    assert AR.check_all(entries) == []
+    assert AR.check_all(entries, layers=AR.manifest_layers()) == []
 
 
 def test_the_charge_is_a_whole_number_and_the_files_own(tmp_path):
@@ -81,7 +81,7 @@ def test_the_charge_is_a_whole_number_and_the_files_own(tmp_path):
     cation = tmp_path / "c" / "h.npz"
     cation.parent.mkdir()
     np.savez(cation, H_raw=np.eye(3), H_projected=np.eye(3), status="VALID", charge=1, spin=1)
-    assert AR.check_entry(_entry(tmp_path, "c/h.npz", mol="P3c_x", charge=1), tmp_path) == []
+    assert AR.check_entry(_entry(tmp_path, "c/h.npz", mol="P3c_x", charge=1, status="experimental"), tmp_path) == []
     assert any("the file states 1" in q for q in AR.check_entry(_entry(tmp_path, "c/h.npz", mol="P3c_x"), tmp_path))
     for bad in (True, 1.0, "1", None):
         assert any("not a whole number" in q for q in AR.check_entry(_entry(tmp_path, "a/h.npz", charge=bad), tmp_path)), bad
@@ -89,11 +89,21 @@ def test_the_charge_is_a_whole_number_and_the_files_own(tmp_path):
     assert any("fields missing ['charge']" in q for q in AR.check_entry(without, tmp_path))
 
 
+def test_a_cations_anchor_is_registered_but_not_carried_yet(tmp_path):
+    cation = tmp_path / "c" / "h.npz"
+    cation.parent.mkdir()
+    np.savez(cation, H_raw=np.eye(3), H_projected=np.eye(3), status="VALID", charge=1, spin=1)
+    layers = {"P3c_x": AR.CATION_LAYER}
+    assert AR.check_entry(_entry(tmp_path, "c/h.npz", mol="P3c_x", charge=1, status="experimental"), tmp_path, layers) == []
+    carried = AR.check_entry(_entry(tmp_path, "c/h.npz", mol="P3c_x", charge=1), tmp_path, layers)
+    assert carried == ["c/h.npz: a cation's anchor cannot be carried yet (charge 1; TASKS 363)"]
+
+
 def test_the_charge_follows_the_manifest_layer_of_the_id(tmp_path):
     _npz(tmp_path, "a/h.npz")
     layers = {"A_x": "A", "P3c_x": AR.CATION_LAYER}
     assert AR.check_entry(_entry(tmp_path, "a/h.npz"), tmp_path, layers) == []
-    assert AR.check_entry(_entry(tmp_path, "a/h.npz", mol="P3c_x", charge=1), tmp_path, layers) == []
+    assert AR.check_entry(_entry(tmp_path, "a/h.npz", mol="P3c_x", charge=1, status="experimental"), tmp_path, layers) == []
     under_neutral = AR.check_entry(_entry(tmp_path, "a/h.npz", charge=1), tmp_path, layers)      # a cation under its neutral's id
     assert any("charge 1 under A_x, a row of layer A" in q for q in under_neutral)
     assert any("charge 0 under P3c_x" in q for q in AR.check_entry(_entry(tmp_path, "a/h.npz", mol="P3c_x"), tmp_path, layers))
@@ -118,7 +128,6 @@ def test_the_manifest_reader_and_the_project_registry_against_it(tmp_path):
     manifest.write_text("id,layer,name\nA_x,A,x\nP3c_x,P3c,x\n", encoding="utf-8")
     assert AR.manifest_layers(manifest) == {"A_x": "A", "P3c_x": "P3c"}
     entries = json.loads(AR.STATUS_FILE.read_text(encoding="utf-8"))["anchors"]
-    assert all(e["charge"] == 0 for e in entries), "no cation anchor is registered yet"
     layers = AR.manifest_layers()
     assert [q for e in entries for q in AR.charge_problems(e, None, layers)] == []
 

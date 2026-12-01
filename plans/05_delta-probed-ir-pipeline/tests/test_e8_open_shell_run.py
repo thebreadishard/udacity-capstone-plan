@@ -92,6 +92,37 @@ def test_a_refused_point_stops_the_run_with_its_own_exit_code_and_a_line_in_the_
     assert not list((tmp_path / "out").glob("hessian_ccsd_t*"))
 
 
+def test_an_anchor_the_read_rule_refuses_stops_the_run_after_its_hessian_is_written(tmp_path, monkeypatch):
+    spins = iter([0.76] + [0.76, 0.80] + [0.76] * 16)                           # one displaced point on another solution: <S²> jumps
+
+    def point(mol: Any, frozen: int, tolerances: Any, is_reference: bool) -> E.OS.Point:
+        energy, gradient = springs(mol.atom_coords())
+        diagnostics = E.OS.Diagnostics(s2=next(spins), orbital_hessian_lowest=0.15, cphf_residual=1e-8, stability_rounds=0, e_hf=energy,
+                                       e_ccsd=0.0, e_t=0.0, seconds_lambda=0.0, seconds_gradient=0.0)
+        return E.OS.Point(energy, gradient, diagnostics)
+
+    with pytest.raises(SystemExit) as stopped:
+        run(tmp_path, monkeypatch, point)
+    assert stopped.value.code == E.OPEN_SHELL_RECORD_EXIT
+    assert (tmp_path / "out" / "hessian_ccsd_t.npz").exists() and (tmp_path / "out" / E.OPEN_SHELL_RECORD_FILE).exists()
+    assert "OPEN-SHELL ANCHOR REFUSED by the read rule (D1 spin drift): not an anchor" in log_of(tmp_path)
+
+
+def test_a_run_folder_is_not_resumed_as_another_job(tmp_path, monkeypatch):
+    run(tmp_path, monkeypatch, fake_point())
+    before = (tmp_path / "out" / "hessian_ccsd_t.npz").read_bytes()
+    geometry = tmp_path / "geometry.json"
+    monkeypatch.setattr(sys, "argv", ["e8", str(geometry), str(tmp_path / "out"), "--threads", "1"])       # the same folder as a neutral
+    with pytest.raises(SystemExit, match=r"is the reference of another job (charge, spin differ"):
+        E.main()
+    assert (tmp_path / "out" / "hessian_ccsd_t.npz").read_bytes() == before
+    moved = {**WATER, "coords_bohr": [[0.0, 0.0, 0.2317], *WATER["coords_bohr"][1:]]}
+    geometry.write_text(json.dumps(moved))
+    monkeypatch.setattr(sys, "argv", ["e8", str(geometry), str(tmp_path / "out"), "--threads", "1", "--charge", "1", "--spin", "1"])
+    with pytest.raises(SystemExit, match="coords_bohr differ"):
+        E.main()
+
+
 def test_symmetry_with_an_open_shell_is_refused_before_anything_is_computed(tmp_path, monkeypatch):
     point = fake_point()
     with pytest.raises(SystemExit, match="--symmetry with --spin > 0 is refused"):
@@ -152,3 +183,23 @@ def test_displaced_energies_of_coordinate_100_and_up_are_read(tmp_path):
     result = E.energy_route_gradient_check(str(tmp_path), g0, 0.005)
     assert result["n_coordinates"] == 2 and set(result["per_coordinate"]) == {"7", "100"}
     assert result["max_grad_diff"] < 1e-12
+
+
+@pytest.mark.slow
+def test_water_cation_through_the_whole_runner_with_real_chemistry(tmp_path, monkeypatch):
+    """The one kept run of the open-shell route end to end (about 15 s, 18 gradients, cc-pVDZ); needs a pyscf with the blocked (T)
+    code — on an older one the runner refuses, which the regression pin holds."""
+    pytest.importorskip("pyscf.cc.uccsd_t_blocked")
+    geometry = tmp_path / "geometry.json"
+    geometry.write_text(json.dumps(WATER))
+    monkeypatch.setattr(E, "gate1_problem", lambda *a, **k: None)
+    monkeypatch.setattr(sys, "argv", ["e8", str(geometry), str(tmp_path / "out"), "--threads", "4", "--max-memory", "4000",
+                                      "--charge", "1", "--spin", "1"])
+    assert E.main() is None
+    record = json.loads((tmp_path / "out" / E.OPEN_SHELL_RECORD_FILE).read_text(encoding="utf-8"))
+    verdicts = {f.rule[:2]: f.verdict for f in E.GATE.read(record)}
+    assert verdicts == {"R2": "PASS", "D1": "PASS", "R3": "UNCHECKED", "R4": "PASS", "D2": "PASS", "H1": "PASS", "S1": "UNCHECKED"}
+    assert record["energy_route"]["max_grad_diff"] < 1e-5
+    with np.load(tmp_path / "out" / "hessian_ccsd_t.npz") as hessian:
+        assert str(hessian["status"]) == "VALID"
+        assert np.allclose(hessian["vib_cm"], [1416, 4030, 4082], atol=3)       # the run of 1 Dec 2026, 21:37

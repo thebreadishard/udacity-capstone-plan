@@ -290,9 +290,9 @@ def test_a_half_computed_pair_is_not_a_pair_and_leaves_the_record_incomplete() -
 
 @pytest.mark.parametrize(("lines", "problem"), [
     (RUN_LINES[1:], "no diagnostics line of the reference"),
-    ([*RUN_LINES, line("2_p")], "neither the reference nor a displaced point"),
-    ([*RUN_LINES, line("02_x")], "neither the reference nor a displaced point"),
-    ([*RUN_LINES, line(None)], "neither the reference nor a displaced point"),      # type: ignore[arg-type]  a wrong label is the point
+    ([*RUN_LINES, line("2_p")], "neither the reference nor a planned"),
+    ([*RUN_LINES, line("02_x")], "neither the reference nor a planned"),
+    ([*RUN_LINES, line(None)], "neither the reference nor a planned"),      # type: ignore[arg-type]  a wrong label is the point
     ([*RUN_LINES, {k: v for k, v in line("05_m").items() if k != "s2"}], "'s2' is missing"),
     ([*RUN_LINES, line("05_m", s2=float("nan"))], "not a finite number"),
     ([*RUN_LINES, line("02_p", surprise=1.0)], "unknown entries"),
@@ -303,9 +303,10 @@ def test_a_line_the_builder_cannot_place_raises(lines: list[Any], problem: str) 
         G.record_from_run(1, PLANNED, lines, ROUTE, "VALID")
 
 
-def test_another_runs_points_in_the_folder_are_left_out() -> None:
-    record = G.record_from_run(1, PLANNED, [*RUN_LINES, line("07_p"), line("07_m"), line("113_p")], ROUTE, "VALID")
-    assert [p["label"] for p in record["displacements"]] == PLANNED
+def test_another_runs_points_in_the_folder_are_refused_not_dropped() -> None:
+    for stray in ("07_p", "113_m"):
+        with pytest.raises(G.RecordError, match="neither the reference nor a planned coordinate"):
+            G.record_from_run(1, PLANNED, [*RUN_LINES, line(stray)], ROUTE, "VALID")
 
 
 def test_the_labels_have_one_implementation() -> None:

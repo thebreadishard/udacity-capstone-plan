@@ -99,14 +99,24 @@ def check_entry(e: dict, root: Path = PLAN, layers: Mapping[str, str] | None = N
         p.append(f"{e['path']}: file changed since it was registered (sha {sha16(f)} vs {e['sha16']})")
     with np.load(f) as z:
         p += charge_problems(e, z, layers)
-    if e["status"] == "carried":
-        z = np.load(f)
-        if not {"H_raw", "H_projected"} <= set(z.files):
-            p.append(f"{e['path']}: carried but H_raw/H_projected missing")
-        st = str(z["status"]) if "status" in z.files else "VALID"
-        if st != "VALID" or "IMAGINARY" in f.name or "INVALID" in f.name:
-            p.append(f"{e['path']}: carried but the file's own verdict is {st} ({f.name})")
+        if e["status"] == "carried":
+            p += carried_problems(e, z, f.name)
     return p
+
+
+def carried_problems(e: dict, stored: np.lib.npyio.NpzFile, file_name: str) -> list[str]:
+    """What keeps an entry from being the carried one: no Hessian in its file, the file's own verdict, or — for now — a charge."""
+    problems = []
+    if not {"H_raw", "H_projected"} <= set(stored.files):
+        problems.append(f"{e['path']}: carried but H_raw/H_projected missing")
+    verdict = str(stored["status"]) if "status" in stored.files else "VALID"
+    if verdict != "VALID" or "IMAGINARY" in file_name or "INVALID" in file_name:
+        problems.append(f"{e['path']}: carried but the file's own verdict is {verdict} ({file_name})")
+    if e["charge"] != 0:
+        # TASKS 363: the registry does not read the anchor's open-shell record yet, module 08 finds anchors by name without the
+        # charge, and a composite file states no charge — until those are closed a cation's anchor is registered, never carried
+        problems.append(f"{e['path']}: a cation's anchor cannot be carried yet (charge {e['charge']}; TASKS 363)")
+    return problems
 
 
 def check_all(entries: list[dict], root: Path = PLAN, layers: Mapping[str, str] | None = None) -> list[str]:

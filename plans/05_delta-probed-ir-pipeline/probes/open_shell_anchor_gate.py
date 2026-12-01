@@ -269,14 +269,14 @@ def record_from_run(two_s: int, planned: list[str], point_lines: list[dict[str, 
                     hessian_status: str | None) -> dict[str, Any]:
     """Build an anchor's record from what its run folder holds: the diagnostics line of every computed point (label 'reference' or
     a `point_label`; a point computed twice counts by its last line), the planned pairs' labels, the runner's energy-route result
-    and its verdict on the Hessian. The second route (S1) is added by its own run and starts empty. A displaced point of a
-    coordinate that is not planned (a folder that also holds another run's points) is left out; a line that is neither that nor
-    readable raises RecordError: a record is never built around a point it does not understand."""
+    and its verdict on the Hessian. The second route (S1) is added by its own run and starts empty. A line this cannot place —
+    unreadable, or a displaced point of a coordinate that is not planned, which only another molecule's run in the same folder
+    leaves — raises RecordError: a record is never built around a point it does not understand."""
     last: dict[str, dict[str, float]] = {}
     for line in point_lines:
         label = _object(line, frozenset({"point", *POINT_KEYS}) | EXTRA_POINT_KEYS, "a point line").get("point")
-        if label != REFERENCE_LABEL and not (isinstance(label, str) and POINT_LABEL.fullmatch(label)):
-            raise RecordError(f"a point line is labelled {label!r}: neither the reference nor a displaced point")
+        if label != REFERENCE_LABEL and not (isinstance(label, str) and POINT_LABEL.fullmatch(label) and label[:-2] in planned):
+            raise RecordError(f"a point line is labelled {label!r}: neither the reference nor a planned coordinate's displaced point")
         last[label] = {key: _number(line, key, f"point {label}") for key in POINT_KEYS}
     if REFERENCE_LABEL not in last:
         raise RecordError("the run folder has no diagnostics line of the reference point")

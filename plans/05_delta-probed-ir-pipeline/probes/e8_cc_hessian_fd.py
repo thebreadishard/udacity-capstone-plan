@@ -43,7 +43,7 @@ CC_TOL = 1e-9
 CC_TOL_NORMT = 1e-7
 OPEN_SHELL_TOLERANCES = OS.Tolerances(scf=SCF_TOL, cc=CC_TOL, cc_normt=CC_TOL_NORMT, t_lambda=LAMBDA_TOL, stability_rounds=3)
 OPEN_SHELL_REFUSAL_EXIT = 7  # a point an anchor may not be built on (open_shell_cc.OpenShellRefusal)
-OPEN_SHELL_RECORD_EXIT = 8   # the Hessian is written and VALID, but the anchor's record could not be built from the run folder
+OPEN_SHELL_RECORD_EXIT = 8   # the Hessian is written and VALID, but its open-shell record could not be built or the read rule refuses it
 DISPLACED_ENERGY_FILE = re.compile(r"ener_(\d{2,})_p\.npy")   # coordinate 100 and up has three digits (34 atoms without symmetry)
 OPEN_SHELL_POINTS_FILE = "open_shell_points.jsonl"   # one line per computed open-shell point: its label and diagnostics
 OPEN_SHELL_RECORD_FILE = "open_shell_record.json"    # the anchor's record for the read rule, written when the Hessian is assembled
@@ -466,10 +466,23 @@ class Assembly:
     asym: float
 
 
+def require_same_job(job: Job, ref) -> None:
+    """Refuse to go on from a stored reference of another job: a run folder resumed with another charge, spin or geometry would
+    difference one surface's displaced points against another's reference, and write a Hessian that states the wrong charge."""
+    stored = {key: ref[key] for key in ("charge", "spin", "coords_bohr") if key in ref.files}
+    differing = [key for key, asked in (("charge", job.a.charge), ("spin", job.a.spin)) if key in stored and int(stored[key]) != asked]
+    if "coords_bohr" in stored and not np.allclose(stored["coords_bohr"], job.x0, rtol=0.0, atol=1e-10):
+        differing.append("coords_bohr")
+    if differing:
+        raise SystemExit(f"{job.ref_path} is the reference of another job ({', '.join(differing)} differ from this run's) — "
+                         "a run folder holds one molecule in one state")
+
+
 def reference(job: Job) -> Reference:
     """Read when the run folder has it, else computed and stored."""
     if os.path.exists(job.ref_path):
         with np.load(job.ref_path) as ref:
+            require_same_job(job, ref)
             checked = HC.inline_checked(ref)
             return Reference(float(ref["energy"]), ref["gradient"], checked)
     a = job.a
@@ -564,18 +577,19 @@ def require_energy_route(job: Job, g0: np.ndarray) -> dict:
 
 
 def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -> str | None:
-    """Write the open-shell anchor's record from this run folder and log the read rule's findings on it; return why it could not
-    be built, else None. The second route (S1) is not run here, so the verdict of a sound run is INCOMPLETE, not ACCEPTED. The
-    caller acts on a problem only after the Hessian's own verdict has had its say."""
+    """Write the open-shell anchor's record from this run folder and log the read rule's findings on it. Returns why the run may not
+    end as a success — the record could not be built, or the rule refuses the anchor — else None. The second route (S1) is not run
+    here, so the verdict of a sound run is INCOMPLETE, not ACCEPTED; that is no reason to stop."""
     try:
         record = GATE.record_from_run(job.a.spin, [GATE.pair_label(k) for k in ks], GATE.read_point_lines(Path(job.log.points_path)),
                                       route, status)
         findings = GATE.read(record)
     except GATE.RecordError as problem:
-        return str(problem)
+        return f"OPEN-SHELL RECORD NOT BUILT: {problem} — the read rule cannot judge this anchor"
     write_json(os.path.join(job.a.out, OPEN_SHELL_RECORD_FILE), record)
     job.log(GATE.report(OPEN_SHELL_RECORD_FILE, findings))
-    return None
+    refused = [finding.rule for finding in findings if finding.verdict == GATE.REFUSE]
+    return f"OPEN-SHELL ANCHOR REFUSED by the read rule ({', '.join(refused)}): not an anchor" if refused else None
 
 
 def write_hessian(job: Job, asm: Assembly, chk: dict, ref: Reference) -> str:
@@ -665,17 +679,35 @@ def run(a, log: RunLog) -> None:
     if a.ks:
         log("partial run done; merge grad_*.npy files and rerun without --ks to assemble the Hessian")
         return None
-    asm = assemble(job, G, ops, reps)
-    route = require_energy_route(job, ref.gradient)
-    chk = HC.classify_hessian(asm.H, x0, masses, asm.asym, ediag)
-    out_name = write_hessian(job, asm, chk, ref)
-    record_problem = write_open_shell_record(job, ks, route, chk["status"]) if a.spin else None
-    write_apt(job, ks, ops, reps, chk["status"])
-    stop_on_status(job, chk, out_name)
-    if record_problem:
-        log(f"OPEN-SHELL RECORD NOT BUILT: {record_problem} — the Hessian is written, but the read rule cannot judge this anchor")
-        raise SystemExit(OPEN_SHELL_RECORD_EXIT)
+    finish(job, Displaced(ks, ops, reps, G, ediag), ref)
     return None
+
+
+@dataclass(frozen=True)
+class Displaced:
+    """What the displaced points gave: the coordinates, the symmetry used (None without), the differenced gradients and the
+    energy route to the Hessian's diagonal."""
+    ks: list
+    ops: list | None
+    reps: list | None
+    G: np.ndarray
+    ediag: dict
+
+
+def finish(job: Job, rows: Displaced, ref: Reference) -> None:
+    """Assemble, check and write the Hessian with its records; stop with the Hessian's own exit code first, then with an
+    open-shell record's."""
+    asm = assemble(job, rows.G, rows.ops, rows.reps)
+    route = require_energy_route(job, ref.gradient)
+    chk = HC.classify_hessian(asm.H, job.x0, job.masses, asm.asym, rows.ediag)
+    out_name = write_hessian(job, asm, chk, ref)
+    record_problem = write_open_shell_record(job, rows.ks, route, chk["status"]) if job.a.spin else None
+    if record_problem:
+        job.log(record_problem)
+    write_apt(job, rows.ks, rows.ops, rows.reps, chk["status"])
+    stop_on_status(job, chk, out_name)
+    if record_problem:      # after the Hessian's own verdict has had its exit code
+        raise SystemExit(OPEN_SHELL_RECORD_EXIT)
 
 
 def main():
