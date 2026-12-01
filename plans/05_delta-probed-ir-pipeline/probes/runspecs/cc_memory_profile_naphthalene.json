@@ -1,0 +1,37 @@
+{
+ "name": "cc_memory_profile_naphthalene",
+ "purpose": "TASKS 346 (the user, 1 Dec 2026: 'Ja, draai profiel'): which stage of the CCSD(T) gradient holds the memory. The pyrene runs of TASKS 339 showed 20.8 GB resident through the lambda iterations and more than 31.5 GB in the gradient contraction under --max-memory 10000, and a read of the code explains only part of it. This is one reference gradient of naphthalene (A_01f3186607, 18 atoms, 180 cc-pVDZ functions; nocc 24, nvir 146, one o·v³ array 0.6 GB) by the wave's command, wrapped in probes/memory_profile.py: VmRSS and VmHWM every 5 s beside the line pyscf.log stands at. --max-memory 2000 keeps the regime of the pyrene runs (the integrals out of core, the process above its limit from the (T) energy on); --two-route-check separate as there. The read is of memory per stage against the o·v³ unit, not of the gradient's value.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/cc_memory_profile_2026-12-01",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 12288 -- env OMP_NUM_THREADS=8 PYSCF_TMPDIR=/home/thebreadishard/qc_tmp /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/memory_profile.py --samples /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/cc_memory_profile_2026-12-01/out/memory.tsv --log /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/cc_memory_profile_2026-12-01/out/pyscf.log --interval 5 -- /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/e8_cc_hessian_fd.py /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus/molecules/A_01f3186607/geometry.json /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/cc_memory_profile_2026-12-01/out --threads 8 --only-reference --max-memory 2000 --fast-t-density --fast-t-lambda --two-route-check separate",
+ "sources": [
+  {
+   "local": "probes/memory_profile.py"
+  },
+  {
+   "local": "probes/e8_cc_hessian_fd.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  }
+ ],
+ "progress": {
+  "regex": "^\\[|CCSD|cycle|E\\(|reference:",
+  "max_gap_minutes": 60,
+  "heartbeat_glob": "out/*"
+ },
+ "marker_regex": "Traceback|KILLED|MemoryError|Killed|oom",
+ "end_regex": "reference: E = |KILLED|Traceback",
+ "threads": 8,
+ "estimate": {
+  "hours": 1.5,
+  "basis": "the reference gradient of quinoline+SH (193 functions) took 1,544 s on 16 server threads (29 Nov); 180 functions on the laptop's 8 threads is taken as two to three times that; memory.tsv grows every 5 s as heartbeat"
+ },
+ "memory": {
+  "peak_gb": 12.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 12,288 MB; the wave's 193-function gradients peak at 11.4 GB with --max-memory 10000, this one runs with 2000"
+ }
+}
