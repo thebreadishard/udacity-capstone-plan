@@ -207,6 +207,43 @@ def test_a_call_the_residual_is_not_written_for_is_refused(fake_ucphf: types.Mod
         fake_ucphf.solve(fvind, RESPONSE["mo_energy"], RESPONSE["mo_occ"], H1, **options)
 
 
+# ---- the relaxed dipole's capture
+
+class RecordedUHF:
+    """A stand-in with a two-function basis: one charge at the origin, two electrons; get_veff gives back what it got."""
+
+    def __init__(self) -> None:
+        self.mol = types.SimpleNamespace(nao=2, intor=lambda name, comp: np.array([np.diag([0.5, 1.5]), np.zeros((2, 2)), np.eye(2)]),
+                                         atom_charges=lambda: np.array([2.0]), atom_coords=lambda: np.array([[1.0, 0.0, 0.0]]))
+
+    def get_veff(self, mol: Any, dm: Any = None) -> Any:
+        return ("veff of", dm)
+
+    def make_rdm1(self) -> tuple[np.ndarray, np.ndarray]:
+        return np.diag([1.0, 0.0]), np.diag([1.0, 0.0])
+
+
+def test_only_per_spin_densities_are_kept_and_get_veff_is_put_back() -> None:
+    mf = RecordedUHF()
+    stacked = np.arange(8.0).reshape(2, 2, 2)
+    with C.spin_densities_given_to_veff(mf) as seen:
+        assert mf.get_veff(mf.mol, stacked)[1] is stacked
+        mf.get_veff(mf.mol, np.eye(2))                                        # one density, not a pair: not the gradient's call
+        mf.get_veff(mf.mol)
+        mf.get_veff(mf.mol, 2 * stacked)
+    assert [float(d.sum()) for d in seen] == [28.0, 56.0]
+    assert mf.get_veff.__func__ is RecordedUHF.get_veff
+    with pytest.raises(RuntimeError, match="boom"), C.spin_densities_given_to_veff(mf):
+        raise RuntimeError("boom")
+    assert mf.get_veff.__func__ is RecordedUHF.get_veff
+
+
+def test_the_dipole_is_nuclei_minus_electrons_with_half_the_symmetrised_correlation() -> None:
+    correlation = np.array([np.diag([-0.2, 0.2]), np.diag([-0.4, 0.4])])      # D + Dᵀ per spin: 0.3 electron moved to the second function
+    dipole = C.relaxed_dipole(RecordedUHF(), correlation)
+    assert dipole == pytest.approx([2.0 * 1.0 - (1.7 * 0.5 + 0.3 * 1.5), 0.0, -2.0])
+
+
 # ---- with pyscf (slow)
 
 WATER_BOHR = [("O", (0.0, 0.0, 0.2217)), ("H", (0.0, 1.4309, -0.8867)), ("H", (0.0, -1.4309, -0.8867))]
@@ -316,3 +353,33 @@ def test_a_response_residual_above_its_line_is_refused_and_the_solver_put_back(m
     with pytest.raises(C.OpenShellRefusal, match=r"orbital-response solve stopped at a residual of [45]\."):
         C.uccsd_t_point(molecule("water⁺"), 1, TOL, is_reference=True)
     assert ucphf.solve is solve
+
+
+def ccsd_t_energy_in_field(name: str, field: np.ndarray) -> float:
+    """The UCCSD(T) energy with H' = −μ·F on electrons and nuclei, by pyscf alone: the dipole's independent route."""
+    from pyscf import cc, scf
+
+    mol = molecule(name)
+    mf = scf.UHF(mol)
+    mf.conv_tol = 1e-12
+    core = scf.hf.get_hcore(mol) + np.einsum("x,xij->ij", field, mol.intor("int1e_r", comp=3))
+    mf.get_hcore = lambda *args, **options: core
+    mf.kernel()
+    mycc = cc.UCCSD(mf, frozen=OPEN_SHELLS[name]["frozen"])
+    mycc.conv_tol, mycc.conv_tol_normt, mycc.max_cycle = 1e-11, 1e-9, 200
+    eris = mycc.ao2mo()
+    correlation = mycc.kernel(eris=eris)[0]
+    return float(mf.e_tot + correlation + mycc.ccsd_t(eris=eris) - np.einsum("a,ax,x->", mol.atom_charges(), mol.atom_coords(), field))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["water⁺", "triplet water"])
+def test_the_dipole_is_the_field_derivative_of_the_energy(name: str) -> None:
+    dipole = C.uccsd_t_point(molecule(name), OPEN_SHELLS[name]["frozen"], TIGHT, is_reference=False).dipole
+    z = np.array([0.0, 0.0, 1.0])
+    slopes = {f: (ccsd_t_energy_in_field(name, f * z) - ccsd_t_energy_in_field(name, -f * z)) / (2 * f) for f in (1e-4, 2e-4)}
+    numeric = -(4 * slopes[1e-4] - slopes[2e-4]) / 3
+    print(f"{name}: dipole along z from the gradient's density {dipole[2]:+.8f}, from the field derivative {numeric:+.8f}")
+    assert dipole[2] == pytest.approx(numeric, abs=1e-6)
+    assert abs(dipole[0]) < 1e-8 and abs(dipole[1]) < 1e-8                  # the molecule lies in the yz plane, symmetric in y
+    assert abs(dipole[2]) > 0.05, "a dipole of zero would make the comparison empty"

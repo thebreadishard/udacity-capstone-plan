@@ -1,4 +1,5 @@
-"""One open-shell CCSD(T) point for an anchor: a stable UHF, UCCSD(T), the explicit (T) lambda and the analytic gradient — or a refusal.
+"""One open-shell CCSD(T) point for an anchor: a stable UHF, UCCSD(T), the explicit (T) lambda, the analytic gradient and the relaxed
+dipole — or a refusal.
 
 A radical cation's point can fail where a closed shell's cannot: the UHF lands on a saddle, the spin contamination is large, an
 amplitude or lambda solve stops short, or the orbital-response solve inside the gradient does. On the closed-shell path such things
@@ -73,6 +74,7 @@ class Diagnostics:
 class Point:
     energy: float
     gradient: np.ndarray
+    dipole: np.ndarray
     diagnostics: Diagnostics
 
 
@@ -158,22 +160,61 @@ def response_residuals() -> Iterator[list[float]]:
         ucphf.solve = original
 
 
-def gradient_with_residual(mycc: Any, amplitudes: tuple, lambdas: tuple, eris: Any) -> tuple[np.ndarray, float]:
-    """Return the UCCSD(T) gradient and the residual of its one orbital-response solve; a residual above the line is a refusal."""
+@contextmanager
+def spin_densities_given_to_veff(mf: Any) -> Iterator[list[np.ndarray]]:
+    """Collect every per-spin AO density, a (2, nao, nao) array, that is handed to `mf.get_veff` inside the block."""
+    seen: list[np.ndarray] = []
+    original, nao = mf.get_veff, mf.mol.nao
+
+    def recording(mol: Any, dm: Any = None, *args: Any, **options: Any) -> Any:
+        if dm is not None and np.shape(dm) == (2, nao, nao):
+            seen.append(np.array(dm))
+        return original(mol, dm, *args, **options)
+
+    mf.get_veff = recording
+    try:
+        yield seen
+    finally:
+        mf.get_veff = original
+
+
+def relaxed_dipole(mf: Any, correlation: np.ndarray) -> np.ndarray:
+    """Return the relaxed dipole, in atomic units about the coordinates' origin, from the UHF density and the gradient's relaxed
+    correlation density as pyscf hands it to get_veff: D + Dᵀ per spin. For an ion the value depends on that origin; its
+    derivatives along the nuclear coordinates, which the anchor needs, do not (their sum over atoms is the charge)."""
+    mol = mf.mol
+    density = 0.5 * (correlation[0] + correlation[1]) + sum(mf.make_rdm1())
+    electrons = np.einsum("xij,ji->x", mol.intor("int1e_r", comp=3), density)
+    return np.einsum("a,ax->x", mol.atom_charges(), mol.atom_coords()) - electrons
+
+
+def gradient_with_response(mycc: Any, amplitudes: tuple, lambdas: tuple, eris: Any) -> tuple[np.ndarray, float, np.ndarray]:
+    """Return the UCCSD(T) gradient, the residual of its one orbital-response solve and the relaxed dipole; a residual above the
+    line is a refusal.
+
+    pyscf's `grad/uccsd.py::grad_elec` builds the fully relaxed one-particle density and does not return it; its last call of
+    `get_veff` with a per-spin density (the one before 'h1 and JK1' is timed) carries the correlation part, orbital response
+    included, so that call's argument is kept — the closed-shell path's capture (`e8_cc_hessian_fd.gradient_with_dipole`), for two
+    spins. Against the finite-field derivative of the UCCSD(T) energy: water⁺ 1.9e-8, triplet water 1.4e-8 a.u. (6-31G, 1 Dec 2026;
+    tests/test_open_shell_cc.py keeps the comparison)."""
     from pyscf.grad import uccsd_t as uccsd_t_grad
 
-    with response_residuals() as residuals:
+    with response_residuals() as residuals, spin_densities_given_to_veff(mycc._scf) as densities:
         gradient = np.asarray(uccsd_t_grad.Gradients(mycc).kernel(*amplitudes, *lambdas, eris=eris))
+    if not densities:
+        raise OpenShellRefusal("the gradient gave no per-spin density to get_veff: pyscf's grad_elec changed, and the dipole's capture "
+                               "needs validating again")
     if len(residuals) != 1:
         raise OpenShellRefusal(f"the gradient made {len(residuals)} orbital-response solves where one was expected: its residual is unknown")
     if not residuals[0] <= REGISTERED.cphf_residual:
         raise OpenShellRefusal(f"the gradient's orbital-response solve stopped at a residual of {residuals[0]:.1e}, "
                                f"above the registered line {REGISTERED.cphf_residual:.0e}")
-    return gradient, residuals[0]
+    return gradient, residuals[0], relaxed_dipole(mycc._scf, densities[-1])
 
 
 def uccsd_t_point(mol: Any, frozen: int, tolerances: Tolerances, is_reference: bool) -> Point:
-    """Return the UHF-CCSD(T) energy and analytic gradient of `mol` with the point's diagnostics, or raise OpenShellRefusal.
+    """Return the UHF-CCSD(T) energy, analytic gradient and relaxed dipole of `mol` with the point's diagnostics, or raise
+    OpenShellRefusal.
 
     `is_reference` applies the spin-contamination line; displaced points are read against the reference's <S²> afterwards
     (rule D1 of the registration), since a displacement may move <S²> slightly across the line without changing the state.
@@ -198,8 +239,8 @@ def uccsd_t_point(mol: Any, frozen: int, tolerances: Tolerances, is_reference: b
     if not converged:
         raise OpenShellRefusal(f"UCCSD(T) lambda not converged to {tolerances.t_lambda:.0e}")
     solved = time.time()
-    gradient, residual = gradient_with_residual(mycc, (t1, t2), (l1, l2), eris)
+    gradient, residual, dipole = gradient_with_response(mycc, (t1, t2), (l1, l2), eris)
     diagnostics = Diagnostics(s2=s2, orbital_hessian_lowest=lowest, cphf_residual=residual, stability_rounds=restarts,
                               e_hf=float(mf.e_tot), e_ccsd=float(e_corr), e_t=float(e_t),
                               seconds_lambda=solved - start, seconds_gradient=time.time() - solved)
-    return Point(energy=float(mf.e_tot + e_corr + e_t), gradient=gradient, diagnostics=diagnostics)
+    return Point(energy=float(mf.e_tot + e_corr + e_t), gradient=gradient, dipole=dipole, diagnostics=diagnostics)

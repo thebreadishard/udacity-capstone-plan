@@ -215,8 +215,8 @@ def _uhf_gradient(mol, s: CCSettings, log, point: str):
         log.point(point, d.as_record())
     log(f"point {point}: UHF <S²> {d.s2:.4f}, lowest orbital-Hessian eigenvalue {d.orbital_hessian_lowest:+.2e}, orbital-response residual "
         f"{d.cphf_residual:.1e}, {d.stability_rounds} stability re-starts; (T) lambda {d.seconds_lambda:.0f} s, gradient "
-        f"{d.seconds_gradient:.0f} s (no dipole on the UHF path)")
-    return result.energy, result.gradient, None
+        f"{d.seconds_gradient:.0f} s")
+    return result.energy, result.gradient, result.dipole
 
 
 def gradient(symbols, coords_bohr, s: CCSettings, log, check_fast: bool = False, lib_log: TextIO | None = None,  # noqa: PLR0913  (below)

@@ -95,7 +95,8 @@ The record states how many displaced pairs the run planned; R3, R4, D1 and D2 ar
 refusal already seen is not hidden by that).
 
 The runner ends an open-shell run with exit code 7 at a refused point, and — after the Hessian's own verdict — with exit code
-8 when the record cannot be built from the run folder or the rule refuses the anchor; a sound run ends with 0 and a record
+8 when the record cannot be built from the run folder or the rule refuses the anchor (its Hessian is then kept as
+`hessian_ccsd_t_REFUSED.npz`, never under the name an anchor has); a sound run ends with 0 and a record
 that reads INCOMPLETE until S1 is run and R3 has its line. The anchor registry takes a cation's anchor as an entry but does
 not let it be *carried* yet (TASKS 363).
 
@@ -140,7 +141,10 @@ in psi4 and 356 becomes a different task (an OMP2 gradient).
 - That each displaced point is on the reference's solution by construction: a point starts its UHF from pyscf's own guess,
   not from the reference's density; D1 and D2 are what would see another solution.
 - Stability beyond UHF → UHF (not UHF → GHF, not real → complex); pyscf's eigenvalue is converged to 1e-4 Eh.
-- Anything about intensities (TASKS 360).
+- Whether a cation anchor's intensities are right: the route is there — the relaxed UCCSD(T) dipole at every point, from the
+  gradient's own density (against the finite-field derivative of the energy: water⁺ 1.9e-8, triplet water 1.4e-8 a.u.; on
+  water⁺/cc-pVDZ the polar tensor's sum over atoms equals the charge to 1.8e-6 e) — but no rule of this note reads it, and for
+  an ion the dipole itself depends on the origin (its derivatives do not). TASKS 360.
 
 ## The read script on synthetic records
 

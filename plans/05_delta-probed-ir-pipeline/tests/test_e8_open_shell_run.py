@@ -22,6 +22,7 @@ WATER = {"symbols": ["O", "H", "H"], "coords_bohr": [[0.0, 0.0, 0.2217], [0.0, 1
          "masses_amu": [15.995, 1.008, 1.008]}
 X0 = np.array(WATER["coords_bohr"])
 PAIRS = ((0, 1, 0.55), (0, 2, 0.55), (1, 2, 0.12))        # (atom, atom, spring constant in Eh/bohr²)
+CHARGES = np.array([-0.4, 0.7, 0.7])                      # point charges for the stand-in's dipole; they sum to the cation's +1
 
 
 def springs(x: np.ndarray) -> tuple[float, np.ndarray]:
@@ -47,7 +48,7 @@ def fake_point(spin_at: dict[str, float] | None = None, refuse_at: int | None = 
         energy, gradient = springs(mol.atom_coords())
         diagnostics = E.OS.Diagnostics(s2=0.76, orbital_hessian_lowest=0.15, cphf_residual=1e-8, stability_rounds=0, e_hf=energy,
                                        e_ccsd=0.0, e_t=0.0, seconds_lambda=0.0, seconds_gradient=0.0)
-        return E.OS.Point(energy, gradient, diagnostics)
+        return E.OS.Point(energy, gradient, CHARGES @ mol.atom_coords(), diagnostics)
 
     point.calls = calls
     return point
@@ -81,6 +82,11 @@ def test_a_whole_open_shell_run_leaves_its_points_its_record_and_a_hessian_that_
     assert f"{E.OPEN_SHELL_RECORD_FILE}: INCOMPLETE" in log_of(tmp_path)
     with np.load(out / "hessian_ccsd_t.npz") as hessian:
         assert (int(hessian["charge"]), int(hessian["spin"])) == (1, 1)
+    with np.load(out / "reference.npz") as reference:
+        assert reference["dipole"] == pytest.approx(CHARGES @ X0)
+    with np.load(out / "apt_ccsd_t.npz") as apt:                              # the polar tensor of the stand-in's charges
+        assert float(apt["sum_rule_max"]) < 1e-9, "Σ_A P_A = q·1 for the cation"
+        assert apt["apt"].shape == (3, 9)
 
 
 def test_a_refused_point_stops_the_run_with_its_own_exit_code_and_a_line_in_the_log(tmp_path, monkeypatch):
@@ -99,7 +105,7 @@ def test_an_anchor_the_read_rule_refuses_stops_the_run_after_its_hessian_is_writ
         energy, gradient = springs(mol.atom_coords())
         diagnostics = E.OS.Diagnostics(s2=next(spins), orbital_hessian_lowest=0.15, cphf_residual=1e-8, stability_rounds=0, e_hf=energy,
                                        e_ccsd=0.0, e_t=0.0, seconds_lambda=0.0, seconds_gradient=0.0)
-        return E.OS.Point(energy, gradient, diagnostics)
+        return E.OS.Point(energy, gradient, CHARGES @ mol.atom_coords(), diagnostics)
 
     with pytest.raises(SystemExit) as stopped:
         run(tmp_path, monkeypatch, point)
@@ -209,3 +215,6 @@ def test_water_cation_through_the_whole_runner_with_real_chemistry(tmp_path, mon
     with np.load(tmp_path / "out" / "hessian_ccsd_t.npz") as hessian:
         assert str(hessian["status"]) == "VALID"
         assert np.allclose(hessian["vib_cm"], [1416, 4030, 4082], atol=3)       # the run of 1 Dec 2026, 21:37
+    with np.load(tmp_path / "out" / "apt_ccsd_t.npz") as apt:
+        print(f"water⁺ polar tensor: max |Σ_A P_A − q·1| = {float(apt['sum_rule_max']):.1e} e")
+        assert float(apt["sum_rule_max"]) < 1e-4, "the dipole derivatives of an ion sum to its charge"
