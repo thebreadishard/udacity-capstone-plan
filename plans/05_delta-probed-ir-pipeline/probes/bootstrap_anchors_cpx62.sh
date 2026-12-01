@@ -26,7 +26,7 @@ ANCHOR_PYSCF=2.15.1
 REPO=$(cd "$PLAN/../.." && pwd)
 REL=plans/05_delta-probed-ir-pipeline
 t() { date '+%T'; }
-FILES=(probes/e8_cc_hessian_fd.py probes/open_shell_cc.py probes/open_shell_anchor_gate.py
+FILES=(probes/e8_cc_hessian_fd.py probes/open_shell_cc.py probes/open_shell_anchor_gate.py probes/open_shell_second_route.py
        probes/qc_common.py probes/e8_hessian_checks.py probes/e8_symmetry.py probes/cc_dipole_capture.py
        probes/cc_apt_field.py probes/cc_apt_field_check.py probes/apt_field_route.py probes/library_log.py
        probes/run_anchors_hel23_parallel.sh probes/anchor_wave.sh probes/anchor_wave_progress.sh

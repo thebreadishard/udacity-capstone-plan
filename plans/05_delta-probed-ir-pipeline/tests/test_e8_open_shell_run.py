@@ -180,6 +180,8 @@ def test_a_record_that_cannot_be_built_is_said_after_the_hessian_is_written(tmp_
         run(tmp_path, monkeypatch, fake_point())
     assert stopped.value.code == E.OPEN_SHELL_RECORD_EXIT
     assert (out / E.REFUSED_HESSIAN_FILE).exists() and not (out / E.VALID_HESSIAN_FILE).exists(), "kept, not under an anchor's name"
+    with np.load(out / "apt_ccsd_t.npz") as apt:
+        assert str(apt["hessian_status"]) == E.REFUSED_STATUS
     assert not (out / E.OPEN_SHELL_RECORD_FILE).exists()
     assert "OPEN-SHELL RECORD NOT BUILT" in log_of(tmp_path) and problem in log_of(tmp_path)
 
@@ -194,6 +196,8 @@ def test_the_hessians_own_verdict_is_not_masked_by_a_record_problem(tmp_path, mo
         run(tmp_path, monkeypatch, fake_point())
     assert stopped.value.code == 4, "IMAGINARY's exit code, not the record's"
     assert (out / "hessian_ccsd_t_IMAGINARY.npz").exists() and not (out / E.REFUSED_HESSIAN_FILE).exists(), "its own name stays"
+    with np.load(out / "apt_ccsd_t.npz") as apt:
+        assert str(apt["hessian_status"]) == "IMAGINARY", "the Hessian's own word, not the record's"
     assert "OPEN-SHELL RECORD NOT BUILT" in log_of(tmp_path)
 
 

@@ -70,6 +70,10 @@ Searched 1 Dec 2026 by an independent agent; every DOI confirmed on Crossref.
   molecules (water⁺ 5.0e-9, triplet water 1.2e-8, NO 1.2e-7); its UCCSD gradient drops the solver's flag. `open_shell_cc`
   measures the residual itself with one more application of the operator (equal to pyscf's warned numbers) and keeps it per
   point (rule R4).
+- The second route on water⁺/cc-pVDZ (1 Dec, 22:56; three modes, so the rule stays UNCHECKED): from UHF energies 1415.67,
+  4030.55, 4082.22 cm⁻¹ against the Hessian's 1415.61, 4030.48, 4082.15 (the difference formula is good to 0.07 cm⁻¹);
+  from ROHF energies 1415.60, 4030.50, 4083.08 — ROHF − UHF −0.06, −0.05, +0.86 cm⁻¹ for a doublet with an <S²> excess
+  of 0.006.
 - The whole route on water⁺/cc-pVDZ through the runner on that build (1 Dec, 21:36): gate 1 passes on both paths (UHF gradient
   against finite differences 1.2e-7), 18 gradients, Hessian VALID, energy route 3.4e-6 Eh/bohr, and the record read as
   INCOMPLETE — R3 without a line, S1 not run — with every other rule passing.
@@ -89,7 +93,7 @@ per anchor by the rules below, and a guard that fails means *not an anchor*, nev
 | D1 | \|<S²>(displaced) − <S²>(reference)\| | ≤ 0.01 | a jump is another UHF solution |
 | D2 | the runner's energy route: max \|g0_k − (E(+h) − E(−h))/2h\| over every planned coordinate | ≤ 2e-5 Eh/bohr | the runner's existing `ENERGY_GRAD_LIMIT`; a point on another solution breaks it |
 | H1 | the runner's own verdict on the assembled Hessian (`e8_hessian_checks`: asymmetry, translational sum rule, null space, imaginary modes, energy route to H_kk) | VALID | the closed-shell anchors' checks, unchanged |
-| S1 | second route: ROHF-CCSD(T) *energies* at ± a step along at least 6 distinct normal modes (chosen before the run: the lowest, the highest, and four spread over the families), against the UHF Hessian's frequency of that mode | ≤ 2.0 cm⁻¹ | the product's target; fewer than 6 modes is UNCHECKED. A diagonal check only |
+| S1 | second route (`probes/open_shell_second_route.py`): CCSD(T) *energies* on ROHF orbitals at the reference and at ± a step along at least 6 distinct normal modes of the anchor's Hessian — fixed by a rule: evenly spaced through the modes in order of frequency, the lowest and the highest included; the step gives each mode 3e-5 Eh — turned into a frequency by the second difference, against the same from UHF energies at the same points (like with like; the UHF value is also set beside the Hessian's own frequency) | ≤ 2.0 cm⁻¹ | the product's target; fewer than 6 modes is UNCHECKED. A diagonal check only |
 
 The record states how many displaced pairs the run planned; R3, R4, D1 and D2 are UNCHECKED until all of them are in it (a
 refusal already seen is not hidden by that).
