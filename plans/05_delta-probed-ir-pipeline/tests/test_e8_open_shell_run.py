@@ -104,7 +104,9 @@ def test_an_anchor_the_read_rule_refuses_stops_the_run_after_its_hessian_is_writ
     with pytest.raises(SystemExit) as stopped:
         run(tmp_path, monkeypatch, point)
     assert stopped.value.code == E.OPEN_SHELL_RECORD_EXIT
-    assert (tmp_path / "out" / "hessian_ccsd_t.npz").exists() and (tmp_path / "out" / E.OPEN_SHELL_RECORD_FILE).exists()
+    out = tmp_path / "out"
+    assert (out / E.REFUSED_HESSIAN_FILE).exists() and not (out / E.VALID_HESSIAN_FILE).exists(), "no file that says 'an anchor'"
+    assert (out / E.OPEN_SHELL_RECORD_FILE).exists()
     assert "OPEN-SHELL ANCHOR REFUSED by the read rule (D1 spin drift): not an anchor" in log_of(tmp_path)
 
 
@@ -119,6 +121,10 @@ def test_a_run_folder_is_not_resumed_as_another_job(tmp_path, monkeypatch):
     moved = {**WATER, "coords_bohr": [[0.0, 0.0, 0.2317], *WATER["coords_bohr"][1:]]}
     geometry.write_text(json.dumps(moved))
     monkeypatch.setattr(sys, "argv", ["e8", str(geometry), str(tmp_path / "out"), "--threads", "1", "--charge", "1", "--spin", "1"])
+    with pytest.raises(SystemExit, match="coords_bohr differ"):
+        E.main()
+    other = {"symbols": ["O", "H"], "coords_bohr": [[0.0, 0.0, 0.0], [0.0, 0.0, 1.83]], "masses_amu": [15.995, 1.008]}
+    geometry.write_text(json.dumps(other))                                   # another molecule: a refusal in words, not a broadcast error
     with pytest.raises(SystemExit, match="coords_bohr differ"):
         E.main()
 

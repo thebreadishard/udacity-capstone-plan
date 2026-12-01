@@ -110,7 +110,7 @@ def carried_problems(e: dict, stored: np.lib.npyio.NpzFile, file_name: str) -> l
     if not {"H_raw", "H_projected"} <= set(stored.files):
         problems.append(f"{e['path']}: carried but H_raw/H_projected missing")
     verdict = str(stored["status"]) if "status" in stored.files else "VALID"
-    if verdict != "VALID" or "IMAGINARY" in file_name or "INVALID" in file_name:
+    if verdict != "VALID" or any(word in file_name for word in ("IMAGINARY", "INVALID", "REFUSED")):
         problems.append(f"{e['path']}: carried but the file's own verdict is {verdict} ({file_name})")
     if e["charge"] != 0:
         # TASKS 363: the registry does not read the anchor's open-shell record yet, module 08 finds anchors by name without the

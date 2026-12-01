@@ -34,6 +34,8 @@ def test_one_carried_per_molecule_and_valid_files(tmp_path):
     assert any("exactly one" in q for q in AR.check_all(two, tmp_path))
     bad = [_entry(tmp_path, "c/hessian_ccsd_t_IMAGINARY.npz")]
     assert any("own verdict" in q for q in AR.check_all(bad, tmp_path))
+    _npz(tmp_path, "d/hessian_ccsd_t_REFUSED.npz")                              # VALID by its own checks, refused by the open-shell rule
+    assert any("own verdict" in q for q in AR.check_all([_entry(tmp_path, "d/hessian_ccsd_t_REFUSED.npz")], tmp_path))
 
 
 def test_changed_file_is_caught(tmp_path):
