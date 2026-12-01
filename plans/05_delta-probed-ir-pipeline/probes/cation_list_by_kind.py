@@ -6,7 +6,8 @@ Which radical cations (charge +1, doublet) the corpus should gain. A candidate i
 holds computed and that the anchor list would take: the elements C, H, N, O, P, S, no formal charge in its notation (so no nitro
 group and no N-oxide), one of the kinds of the list of 600, rings of five or six atoms only and no mobile hydrogen in its minor
 form (`anchor_ideal_list`: `in_scope`, `classify`, `eligible_structure`); and, for cations only (the user, 1 Dec 2026), no hydroxy
-or mercapto group on a five-membered aromatic ring and no enol, forms that exist mainly as their keto tautomer. The yardstick's
+or mercapto group on a five-membered aromatic ring and no enol, forms that exist mainly as their keto tautomer (an ene-thiol
+stays: it is less disfavoured; an enol that is the major form, as of a β-diketone, would be left out too). The yardstick's
 rings, which the anchor list keeps out, are possible parents here. Each kind is filled up to `per_kind` cations — those the
 manifest marks done counted in — and within a kind the candidates are taken at even steps through their order by size, so that
 a kind is not filled with its smallest molecules only. A cation must fit a size cap and a memory cap; the pure aromatic hydrocarbons get wider caps,
@@ -352,11 +353,12 @@ def computed_neutrals(manifest: Mapping[str, Mapping[str, str]], corpus: Path) -
     """`anchor_plan.computed_ids` and a sentence for the report with its two counts. Refused where the corpus folder holds no
     shard Hessian: a checkout without the corpus data (a worktree before `tools/worktree_data.py link`) would otherwise give a
     shorter list without a word; the counts let two drawings be compared."""
-    computed = ap.computed_ids(list(manifest.values()), corpus)
-    marked = {i for i, row in manifest.items() if row["status"] == "done"}
-    if computed == marked:
+    if not any(corpus.glob("shards_*/**/hessian_wb97x.npz")):
         raise FileNotFoundError(f"{corpus} holds no shard Hessian — the corpus data is not here; a list drawn without it is short")
-    return computed, (f"Computed molecules: {len(marked)} rows the manifest marks done and {len(computed - marked)} more with a "
+    computed = ap.computed_ids(list(manifest.values()), corpus)
+    marked = {i for i, row in manifest.items() if row["status"] == "done" and row["layer"] != CATION_LAYER}
+    return computed, (f"Computed neutral molecules: {len(marked)} rows the manifest marks done and "
+                      f"{len({i for i in computed - marked if i not in manifest or manifest[i]['layer'] != CATION_LAYER})} more with a "
                       "Hessian in a fetched shard.")
 
 

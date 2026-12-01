@@ -5,7 +5,7 @@ Rule: 30 cations per kind with those done counted in; at most 30 atoms and 16 GB
 **253 cations**, 9–44 atoms (median 23); about 910 laptop hours at 6 threads = about 5,500 core-hours by the fit, and 3,100 to 9,500 if every cation ran as far from the fit as the fastest or the slowest measured run (0.5–17.1 h a cation, median 3.5); largest peak with the margin 31.3 GB; 67 are pending rows of the manifest already.
 
 Times and peaks: a power-law fit on 25 finished cation runs of at most 243 6-31G* functions; 66 cations of the list are larger — an extrapolation, marked in the list. Measured peaks lie up to 1.28 times above the fit, and the memory caps are held against the fit times that margin. Measured times lie between 0.57 and 1.75 times the fit. Set aside as no measurement of one calculation's time (more than 3 times from the fit of all runs): P3c_67a14c45e8, P3c_cce0ad25a5. **7 cations are extrapolations above 90% of their memory cap** (marked `near_cap`): they stay on the list and want more memory than the cap when they are run.
-Computed molecules: 1362 rows the manifest marks done and 72 more with a Hessian in a fetched shard.
+Computed neutral molecules: 1302 rows the manifest marks done and 72 more with a Hessian in a fetched shard.
 
 Cations in the manifest whose parent the rule leaves out (pending / done):
 - an element outside C, H, N, O, P, S: 100 / 14

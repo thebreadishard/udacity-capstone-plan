@@ -84,6 +84,8 @@ def test_what_the_rule_leaves_out_is_named_by_its_reason():
     assert CL.left_out(HYDROXYPYRIDINE) == CL.STRUCTURE              # the minor form of 2-pyridone
     assert all(CL.left_out(s) == CL.MINOR_FORM for s in MINOR_FORMS)     # they exist mainly as their keto forms
     assert CL.left_out("Oc1ccccc1") is None and CL.left_out("Oc1ccc2occc2c1") is None   # a phenol is no minor form
+    assert all(CL.left_out(s) is None for s in ("OC(=O)c1ccccc1", "COC=Cc1ccccc1", "OCC=Cc1ccccc1", "SC=Cc1ccccc1"))
+    # an acid, an enol ether and an allyl alcohol are no enols; the ene-thiol stays by choice
     assert CL.left_out("[CH2]c1ccccc1") == CL.CHARGED_NOTATION and CL.left_out("c1ccccc1.c1ccoc1") == CL.CHARGED_NOTATION
     with pytest.raises(ValueError, match="unreadable"):
         CL.left_out("not a molecule")
@@ -239,6 +241,9 @@ def test_a_corpus_folder_without_its_data_is_refused(tmp_path):
     computed, note = CL.computed_neutrals(furan_corpus(), tmp_path)
     assert computed == {f"A_f{k}" for k in range(7)} | {"A_new"}
     assert "7 rows the manifest marks done and 1 more" in note
+    shard_hessian(tmp_path / "merged", "A_f0")                        # every shard Hessian already marked done: still data
+    merged = {**furan_corpus(), **cation("f0", FURANS[0], "done")}
+    assert "7 rows the manifest marks done and 0 more" in CL.computed_neutrals(merged, tmp_path / "merged")[1]
 
 
 def test_main_writes_the_list_once_and_takes_the_rule_from_its_options(tmp_path, monkeypatch, capsys):
