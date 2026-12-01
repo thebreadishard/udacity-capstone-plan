@@ -16,9 +16,9 @@ The user, 1 Dec 2026: ''Na juli' ging er vanuit dat ik eerst zou afstuderen en d
 **1 · Graduation (Udacity, with the Udacity supervisor)** — 7 rows
 - the modules and the defence: now 262, 347; event 20, 223, 189, 293, 76
 
-**2 · The anchors (UvA, with the supervisor; the large runs wait for the Snellius application)** — 37 rows
+**2 · The anchors (UvA, with the supervisor; the large runs wait for the Snellius application)** — 38 rows
 - the proposal, the list and the compute: now 339, 311; event 331, 93, 310, 343, 306, 82, 191
-- the reference: its recipe, its checks against published and measured values, the cations: now 320, 352, 354, 50, 318; user 303; event 300, 327, 319, 315, 302, 183, 299, 29, 98, 336, 337, 314
+- the reference: its recipe, its checks against published and measured values, the cations: now 320, 352, 354, 356, 50, 318; user 303; event 300, 327, 319, 315, 302, 183, 299, 29, 98, 336, 337, 314
 - the software the anchor runs use: now 340, 341, 346, 342, 345; event 205, 182, 158, 166, 233
 
 **3 · The network and the product (laptop; both tracks use them)** — 36 rows
@@ -47,7 +47,7 @@ The user, 1 Dec 2026: ''Na juli' ging er vanuit dat ik eerst zou afstuderen en d
 
 ## Waiting on the user
 
-*Regenerated 01 Dec, 20:51 from the rows whose state is User, in the order of the tracks above; the row holds the detail.*
+*Regenerated 01 Dec, 20:56 from the rows whose state is User, in the order of the tracks above; the row holds the detail.*
 
 | row | the decision | what it waits for |
 |---|---|---|
@@ -126,6 +126,8 @@ The user, 1 Dec 2026: ''Na juli' ging er vanuit dat ik eerst zou afstuderen en d
 354. **[PRODUCT][Accuracy][Now] CC anchors for cations: the cation network has no reference to learn its correction from (01 Dec, 20:51; the user asked whether the cations need CC/MP2 too: 'Alleen de rij').** The 253 cations of the list (`modules/05_support_predictor/out/anchor_plan/cation_list_2026-12-01c/`, TASKS 121) get DFT rows only; the list of 600 anchors holds no cation, so the cation network of TASKS 350 would inherit the neutral DFT-to-CC correction untested — and radical cations are open shells, where B3LYP errs differently. What it changes: a label (composite CC reference Hessians for cations) and a test (cation anchors held out). The route exists (TASKS 98): our blocked open-shell (T) density on pyscf's UCCSD, benzene⁺/cc-pVDZ one gradient in 7,017 s at 6.08 GB, the open-shell DF-MP2 step tested on water⁺ — in psi4 (UHF DF-MP2 through DFOCC, `probes/dfmp2_rows.py --multiplicity`), because our pyscf DF-MP2 gradient (TASKS 321, 340) is restricted only: a cation anchor's MP2 step stays on psi4 unless a UHF variant is written; the CC part needs pyscf ≥ 2.15.0. Proposed size: about 30 small cations spread over the kinds (decision 52: about 30 cover a family), some held out. The runs belong to the anchor track and start only with the supervisor's reaction and the compute (TASKS 339, 331); not in the supplement mail of 1 Dec. *Next:* draw the selection from the list of 253 by kind and size with a price per anchor from the benzene⁺ timing, as a proposal for the user — nothing computed.
 
 355. **[OPS][Operations][Now] CI's fast suite fails at collection: `tests/test_measured_fundamentals_extract.py` imports `pymupdf`, which CI does not install (01 Dec, 20:51; the watch's marker after the push of 5167a97b, run 46730069455).** `ModuleNotFoundError: No module named 'pymupdf'` stops the whole suite, so CI says nothing about the other tests; the workflow was already red on 26 Nov (TASKS 236). **Landed 1 Dec:** the job installs `pymupdf==1.28.2` (the laptop's version; reviewed). The review found beside it: (a) the run of 26 Nov on e879d141 got past collection and ended in three errors in `test_release_checks.py`'s fixture (`non-finite loss at epoch 1, molecule B_0da4a5aea1` — the Linux pinv cutoff, TASKS 236), so CI is expected to stay red on those; (b) `tests/test_measured_bands_extract.py:11` takes its module through `pytest.importorskip`, so the whole file skipped silently on CI while pymupdf was missing; (c) `test_the_real_table_gives_the_committed_file` skips on CI because the publisher's PDF is not committed — the one stated exception to 'a missing data set fails'. *Next:* read the new run past collection; replace the `importorskip` of (b) by a plain import, reviewed.
+
+356. **[PRODUCT][Pipeline][Now] An open-shell (UHF) variant of our pyscf DF-MP2 gradient (01 Dec, 20:56; the user: 'Laten we een open-schil-variant van onze PySCF-gradiënt schrijven').** Our gradient (`pyscf/df/grad/mp2.py`, branch `df-mp2-grad-v2`, TASKS 321) is restricted only, so the MP2 basis step of a cation anchor (TASKS 354) runs in psi4's DFOCC (`probes/dfmp2_rows.py --multiplicity`), the slower engine the closed-shell step leaves in TASKS 340. What it changes: a pipeline step — the MP2 rows of every open-shell anchor — and it is a PR candidate for pyscf, after the restricted one. Not yet read: whether pyscf has a UHF DF-MP2 energy class to hang it on and which upstream gradient is the template (`grad/ump2.py`, `df/grad/` neighbours). *Next:* a design note — the upstream classes and template by file name, the block-wise memory plan, and the validations with their lines (finite differences of pyscf's own energy on water⁺ and triplet water; psi4's DFOCC gradient on benzene⁺; a second route inside pyscf as for the restricted one) — then the code on a branch stacked on `df-mp2-grad-v2`, reviewed with the pyscf style brief; nothing is pushed or posted without the user's word.
 
 
 
