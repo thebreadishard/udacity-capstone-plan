@@ -1,12 +1,16 @@
-# Draft: pyscf issue — point charges added before `density_fit()` lose their gradient
+# Draft: pyscf issue and pull request — point charges added before `density_fit()` lose their gradient
 
-*Draft of 2 December 2026 (TASKS 367). Nothing is posted; the user posts and answers himself, under pyscf's AI policy.
-Reproducer: `probes/results_m1/pyscf_dfmp2_pr_checks_2026-12-02/qmmm_before_density_fit_repro.py.txt` (run on pyscf master
-`307b0c86b` and on release 2.14.0, same numbers). Searched on 2 Dec in pyscf's issues and pull requests ("qmmm density_fit",
-"qmmm gradient", "mm_charge density fitting"): nothing names it; the nearest are #1775 and #2959 (gradients on the MM
-charges), which are about something else.*
+*Draft of 2 December 2026 (TASKS 367). Nothing is posted and the fix's branch is not pushed; the user posts and answers
+himself, under pyscf's AI policy, and decided on 2 Dec: an issue with the pull request at the same time, posted together
+with the DF-MP2 gradient's pull request and the Krylov issue after his word. Records (scripts as `.py.txt`, logs):
+`probes/results_m1/pyscf_dfmp2_pr_checks_2026-12-02/` — `qmmm_before_density_fit_repro`, `…_methods`,
+`qmmm_hessian_probe`, and the independent reviewer's scripts in `review_qmmm_df/`. Run on pyscf master `307b0c86b`; the
+RHF case also on release 2.14.0, same numbers. Searched on 2 Dec in pyscf's issues and pull requests ("qmmm density_fit",
+"qmmm gradient", "mm_charge density fitting", "qmmm hessian"): nothing names any of it.*
 
 ---
+
+## The issue
 
 **Title:** QM/MM point charges added before `density_fit()` are silently dropped from the nuclear gradient
 
@@ -21,52 +25,107 @@ mf_b = qmmm.add_mm_charges(scf.RHF(mol), coords, charges).density_fit()   # DFQM
 ```
 
 For `mf_b` the class is `(_DFHF, QMMMRHF)`, so `_DFHF.nuc_grad_method` (`pyscf/df/df_jk.py`) is found first and returns
-the plain `pyscf.df.grad.rhf.Gradients`. `QMMMSCF.nuc_grad_method` (`pyscf/qmmm/itrf.py`), which wraps the gradient object
-with the point charges' contributions to the one-electron and to the nuclear part, is never called. The result is the
-gradient of the molecule in the field of the charges with both of those terms missing.
+the plain density-fitted gradient object. `QMMMSCF.nuc_grad_method` (`pyscf/qmmm/itrf.py`), which adds the point charges'
+contributions to the one-electron and to the nuclear part, is never called.
 
 **To reproduce** (water, 6-31G, one charge of −0.1 e at (0.5, 0.6, 0.1) Å; analytic gradient against central differences
-of the energy, step 1e-3 Å):
+of the energy, step 1e-3 Å; the cation as a doublet for the open-shell methods; B3LYP for Kohn–Sham):
 
-| order | SCF class | E (Eh) | gradient class | max abs(analytic − numeric) (Eh/bohr) |
-|---|---|---|---|---|
-| `density_fit()` then `add_mm_charges` | `QMMMDFRHF` | −76.0081762987 | `QMMMGradients` | 5.3e-7 |
-| `add_mm_charges` then `density_fit()` | `DFQMMMRHF` | −76.0081762987 | `pyscf.df.grad.rhf.Gradients` | 4.4e-2 |
+| method | `density_fit()` then charges (Eh/bohr) | charges then `density_fit()` (Eh/bohr) |
+|---|---|---|
+| RHF | 5.3e-7 | 4.4e-2 |
+| UHF | 5.3e-7 | 4.0e-2 |
+| ROHF | 5.3e-7 | 4.0e-2 |
+| RKS | 1.7e-6 | 4.5e-2 |
+| UKS | 3.8e-6 | 4.1e-2 |
 
-The script is attached below. Post-SCF gradients built on `mf_b` inherit the error, since they take the one-electron
-derivative and the nuclear part from `mf.nuc_grad_method()` (for example MP2: 4.6e-2).
+The energies of the two orders are equal to all printed digits (RHF: −76.0081762987). Post-SCF gradients built on `mf_b`
+inherit the error, since they take the one-electron derivative and the nuclear part from `mf.nuc_grad_method()` (MP2:
+4.6e-2). The script is attached below.
 
 **Expected behaviour**
 
-Either the same gradient in both orders, or a refusal. `_DFHF.nuc_grad_method` and `_DFHF.Hessian` already refuse the
-analogous case for solvent models:
+The same gradient in both orders. The pull request linked below does that for `mf.density_fit()` called on a QM/MM
+object, in the way `QMMMSCF.to_gpu` already works: undo the QM/MM wrapper, apply the transformation, wrap again.
 
-```python
-if self.istype('_Solvation'):
-    raise NotImplementedError(
-        'Gradients of solvent are not computed. '
-        'Solvent must be applied after density fitting method, e.g.\n'
-        'mf = mol.RKS().density_fit().PCM()')
-```
+**Related, not fixed by the pull request**
 
-The same check for a QM/MM-wrapped object (`self.istype('QMMM')`), with a message that names the working order, would turn
-the silent wrong number into an error. I can open a pull request with that check and a test if that is the preferred fix.
+1. Other routes that still put a class in front of the QM/MM one and lose the charges' gradient the same way (errors of
+   8.5e-2 Eh/bohr on the same molecule with a charge of −0.5 e): `qmmm(mf).newton().density_fit()`,
+   `pyscf.df.df_jk.density_fit(qmmm_mf)` called directly, and `sgx.sgx_fit(qmmm_mf)`. A guard in `_DFHF.nuc_grad_method`
+   like the one for solvent models ("Solvent must be applied after density fitting method") would turn these into
+   errors; I can add it if wanted.
+2. The periodic class `pyscf/qmmm/pbc/itrf.py::QMMMSCF` is a separate class with the same behaviour
+   (`add_mm_charges(RKS).density_fit()` returns `DFQMMMRKS` with the plain gradient).
+3. `mf.Hessian()` of a QM/MM SCF object returns the plain SCF Hessian in either order, with or without density
+   fitting; it does not contain the charges (RHF, three columns against central differences of the QM/MM gradient:
+   1.3e-1 Eh/bohr² with the charge, 1.7e-6 without). A refusal there is not as simple as it looks:
+   `pyscf/grad/ukscasci.py` takes `make_h1` from `mc._scf.Hessian()`, and that gradient is correct with point charges.
 
 **Environment**
 
-pyscf master `307b0c86b` (2.15.0) and release 2.14.0; Linux (WSL 2), Python 3.12, numpy/scipy from pip.
-
-**Not checked**
-
-The unrestricted, restricted open-shell and Kohn–Sham classes (the same method resolution applies, so the same result is
-expected), `_DFHF.Hessian`, and other wrappers that override `nuc_grad_method` and may be combined with `density_fit()`.
+pyscf master `307b0c86b` (2.15.0) and release 2.14.0; Linux (WSL 2), Python 3.12.
 
 ---
 
+## The pull request
+
+Branch `qmmm-density-fit-order` (WSL worktree `~/pyscf-wt-qmmmdf`, one commit `2957eef66` on master `307b0c86b`; local,
+not pushed). 45 lines: `QMMMSCF.density_fit` in `pyscf/qmmm/itrf.py` (7 lines) and two tests in
+`pyscf/qmmm/test/test_itrf.py`.
+
+**Title:** qmmm: `density_fit()` on a QM/MM object keeps the MM charges in the nuclear gradients
+
+**Summary**
+`qmmm.add_mm_charges(mf, ...).density_fit()` returned a class with the density-fitting mixin in front of the QM/MM one, so
+`nuc_grad_method()` gave the plain density-fitted gradient without the contributions of the MM charges (issue #…).
+`QMMMSCF.density_fit` now applies density fitting to the underlying SCF method and wraps the result again, as
+`QMMMSCF.to_gpu` does, so both orders give the same object.
+
+**Motivation and context**
+Fixes #… . The energy was right in both orders and nothing warned, so the wrong gradient was easy to miss: 4e-2 Eh/bohr
+on water with one charge of −0.1 e, for RHF, UHF, ROHF, RKS and UKS alike.
+
+**How has this been tested?**
+- `pyscf/qmmm/test/test_itrf.py`: `test_density_fit` (energy and gradient equal in both orders, and one gradient
+  component against central differences of the energy; without the fix the gradients differ and the component is off by
+  0.84 Eh/bohr) and `test_density_fit_kwargs` (`auxbasis`, `only_dfj` and the MM charges reach the new object; the
+  object without density fitting is unchanged). The 12 tests of `pyscf/qmmm/test` pass.
+- By hand, analytic gradient against central differences after the fix, charges then `density_fit()`: RHF 5.3e-7, UHF
+  5.3e-7, ROHF 5.3e-7, RKS 1.7e-6, UKS 3.8e-6 Eh/bohr — the numbers of the other order. Also right after the fix:
+  `.density_fit().newton()` and `.as_scanner().density_fit()`, which were wrong before.
+- flake8 with the repository's configuration passes on `pyscf/qmmm/itrf.py`.
+
+**Notes**
+Not covered, see the issue: `newton().density_fit()`, `df_jk.density_fit(mf)` called directly, `sgx_fit`, the periodic
+QM/MM class, and the Hessian. [The user's own wording of the AI note, as in #3687.]
+
+**Checklist**
+- [ ] I have read the CONTRIBUTING.md
+- [ ] Changes and PR description checked against the PR review template
+- [ ] CI and lint pass for the changed code
+
+---
+
+## How it was reviewed here
+
+One independent review of the first version (2 Dec): it found that a refusal of `QMMMSCF.Hessian`, which that version
+also had, breaks UKS-reference UCASCI gradients with MM charges (correct on master to 1.5e-7) — the refusal was taken
+out and the Hessian is reported in the issue instead; it measured that the two orders are bit-identical after the fix,
+that the original object is left intact, and which routes stay wrong. Its points on the tests (no assertion on a class
+name; one behaviour per test) are applied. The final diff (the refusal removed, the tests adjusted) was not read by a
+second reviewer.
+
 ## Before the user posts
 
-1. Paste the reproducer under "To reproduce" (41 lines; it prints the table's two rows).
-2. His own wording of the AI note, as in #3687.
-3. Decide: issue only, or issue with the offer of the small pull request (the refusal in `nuc_grad_method` and `Hessian`,
-   one test per method; drafted by me on a new branch off master, reviewed, pushed on his word).
-4. Before posting, one run each for UHF and RKS in the wrong order, so that "expected" in "Not checked" can become a number.
+1. Read the issue and the pull request text; his own wording of the AI note in both.
+2. His word on pushing `qmmm-density-fit-order` to the fork (it is local).
+3. Paste `qmmm_before_density_fit_methods.py.txt` (or the shorter RHF-only `…_repro.py.txt`) under "To reproduce".
+4. Open the issue first, then the pull request with the issue's number in the two `#…` places.
+
+## Found on the way, not in this issue (each wants its own look before anything is said upstream)
+
+- `add_mm_charges(mf.newton())`: the SCF ignores the charges (the energy is the vacuum energy) while the gradient
+  contains them.
+- `qmmm_mf.to_ks()` and `.to_hf()` return plain objects without the charges; `.to_ghf()` then `kernel()` raises a
+  `ValueError`.
