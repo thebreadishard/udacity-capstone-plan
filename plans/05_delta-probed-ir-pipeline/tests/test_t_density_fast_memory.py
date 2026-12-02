@@ -48,7 +48,8 @@ def test_vvop_built_per_occupied_orbital_equals_the_whole_unpack():
 def test_the_cache_holds_dovvv_on_disk_not_in_memory():
     import h5py
     mycc, eris = _water_ccsd()
-    for increments in (F.kernel(mycc.t1, mycc.t2, eris), F.fused_kernel(mycc.t1, mycc.t2, eris)[0]):
+    F.lambda_kernel(mycc.t1, mycc.t2, eris)
+    for increments in (F._cache["value"], F._cached(mycc.t1, mycc.t2, eris), F.kernel(mycc.t1, mycc.t2, eris)):
         assert isinstance(increments["dovvv"], h5py.Dataset)
         assert np.max(np.abs(np.asarray(increments["dovvv"]))) > 1e-8
         assert all(isinstance(increments[k], np.ndarray) for k in ("goo", "gvv", "dvo", "dovov", "dooov"))
@@ -70,15 +71,45 @@ def test_add_in_blocks_on_arrays_and_on_h5(block, tmp_path):
         F._add_in_blocks(array, increment, 0)
 
 
-def test_gamma2_outcore_returns_dovvv_as_the_h5_dataset():
+def test_the_temp_file_goes_when_the_cache_moves_on():
+    import gc
+
+    from pyscf import cc, gto, scf
+    F._cache.update(key=None, value=None, **{"lambda": None})
+    paths = []
+    for bond in (0.7572, 0.7600, 0.7650):      # three geometries, as in a run of displaced gradients
+        mol = gto.M(atom=f"O 0 0 0.1173; H 0 {bond} -0.4692; H 0 -{bond} -0.4692", basis="6-31g", verbose=0)
+        mycc = cc.CCSD(scf.RHF(mol).run(conv_tol=1e-10), frozen=1).run()
+        paths.append(F._cached(mycc.t1, mycc.t2, mycc.ao2mo())["file"].filename)
+        gc.collect()
+        assert os.path.exists(paths[-1]) and not any(os.path.exists(p) for p in paths[:-1])
+    F._cache.update(key=None, value=None, **{"lambda": None})
+    gc.collect()
+    assert not os.path.exists(paths[-1])
+
+
+@pytest.mark.parametrize("block", [1, 4, 7, None])
+def test_gamma2_outcore_returns_dovvv_as_the_h5_dataset(block, monkeypatch):
     import h5py
     from pyscf import lib
     from pyscf.cc import ccsd_t_lambda
     mycc, eris = _water_ccsd()
     conv, l1, l2 = ccsd_t_lambda.kernel(mycc, eris, mycc.t1, mycc.t2, max_cycle=200, tol=1e-10)
     assert conv
+    if block is not None:      # several blocks into pyscf's chunked dataset (water fits one block by default)
+        monkeypatch.setattr(F, "_block_of_virtuals", lambda mycc, shape: block)
     handle = lib.H5TmpFile()
     d2 = F._gamma2_outcore(mycc, mycc.t1, mycc.t2, l1, l2, eris, handle, True)
     assert isinstance(d2[6], h5py.Dataset) and d2[5] is None
     in_core = F._gamma2_intermediates(mycc, mycc.t1, mycc.t2, l1, l2, eris)
     assert np.max(np.abs(np.asarray(d2[6]) - in_core[6])) < 1e-12
+
+
+def test_block_of_virtuals_is_whole_chunk_rows_and_never_zero():
+    class Settings:
+        max_memory = 0
+    assert F._block_of_virtuals(Settings, (4, 19)) == 4          # no free memory: one chunk row
+    Settings.max_memory = 10 ** 6
+    assert F._block_of_virtuals(Settings, (4, 19)) == 19         # plenty: the whole index
+    Settings.max_memory = 0
+    assert F._block_of_virtuals(Settings, (30, 19)) == 19        # a chunk row wider than nvir

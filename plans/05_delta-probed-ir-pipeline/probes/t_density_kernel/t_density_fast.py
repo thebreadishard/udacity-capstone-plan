@@ -10,10 +10,10 @@ element-wise difference over all intermediates (the noise principle applied to o
 it on the reference gradient of every run when --fast-t-density is given). Design note:
 GoalGathering/notes/Design_Note_2026-09-29_T_Density_C_Kernel.md; build with build.sh; RHF/real only, any point group.
 
-Memory (TASKS 346, 2 Dec 2026): no whole o·v³ array outlives the C pass. `prepare` fills `vvop` one occupied orbital at a time
-from the packed `ovvv`; the (T) increment `dovvv` goes to a temporary h5 file as soon as the kernel returns; `_gamma2_outcore`
-adds it into pyscf's h5 `dovvv` in blocks and returns that dataset, as pyscf's `ccsd_rdm._gamma2_outcore` does. One CCSD(T)
-gradient of pyrene (274 functions) needed more than 31.5 GB before.
+Memory: no whole o·v³ array outlives the C pass. `prepare` fills `vvop` one occupied orbital at a time from the packed `ovvv`;
+the (T) increment `dovvv` goes to a temporary h5 file as soon as the kernel returns; `_gamma2_outcore` adds it into pyscf's h5
+`dovvv` in blocks and returns that dataset, as pyscf's `ccsd_rdm._gamma2_outcore` does. What remains is the C pass itself:
+`vvop`, the output `dovvv` and per thread an o²v² buffer (`jo_t` in ccsd_t_rdm_kernel.c).
 
 Since 30 Sep 2026 the same library carries `t_lambda_intermediates`, the (T) part of `pyscf.cc.ccsd_t_lambda.make_intermediates`
 (l1_t, l2_t): `install_lambda()` / `uninstall_lambda()` swap that function, `check_lambda_against_pyscf(mycc, t1, t2, eris)` is its
@@ -179,11 +179,15 @@ def _gamma2_outcore(mycc, t1, t2, l1, l2, eris, h5fobj, compress_vvvv=False):  #
 
 
 def _block_of_virtuals(mycc, shape):
-    """How many virtual orbitals of dovvv's second index one block may hold: two o·v²-wide slabs per orbital within the free memory."""
+    """How many virtual orbitals of dovvv's second index one block may hold: two o·v²-wide slabs per orbital (the block read from
+    the file and the increment's) within the free memory, rounded down to whole rows of pyscf's chunks along that index
+    (`ccsd_rdm._gamma2_outcore` chunks dovvv by min(nocc, nvir)), so that no chunk is read and written twice."""
     from pyscf import lib
     nocc, nvir = shape
+    row = min(nocc, nvir)
     free_mb = max(0, mycc.max_memory - lib.current_memory()[0])
-    return max(1, min(nvir, int(free_mb * 1e6 / (8 * 2 * nocc * nvir * nvir))))
+    fits = int(free_mb * 1e6 / (8 * 2 * nocc * nvir * nvir))
+    return min(nvir, max(row, fits // row * row))
 
 
 def _add_in_blocks(target, increment, block):
@@ -192,7 +196,9 @@ def _add_in_blocks(target, increment, block):
         raise ValueError(f"a block holds at least one orbital, not {block}")
     for a0 in range(0, target.shape[1], block):
         a1 = min(a0 + block, target.shape[1])
-        target[:, a0:a1] = np.asarray(target[:, a0:a1]) + np.asarray(increment[:, a0:a1])
+        block_sum = np.array(target[:, a0:a1])
+        block_sum += increment[:, a0:a1]
+        target[:, a0:a1] = block_sum
 
 
 _ORIGINALS = {}

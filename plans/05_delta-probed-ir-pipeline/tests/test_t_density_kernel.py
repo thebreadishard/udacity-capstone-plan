@@ -45,7 +45,7 @@ def test_intermediates_match_pyscf_to_1e_10(symmetry):
 def test_kernel_terms_are_nonzero_and_cached():
     mycc, eris, _, _ = _ccsd_t(False)
     t = F.kernel(mycc.t1, mycc.t2, eris)
-    terms = ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv")      # dovvv is an h5 dataset since TASKS 346
+    terms = ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv")      # dovvv is an h5 dataset
     assert all(np.max(np.abs(np.asarray(t[k]))) > 1e-8 for k in terms), {k: float(np.max(np.abs(np.asarray(t[k])))) for k in terms}
     a = F._cached(mycc.t1, mycc.t2, eris)
     assert F._cached(mycc.t1, mycc.t2, eris) is a
@@ -100,7 +100,7 @@ def test_fused_pass_equals_the_two_kernels(symmetry):
     mycc, eris, _, _ = _ccsd_t(symmetry)
     dens, (l1t, l2t) = F.fused_kernel(mycc.t1, mycc.t2, eris)
     ref = F.kernel(mycc.t1, mycc.t2, eris)
-    for name in ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv"):      # dovvv is an h5 dataset since TASKS 346
+    for name in ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv"):      # dovvv is an h5 dataset
         assert np.abs(np.asarray(dens[name]) - np.asarray(ref[name])).max() < 1e-14, name
     l1r, l2r = F.lambda_kernel_separate(mycc.t1, mycc.t2, eris)
     assert np.abs(l1t - l1r).max() < 1e-14 and np.abs(l2t - l2r).max() < 1e-14
