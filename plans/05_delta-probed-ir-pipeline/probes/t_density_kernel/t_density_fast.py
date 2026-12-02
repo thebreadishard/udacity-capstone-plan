@@ -10,6 +10,11 @@ element-wise difference over all intermediates (the noise principle applied to o
 it on the reference gradient of every run when --fast-t-density is given). Design note:
 GoalGathering/notes/Design_Note_2026-09-29_T_Density_C_Kernel.md; build with build.sh; RHF/real only, any point group.
 
+Memory (TASKS 346, 2 Dec 2026): no whole o·v³ array outlives the C pass. `prepare` fills `vvop` one occupied orbital at a time
+from the packed `ovvv`; the (T) increment `dovvv` goes to a temporary h5 file as soon as the kernel returns; `_gamma2_outcore`
+adds it into pyscf's h5 `dovvv` in blocks and returns that dataset, as pyscf's `ccsd_rdm._gamma2_outcore` does. One CCSD(T)
+gradient of pyrene (274 functions) needed more than 31.5 GB before.
+
 Since 30 Sep 2026 the same library carries `t_lambda_intermediates`, the (T) part of `pyscf.cc.ccsd_t_lambda.make_intermediates`
 (l1_t, l2_t): `install_lambda()` / `uninstall_lambda()` swap that function, `check_lambda_against_pyscf(mycc, t1, t2, eris)` is its
 second route (e8_cc_hessian_fd.py --fast-t-lambda runs it on the reference gradient).
@@ -51,12 +56,12 @@ def prepare(t1, t2, eris):
     """The sorted inputs of the kernel from pyscf's eris (active space; same conventions as pyscf.cc.ccsd_t)."""
     nocc, nvir = t1.shape
     nmo = nocc + nvir
-    ovvv = np.asarray(eris.get_ovvv())
     ovoo = np.asarray(eris.ovoo)
     ovov = np.asarray(eris.ovov)
     vvop = np.empty((nvir, nvir, nocc, nmo))
     vvop[:, :, :, :nocc] = ovov.transpose(1, 3, 0, 2)
-    vvop[:, :, :, nocc:] = ovvv.transpose(1, 3, 0, 2)
+    for i in range(nocc):    # one occupied orbital at a time: the unpacked o·v³ ovvv is never whole beside vvop
+        vvop[:, :, i, nocc:] = eris.get_ovvv(slice(i, i + 1))[0].transpose(0, 2, 1)
     return dict(nocc=nocc, nvir=nvir,
                 mo_energy=np.ascontiguousarray(eris.mo_energy, dtype=float),
                 t1T=np.ascontiguousarray(t1.T, dtype=float),
@@ -82,6 +87,16 @@ def kernel(t1, t2, eris):
         _c(out["dooov"]), _c(out["dovvv"]))
     if rc != 0:
         raise MemoryError("t_density_intermediates: a thread could not allocate its buffers")
+    return _dovvv_to_disk(out)
+
+
+def _dovvv_to_disk(out):
+    """Move the o·v³ increment dovvv into a temporary h5 file (kept open by the dict) so that it is not held in memory through the
+    lambda iterations and the gradient; the other increments are at most o²v²."""
+    from pyscf import lib
+    handle = lib.H5TmpFile()
+    handle["dovvv"] = out["dovvv"]
+    out["dovvv"], out["file"] = handle["dovvv"], handle
     return out
 
 
@@ -101,7 +116,7 @@ def _check_real(*arrays):
         raise ValueError("t_density_fast supports real-valued RHF-CCSD(T) only")
 
 
-def _gamma1_intermediates(mycc, t1, t2, l1, l2, eris=None, for_grad=False):
+def _gamma1_intermediates(mycc, t1, t2, l1, l2, eris=None, for_grad=False):  # noqa: PLR0913  pyscf's signature, which this replaces
     from pyscf.cc import ccsd_rdm
     _check_real(t1, t2, l1, l2)
     doo, dov, dvo, dvv = ccsd_rdm._gamma1_intermediates(mycc, t1, t2, l1, l2)
@@ -119,7 +134,7 @@ def _gamma1_intermediates(mycc, t1, t2, l1, l2, eris=None, for_grad=False):
     return doo, dov, dvo, dvv
 
 
-def _gamma2_intermediates(mycc, t1, t2, l1, l2, eris=None, compress_vvvv=False):
+def _gamma2_intermediates(mycc, t1, t2, l1, l2, eris=None, compress_vvvv=False):  # noqa: PLR0913  pyscf's signature, which this replaces
     from pyscf import lib
     from pyscf.cc import ccsd_rdm
     _check_real(t1, t2, l1, l2)
@@ -129,7 +144,7 @@ def _gamma2_intermediates(mycc, t1, t2, l1, l2, eris=None, compress_vvvv=False):
     t = _cached(t1, t2, eris)
     dovov = dovov + t["dovov"]
     dooov = dooov + t["dooov"]
-    dovvv = dovvv + t["dovvv"]
+    dovvv = dovvv + np.asarray(t["dovvv"])
     dvvov = dovvv.transpose(2, 3, 0, 1)
     if compress_vvvv:
         nvir = mycc.nmo - mycc.nocc
@@ -142,24 +157,42 @@ def _gamma2_intermediates(mycc, t1, t2, l1, l2, eris=None, compress_vvvv=False):
     return dovov, dvvvv, doooo, doovv, dovvo, dvvov, dovvv, dooov
 
 
-def _gamma2_outcore(mycc, t1, t2, l1, l2, eris, h5fobj, compress_vvvv=False):
+def _gamma2_outcore(mycc, t1, t2, l1, l2, eris, h5fobj, compress_vvvv=False):  # noqa: PLR0913  pyscf's signature, which this replaces
     """A real out-of-core route (4 Oct 2026). pyscf's own ccsd_t_rdm._gamma2_outcore is a one-line alias of the in-core function: it takes the dense
     nvir^4 dvvvv from ccsd_rdm._gamma2_intermediates and copies it twice more when compressing (benzene/cc-pVTZ: 28 GB each; the TZ run of 3 Oct
     died there twice, silently, after the lambda had converged). The CCSD part is taken from ccsd_rdm._gamma2_outcore instead, which writes dvvvv
     (and dovvo, doovv, dovvv) blockwise into the h5 file, compressed when asked - the path pyscf's CCSD gradient uses (grad/ccsd.py, grad_elec) -
-    and the (T) increments, which touch only dovov, dooov and dovvv, are added in memory. Validated by tests/test_acceptance_water.py (the
-    production gradient through this route against pyscf's plain CCSD(T) gradient)."""
+    and the (T) increments, which touch only dovov, dooov and dovvv, are added: dovov and dooov (o²v², o³v) in memory, dovvv into
+    the h5 dataset in blocks of virtual orbitals, so that, as in pyscf's own function, dovvv comes back as that dataset and dvvov as None
+    (pyscf.grad.ccsd reads dovvv in blocks and never reads dvvov). Validated by tests/test_acceptance_water.py (the production gradient
+    through this route against pyscf's plain CCSD(T) gradient) and tests/test_t_density_fast_memory.py (pinned gradients)."""
     from pyscf.cc import ccsd_rdm
     _check_real(t1, t2, l1, l2)
-    dovov, dvvvv, doooo, doovv, dovvo, dvvov, dovvv, dooov = ccsd_rdm._gamma2_outcore(mycc, t1, t2, l1, l2, h5fobj, compress_vvvv)
+    dovov, dvvvv, doooo, doovv, dovvo, _, dovvv, dooov = ccsd_rdm._gamma2_outcore(mycc, t1, t2, l1, l2, h5fobj, compress_vvvv)
     if eris is None:
         eris = mycc.ao2mo()
     t = _cached(t1, t2, eris)
     dovov = np.asarray(dovov) + t["dovov"]
     dooov = np.asarray(dooov) + t["dooov"]
-    dovvv = np.asarray(dovvv) + t["dovvv"]
-    dvvov = dovvv.transpose(2, 3, 0, 1)
-    return dovov, dvvvv, doooo, doovv, dovvo, dvvov, dovvv, dooov
+    _add_in_blocks(dovvv, t["dovvv"], _block_of_virtuals(mycc, t1.shape))
+    return dovov, dvvvv, doooo, doovv, dovvo, None, dovvv, dooov
+
+
+def _block_of_virtuals(mycc, shape):
+    """How many virtual orbitals of dovvv's second index one block may hold: two o·v²-wide slabs per orbital within the free memory."""
+    from pyscf import lib
+    nocc, nvir = shape
+    free_mb = max(0, mycc.max_memory - lib.current_memory()[0])
+    return max(1, min(nvir, int(free_mb * 1e6 / (8 * 2 * nocc * nvir * nvir))))
+
+
+def _add_in_blocks(target, increment, block):
+    """target[:, a0:a1] += increment[:, a0:a1] for blocks of `block` along the second index (both h5 datasets or arrays)."""
+    if block < 1:
+        raise ValueError(f"a block holds at least one orbital, not {block}")
+    for a0 in range(0, target.shape[1], block):
+        a1 = min(a0 + block, target.shape[1])
+        target[:, a0:a1] = np.asarray(target[:, a0:a1]) + np.asarray(increment[:, a0:a1])
 
 
 _ORIGINALS = {}
@@ -197,11 +230,11 @@ def check_against_pyscf(mycc, t1, t2, l1, l2, eris):
     for for_grad in (False, True):
         ref = g1_ref(mycc, t1, t2, l1, l2, eris, for_grad=for_grad)
         new = _gamma1_intermediates(mycc, t1, t2, l1, l2, eris, for_grad=for_grad)
-        for name, r, n in zip(("doo", "dov", "dvo", "dvv"), ref, new):
+        for name, r, n in zip(("doo", "dov", "dvo", "dvv"), ref, new, strict=True):
             diffs[f"{name}[for_grad={for_grad}]"] = float(np.max(np.abs(np.asarray(r) - np.asarray(n))))
     ref = g2_ref(mycc, t1, t2, l1, l2, eris)
     new = _gamma2_intermediates(mycc, t1, t2, l1, l2, eris)
-    for name, r, n in zip(("dovov", "dvvvv", "doooo", "doovv", "dovvo", "dvvov", "dovvv", "dooov"), ref, new):
+    for name, r, n in zip(("dovov", "dvvvv", "doooo", "doovv", "dovvo", "dvvov", "dovvv", "dooov"), ref, new, strict=True):
         diffs[name] = float(np.max(np.abs(np.asarray(r) - np.asarray(n))))
     return diffs
 
@@ -211,7 +244,7 @@ def fused_kernel(t1, t2, eris):
     if not available():
         raise RuntimeError(f"{SO} not built: run bash {os.path.join(HERE, 'build.sh')}")
     p = prepare(t1, t2, eris)
-    nocc, nvir = p["nocc"], p["nvir"]
+    nocc, nvir, mo_energy = p["nocc"], p["nvir"], p["mo_energy"]
     out = dict(goo=np.zeros((nocc, nocc)), gvv=np.zeros((nvir, nvir)), dvo=np.zeros((nvir, nocc)),
                dovov=np.zeros((nocc, nvir, nocc, nvir)), dooov=np.zeros((nocc, nocc, nocc, nvir)),
                dovvv=np.zeros((nocc, nvir, nvir, nvir)))
@@ -223,7 +256,8 @@ def fused_kernel(t1, t2, eris):
         _c(out["dooov"]), _c(out["dovvv"]), _c(l1t), _c(joovv))
     if rc != 0:
         raise MemoryError("t_fused_intermediates: a thread could not allocate its buffers")
-    return out, _finish_lambda(p["mo_energy"], nocc, l1t, joovv)
+    del p      # vvop (≈ o·v³) is not needed once the pass is done
+    return _dovvv_to_disk(out), _finish_lambda(mo_energy, nocc, l1t, joovv)
 
 
 def _finish_lambda(mo_e, nocc, l1t, joovv):

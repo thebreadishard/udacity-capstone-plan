@@ -43,9 +43,10 @@ def test_intermediates_match_pyscf_to_1e_10(symmetry):
 
 
 def test_kernel_terms_are_nonzero_and_cached():
-    mycc, eris, l1, l2 = _ccsd_t(False)
+    mycc, eris, _, _ = _ccsd_t(False)
     t = F.kernel(mycc.t1, mycc.t2, eris)
-    assert all(np.max(np.abs(t[k])) > 1e-8 for k in ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv")), {k: float(np.max(np.abs(v))) for k, v in t.items()}
+    terms = ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv")      # dovvv is an h5 dataset since TASKS 346
+    assert all(np.max(np.abs(np.asarray(t[k]))) > 1e-8 for k in terms), {k: float(np.max(np.abs(np.asarray(t[k])))) for k in terms}
     a = F._cached(mycc.t1, mycc.t2, eris)
     assert F._cached(mycc.t1, mycc.t2, eris) is a
 
@@ -72,7 +73,7 @@ def test_gradient_through_installed_replacement_matches_pyscf():
 @pytest.mark.parametrize("symmetry", [False, True])
 def test_lambda_intermediates_match_pyscf_to_1e_10(symmetry):
     """The (T)-lambda kernel (30 Sep 2026) against pyscf's make_intermediates: water 3e-18 at the first build."""
-    mycc, eris, l1, l2 = _ccsd_t(symmetry)
+    mycc, eris, _, _ = _ccsd_t(symmetry)
     F.uninstall_lambda()
     d = F.check_lambda_against_pyscf(mycc, mycc.t1, mycc.t2, eris)
     assert max(d.values()) < 1e-10, d
@@ -96,10 +97,10 @@ def test_lambda_solution_and_gradient_through_installed_kernel_match_pyscf():
 @pytest.mark.parametrize("symmetry", [False, True])
 def test_fused_pass_equals_the_two_kernels(symmetry):
     """t_fused_intermediates (30 Sep 2026) against t_density_intermediates and t_lambda_intermediates on the same amplitudes."""
-    mycc, eris, l1, l2 = _ccsd_t(symmetry)
+    mycc, eris, _, _ = _ccsd_t(symmetry)
     dens, (l1t, l2t) = F.fused_kernel(mycc.t1, mycc.t2, eris)
     ref = F.kernel(mycc.t1, mycc.t2, eris)
-    for name in ref:
-        assert np.abs(dens[name] - ref[name]).max() < 1e-14, name
+    for name in ("goo", "gvv", "dvo", "dovov", "dooov", "dovvv"):      # dovvv is an h5 dataset since TASKS 346
+        assert np.abs(np.asarray(dens[name]) - np.asarray(ref[name])).max() < 1e-14, name
     l1r, l2r = F.lambda_kernel_separate(mycc.t1, mycc.t2, eris)
     assert np.abs(l1t - l1r).max() < 1e-14 and np.abs(l2t - l2r).max() < 1e-14
