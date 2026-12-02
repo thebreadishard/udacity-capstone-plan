@@ -1,7 +1,8 @@
 # Draft: pyscf issue and pull request — `lib.krylov`'s restart does nothing for a small residual, so `cphf.solve` ends above its default tolerance
 
 *Draft of 2 December 2026 (TASKS 341). Nothing is posted; the fix's branch `cphf-krylov-lindep-floor` is local (WSL
-worktree `~/pyscf-wt-krylovfloor`, one commit `b7c92062f` on master `307b0c86b`), not pushed. The user posts and answers
+worktree `~/pyscf-wt-krylovfloor`, one commit `b7c92062f` on master `307b0c86b`), pushed to the fork 02 Dec, 10:29 on his
+'Ja, push' (https://github.com/thebreadishard/pyscf/pull/new/cphf-krylov-lindep-floor). The user posts and answers
 himself, under pyscf's AI policy; he decided on 2 Dec to build the fix first and to post the three subjects (this one, the
 DF-MP2 gradient, the QM/MM `density_fit`) together after his word. Records:
 `probes/results_m1/pyscf_dfmp2_pr_checks_2026-12-02/` — `zvector_lindep_water.*`, `krylov_floor_cases.py.txt`,
@@ -167,7 +168,7 @@ run on both trees at 1 and 4 threads but not read by a fourth reviewer.
 ## Before the user posts
 
 1. Read both texts; his own wording of the AI note in both.
-2. His word on pushing `cphf-krylov-lindep-floor` to the fork (it is local).
+2. (done 2 Dec) `cphf-krylov-lindep-floor` is on the fork.
 3. Paste `krylov_floor_cases.py.txt` (or a shortened form) under "To reproduce".
 4. Open the issue first, then the pull request with the issue's number.
 5. His choice whether to offer `restart=2` in the text (it is offered above) or to leave it out.
