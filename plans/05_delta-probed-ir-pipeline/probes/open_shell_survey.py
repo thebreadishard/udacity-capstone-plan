@@ -205,7 +205,7 @@ def retry(geometries_json: Path, refused_in: Path, record: Path, cycles: int, le
                          "give --record in another folder than --refused-in")
     again = not_converged(refused_in)
     geometries = [g for g in json.loads(geometries_json.read_text(encoding="utf-8")) if (g["source"], g["kind"]) in again]
-    if not again or len(geometries) != len(again):
+    if not again or len(geometries) != len(again) or {(g["source"], g["kind"]) for g in geometries} != again:
         raise SystemExit(f"{len(again)} not-converged lines in {refused_in}, {len(geometries)} of them in {geometries_json}: "
                          "nothing to retry, or the wrong geometries file")
     subset = record.with_name(record.stem + "_geometries.json")
