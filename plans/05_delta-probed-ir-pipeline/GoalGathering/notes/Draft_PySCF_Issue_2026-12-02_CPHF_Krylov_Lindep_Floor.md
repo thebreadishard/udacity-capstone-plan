@@ -52,6 +52,8 @@ the solver as `|aop(x) + x - b|`:
 | UHF MP2 gradient of the cation, cc-pVDZ | 7.5e-9 | 1.1e-9 |
 | RHF polarizability, 3 right-hand sides, cc-pVDZ | 6.3e-9 (53 applications) | 6.6e-10 (31 applications) |
 | RHF and UHF Hessian (they ask for 3e-8) | 1.6e-8, 2.7e-8 | unchanged |
+| RHF MP2 gradient, naphthalene, 6-31G* (156 functions) | 8.2e-9 (12 applications) | 8.6e-10 (14) |
+| RHF MP2 gradient, benzene, aug-cc-pVDZ (192 functions) | 5.9e-9 (9 applications) | 1.8e-10 (11) |
 
 The gradient itself moves little (1e-9 to 5e-9 Eh/bohr on water and naphthalene), so this is about the solver keeping
 its contract and about a warning on correct default runs. The script is attached below.
@@ -100,6 +102,8 @@ projected system).
 - Changed: `test_krylov_restart_recovers` now uses `max_cycle=20` (was 12) and asserts the residual below `tol` (was
   below 1e-6). On master the last restart of that test is stopped by `lindep` at 2.5e-7 for any number of restarts,
   which is why the assertion had to be loose; with the scaled restart it converges (3.4e-9 against `tol=1e-8`).
+  At the old setting (`max_cycle=12`, `restart=3`) the restarts now run out of cycles at 1.6e-8 and the solver
+  raises, see 'Behaviour changes'.
 - A synthetic sweep through `cphf.solve` and `ucphf.solve` (6720 cases: symmetric, non-symmetric, ill-conditioned and
   clustered operators; single, nearly dependent, duplicated, zero and differently scaled right-hand sides; n = 12, 60,
   180; `tol` 1e-8 to 1e-14): cases within tolerance 3222 → 5612; exceptions 512 (388 ValueError, 104 RuntimeError, 20
@@ -118,6 +122,15 @@ projected system).
 - Passing with the change, each file run separately: `lib/test/test_linalg_helper.py`, `scf/test/test_cphf.py`,
   `pbc/scf/test/test_cphf.py`, `grad/test/test_mp2.py`, `test_ump2.py`, `test_ccsd.py`, `test_casci.py`,
   `test_tdrhf_grad.py`, `hessian/test/test_rhf.py`, `test_uhf.py`, `test_rks.py`, `mp/test/test_dfmp2_native.py`.
+  Also `grad/test/test_uccsd_t.py`, `test_ucasci.py`, `test_tduhf_grad.py`, `hessian/test/test_uhf.py` and
+  `solvent/test/test_ddcosmo_tdscf_grad.py`.
+- The warning in pyscf's own tests (`pytest -s`): `grad/test/test_mp2.py` 13 → 3, `test_ump2.py` 3 → 0,
+  `test_casci.py` 12 → 1, `test_ccsd.py` 9 → 1, `test_uccsd_t.py` 8 → 5, `pbc/scf/test/test_cphf.py` 4 → 0; the ones
+  left are at 1.03 to 1.97 × tol (2.9 to 17 × tol on master). The "Falling back to per-root solve" lines of the
+  Hessian tests are unchanged.
+- The periodic solver `pyscf/pbc/scf/cphf.py` (it passes no `lindep`, so the default 1e-13 ends its first build at
+  about 3e-7), on the four synthetic problems of its test file: residual above `tol` in all eight solves on master
+  (7e-9 to 2.4e-7 at `tol` 1e-9 and 1e-12), within `tol` in all eight with this PR, with 0 to 3 more applications.
 - flake8 with the repository's configuration passes on `pyscf/lib/linalg_helper.py`.
 
 **Behaviour changes, intended**
@@ -139,10 +152,11 @@ projected system).
 - Warnings of a restarted solve report the residual and tolerance of the original problem.
 
 **Not covered**
-`pyscf/pbc/scf/cphf.py` passes no `lindep`, so `lib.krylov`'s default of 1e-13 stops its first build at 3e-7; the
-restart of this PR applies there too, but I did not measure it. The relative test of the first fallback direction has no
-synthetic test: I found no small problem that needs it; on molecules it turns 15 of 246 three-RHS solves at
-`max_cycle=20` from above to below tolerance.
+The relative test of the first fallback direction has no test of its own. It matters when the right-hand sides are
+small: on the problem of `test_krylov_near_dependent_roots` with `b` scaled by 1e-7 and `tol` by the same factor it
+halves the applications and keeps the residual within `tol` where the absolute test ends at 11 × tol; on molecules
+it turns 15 of 246 three-RHS solves at `max_cycle=20` from above to below tolerance. A test at such a small scale
+seemed artificial; I can add it if wanted. Warnings are not gone everywhere, see above.
 
 **Notes**
 [The user's own wording of the AI note, as in #3687.]
@@ -162,8 +176,14 @@ relative first direction: two must-fix points — new `LinAlgError`s from the pe
 numbers. (3) This version: every listed test passes, the sweep's numbers were reproduced record for record by the
 reviewer, 'safe to commit and push'; its must-fix for the pull request — a test that really reaches the guarded solve —
 is applied (the test's problem now has clusters of 5, 5 and 2 eigenvalues; LinAlgError on master, caught once here,
-residual 0.002 × tol), as are the test with `x0` and the statements under 'Behaviour changes'. The last test edits were
-run on both trees at 1 and 4 threads but not read by a fourth reviewer.
+residual 0.002 × tol), as are the test with `x0` and the statements under 'Behaviour changes'. (4) A fourth reviewer
+read the pushed commit (02 Dec): 'ready for a human to open a pull request from', no must-fix; each hunk reverted
+in memory fails exactly its own test, except the relative first direction (no test, see 'Not covered'); sixteen
+downstream test files pass; the two larger molecules and the periodic solver above are its measurements. Its remarks
+a maintainer may repeat: the underscore keyword `_scale` on a public function has no precedent in `pyscf/lib` or
+`pyscf/scf` (a private helper would be the alternative); the guarded branch is reached through an exact zero pivot,
+so on another BLAS that test may pass without entering it; two of the new tests assert `< tol` where the
+neighbours use `10 * tol` (worst 0.95 and 0.997 × tol over 200 seeds, none failing).
 
 ## Before the user posts
 
