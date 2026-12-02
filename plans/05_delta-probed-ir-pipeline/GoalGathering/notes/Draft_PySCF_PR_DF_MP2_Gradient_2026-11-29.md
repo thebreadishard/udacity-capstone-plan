@@ -59,10 +59,9 @@ Per the [AI policy](https://github.com/pyscf/pyscf/blob/master/AI_POLICY.md): th
 were drafted with an AI coding assistant (Claude Code), which also ran the tests and the comparisons with psi4. **[check]**
 the user's own wording here, as in #3687.
 
-Known and not addressed here: at tight convergence the z-vector solver (`cphf.solve` in `pyscf/grad/mp2.py::_response_dm1`,
-shared with the conventional gradient) prints "Krylov solver reached subspace convergence but true residual … exceeds
-requested tolerance" with residuals of 6e-9 to 1.6e-8; tightening the tolerance and raising the cycles on water left the
-residual at 6.4e-9 and moved the gradient by 3e-15. **[check]** whether to mention this in the PR or open a separate issue.
+The "Krylov solver reached subspace convergence but true residual … exceeds requested tolerance" warning that these
+gradients print comes from the z-vector solve in `pyscf/grad/mp2.py::_response_dm1`, which the conventional MP2 gradient
+shares; it is the subject of issue #… and pull request #… and is not addressed here.
 
 **Checklist**
 - [ ] I have read the CONTRIBUTING.md
@@ -73,7 +72,9 @@ residual at 6.4e-9 and moved the gradient by 3e-15. **[check]** whether to menti
 
 ## Before the user opens the pull request (2 Dec)
 
-1. His wording of the AI note; his choice on the Krylov paragraph.
+1. His wording of the AI note. The Krylov paragraph is one sentence with a reference since 02 Dec, 10:35 (the user: 'Laten
+   we die zin met de verwijzing gebruiken'): open the Krylov issue and pull request first
+   (`Draft_PySCF_Issue_2026-12-02_CPHF_Krylov_Lindep_Floor.md`), then fill their two numbers in here.
 2. Tick the checklist: CONTRIBUTING.md read by him; ruff and flake8 pass here, upstream's CI runs on opening.
 
 ## Before the user says "push" (the list of 29 Nov, done on 1 Dec)
