@@ -46,7 +46,7 @@ def test_run_resumes_and_does_the_smallest_first(tmp_path, monkeypatch):
     def fake(geometry, log):
         seen.append((geometry.source, geometry.kind))
         return oss.Outcome(geometry.name, geometry.source, geometry.kind, len(geometry.symbols), 1, 0.76, 0.01, 0.1, 0, -1.0, 0.0,
-                           None, "test")
+                           None, "test", 50, 0.0)
 
     monkeypatch.setattr(oss, "survey_one", fake)
     record.write_text(json.dumps({"source": "S", "kind": oss.ADIABATIC}) + "\n")
@@ -63,6 +63,52 @@ def test_a_broken_record_line_stops_the_resume_with_its_number(tmp_path):
     record.write_text(json.dumps({"source": "S", "kind": oss.VERTICAL}) + "\n" + '{"source": "B", "ki')
     with pytest.raises(SystemExit, match="line 2 is not a JSON record"):
         oss.surveyed(record)
+
+
+def test_retry_takes_only_the_not_converged_and_raises_the_cycle_limit(tmp_path, monkeypatch):
+    pytest.importorskip("pyscf")
+    from pyscf.scf import hf
+
+    a = oss.Geometry("a", "A", oss.VERTICAL, "test", ["C"], [[0.0, 0.0, 0.0]])
+    b = oss.Geometry("b", "B", oss.VERTICAL, "test", ["C"], [[0.0, 0.0, 0.0]])
+    geometries = tmp_path / "geometries.json"
+    geometries.write_text(json.dumps([vars(a), vars(b)]))
+    first = tmp_path / "survey.jsonl"
+    first.write_text(json.dumps({"source": "A", "kind": oss.VERTICAL, "refused": "UHF not converged to 1e-11"}) + "\n"
+                     + json.dumps({"source": "B", "kind": oss.VERTICAL, "refused": None}) + "\n")
+    default = (hf.SCF.max_cycle, hf.SCF.level_shift)
+    seen = []
+
+    def fake(geometry, log):
+        seen.append((geometry.source, hf.SCF.max_cycle, hf.SCF.level_shift))
+        return oss.Outcome(geometry.name, geometry.source, geometry.kind, 1, 1, 0.76, 0.01, 0.1, 0, -1.0, 0.0, None, "test",
+                           *oss.scf_settings())
+
+    monkeypatch.setattr(oss, "survey_one", fake)
+    (tmp_path / "retry").mkdir()
+    retry_record = tmp_path / "retry" / "retry.jsonl"
+    assert oss.retry(geometries, first, retry_record, 200, 0.3) == 0
+    assert seen == [("A", 200, 0.3)]
+    assert (hf.SCF.max_cycle, hf.SCF.level_shift) == default
+    assert json.loads(retry_record.read_text())["max_cycle"] == 200
+    with pytest.raises(SystemExit, match="folder of its own"):
+        oss.retry(geometries, first, tmp_path / "other.jsonl", 200, 0.3)
+    first.write_text(json.dumps({"source": "Z", "kind": oss.VERTICAL, "refused": "UHF not converged"}) + "\n")
+    with pytest.raises(SystemExit, match="wrong geometries file"):
+        oss.retry(geometries, first, retry_record, 200, 0.3)
+
+
+@pytest.mark.skipif(importlib.util.find_spec("pyscf") is None or importlib.util.find_spec("pyscf.cc.uccsd_t_blocked") is None,
+                    reason="needs pyscf master with cc/uccsd_t_blocked.py (WSL qc215)")
+def test_too_few_cycles_give_the_refusal_a_retry_picks_up(tmp_path):
+    # the real path: the settings reach the UHF stable_uhf builds, and its refusal starts with NOT_CONVERGED
+    with oss.scf_aids(2, 0.0):
+        outcome = oss.survey_one(WATER_CATION, io.StringIO())
+    assert outcome.refused.startswith(oss.NOT_CONVERGED)
+    assert (outcome.max_cycle, outcome.level_shift) == (2, 0.0)
+    record = tmp_path / "survey.jsonl"
+    record.write_text(json.dumps(vars(outcome)) + "\n")
+    assert oss.not_converged(record) == {("TEST_water", oss.VERTICAL)}
 
 
 def test_prepare_refuses_to_overwrite(tmp_path):
