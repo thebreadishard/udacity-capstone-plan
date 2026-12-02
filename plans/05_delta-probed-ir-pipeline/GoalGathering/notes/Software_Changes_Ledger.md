@@ -68,6 +68,23 @@ One line per change; the numbered section below the register carries every origi
 | 55 | 2026-11-04 | B | Psience 1.6.1 (McCoy group, MIT; VPT2 in Z-matrix internal coordinates) fed from our stored force fields; none of the packages we already use has it (pyscf/pyscf-forge: no VPT2; pyVPT2 0.1.2: rectilinear only) | VPT2 in curvilinear internal coordinates from a stored semi-numerical quartic force field — the methyl rotor report's option 1 (TASKS 173) | done |
 | 56 | 2026-11-12 | C | pyscf 2.14.0 / 2.15.0 (`hessian/rks.py`, `hessian/uks.py`, `df/hessian/rks.py`, `uks.py`) | the CPU DFT Hessian has no XC grid-weight derivative (pyscf#3437; #3502 only refuses the flag); on our labels a rigid translation gets ±7–24 cm⁻¹ | pr-candidate |
 | 57 | 2026-11-12 | A+C | pyscf 2.15.0 `grad/rks.py` (`get_vxc_full_response`, `grids_response_becke`); ours `corpus/grid_response_blocked.py` | the grid-response gradient evaluates each atom's whole grid at once and ignores max_memory; OOM above 12 GB at (150, 974) on 38 atoms; our blocked version equals pyscf's to 1e-10 | in use; pr-candidate |
+| 58 | 2026-11-14 | C | pyscf 2.14.0 (`soscf/newton_ah.py`: `mf.newton()`, `SecondOrderSCF.kernel`) | the second-order solver inherits the caller's `conv_tol_grad` and spends its whole budget above its own stall floor | pr-candidate |
+| 59 | 2026-11-17 | C | pyscf 2.15.1 source distribution (`pyscf/lib/libxcfun.patch`) | the sdist lacks the libxcfun patch file, so every build from it fails | pr-candidate |
+| 60 | 2026-11-26 | B | pyscf master (`pyscf/df/grad/mp2.py`, new) | analytic nuclear gradients for restricted DF-MP2 | pr-open |
+| 61 | 2026-11-26 | C | Basis Set Exchange (`ano-pVTZ` for H, C, N) | the file served as ano-pVTZ holds the double-zeta set | pr-candidate |
+| 62 | 2026-11-26 | C | pyscf 2.14.0 (`gto.M(basis=<file path>)`) | a basis file given by its path is used for an element it does not hold, without an error | pr-candidate |
+| 63 | 2026-11-27 | C | pyscf master (`df/grad/rhf.py::get_jk`) | the DF-RHF gradient crashes for `only_dfj` with `auxbasis_response = False` | pr-candidate |
+| 64 | 2026-11-27 | A+C | pyscf master (`mp/mp2.py::MP2_Scanner.__call__`) | the DF-MP2 scanner kept the first geometry's orbital energies | done |
+| 65 | 2026-11-27 | A+C | pyscf master (`lib/linalg_helper.py::krylov`, via `scf/cphf.py`, `ucphf.py`) | `cphf.solve` ends above its default tolerance: the restart of #3384 is stopped by `lindep` when the residual is small | pr-open |
+| 66 | 2026-12-01 | C | pyscf master 307b0c86b (`grad/uccsd.py`, `ucphf.solve(...)[0]`) | the UCCSD gradient drops its orbital-response solver's convergence | pr-candidate |
+| 67 | 2026-12-01 | B | own layer on pyscf master (`probes/open_shell_cc.py`, `probes/open_shell_second_route.py`) | an open-shell UHF-CCSD(T) anchor point with refusals, a measured CPHF residual and a relaxed dipole; ROHF energies as the second route | done |
+| 68 | 2026-12-01 | B | pyscf (`grad/` UHF DF-MP2, missing) | an open-shell (UHF) variant of our DF-MP2 gradient | planned |
+| 69 | 2026-12-01 | B | own C kernels for pyscf's blocked open-shell (T) (`cc/uccsd_t_blocked.py`) | the open-shell (T) lambda and densities in C | planned |
+| 70 | 2026-12-01 | A | own C pass `probes/t_density_kernel/t_density_fast.py` | the CCSD(T) gradient step holds far more memory than the limit it is given | planned |
+| 71 | 2026-12-02 | B | pyscf (`grad/uccsd.py` refuses non-canonical orbitals) | an analytic ROHF-CCSD(T) gradient (the gap row 67 works around) | planned |
+| 72 | 2026-12-02 | A+C | pyscf master (`qmmm/itrf.py`, `df/df_jk.py`) | QM/MM point charges added before `density_fit()` are dropped from the nuclear gradient | pr-open |
+| 73 | 2026-12-02 | C | pyscf master (`qmmm/itrf.py`, `qmmm/pbc/itrf.py`, `hessian/`) | further QM/MM faults: newton ignores the charges, to_ks/to_hf drop them, the Hessian lacks them, three routes still lose the gradient | pr-candidate |
+| 74 | 2026-12-02 | C | pyscf master (`cc/dfccsd.py`) | `cc.CCSD(mf.density_fit()).Gradients()` gives the conventional CCSD gradient until `pyscf.df.grad.ccsd` is imported | pr-candidate |
 
 ## Sections
 
@@ -883,6 +900,118 @@ The user marked the bug 'affects me' on 1 Nov (16:4x); the comment was not poste
 **Our change.** `modules/05_support_predictor/corpus/grid_response_blocked.py`: the same partition code (pyscf's, Apache-2.0, line for line) and the same sums, with each atom's grid split into blocks sized from max_memory (`block_size`); `blocked_grid_response()` swaps it in for pyscf's function inside a `with` block. LDA and GGA, closed shell, Becke and Stratmann partitions; anything else raises. `tests/test_grid_response_blocked.py` (6 passed, pyscf 2.15.0): the gradient against pyscf's on displaced water at (50, 194), B3LYP and LDA, with one block per atom and with blocks of BLKSIZE = 56, max difference < 1e-10 Eh/bohr; the weights and weight derivatives per atom against `grids_response_cc` within 1e-14.
 
 **Upstream.** A small, self-contained PR: block the per-atom loop in `get_vxc_full_response` (and the UKS, MGGA and NLC variants) by max_memory, as `get_vxc` already does through `block_loop`. It belongs with row 56's port, which needs the same blocking.
+
+### 58 — pyscf's second-order solver inherits a threshold it cannot reach
+
+**Group:** C, finding about third-party software. **Date:** 2026-11-14. **Status:** pr-candidate (TASKS 217); a report draft, posted only on the user's word.
+
+**What.** `mf.newton()` copies the caller's `conv_tol_grad`, and `SecondOrderSCF.kernel` passes it on. A tight value set for the DIIS run (ours: 1e-8) makes the solver spend its whole budget above its own stall floor: 50 macro iterations and 2.8 h on a 60-atom molecule, then a failure on a run converged to 4e-11 in energy.
+
+**Our handling.** Fixed on our side (commit 3e9f546f). **Upstream.** The smallest honest offer is a note in the newton docstring and `examples/scf/22-newton.py`; a warning when `conv_tol_grad` is below sqrt(conv_tol) would be the larger one.
+
+### 59 — pyscf 2.15.1's source distribution cannot be built
+
+**Group:** C, finding about third-party software. **Date:** 2026-11-17. **Status:** pr-candidate (TASKS 256); an issue draft, posted only on the user's word.
+
+**What.** `pyscf-2.15.1.tar.gz` lacks `pyscf/lib/libxcfun.patch`: pip clones libxcfun and then fails at the patch step (aromir's CI run 44060264945, all three macOS arm64 jobs, which have no wheel). Every build from the sdist fails; Linux, Windows and macOS x86_64 install a wheel and do not see it. No report found in pyscf's issues.
+
+### 60 — analytic nuclear gradients for restricted DF-MP2
+
+**Group:** B, own code filling a gap upstream. **Date:** 2026-11-26 (draft), 2026-12-02 (submitted). **Status:** pr-open, https://github.com/pyscf/pyscf/pull/3711 (opened by the user on 2 Dec, head `0b195a33f`, branch `df-mp2-grad-v2` of his fork).
+
+**What.** `DFMP2.nuc_grad_method()` and `DFMP2.Gradients()` raised `NotImplementedError`. New `pyscf/df/grad/mp2.py` in the shape of `df/grad/ccsd.py` (#3426): the three-index integral and metric derivatives instead of the four-index ERI derivatives, the two-particle density kept in three-index form and contracted per block of auxiliary functions; RHF reference, frozen orbitals, a separate fitting basis, DF or conventional SCF, `only_dfj`, the scanner, symmetry, Cartesian GTOs, ECPs and QM/MM charges. 17 tests (47 in the four neighbouring files) and an example.
+
+**Validation.** Against central differences of pyscf's own energy, water, 1.5e-7 Eh/bohr at worst on every option; a second route inside pyscf 6.0e-14; against psi4 1.11's DF-MP2 gradient, full Hessians within 0.023 cm⁻¹ (pyridine, ano-pVQZ), 0.001 (thiazole), 0.005 and 0.004 (furan, ano-pVQZ and cc-pVTZ). Speed: equal to psi4 in cc-pVTZ, four times faster in ano-pVQZ through libcint. In production as our MP2 basis step (TASKS 340).
+
+**Review.** Seven independent reviews in all, the last two on 2 Dec before submission: an upstream-style review found that `Gradients()` raised `TypeError` in a fresh interpreter (our runs and tests all used `nuc_grad_method()`), fixed in `0b195a33f`; the final review was green. TASKS 321.
+
+### 61 — the Basis Set Exchange's ano-pVTZ holds the double-zeta set
+
+**Group:** C, finding about third-party data. **Date:** 2026-11-26. **Status:** pr-candidate (TASKS 326); a report draft, posted only on the user's word.
+
+**What.** The files served as ano-pVDZ and ano-pVTZ for H, C and N have the same content (H [2s1p], C and N [3s2p1d]); a triple-zeta member would be C [4s3p2d1f]. The ano-pV5Z file gives hydrogen the quadruple-zeta shape. Found with `probes/results_m1/cc_ideas_2026-11-26/basis_family_check.py`. Not checked: other elements, the Exchange's issue list.
+
+### 62 — pyscf uses a basis file given by its path for an element it does not hold
+
+**Group:** C, finding about third-party software. **Date:** 2026-11-26. **Status:** pr-candidate (TASKS 329).
+
+**What.** `gto.M(atom=water, basis=<NWChem file with H, C, N>)` built 43 functions in pyscf 2.14.0 without an error; psi4 refused the same case. Not looked at yet: which functions oxygen got, whether master does the same, an existing issue.
+
+### 63 — pyscf's DF-RHF gradient crashes for only_dfj without the auxiliary response
+
+**Group:** C, finding about third-party software. **Date:** 2026-11-27 (found by the reviewer of row 60's draft). **Status:** pr-candidate (TASKS 323).
+
+**What.** `df/grad/rhf.py::get_jk` reaches `numpy.zeros_like(vj.aux)` when no auxiliary response was computed: `AttributeError: 'numpy.ndarray' object has no attribute 'aux'` (water, 6-31G). The plain DF-RHF gradient fails the same way, so it is upstream's and older than row 60. Reproduced by the reviewer only.
+
+### 64 — pyscf's DF-MP2 scanner kept the first geometry's orbital energies
+
+**Group:** A (our fix) and C (finding). **Date:** 2026-11-27. **Status:** done — pyscf/pyscf#3687 merged on 30 Nov (approved by jeanwsr 28 Nov).
+
+**What.** `MP2_Scanner.__call__` updated `mo_coeff` and `mo_occ` but not the DF classes' own `mo_energy`, so every geometry after the first used the first one's orbital energies (water, 6-31G: −6.3e-4 Eh; DF-UMP2 5.2e-4). Three lines and a test. Found while drafting row 60, whose scanner needs it. TASKS 322 (closed).
+
+### 65 — cphf.solve ends above its default tolerance
+
+**Group:** A (our fix) and C (finding). **Date:** 2026-11-27 (found), 2026-12-02 (fix and submission). **Status:** pr-open — issue https://github.com/pyscf/pyscf/issues/3707 and pull request https://github.com/pyscf/pyscf/pull/3708 (both opened by the user on 2 Dec; CI of 3708 green).
+
+**What.** `cphf.py`/`ucphf.py` pass `lindep = max(tol**2, eps)` to `lib.krylov`, whose iteration stops when a trial vector's squared norm is below `lindep` — a norm of 1.5e-8, above the default tol 1e-9 — and the restart of #3384 met the same absolute thresholds at once, so it did nothing for a small residual. Every MP2 gradient printed the warning (water to naphthalene; all 42 of pyridine in ano-pVQZ).
+
+**Our fix** (branch `cphf-krylov-lindep-floor`, `b7c92062f`): the restart solves for the residual scaled to unit norm; in the per-root fallback the first direction is tested relative to the residual, a singular projected system leaves the root to the fresh solve, and `innerprod` is cut to the trial vectors (a `ValueError` on master). Not the floor: lowering it to eps² was rejected by its reviewer (junk vectors, raises on multi-RHS problems). Measured: water RHF MP2 z-vector 1.2e-8 → 4.7e-10; 6720 synthetic cases within tolerance 3222 → 5612, exceptions 512 → 182, none new; molecules toward instability, RHF z-vectors above tol 68 → 15. It reduces, it does not guarantee; `restart=2` offered as the maintainers' choice. Four independent reviews. Related: row 44 (#3384). TASKS 341, 332.
+
+### 66 — pyscf's UCCSD gradient drops its orbital-response solver's convergence
+
+**Group:** C, finding about third-party software. **Date:** 2026-12-01 (found while building row 67). **Status:** pr-candidate (TASKS 361).
+
+**What.** `grad/uccsd.py` takes `ucphf.solve(...)[0]`; when the Krylov solver stops above its tolerance it warns and the gradient goes on. Seen on master 307b0c86b, 6-31G: water⁺ 5.0e-9, triplet water 1.2e-8, NO 1.2e-7 against 1e-9 asked — harmless there (gradients right to 1.4e-7), not bounded in general. Row 65's fix lowers these residuals; whether the closed-shell `grad/ccsd.py` does the same is not read.
+
+**Our handling.** `open_shell_cc.response_residuals` measures the residual with one more operator application and refuses above 1e-6.
+
+### 67 — an open-shell UHF-CCSD(T) anchor point, with ROHF energies as the second route
+
+**Group:** B, own layer around pyscf. **Date:** 2026-12-01. **Status:** done, on branch `open-shell-anchors` of our repository (nine independent reviews; merged after the training run `v14_final` ends).
+
+**What.** `probes/open_shell_cc.py`: the UHF-CCSD(T) gradient and relaxed dipole for one point, with refusals (spin contamination, the lowest UHF orbital-Hessian eigenvalue, the measured CPHF residual of row 66); `probes/open_shell_second_route.py`: ROHF-CCSD(T) energies along the modes against the UHF Hessian. Validated: gradient against finite differences water⁺ < 1e-8, NO 1.4e-7; dipole against a finite field 1.9e-8; ROHF − UHF frequencies on water⁺ −0.04/−0.04/−0.02 cm⁻¹.
+
+**pyscf behaviour found on the way** (not a bug report; documented in `reference-pyscf-open-shell-pitfalls`): `cc.UCCSD(rohf).kernel(eris=eris)` skips the rotation to semicanonical orbitals that `kernel()` without `eris` makes (#3651), so the (T) is computed on unrotated orbitals (water⁺ 6e-7 Eh, NO 7.5e-5 Eh), with a warning only at higher verbosity. Our seventh reviewer caught it in our first version.
+
+### 68 — an open-shell (UHF) variant of our DF-MP2 gradient
+
+**Group:** B. **Date:** 2026-12-01. **Status:** planned, held (TASKS 356): the literature shows UMP2 is the weak link for radicals, so it waits for TASKS 358's test of the MP2 step (UMP2 against OMP2) on cations. psi4 1.10.2 has DF-OMP2 gradients with a frozen core for UHF and ROHF references (water⁺ 4.3e-10 against its own finite differences).
+
+### 69 — the open-shell (T) lambda and densities in C
+
+**Group:** B, own C code for pyscf's blocked open-shell (T) (`cc/uccsd_t_blocked.py`, our #3546–3548). **Date:** 2026-12-01. **Status:** planned (TASKS 359): designed in `GoalGathering/notes/Design_2026-12-01_UHF_T_C_Kernels.md`, not written. Profile: benzene⁺/6-31G 789 s on the blocked route, γ1 68 % of it, einsum/reshape overhead dominant. Upstream candidate once written and measured.
+
+### 70 — the CCSD(T) gradient step holds far more memory than its limit
+
+**Group:** A, our own C pass around pyscf's CCSD(T) gradient. **Date:** 2026-12-01. **Status:** planned (TASKS 346): a code read, no change yet.
+
+**What.** One CCSD(T)/cc-pVDZ gradient of pyrene (274 functions, `max_memory` 10000) needed more than 31.5 GB on anc3 (killed in the gradient contraction). In `t_density_fast.py`: `prepare` holds the unpacked `ovvv` and `vvop` together; `fused_kernel` keeps the (T) increment `dovvv` in a cache until the gradient ends; `_gamma2_outcore` reads pyscf's `dovvv` whole and adds the increment in memory — three o·v³ arrays at once. Where pyscf's own blocking is the cause it becomes a PR candidate.
+
+### 71 — an analytic ROHF-CCSD(T) gradient
+
+**Group:** B. **Date:** 2026-12-02. **Status:** planned (TASKS 366), after the open-shell pilot: a design note first, then the user's word on building it.
+
+**What.** pyscf has no CC gradient on ROHF, Kohn–Sham or Brueckner orbitals (`grad/uccsd.py` refuses a non-canonical Fock); neither have psi4 nor Gaussian 16 for ROHF-CCSD(T) (energies only; note `Research_Note_2026-12-02_Open_Shell_Packages_And_Pilot_Word.md`). Needed: lambda and densities with the occupied–virtual Fock block, the semicanonical rotation's response, the orbital response in the ROHF parametrisation, a (T) density that holds for it. For the method: Watts, Gauss and Bartlett (1993, DOI to be looked up), psi4's ROHF-CCSD gradient without triples as the counterpart for the CCSD part.
+
+### 72 — QM/MM point charges added before density_fit() are dropped from the gradient
+
+**Group:** A (our fix) and C (finding). **Date:** 2026-12-02. **Status:** pr-open — issue https://github.com/pyscf/pyscf/issues/3709 and pull request https://github.com/pyscf/pyscf/pull/3710 (opened by the user on 2 Dec; CI green).
+
+**What.** `qmmm.add_mm_charges(mf, ...).density_fit()` gives the class `(_DFHF, QMMM…)`, so `_DFHF.nuc_grad_method` answers and the charges' terms are lost: 4.0e-2 to 4.5e-2 Eh/bohr on water with one charge for RHF, UHF, ROHF, RKS and UKS, at an unchanged energy, also on release 2.14.0. Found when a test with point charges was added to row 60.
+
+**Our fix** (branch `qmmm-density-fit-order`, `2957eef66`): `QMMMSCF.density_fit` undoes the QM/MM wrapper, fits, and wraps again, as the class's `to_gpu` does; two tests. A first version that also refused `QMMMSCF.Hessian` was dropped: it broke UKS-reference UCASCI gradients with charges. Two independent reviews.
+
+### 73 — further faults in pyscf's QM/MM wrapper
+
+**Group:** C. **Date:** 2026-12-02. **Status:** pr-candidate (TASKS 368, and the 'not fixed' list of #3709).
+
+**What.** Seen once each on master 307b0c86b by the reviewers of row 72: `add_mm_charges(mf.newton())` ignores the charges in the SCF energy while its gradient contains them; `qmmm_mf.to_ks()`/`.to_hf()` drop the charges, `.to_ghf()` then `kernel()` raises; `mf.Hessian()` of any QM/MM SCF lacks the charges (1.3e-1 Eh/bohr² against 1.7e-6 without); `newton().density_fit()`, `df_jk.density_fit(mf)` called directly and `sgx_fit` still lose the gradient; the periodic `qmmm/pbc/itrf.py::QMMMSCF` behaves like row 72. Scripts in `probes/results_m1/pyscf_dfmp2_pr_checks_2026-12-02/review_qmmm_df/`.
+
+### 74 — DF-CCSD's Gradients() alias points to the conventional gradient
+
+**Group:** C. **Date:** 2026-12-02 (found by the reviewer of row 60's fixes). **Status:** pr-candidate (TASKS 369).
+
+**What.** `cc/dfccsd.py` defines `nuc_grad_method` (the DF gradient) but not `Gradients`, which is inherited from `ccsd.CCSD` until `import pyscf.df.grad.ccsd` installs the DF class; before that the two differ by 3.9e-6 Eh/bohr on water/6-31G. The same mechanism as the one fixed in row 60; the fix is `Gradients = nuc_grad_method`. Script `probes/results_m1/pyscf_dfmp2_pr_checks_2026-12-02/review_style2/a5_dfccsd.py.txt`.
 
 ## How to use this ledger
 
