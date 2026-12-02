@@ -1,0 +1,34 @@
+{
+ "name": "open_shell_survey_retry_laptop",
+ "purpose": "TASKS 357, pilot part 1, second pass: the geometries whose UHF did not converge in open_shell_survey_laptop (DIIS hopping between near-degenerate states, read in its pyscf.log), surveyed again with 200 SCF cycles and a level shift of 0.3 Eh (which damps the iterations and leaves the converged UHF unchanged: 7e-14 Eh on H2O+, 3e-13 on NO, reviewer's check). Same script and environment as the first pass (branch open-shell-anchors, e58b472b), one thread beside the training, in a folder of its own.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/open_shell_survey_2026-12-02/retry",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 6144 -- env OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 PYTHONPATH=/home/thebreadishard/pyscf-wt-dfmp2grad2 /home/thebreadishard/qc215/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan-wt-openshell/plans/05_delta-probed-ir-pipeline/probes/open_shell_survey.py retry --geometries /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/open_shell_survey_2026-12-02/geometries.json --refused-in /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/open_shell_survey_2026-12-02/survey.jsonl --record /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/open_shell_survey_2026-12-02/retry/survey_retry.jsonl --max-cycle 200 --level-shift 0.3",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-openshell/plans/05_delta-probed-ir-pipeline/probes/open_shell_survey.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-openshell/plans/05_delta-probed-ir-pipeline/probes/open_shell_cc.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(SURVEY\\) |^  S_",
+  "max_gap_minutes": 60,
+  "heartbeat_glob": "pyscf.log"
+ },
+ "marker_regex": "Traceback|KILLED|Error",
+ "end_regex": "^=== \\(SURVEY\\) all done",
+ "threads": 1,
+ "estimate": {
+  "hours": 1.0,
+  "basis": "four geometries of 109-204 functions; the first pass took 10-110 s each at 50 cycles; up to four times the cycles and a slower shifted convergence"
+ },
+ "memory": {
+  "peak_gb": 3.0,
+  "basis": "the first pass measured 2.4 GB at 218 functions; these are at most 204; bounded by probes/wsl_capped.sh at 6,144 MB"
+ }
+}
