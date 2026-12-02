@@ -1,6 +1,7 @@
 # Draft: pyscf issue and pull request — point charges added before `density_fit()` lose their gradient
 
-*Draft of 2 December 2026 (TASKS 367). Nothing is posted and the fix's branch is not pushed; the user posts and answers
+*Draft of 2 December 2026 (TASKS 367). Nothing is posted; the fix's branch is on the fork since 02 Dec, 09:08 (the user: 'Push
+maar'), after a second independent review of the final commit ('may be pushed as it stands'); the user posts and answers
 himself, under pyscf's AI policy, and decided on 2 Dec: an issue with the pull request at the same time, posted together
 with the DF-MP2 gradient's pull request and the Krylov issue after his word. Records (scripts as `.py.txt`, logs):
 `probes/results_m1/pyscf_dfmp2_pr_checks_2026-12-02/` — `qmmm_before_density_fit_repro`, `…_methods`,
@@ -70,8 +71,8 @@ pyscf master `307b0c86b` (2.15.0) and release 2.14.0; Linux (WSL 2), Python 3.12
 
 ## The pull request
 
-Branch `qmmm-density-fit-order` (WSL worktree `~/pyscf-wt-qmmmdf`, one commit `2957eef66` on master `307b0c86b`; local,
-not pushed). 45 lines: `QMMMSCF.density_fit` in `pyscf/qmmm/itrf.py` (7 lines) and two tests in
+Branch `qmmm-density-fit-order` (WSL worktree `~/pyscf-wt-qmmmdf`, one commit `2957eef66` on master `307b0c86b`; on
+`thebreadishard/pyscf`; GitHub's form: https://github.com/thebreadishard/pyscf/pull/new/qmmm-density-fit-order). 45 lines: `QMMMSCF.density_fit` in `pyscf/qmmm/itrf.py` (7 lines) and two tests in
 `pyscf/qmmm/test/test_itrf.py`.
 
 **Title:** qmmm: `density_fit()` on a QM/MM object keeps the MM charges in the nuclear gradients
@@ -89,8 +90,8 @@ on water with one charge of −0.1 e, for RHF, UHF, ROHF, RKS and UKS alike.
 **How has this been tested?**
 - `pyscf/qmmm/test/test_itrf.py`: `test_density_fit` (energy and gradient equal in both orders, and one gradient
   component against central differences of the energy; without the fix the gradients differ and the component is off by
-  0.84 Eh/bohr) and `test_density_fit_kwargs` (`auxbasis`, `only_dfj` and the MM charges reach the new object; the
-  object without density fitting is unchanged). The 12 tests of `pyscf/qmmm/test` pass.
+  0.84 Eh/bohr; this is the regression test) and `test_density_fit_kwargs` (`auxbasis`, `only_dfj` and the MM charges
+  reach the new object; the object without density fitting is unchanged). The 12 tests of `pyscf/qmmm/test` pass.
 - By hand, analytic gradient against central differences after the fix, charges then `density_fit()`: RHF 5.3e-7, UHF
   5.3e-7, ROHF 5.3e-7, RKS 1.7e-6, UKS 3.8e-6 Eh/bohr — the numbers of the other order. Also right after the fix:
   `.density_fit().newton()` and `.as_scanner().density_fit()`, which were wrong before.
@@ -113,13 +114,15 @@ One independent review of the first version (2 Dec): it found that a refusal of 
 also had, breaks UKS-reference UCASCI gradients with MM charges (correct on master to 1.5e-7) — the refusal was taken
 out and the Hessian is reported in the issue instead; it measured that the two orders are bit-identical after the fix,
 that the original object is left intact, and which routes stay wrong. Its points on the tests (no assertion on a class
-name; one behaviour per test) are applied. The final diff (the refusal removed, the tests adjusted) was not read by a
-second reviewer.
+name; one behaviour per test) are applied. A second independent reviewer read the final commit: no must-fix; the
+tests' margins hold at one and two threads; a wrong-order object built the old way is repaired by calling
+`.density_fit()` on it; `test_density_fit_kwargs` passes without the fix too, so only `test_density_fit` is called
+the regression test above.
 
 ## Before the user posts
 
 1. Read the issue and the pull request text; his own wording of the AI note in both.
-2. His word on pushing `qmmm-density-fit-order` to the fork (it is local).
+2. (done 2 Dec) `qmmm-density-fit-order` is on the fork.
 3. Paste `qmmm_before_density_fit_methods.py.txt` (or the shorter RHF-only `…_repro.py.txt`) under "To reproduce".
 4. Open the issue first, then the pull request with the issue's number in the two `#…` places.
 
