@@ -171,4 +171,7 @@ run on both trees at 1 and 4 threads but not read by a fourth reviewer.
 2. (done 2 Dec) `cphf-krylov-lindep-floor` is on the fork.
 3. Paste `krylov_floor_cases.py.txt` (or a shortened form) under "To reproduce".
 4. Open the issue first, then the pull request with the issue's number.
-5. His choice whether to offer `restart=2` in the text (it is offered above) or to leave it out.
+5. (decided 02 Dec, 10:42) The offer of `restart=2` stays in the text.
+6. The order he agreed to for the three subjects: this issue, then this pull request; the QM/MM issue, then its pull
+   request; last the DF-MP2 gradient's pull request, with this issue's and this pull request's numbers in its
+   sentence on the Krylov warning. He reads all three texts before posting.
