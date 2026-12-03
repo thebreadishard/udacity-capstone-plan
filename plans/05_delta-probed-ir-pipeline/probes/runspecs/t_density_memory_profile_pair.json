@@ -1,0 +1,43 @@
+{
+ "name": "t_density_memory_profile_pair",
+ "purpose": "TASKS 346, third measurement: old (master) and new (branch cc-grad-memory at 084b7dfd, the blockwise add of dovvv now one chunk row per block) t_density_fast on naphthalene, each under probes/memory_profile.py (RSS every 2 s against its pyscf log), scratch on disk, two threads beside v14_final. The profile of 3 Dec (t_density_memory_profile_new) put the branch's 4,661 MB peak in that add, whose blocks were sized to pyscf's free memory; this run says whether the fixed block removes it and where each version peaks.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/t_density_memory_2026-12-03/profile_pair",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 6144 -- env OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYSCF_TMPDIR=/home/thebreadishard/pyscf_scratch_tmem TMPDIR=/home/thebreadishard/pyscf_scratch_tmem bash /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_profile_pair.sh /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03/profile_pair naphthalene /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/memory_profile.py",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_profile_pair.sh"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/memory_profile.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(TMEM\\) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*_pyscf.log"
+ },
+ "marker_regex": "Traceback|KILLED|Error",
+ "end_regex": "^=== \\(TMEM\\) all done",
+ "threads": 2,
+ "estimate": {
+  "hours": 3.5,
+  "basis": "each process of t_density_memory_naphthalene_disk took 6,000-6,300 s on two threads beside the training"
+ },
+ "memory": {
+  "peak_gb": 5.0,
+  "basis": "peaks of 4,147 and 4,661 MB (ru_maxrss) on 3 Dec; bounded by probes/wsl_capped.sh at 6,144 MB"
+ }
+}
