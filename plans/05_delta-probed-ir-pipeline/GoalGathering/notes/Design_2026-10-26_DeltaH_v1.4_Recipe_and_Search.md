@@ -492,3 +492,28 @@ refusing — the twins of hold-out (a)'s ten, with their charge.
 (The winner's whole-pool retraining writes under its own tag `s3win`, never over the data arm's `s3full`.)
 
 **§5's amendment of 17 November 2026 22:2x: decision 57 as amended (README).** read-data and read3 decide by the composite with a Student-t threshold and a two-SE guard; the rule of 26 Oct is printed beside it. The clean arm is read again under it; its first read (not promoted, 22:1x) stays on record. Stages 1 and 2 of the search are unchanged.
+
+
+## 15. Amendment, 3 December 2026, 17:4x — the target check reads two records of one corpus (before its data)
+
+**What happened.** v14_final (1–3 Dec) trained the other target (`s3other`, target ls), the winner on the whole pool (`s3win`),
+registered them, evaluated `s3win` and read its product error; read3 then refused: `s3other`'s selection set holds 194 molecules,
+none of biphenylene, against §13's 169 with 8. Commit 12c38cd6 (23 Nov) had written the anchor plan's 122 DFT rows into the
+corpus after the search's stages, so `s3other` trained on 1,303 molecules (pool 1,007) where the stage records had 1,181 (pool
+911), and split 26:0.15 drew another set (9 molecules in common). The guard did what §13 wrote it for: a changed corpus did not
+change the rule unseen. The promotion on the hold-outs does not use the selection set; the target check does.
+
+**The change (the user, 3 Dec: retrain fairly).** The target check compares the winner with its own target and with the other
+target, both trained with split 26:0.15 on one corpus, three seeds each: `s3other` as trained, and `s3proj`, c07 with its own
+target (projected, the trainer's default) — run `v14_target`, launched 3 Dec 17:37, argv equal to `train_step(c07, "s3proj",
+"0,1,2")` but for an explicit `--aux-target projected`. The stage records (s1a, s1b, s2) leave the target check. Its set is read
+under a rule of its own: 194 molecules, 0 of biphenylene (`TARGET_RULE`), id files `selection_target_*.ids` beside the search's,
+and both records must hold the same set. With no biphenylene in it, the scored set is the whole set and the scored and the
+registered reads coincide. Everything else stands: the target check's decision rule (§5, decision 57 as amended), the promotion,
+the clean eight, the lines.
+
+**What was seen before this was written.** `s3other`'s record exists and holds its selection reads; they were not read or looked
+at, and no read of read3 has run. `s3proj` does not exist yet.
+
+**Code.** `probes/v14_search.py` (`SplitRule`, `TARGET_RULE`, `TARGET_TAG`; `cmd_read3` reads both arms with it; the final
+chain's writer adds the `s3proj` training) and `tests/test_v14_search.py`, on branch v14-read3-target, reviewed before the merge.

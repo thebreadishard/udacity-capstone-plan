@@ -33,8 +33,9 @@ V14_PREFIX = "out/v14/E7_rungC_v14s3clean_c00_control"                          
 V14_MODELS = [f"{V14_PREFIX}_model_n1082_seed{s}.pt" for s in range(3)]
 BIPHENYLENES = [f"A2_bph{k}" for k in range(8)]
 SEL_IDS = [f"A2_sel{k:03d}" for k in range(161)] + BIPHENYLENES                    # the search's selection set: 169, 8 of the excluded core
+TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(194)]                            # §15: the target check's set, no biphenylene
 NAMES = {"A_72b86c2331": "biphenylene", **{i: "pyrene+F" for i in SEL_IDS[:158]}, **{i: "fluoranthene+F" for i in SEL_IDS[158:161]},
-         **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}}
+         **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}, **{i: "pyrene+Cl" for i in TARGET_SEL_IDS}}
 
 
 @pytest.fixture(autouse=True)
@@ -231,11 +232,12 @@ def sel_read(shift: float) -> dict:
             "per_molecule": {"P3c_x": {"corrected_freq_rms": 4.0}, "A_y": {"corrected_freq_rms": 2.0}}}
 
 
-def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int = 100, split: bool = True) -> None:
-    """A trainer record as `rungC_train.py` writes it, with its checkpoints: the selection split, the selection set and the selection
-    read only when the split was used."""
+def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int = 100, split: bool = True,
+                 sel_ids: list[str] = SEL_IDS) -> None:
+    """A trainer record as `rungC_train.py` writes it, with its checkpoints: the selection split, the selection set (`sel_ids`) and
+    the selection read only when the split was used."""
     per_seed = [{"seed": s, "best_epoch": best_epoch, **({"sel": sel_read(sh)} if split else {})} for s, sh in seeds.items()]
-    rec = {**({"selection_split": V.SELECTION, "holdout_sel": SEL_IDS} if split else {}), "epochs": V.EPOCH_CAP,
+    rec = {**({"selection_split": V.SELECTION, "holdout_sel": sel_ids} if split else {}), "epochs": V.EPOCH_CAP,
            "curve": {"1000": {"per_seed": per_seed}}}
     (root / "m05" / f"{pre}.json").write_text(json.dumps(rec), encoding="utf-8")
     for s in seeds:
@@ -304,19 +306,20 @@ def patterns_the_runner_expands(root: Path, name: str) -> int:
 
 
 def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[str]) -> None:
-    """The final chain and its run spec as read2 wrote them: the other target with the split, the winner on the whole pool, its three
+    """The final chain and its run spec as read2 wrote them: both targets with the split (§15), the winner on the whole pool, its three
     evals — and none of the frozen list's carried models (read3 reads the carried version in its own chain's evals)."""
     spec = RUNSPEC.RunSpec.model_validate_json((root / "probes" / "runspecs" / "v14_final.json").read_text(encoding="utf-8"))
     final = json.loads((root / "probes" / "runs" / "v14_final.json").read_text(encoding="utf-8"))
     assert patterns_the_runner_expands(root, "v14_stage2") == 0 and patterns_the_runner_expands(root, "v14_final") == 6   # evals, product read
-    assert spec.estimate.hours == pytest.approx(3 * V.HOURS[w.schedule] * (1 + 1080 / 911) + 1.0)   # the whole pool is 18.6 % larger
+    assert spec.estimate.hours == pytest.approx(3 * V.HOURS[w.schedule] * (2 + 1080 / 911) + 1.0)   # the whole pool is 18.6 % larger
     assert spec.progress.max_gap_minutes == V.MAX_GAP_MINUTES and spec.memory.peak_gb == 7.7
     assert [s["label"].split(" (")[0] for s in final["steps"]] == [
-        f"train {w.name}", f"train {w.name}", "v1.4 search register",
+        f"train {w.name}", f"train {w.name}", f"train {w.name}", "v1.4 search register",
         *(f"eval eval_winner_seed{s}" for s in range(3)), "product error read", "v1.4 search read3"]
-    assert final["steps"][2]["argv"] == ["{python}", "probes/v14_search.py", "register"]   # the registry entry before the evals
-    other_step, full_step = final["steps"][:2]
-    assert other_step == V.train_step(other, "s3other", FINAL_SEEDS)                # the target check's arm keeps the selection split
+    assert final["steps"][3]["argv"] == ["{python}", "probes/v14_search.py", "register"]   # the registry entry before the evals
+    other_step, own_step, full_step = final["steps"][:3]
+    assert other_step == V.train_step(other, "s3other", FINAL_SEEDS)                # the target check's arms keep the selection split
+    assert own_step == V.train_step(w, V.TARGET_TAG, FINAL_SEEDS) and own_step["argv"].count("--selection-split") == 1
     assert other_step["argv"].count("--aux-target") == (other.target != V.CARRIED_TARGET)
     assert other_step["argv"].count("--selection-split") == 1
     split_twin = V.trainer_argv(w, V.prefix(w, V.FINAL_TAG), FINAL_SEEDS)             # the winner's stage command at this prefix and seeds
@@ -325,8 +328,8 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
     whole = config_from_argv(full_step["argv"][2:])
     assert whole.selection_split is None and whole.seeds == FINAL_SEEDS and whole.inner_val > 0   # early stopping keeps its inner split
     assert whole.holdout_twins == "drop-any-charge" and config_from_argv(other_step["argv"][2:]).holdout_twins == "drop"
-    assert all(s["argv"][-2:] == ["--eval-ids-file", "a8=out/holdout_a_clean_2026-10-30.txt"] for s in final["steps"][3:6])
-    assert [s["argv"][2:4] for s in final["steps"][3:6]] == [
+    assert all(s["argv"][-2:] == ["--eval-ids-file", "a8=out/holdout_a_clean_2026-10-30.txt"] for s in final["steps"][4:7])
+    assert [s["argv"][2:4] for s in final["steps"][4:7]] == [
         [f"{V.OUT}/E7_rungC_v14s3win_{w.name}_model_n*_seed{s}.pt", f"{V.OUT}/eval_winner_seed{s}"] for s in range(3)]
     assert not any(c in s["argv"] for s in final["steps"] for c in carried)
     assert_product_error_step(final, spec, w)
@@ -337,14 +340,14 @@ def assert_product_error_step(final: dict, spec: RUNSPEC.RunSpec, w: V.Config) -
     evals, its record beside the models under the name m08.accuracy looks for, named among the chain's outputs."""
     sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
     from m08 import accuracy
-    step = final["steps"][6]
+    step = final["steps"][7]
     pre = f"{V.OUT}/E7_rungC_v14s3win_{w.name}"
     models = [f"{pre}_model_n*_seed{s}.pt" for s in range(3)]
     assert V.PRODUCT_SUFFIX == accuracy.PRODUCT_SUFFIX
     assert step["cwd"] == V.M05_REL and step["glob_args"]
     assert step["argv"] == ["{python}", "../../probes/product_error_read.py", "--threads", "2", "--out", f"{pre}_product_error.json",
                             "--models", *models, "--records", *(f"{V.OUT}/eval_winner_seed{s}.json" for s in range(3))]
-    assert models == [s["argv"][2] for s in final["steps"][3:6]]                     # the checkpoints the evals read
+    assert models == [s["argv"][2] for s in final["steps"][4:7]]                     # the checkpoints the evals read
     found = accuracy.product_error_path(tuple(m.replace("n*", "n1080").removeprefix("out/") for m in models))
     assert found.name == Path(step["argv"][5]).name
     assert final["outputs"] == [f"{V.M05_REL}/{pre}_product_error.json", f"{V.M05_REL}/{V.OUT}/read3.json"]
@@ -369,14 +372,29 @@ def assert_both_scores_agree(root: Path, chosen: list[str]) -> None:
             "winner.") in report2
 
 
+def write_target_arms(root: Path, w: V.Config, own: dict[int, float], other: dict[int, float]) -> None:
+    """The target check's two records (§15): the winner with its own target and with the other one, both on the target set."""
+    other_cfg = V.replace(w, target=next(t for t in V.TARGETS if t != w.target))
+    write_record(root, V.prefix(other_cfg, "s3other"), other, sel_ids=TARGET_SEL_IDS)
+    write_record(root, V.prefix(w, V.TARGET_TAG), own, sel_ids=TARGET_SEL_IDS)
+
+
+def assert_id_files_of_both_rules(root: Path) -> None:
+    """The search's id files and the target check's, side by side and never one file (§15)."""
+    for tag, n in (("", 169), ("target_", 194)):
+        assert len((root / "m05" / V.OUT / f"selection_{tag}{V.SEL_ALL}.ids").read_text(encoding="utf-8").split()) == n
+
+
 def read3_once_the_twin_rule_holds(root: Path, w: V.Config) -> dict:
-    """read3 refuses the winner's whole-pool record until it states drop-any-charge; then it reads, deciding on (a8) and (b)."""
+    """read3 refuses the winner's whole-pool record until it states drop-any-charge; then it reads, deciding on (a8) and (b), and
+    leaves the id files of both rules (§15)."""
     with pytest.raises(SystemExit, match=r"v14s3win_.*\.json was trained with holdout_twins None, not 'drop-any-charge'"):
         V.cmd_read3()
     with_fields(root, V.prefix(w, V.FINAL_TAG), CLEAN_RULE)
     V.cmd_read3()
     rec = json.loads((root / "m05" / V.OUT / "read3.json").read_text(encoding="utf-8"))
     assert rec["decided_on"] == ["a8", "b"] and rec["winner_holdout_twins"] == "drop-any-charge"
+    assert_id_files_of_both_rules(root)
     return rec
 
 
@@ -415,7 +433,8 @@ def test_plan_to_read3_end_to_end(sandbox):
     w = next(c for c in configs if c.name == best)
     other = V.replace(w, target=next(t for t in V.TARGETS if t != w.target))
     assert_final_chain(root, w, other, carried)
-    write_record(root, V.prefix(other, "s3other"), {0: stage1[best] + 0.2, 1: stage1[best] + 0.21, 2: stage1[best] + 0.19})  # larger shift = better
+    write_target_arms(root, w, own={0: stage1[best] + 0.01, 1: stage1[best] - 0.01, 2: stage1[best]},
+                      other={0: stage1[best] + 0.2, 1: stage1[best] + 0.21, 2: stage1[best] + 0.19})   # larger shift = better
     stage_checkpoints = [f"{V.prefix(w, tag)}_model_n913_seed{s}.pt" for s, tag in enumerate(("s1a", "s1b", "s2"))]
     carry_v14(root)
     for s in range(3):
@@ -430,7 +449,7 @@ def test_plan_to_read3_end_to_end(sandbox):
     assert rec["promotion"]["promoted"] and rec["target_check"]["promoted"]          # the other target is better: the choice goes to the user
     assert rec["winner_trained_on"] == "whole pool" and rec["winner_best_epochs"] == [100, 100, 100]
     report = (root / "m05" / V.OUT / "read3.md").read_text(encoding="utf-8")
-    assert "the choice goes to the user" in report and "On the registered set (all 169):" in report and "the same decision." in report \
+    assert "the choice goes to the user" in report and "On the registered set (all 194):" in report and "the same decision." in report \
         and rec["target_check"] == rec["target_check_registered"] and rec["prediction"]["passed"]
     assert rec["expectation"]["b"] == {"winner": pytest.approx(2.51), "carried": pytest.approx(2.91), "held": True}
     assert "hold-out (b) winner 2.51 against carried 2.91 (expected below: held)" in report
@@ -490,11 +509,10 @@ def at_read3(root: Path, carried: list[str], winner_index: int, full_epoch: int 
     """Every file read3 reads, written directly: the winner is the frozen list's configuration at `winner_index`."""
     V.cmd_plan(carried)
     w = V.load_list()[0][winner_index]
-    other = V.replace(w, target=next(t for t in V.TARGETS if t != w.target))
     (root / "m05" / V.OUT / "read2.json").write_text(json.dumps({"winner": w.name}), encoding="utf-8")
     for tag, seed in (("s1a", 0), ("s1b", 1), ("s2", V.STAGE2_SEED)):
         write_record(root, V.prefix(w, tag), {seed: 0.3})
-    write_record(root, V.prefix(other, "s3other"), dict.fromkeys(range(3), 0.1))
+    write_target_arms(root, w, own=dict.fromkeys(range(3), 0.05), other=dict.fromkeys(range(3), 0.1))
     write_record(root, V.prefix(w, V.FINAL_TAG), dict.fromkeys(range(3), 0.0), best_epoch=full_epoch, split=False)
     with_fields(root, V.prefix(w, V.FINAL_TAG), CLEAN_RULE)
     for s in range(3):
@@ -1100,3 +1118,30 @@ def test_the_clean_sets_name_is_the_certificates():
     chain = json.loads((PLAN / "probes" / "runs" / "v14_data.json").read_text(encoding="utf-8"))
     evals = [s["argv"] for s in chain["steps"] if s["label"].startswith("eval ")]
     assert len(evals) == 6 and all(any(a.startswith(f"{V.CLEAN_A}=") for a in argv) for argv in evals)
+
+
+def test_the_target_rule_takes_its_own_set_and_refuses_the_search_s():
+    """§15: the target check's set is 194 molecules with no biphenylene; the search's set (169, 8 excluded) is refused under it, and
+    the target set under the search's rule."""
+    sets = V.selection_sets(TARGET_SEL_IDS, NAMES, V.TARGET_RULE)
+    assert sets.all_ids == sets.scored_ids == tuple(TARGET_SEL_IDS) and sets.rule == V.TARGET_RULE
+    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 194"):
+        V.selection_sets(SEL_IDS, NAMES, V.TARGET_RULE)
+    with pytest.raises(SystemExit, match="is 8 of 169"):
+        V.selection_sets(TARGET_SEL_IDS, NAMES)
+    assert V.ids_file(V.SEL_ALL) != V.ids_file(V.SEL_ALL, V.TARGET_RULE)
+
+
+def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
+    """The two arms of the target check must share one split: an own-target record on another set of the same size is refused, and so
+    is one still on the search's set."""
+    root, carried = sandbox
+    w = at_read3(root, carried, winner_index=1)
+    other_set = [*TARGET_SEL_IDS[1:], "A2_sel000"]
+    write_record(root, V.prefix(w, V.TARGET_TAG), dict.fromkeys(range(3), 0.05), sel_ids=other_set)
+    with pytest.raises(SystemExit, match=r"do not share one split|0 of 194"):
+        V.cmd_read3()
+    write_record(root, V.prefix(w, V.TARGET_TAG), dict.fromkeys(range(3), 0.05))
+    with pytest.raises(SystemExit, match="is 0 of 194"):
+        V.cmd_read3()
+    assert not (root / "m05" / V.OUT / "read3.json").exists()
