@@ -1,0 +1,36 @@
+{
+ "name": "t_density_memory_new_2500_qc2151",
+ "purpose": "TASKS 346: the branch's t_density_fast (cc-grad-memory) alone on naphthalene at pyscf max_memory 2,500 MB in qc2151 (pyscf 2.15.1), profiled every 2 s. In t_density_memory_pair_2500_qc2151 master's process ran first and was killed by the cgroup at 6,254 MB anon RSS in the gradient step after the lambda (profile 5,950 MB), and the pair script stopped there, so the branch was not measured.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/t_density_memory_2026-12-03/new_2500_qc2151",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 5300 -- env OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYSCF_TMPDIR=/home/thebreadishard/pyscf_scratch_tmem TMPDIR=/home/thebreadishard/pyscf_scratch_tmem /home/thebreadishard/qc2151/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/memory_profile.py --samples /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03/new_2500_qc2151/new_memory.tsv --log /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03/new_2500_qc2151/new_pyscf.log --interval 2 -- /home/thebreadishard/qc2151/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03/new_2500_qc2151/new.json naphthalene --max-memory 2500",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/memory_profile.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^cycle = |^=== \\(TMEM\\) ",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "Traceback|KILLED|MemoryError",
+ "end_regex": "^=== \\(TMEM\\) |KILLED|Traceback",
+ "threads": 2,
+ "estimate": {
+  "hours": 2.0,
+  "basis": "master's process in t_density_memory_pair_2500_qc2151 reached the gradient after 6,470 s on two threads beside a training"
+ },
+ "memory": {
+  "peak_gb": 5.3,
+  "basis": "bounded by probes/wsl_capped.sh at 5,300 MB (the laptop budget beside the 7.7 GB training); the branch peaked at 4,654 MB at max_memory 4,000, and master reached 5,950 MB at this budget, so a kill at 5,300 MB is itself a reading"
+ }
+}
