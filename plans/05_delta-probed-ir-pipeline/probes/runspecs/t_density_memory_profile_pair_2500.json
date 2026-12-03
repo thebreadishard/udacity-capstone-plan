@@ -1,0 +1,43 @@
+{
+ "name": "t_density_memory_profile_pair_2500",
+ "purpose": "TASKS 346, fourth measurement: master's and the branch's (cc-grad-memory, dc153371) t_density_fast on naphthalene/cc-pVDZ, each under probes/memory_profile.py (RSS every 2 s), at pyscf max_memory 2,500 MB instead of 4,000. At 4,000 MB (t_density_memory_profile_pair) the peaks were 4,147 (master) and 4,654 MB (branch) because pyscf's grad/ccsd.py sizes its blocks to max_memory minus the memory in use and spent the branch's saving (lambda median 3,100 -> 2,550 MB); this run says whether master overruns a smaller budget where the branch holds it.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/t_density_memory_2026-12-03/profile_pair_2500",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 6144 -- env OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYSCF_TMPDIR=/home/thebreadishard/pyscf_scratch_tmem TMPDIR=/home/thebreadishard/pyscf_scratch_tmem bash /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_profile_pair.sh /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03/profile_pair_2500 naphthalene /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/memory_profile.py 2500",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_profile_pair.sh"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/memory_profile.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(TMEM\\) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*_pyscf.log"
+ },
+ "marker_regex": "Traceback|KILLED|Error",
+ "end_regex": "^=== \\(TMEM\\) all done",
+ "threads": 2,
+ "estimate": {
+  "hours": 3.5,
+  "basis": "each process of t_density_memory_profile_pair took 5,853-5,987 s on two threads beside the training; smaller pyscf blocks may add time"
+ },
+ "memory": {
+  "peak_gb": 5.0,
+  "basis": "peaks of 4,147 and 4,654 MB at max_memory 4,000 on 3 Dec; a smaller budget should not raise them; bounded by probes/wsl_capped.sh at 6,144 MB"
+ }
+}
