@@ -180,9 +180,9 @@ def _gamma2_outcore(mycc, t1, t2, l1, l2, eris, h5fobj, compress_vvvv=False):  #
 
 def _block_of_virtuals(shape):
     """How many virtual orbitals of dovvv's second index one block holds: one row of pyscf's chunks along that index
-    (`ccsd_rdm._gamma2_outcore` chunks dovvv by min(nocc, nvir)), so that no chunk is read and written twice. A fixed row, not
-    the free memory: a block sized to fill what pyscf's max_memory leaves free, with h5py's copies on reading, made this step the
-    peak of the whole gradient (naphthalene, profile of 3 Dec 2026: 4,661 MB against 4,147 MB before the change)."""
+    (`ccsd_rdm._gamma2_outcore` chunks dovvv by min(nocc, nvir)), so that no chunk is read and written twice. A fixed row keeps
+    this step small and independent of max_memory; the room it leaves is pyscf's to use (grad/ccsd.py sizes its own blocks to
+    max_memory minus the current memory)."""
     nocc, nvir = shape
     return min(nocc, nvir)
 
