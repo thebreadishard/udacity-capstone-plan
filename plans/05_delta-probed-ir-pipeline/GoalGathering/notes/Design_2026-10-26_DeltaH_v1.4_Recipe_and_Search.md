@@ -517,3 +517,12 @@ at, and no read of read3 has run. `s3proj` does not exist yet.
 
 **Code.** `probes/v14_search.py` (`SplitRule`, `TARGET_RULE`, `TARGET_TAG`; `cmd_read3` reads both arms with it; the final
 chain's writer adds the `s3proj` training) and `tests/test_v14_search.py`, on branch v14-read3-target, reviewed before the merge.
+
+**Addition, 3 Dec 2026, 17:5x — the split is chosen by a rule, before any split is computed.** The independent review of this
+amendment found what the logs say: on today's corpus split 26:0.15 draws its 194 molecules from 3 scaffold cores (`s3other`'s
+log), where the search's set held 169 of 18. A target check on 3 cores says little about the network, so the user chose
+(3 Dec) a broad split and both targets trained again on it; `v14_target` (s3proj on seed 26) was stopped after 15 minutes and
+its partial output is not read. The rule, written before any seed was tried: the fraction stays 0.15, the trainer's own
+`selection_split` on the pool the s3other command builds; the seed is the smallest integer from 27 upward whose set holds **at
+least 15 scaffold cores**, **no molecule of the biphenylene core** (§12, §13), and **at most 20 % of the pool**. Both targets
+train on that seed (`s3other` and `s3proj` again, under new tags), and `TARGET_RULE`'s counts become that set's.
