@@ -97,7 +97,7 @@ def test_gamma2_outcore_returns_dovvv_as_the_h5_dataset(block, monkeypatch):
     conv, l1, l2 = ccsd_t_lambda.kernel(mycc, eris, mycc.t1, mycc.t2, max_cycle=200, tol=1e-10)
     assert conv
     if block is not None:      # several blocks into pyscf's chunked dataset (water fits one block by default)
-        monkeypatch.setattr(F, "_block_of_virtuals", lambda mycc, shape: block)
+        monkeypatch.setattr(F, "_block_of_virtuals", lambda shape: block)
     handle = lib.H5TmpFile()
     d2 = F._gamma2_outcore(mycc, mycc.t1, mycc.t2, l1, l2, eris, handle, True)
     assert isinstance(d2[6], h5py.Dataset) and d2[5] is None
@@ -105,11 +105,6 @@ def test_gamma2_outcore_returns_dovvv_as_the_h5_dataset(block, monkeypatch):
     assert np.max(np.abs(np.asarray(d2[6]) - in_core[6])) < 1e-12
 
 
-def test_block_of_virtuals_is_whole_chunk_rows_and_never_zero():
-    class Settings:
-        max_memory = 0
-    assert F._block_of_virtuals(Settings, (4, 19)) == 4          # no free memory: one chunk row
-    Settings.max_memory = 10 ** 6
-    assert F._block_of_virtuals(Settings, (4, 19)) == 19         # plenty: the whole index
-    Settings.max_memory = 0
-    assert F._block_of_virtuals(Settings, (30, 19)) == 19        # a chunk row wider than nvir
+def test_block_of_virtuals_is_one_chunk_row():
+    assert F._block_of_virtuals((4, 19)) == 4
+    assert F._block_of_virtuals((30, 19)) == 19        # a chunk row wider than nvir

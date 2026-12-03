@@ -174,20 +174,17 @@ def _gamma2_outcore(mycc, t1, t2, l1, l2, eris, h5fobj, compress_vvvv=False):  #
     t = _cached(t1, t2, eris)
     dovov = np.asarray(dovov) + t["dovov"]
     dooov = np.asarray(dooov) + t["dooov"]
-    _add_in_blocks(dovvv, t["dovvv"], _block_of_virtuals(mycc, t1.shape))
+    _add_in_blocks(dovvv, t["dovvv"], _block_of_virtuals(t1.shape))
     return dovov, dvvvv, doooo, doovv, dovvo, None, dovvv, dooov
 
 
-def _block_of_virtuals(mycc, shape):
-    """How many virtual orbitals of dovvv's second index one block may hold: two o·v²-wide slabs per orbital (the block read from
-    the file and the increment's) within the free memory, rounded down to whole rows of pyscf's chunks along that index
-    (`ccsd_rdm._gamma2_outcore` chunks dovvv by min(nocc, nvir)), so that no chunk is read and written twice."""
-    from pyscf import lib
+def _block_of_virtuals(shape):
+    """How many virtual orbitals of dovvv's second index one block holds: one row of pyscf's chunks along that index
+    (`ccsd_rdm._gamma2_outcore` chunks dovvv by min(nocc, nvir)), so that no chunk is read and written twice. A fixed row, not
+    the free memory: a block sized to fill what pyscf's max_memory leaves free, with h5py's copies on reading, made this step the
+    peak of the whole gradient (naphthalene, profile of 3 Dec 2026: 4,661 MB against 4,147 MB before the change)."""
     nocc, nvir = shape
-    row = min(nocc, nvir)
-    free_mb = max(0, mycc.max_memory - lib.current_memory()[0])
-    fits = int(free_mb * 1e6 / (8 * 2 * nocc * nvir * nvir))
-    return min(nvir, max(row, fits // row * row))
+    return min(nocc, nvir)
 
 
 def _add_in_blocks(target, increment, block):
