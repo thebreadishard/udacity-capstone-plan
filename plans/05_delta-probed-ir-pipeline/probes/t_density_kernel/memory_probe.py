@@ -5,6 +5,7 @@ Prints and writes the process's peak resident memory (ru_maxrss) and the gradien
 compared on the same molecule: the peak is the whole process's, pyscf's own arrays included.
 """
 import json
+import os
 import resource
 import sys
 import time
@@ -42,12 +43,15 @@ def main() -> int:
         raise RuntimeError("the (T) lambda did not converge")
     gradient = ccsd_t_grad.Gradients(mycc).kernel(mycc.t1, mycc.t2, l1, l2, eris)
     peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
-    record = {"module": F.__file__, "molecule": name, "nao": mol.nao, "nocc_active": mycc.nocc, "nvir": mycc.nmo - mycc.nocc,
-              "peak_mb": peak_mb, "seconds": time.perf_counter() - start, "threads": lib.num_threads(),
-              "gradient": gradient.tolist()}
-    with open(out, "w", encoding="utf-8") as handle:
-        json.dump(record, handle, indent=1)
+    # pyscf returns numpy integers for a frozen CCSD's sizes, which json cannot write
+    record = {"module": F.__file__, "molecule": name, "nao": int(mol.nao), "nocc_active": int(mycc.nocc),
+              "nvir": int(mycc.nmo - mycc.nocc), "peak_mb": float(peak_mb), "seconds": time.perf_counter() - start,
+              "threads": int(lib.num_threads()), "gradient": gradient.tolist()}
     print(f"=== (TMEM) {name} via {F.__file__}: peak {peak_mb:.0f} MB in {record['seconds']:.0f} s", flush=True)
+    partial = out + ".partial"
+    with open(partial, "w", encoding="utf-8") as handle:
+        json.dump(record, handle, indent=1)
+    os.replace(partial, out)
     return 0
 
 
