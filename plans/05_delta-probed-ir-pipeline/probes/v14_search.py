@@ -15,7 +15,7 @@
     python probes/v14_search.py seleval [--only CONFIG]
                                        the selection evals of every finished stage training, made where missing and checked: the reads
                                        then find them (and one of them is the smoke run of that path)
-    python probes/v14_search.py register  the final chain's own step: its six checkpoints into the model registry before their evals
+    python probes/v14_search.py register  the final chain's own step: its nine checkpoints into the model registry before their evals
 
 Selection uses only the selection set (`rungC_train.py --selection-split`, whole scaffold cores, never trained); the hold-outs are read once,
 for the winner and the carried version, in the final chain. A configuration's score per seed is the mean of the five read-outs on the
@@ -731,7 +731,9 @@ def product_error_step(w: Config) -> dict:
 
 
 def _write_final_chain(w: Config) -> None:
-    """Both targets with the selection split (the target check is a selection-set read, on one corpus: §15), the winner on the whole
+    """The final chain as the code writes it today (the v14_final that ran on 1-3 Dec had six trainings, the other target on 26:0.15;
+    §15's two arms ran as v14_target29). Both targets with the selection split (the target check is a selection-set read, on one
+    corpus: §15), the winner on the whole
     pool without any hold-out twin of any charge (the models the promotion is read on) on the hold-outs and the clean eight, their
     product-error read (`product_error_step`), read3. The carried version is not evaluated here: read3 reads it in the evals its own chain made
     (`carried_version`)."""
@@ -1162,9 +1164,14 @@ def cmd_read3() -> int:
     w, other = final_pair()
     # §15: the search's stage records were drawn on the corpus before 23 Nov; the target check reads two records of one corpus
     arms = (prefix(w, TARGET_TAG), prefix(other, TARGET_OTHER_TAG))
-    pools = {pre: trainer_record(pre).get("pool") for pre in arms}
-    if len(set(pools.values())) != 1:
-        raise SystemExit(f"the target check's arms trained on different pools ({pools}): not one corpus (§15)")
+    pools = {}
+    for pre in arms:
+        if "pool_ids" not in (rec := trainer_record(pre)):
+            raise SystemExit(f"{pre}.json names no pool_ids: the target check cannot see that its arms share one corpus (§15)")
+        pools[pre] = rec["pool_ids"]
+    if pools[arms[0]] != pools[arms[1]]:
+        sizes = " and ".join(f"{len(p)} molecules" for p in pools.values())
+        raise SystemExit(f"the target check's arms trained on different pools ({sizes}): not one corpus (§15)")
     w_by_seed, o_by_seed = (seed_reads(pre, TARGET_RULE) for pre in arms)
     w_reads, o_reads = [w_by_seed[s] for s in FINAL_SEEDS], [o_by_seed[s] for s in FINAL_SEEDS]
     target_check = P.promotion(P.compare(arm(o_reads, SCORED), arm(w_reads, SCORED)))

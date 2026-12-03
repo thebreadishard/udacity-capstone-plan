@@ -33,6 +33,7 @@ V14_PREFIX = "out/v14/E7_rungC_v14s3clean_c00_control"                          
 V14_MODELS = [f"{V14_PREFIX}_model_n1082_seed{s}.pt" for s in range(3)]
 BIPHENYLENES = [f"A2_bph{k}" for k in range(8)]
 SEL_IDS = [f"A2_sel{k:03d}" for k in range(161)] + BIPHENYLENES                    # the search's selection set: 169, 8 of the excluded core
+POOL_IDS = [f"A2_pool{k:03d}" for k in range(5)]                                    # what a record names as trained on
 TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(181)]                            # §15: the target check's set, no biphenylene
 NAMES = {"A_72b86c2331": "biphenylene", **{i: "pyrene+F" for i in SEL_IDS[:158]}, **{i: "fluoranthene+F" for i in SEL_IDS[158:161]},
          **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}, **{i: "pyrene+Cl" for i in TARGET_SEL_IDS}}
@@ -237,7 +238,7 @@ def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int 
     """A trainer record as `rungC_train.py` writes it, with its checkpoints: the selection split, the selection set (`sel_ids`) and
     the selection read only when the split was used."""
     per_seed = [{"seed": s, "best_epoch": best_epoch, **({"sel": sel_read(sh)} if split else {})} for s, sh in seeds.items()]
-    rec = {**({"selection_split": selection, "holdout_sel": sel_ids} if split else {}), "epochs": V.EPOCH_CAP,
+    rec = {**({"selection_split": selection, "holdout_sel": sel_ids} if split else {}), "pool_ids": POOL_IDS, "epochs": V.EPOCH_CAP,
            "curve": {"1000": {"per_seed": per_seed}}}
     (root / "m05" / f"{pre}.json").write_text(json.dumps(rec), encoding="utf-8")
     for s in seeds:
@@ -324,7 +325,6 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
         k = step["argv"].index("--selection-split")
         assert step["argv"][k + 1] == "29:0.15" and step["argv"].count("--selection-split") == 1
     assert other_step["argv"].count("--aux-target") == (other.target != V.CARRIED_TARGET)
-    assert other_step["argv"].count("--selection-split") == 1
     split_twin = V.trainer_argv(w, V.prefix(w, V.FINAL_TAG), FINAL_SEEDS)             # the winner's stage command at this prefix and seeds
     k = split_twin.index("--selection-split")
     assert full_step["argv"] == [*split_twin[:k], "--holdout-twins", "drop-any-charge", *split_twin[k + 2:]]   # the split out, the twin rule in
@@ -1147,8 +1147,13 @@ def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
     with pytest.raises(SystemExit, match=r"was not trained with --selection-split 29:0.15"):
         V.cmd_read3()
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
-    with_fields(root, own, {"pool": 1007})
+    with_fields(root, own, {"pool_ids": POOL_IDS[1:]})
     with pytest.raises(SystemExit, match="trained on different pools"):
+        V.cmd_read3()
+    rec = json.loads((root / "m05" / f"{own}.json").read_text(encoding="utf-8"))
+    del rec["pool_ids"]
+    (root / "m05" / f"{own}.json").write_text(json.dumps(rec), encoding="utf-8")
+    with pytest.raises(SystemExit, match="names no pool_ids"):
         V.cmd_read3()
     assert not (root / "m05" / V.OUT / "read3.json").exists()
 

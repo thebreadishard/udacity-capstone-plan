@@ -496,6 +496,9 @@ refusing — the twins of hold-out (a)'s ten, with their charge.
 
 ## 15. Amendment, 3 December 2026, 17:4x — the target check reads two records of one corpus (before its data)
 
+*Read the last two parts first: the addition of 17:5x and its outcome replace this first part's split (26:0.15), tags (`s3other`,
+`s3proj`) and counts (194) by split 29:0.15, tags `s3other29` and `s3proj29`, and 181 molecules of 24 cores.*
+
 **What happened.** v14_final (1–3 Dec) trained the other target (`s3other`, target ls), the winner on the whole pool (`s3win`),
 registered them, evaluated `s3win` and read its product error; read3 then refused: `s3other`'s selection set holds 194 molecules,
 none of biphenylene, against §13's 169 with 8. Commit 12c38cd6 (23 Nov) had written the anchor plan's 122 DFT rows into the
