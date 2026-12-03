@@ -79,9 +79,10 @@ SELECTION = "26:0.15"
 N_SELECTION = 169                          # what the split sets aside in this search's corpus, of 18 scaffold cores
 EXCLUDED_SELECTION_CORES = ("biphenylene",)  # not scored (§13): the corpus's only four-membered ring, and the split took all of its
 N_EXCLUDED = 8                             # derivatives, so no configuration can learn it and its error is not a recipe's
-N_SELECTION_TARGET, N_EXCLUDED_TARGET = 194, 0  # §15: the target check's set, drawn by the same split on the corpus after its
-                                                # 122 DFT rows of 23 Nov; it holds no biphenylene
-TARGET_TAG = "s3proj"                      # §15: the winner with its own target (c07's: projected) and the split, beside s3other
+SELECTION_TARGET = "29:0.15"                # §15: the target check's split on the corpus after its 122 DFT rows of 23 Nov, chosen
+N_SELECTION_TARGET, N_EXCLUDED_TARGET = 181, 0  # by the rule written first (>= 15 cores, no biphenylene, <= 20 % of the pool)
+N_CORES_TARGET = 24                        # its scaffold cores (seed 26 drew 3 on that corpus)
+TARGET_TAG, TARGET_OTHER_TAG = "s3proj29", "s3other29"   # §15: the winner with its own target and with the other one, on it
 SEL_ALL, SEL_SCORED = "selall", "selscored"  # the evaluator's names for the whole selection set and the part the score is read on
 SEL_REPRODUCTION_TOL = 1e-3                # score units: a selection eval must give the trainer's own score on the whole set
 TRAINED_WITH_SPLIT, TRAINED_WHOLE = 911, 1080  # molecules a stage training and a whole-pool one train on (an estimate: 1080 with two
@@ -199,10 +200,12 @@ def _flags(flags: list[str]) -> dict[str, str | None]:
     return out
 
 
-def trainer_argv(cfg: Config, prefix: str, seeds: str, *, selection_split: bool = True, twins: str | None = None) -> list[str]:
+def trainer_argv(cfg: Config, prefix: str, seeds: str, *, selection_split: bool = True, twins: str | None = None,
+                 split: str = SELECTION) -> list[str]:
     """The trainer command of one configuration: the carried BASE and RECIPE_V11 with the search's values put in their place. Every
-    training the search selects on sets the selection set aside; `selection_split=False` trains on the whole pool (the final chain's
-    retraining of the winner), and `twins` names a --holdout-twins rule other than the trainer's default (that retraining's)."""
+    training the search selects on sets the selection set aside (`split`, the search's unless named: §15's target check has its
+    own); `selection_split=False` trains on the whole pool (the final chain's retraining of the winner), and `twins` names a
+    --holdout-twins rule other than the trainer's default (that retraining's)."""
     flags = _flags([*chain_runner.BASE, *chain_runner.RECIPE_V11])
     flags |= {"--pool-layers": POOL_LAYERS, "--epochs": str(EPOCH_CAP), "--lr": f"{cfg.lr:g}", "--weight-decay": f"{cfg.weight_decay:g}",
               "--body-width": str(cfg.body_width), "--body-blocks": str(cfg.body_blocks), "--hybrid-hidden": str(cfg.hybrid_hidden),
@@ -218,9 +221,9 @@ def trainer_argv(cfg: Config, prefix: str, seeds: str, *, selection_split: bool 
         # and still restores the best state on the inner validation term.
         flags |= {"--lr-schedule": cfg.schedule, "--patience": str(EPOCH_CAP)}
     argv = [x for f, v in flags.items() for x in ((f,) if v is None else (f, v))]
-    split = ("--selection-split", SELECTION) if selection_split else ()
+    split_args = ("--selection-split", split) if selection_split else ()
     twin_rule = ("--holdout-twins", twins) if twins else ()
-    return ["{python}", "m05/rungC_train.py", "corpus/molecules", prefix, *argv, *split, *twin_rule, "--sizes", "all",
+    return ["{python}", "m05/rungC_train.py", "corpus/molecules", prefix, *argv, *split_args, *twin_rule, "--sizes", "all",
             "--seeds", seeds, "--threads", THREADS, "--save-model"]
 
 
@@ -228,10 +231,11 @@ def prefix(cfg: Config, stage: str) -> str:
     return f"{OUT}/E7_rungC_v14{stage}_{cfg.name}"
 
 
-def train_step(cfg: Config, stage: str, seeds: str, *, selection_split: bool = True, twins: str | None = None) -> dict:
+def train_step(cfg: Config, stage: str, seeds: str, *, selection_split: bool = True, twins: str | None = None,
+               split: str = SELECTION) -> dict:
     pre = prefix(cfg, stage)
-    return {"kind": "cmd", "label": f"train {cfg.name} ({stage}, seeds {seeds})", "cwd": M05_REL,
-            "log": f"{M05_REL}/{pre}.log", "argv": trainer_argv(cfg, pre, seeds, selection_split=selection_split, twins=twins)}
+    return {"kind": "cmd", "label": f"train {cfg.name} ({stage}, seeds {seeds})", "cwd": M05_REL, "log": f"{M05_REL}/{pre}.log",
+            "argv": trainer_argv(cfg, pre, seeds, selection_split=selection_split, twins=twins, split=split)}
 
 
 def read_step(command: str, extra: list[str] | None = None) -> dict:
@@ -303,15 +307,17 @@ def trainer_record(pre: str) -> dict:
 
 @dataclass(frozen=True)
 class SplitRule:
-    """What a selection set must hold to be read (§13, §15): its size, its molecules of the excluded cores, and the tag of its id
+    """What a selection set must hold to be read (§13, §15): the split that drew it, its size, its molecules of the excluded cores,
+    and the tag of its id
     files, so that the search's set and the target check's set never share one file."""
+    selection: str
     n_selection: int
     n_excluded: int
     ids_tag: str
 
 
-SEARCH_RULE = SplitRule(N_SELECTION, N_EXCLUDED, "")
-TARGET_RULE = SplitRule(N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target_")
+SEARCH_RULE = SplitRule(SELECTION, N_SELECTION, N_EXCLUDED, "")
+TARGET_RULE = SplitRule(SELECTION_TARGET, N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target_")
 
 
 @dataclass(frozen=True)
@@ -417,8 +423,7 @@ def scored_read(pre: str, seed: int, registered: dict, sets: SelectionSets) -> d
           f"{abs(again - own):.1e}", flush=True)
     if abs(again - own) > SEL_REPRODUCTION_TOL:
         raise SystemExit(f"{out}.json does not reproduce the trainer's selection score on all {sets.rule.n_selection}: {again:.4f} "
-                         f"against "
-                         f"{own:.4f} (tolerance {SEL_REPRODUCTION_TOL:g}). The labels or the model changed between the training and "
+                         f"against {own:.4f} (tolerance {SEL_REPRODUCTION_TOL:g}). The labels or the model changed between the training and "
                          f"this read, and the stage is not readable on changed labels. The way out (§13): name the changed molecules "
                          f"(the per-molecule read-outs of {out}.json against the trainer record's) and record an amendment; the "
                          f"tolerance is not loosened")
@@ -429,8 +434,8 @@ def seed_reads(pre: str, rule: SplitRule = SEARCH_RULE) -> dict[int, SeedRead]:
     """Every seed of a trainer record (`<prefix>.json`, one pool size): the trainer's selection read and the read on the scored set,
     its selection set checked against `rule`."""
     rec = trainer_record(pre)
-    if rec.get("selection_split") != SELECTION:
-        raise SystemExit(f"{pre}.json was not trained with --selection-split {SELECTION}")
+    if rec.get("selection_split") != rule.selection:
+        raise SystemExit(f"{pre}.json was not trained with --selection-split {rule.selection}")
     (entry,) = rec["curve"].values()
     sets = selection_sets(rec["holdout_sel"], manifest_names(), rule)
     write_ids_files(sets)
@@ -731,11 +736,11 @@ def _write_final_chain(w: Config) -> None:
     product-error read (`product_error_step`), read3. The carried version is not evaluated here: read3 reads it in the evals its own chain made
     (`carried_version`)."""
     other = replace(w, target=next(t for t in TARGETS if t != w.target))
-    for pre in (prefix(w, FINAL_TAG), prefix(other, "s3other"), prefix(w, TARGET_TAG)):
+    for pre in (prefix(w, FINAL_TAG), prefix(other, TARGET_OTHER_TAG), prefix(w, TARGET_TAG)):
         if (M05 / f"{pre}.json").is_file():
             raise SystemExit(f"{pre}.json exists: the final chain would train over a record on disk")
     seeds = ",".join(str(s) for s in FINAL_SEEDS)
-    steps = [train_step(other, "s3other", seeds), train_step(w, TARGET_TAG, seeds),
+    steps = [train_step(other, TARGET_OTHER_TAG, seeds, split=SELECTION_TARGET), train_step(w, TARGET_TAG, seeds, split=SELECTION_TARGET),
              train_step(w, FINAL_TAG, seeds, selection_split=False, twins=CLEAN_TWINS), read_step("register")]
     clean = {CLEAN_A: chain_runner.HOLDOUT_A_CLEAN}
     steps += [_eval_step(m, winner_eval(s), clean) for s, m in zip(FINAL_SEEDS, winner_models(w), strict=True)]
@@ -813,8 +818,8 @@ def target_lines(w: Config, other: Config, check: P.Promotion, registered: P.Pro
         verdict = sides(check) + (" — **the other target passes the no-worsening rule: the choice goes to the user**" if check.promoted
                                   else " — the choice stands")
     return [f"Winner {w.name} ({w.target}) against the other target ({other.target}), both trained with the selection split on one "
-            f"corpus (§15), on its selection set of {TARGET_RULE.n_selection} without {', '.join(EXCLUDED_SELECTION_CORES)} "
-            f"({TARGET_RULE.n_excluded} of them): {verdict}", "",
+            f"corpus (§15), on its selection set ({TARGET_RULE.selection}: {TARGET_RULE.n_selection} molecules of {N_CORES_TARGET} "
+            f"scaffold cores, {TARGET_RULE.n_excluded} of {', '.join(EXCLUDED_SELECTION_CORES)}): {verdict}", "",
             f"On the registered set (all {TARGET_RULE.n_selection}): {sides(registered)} — "
             + ("the same decision." if check.promoted == registered.promoted else "**the other decision.**")]
 
@@ -831,11 +836,13 @@ def final_pair() -> tuple[Config, Config]:
 
 
 def cmd_register() -> int:
-    """The final chain's step between its trainings and its evals: the six new checkpoints into the model registry."""
+    """The final chain's step between its trainings and its evals: the nine new checkpoints into the model registry (the whole-pool
+    winner's and the target check's two arms, §15)."""
     w, other = final_pair()
-    patterns = [*winner_models(w), *(f"{prefix(other, 's3other')}_model_n*_seed{s}.pt" for s in FINAL_SEEDS)]
+    arms = (prefix(w, TARGET_TAG), prefix(other, TARGET_OTHER_TAG))
+    patterns = [*winner_models(w), *(f"{pre}_model_n*_seed{s}.pt" for pre in arms for s in FINAL_SEEDS)]
     added = register_candidates(chain_runner._resolve(patterns, M05))               # the runner's expansion, as in make_selection_eval
-    print(f"registered as candidate: {', '.join(added) or 'none (all six have a status)'}")
+    print(f"registered as candidate: {', '.join(added) or 'none (all nine have a status)'}")
     return 0
 
 
@@ -846,12 +853,13 @@ def cmd_seleval(only: str | None) -> int:
     configs, _ = load_list()
     if only is not None and only not in {c.name for c in configs}:
         raise SystemExit(f"--only {only}: not a configuration of the frozen list")
-    prefixes = [prefix(c, tag) for c in configs if only in (None, c.name) for tag in (*STAGE1_TAGS.values(), "s2", "s3other")]
+    rules = {**dict.fromkeys((*STAGE1_TAGS.values(), "s2"), SEARCH_RULE), TARGET_TAG: TARGET_RULE, TARGET_OTHER_TAG: TARGET_RULE}
+    prefixes = {prefix(c, tag): rule for c in configs if only in (None, c.name) for tag, rule in rules.items()}
     finished = [pre for pre in prefixes if (M05 / f"{pre}.json").is_file()]
     failed = []
     for pre in finished:
         try:
-            seed_reads(pre)
+            seed_reads(pre, prefixes[pre])
         except SystemExit as e:
             failed.append(pre)
             print(f"FAILED {Path(pre).name}: {e}", flush=True)
@@ -1153,7 +1161,11 @@ def final_evals(w: Config) -> tuple[list[SeedRead], list[Path], CarriedVersion]:
 def cmd_read3() -> int:
     w, other = final_pair()
     # §15: the search's stage records were drawn on the corpus before 23 Nov; the target check reads two records of one corpus
-    w_by_seed, o_by_seed = seed_reads(prefix(w, TARGET_TAG), TARGET_RULE), seed_reads(prefix(other, "s3other"), TARGET_RULE)
+    arms = (prefix(w, TARGET_TAG), prefix(other, TARGET_OTHER_TAG))
+    pools = {pre: trainer_record(pre).get("pool") for pre in arms}
+    if len(set(pools.values())) != 1:
+        raise SystemExit(f"the target check's arms trained on different pools ({pools}): not one corpus (§15)")
+    w_by_seed, o_by_seed = (seed_reads(pre, TARGET_RULE) for pre in arms)
     w_reads, o_reads = [w_by_seed[s] for s in FINAL_SEEDS], [o_by_seed[s] for s in FINAL_SEEDS]
     target_check = P.promotion(P.compare(arm(o_reads, SCORED), arm(w_reads, SCORED)))
     target_registered = P.promotion(P.compare(arm(o_reads, REGISTERED), arm(w_reads, REGISTERED)))
@@ -1183,6 +1195,7 @@ def cmd_read3() -> int:
                                    "carried": {"version": version.version, "chain": version.chain, "models": version.models,
                                                "evals": [p.name for p in version.evals], "in_place_of": load_list()[1]},
                                    "target_check": asdict(target_check), "target_check_registered": asdict(target_registered),
+                                   "target_check_rule": asdict(TARGET_RULE), "target_check_records": list(arms),
                                    "promotion": asdict(promo), "expectation": expectation, "prediction": prediction,
                                    "comparisons": [asdict(c) for c in comps], "on_the_ten_deciding_nothing": ten})
     print("\n".join(lines))

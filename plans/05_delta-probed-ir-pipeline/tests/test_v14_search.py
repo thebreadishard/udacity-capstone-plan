@@ -33,7 +33,7 @@ V14_PREFIX = "out/v14/E7_rungC_v14s3clean_c00_control"                          
 V14_MODELS = [f"{V14_PREFIX}_model_n1082_seed{s}.pt" for s in range(3)]
 BIPHENYLENES = [f"A2_bph{k}" for k in range(8)]
 SEL_IDS = [f"A2_sel{k:03d}" for k in range(161)] + BIPHENYLENES                    # the search's selection set: 169, 8 of the excluded core
-TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(194)]                            # §15: the target check's set, no biphenylene
+TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(181)]                            # §15: the target check's set, no biphenylene
 NAMES = {"A_72b86c2331": "biphenylene", **{i: "pyrene+F" for i in SEL_IDS[:158]}, **{i: "fluoranthene+F" for i in SEL_IDS[158:161]},
          **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}, **{i: "pyrene+Cl" for i in TARGET_SEL_IDS}}
 
@@ -232,12 +232,12 @@ def sel_read(shift: float) -> dict:
             "per_molecule": {"P3c_x": {"corrected_freq_rms": 4.0}, "A_y": {"corrected_freq_rms": 2.0}}}
 
 
-def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int = 100, split: bool = True,
-                 sel_ids: list[str] = SEL_IDS) -> None:
+def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int = 100, split: bool = True,  # noqa: PLR0913  a record's fields
+                 sel_ids: list[str] = SEL_IDS, selection: str = V.SELECTION) -> None:
     """A trainer record as `rungC_train.py` writes it, with its checkpoints: the selection split, the selection set (`sel_ids`) and
     the selection read only when the split was used."""
     per_seed = [{"seed": s, "best_epoch": best_epoch, **({"sel": sel_read(sh)} if split else {})} for s, sh in seeds.items()]
-    rec = {**({"selection_split": V.SELECTION, "holdout_sel": sel_ids} if split else {}), "epochs": V.EPOCH_CAP,
+    rec = {**({"selection_split": selection, "holdout_sel": sel_ids} if split else {}), "epochs": V.EPOCH_CAP,
            "curve": {"1000": {"per_seed": per_seed}}}
     (root / "m05" / f"{pre}.json").write_text(json.dumps(rec), encoding="utf-8")
     for s in seeds:
@@ -318,8 +318,11 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
         *(f"eval eval_winner_seed{s}" for s in range(3)), "product error read", "v1.4 search read3"]
     assert final["steps"][3]["argv"] == ["{python}", "probes/v14_search.py", "register"]   # the registry entry before the evals
     other_step, own_step, full_step = final["steps"][:3]
-    assert other_step == V.train_step(other, "s3other", FINAL_SEEDS)                # the target check's arms keep the selection split
-    assert own_step == V.train_step(w, V.TARGET_TAG, FINAL_SEEDS) and own_step["argv"].count("--selection-split") == 1
+    assert other_step == V.train_step(other, V.TARGET_OTHER_TAG, FINAL_SEEDS, split=V.SELECTION_TARGET)   # the target check's arms:
+    assert own_step == V.train_step(w, V.TARGET_TAG, FINAL_SEEDS, split=V.SELECTION_TARGET)               # their own split (§15)
+    for step in (other_step, own_step):
+        k = step["argv"].index("--selection-split")
+        assert step["argv"][k + 1] == "29:0.15" and step["argv"].count("--selection-split") == 1
     assert other_step["argv"].count("--aux-target") == (other.target != V.CARRIED_TARGET)
     assert other_step["argv"].count("--selection-split") == 1
     split_twin = V.trainer_argv(w, V.prefix(w, V.FINAL_TAG), FINAL_SEEDS)             # the winner's stage command at this prefix and seeds
@@ -375,13 +378,13 @@ def assert_both_scores_agree(root: Path, chosen: list[str]) -> None:
 def write_target_arms(root: Path, w: V.Config, own: dict[int, float], other: dict[int, float]) -> None:
     """The target check's two records (§15): the winner with its own target and with the other one, both on the target set."""
     other_cfg = V.replace(w, target=next(t for t in V.TARGETS if t != w.target))
-    write_record(root, V.prefix(other_cfg, "s3other"), other, sel_ids=TARGET_SEL_IDS)
-    write_record(root, V.prefix(w, V.TARGET_TAG), own, sel_ids=TARGET_SEL_IDS)
+    write_record(root, V.prefix(other_cfg, V.TARGET_OTHER_TAG), other, sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
+    write_record(root, V.prefix(w, V.TARGET_TAG), own, sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
 
 
 def assert_id_files_of_both_rules(root: Path) -> None:
     """The search's id files and the target check's, side by side and never one file (§15)."""
-    for tag, n in (("", 169), ("target_", 194)):
+    for tag, n in (("", 169), ("target_", 181)):
         assert len((root / "m05" / V.OUT / f"selection_{tag}{V.SEL_ALL}.ids").read_text(encoding="utf-8").split()) == n
 
 
@@ -449,7 +452,7 @@ def test_plan_to_read3_end_to_end(sandbox):
     assert rec["promotion"]["promoted"] and rec["target_check"]["promoted"]          # the other target is better: the choice goes to the user
     assert rec["winner_trained_on"] == "whole pool" and rec["winner_best_epochs"] == [100, 100, 100]
     report = (root / "m05" / V.OUT / "read3.md").read_text(encoding="utf-8")
-    assert "the choice goes to the user" in report and "On the registered set (all 194):" in report and "the same decision." in report \
+    assert "the choice goes to the user" in report and "On the registered set (all 181):" in report and "the same decision." in report \
         and rec["target_check"] == rec["target_check_registered"] and rec["prediction"]["passed"]
     assert rec["expectation"]["b"] == {"winner": pytest.approx(2.51), "carried": pytest.approx(2.91), "held": True}
     assert "hold-out (b) winner 2.51 against carried 2.91 (expected below: held)" in report
@@ -835,14 +838,12 @@ def test_a_checkpoint_enters_the_registry_before_its_eval(sandbox, registry):
     assert MR.status_of(root / "m05" / model, registry)["status"] == "invalid"
 
 
-def test_register_enters_the_final_chains_six_checkpoints(sandbox, registry):
+def test_register_enters_the_final_chains_nine_checkpoints(sandbox, registry):
     root, carried = sandbox
-    w = at_read3(root, carried, winner_index=1)
-    other = V.replace(w, target="ls")
-    for s in range(3):
-        (root / "m05" / f"{V.prefix(other, 's3other')}_model_n913_seed{s}.pt").write_bytes(b"x")
+    w = at_read3(root, carried, winner_index=1)                                     # writes both target arms' checkpoints
     assert V.main(["register"]) == 0
-    names = [Path(winner_checkpoint(w, s)).name for s in range(3)] + [f"E7_rungC_v14s3other_{w.name}_model_n913_seed{s}.pt" for s in range(3)]
+    names = [Path(winner_checkpoint(w, s)).name for s in range(3)] + [
+        f"E7_rungC_v14{tag}_{w.name}_model_n913_seed{s}.pt" for tag in (V.TARGET_TAG, V.TARGET_OTHER_TAG) for s in range(3)]
     carried_v14 = [m.removeprefix("out/") for m in V14_MODELS]                      # at_read3's v1.4, carried in the test registry
     assert sorted(json.loads(registry.read_text(encoding="utf-8"))) == sorted(names + carried_v14)
     assert MR.require_carried(root / "m05" / winner_checkpoint(w, 1), allow=True, status_file=registry)["status"] == "candidate"
@@ -864,9 +865,9 @@ def test_seleval_makes_the_finished_trainings_evals_and_skips_the_rest(sandbox, 
     assert f"selection eval E7_rungC_v14s1a_{configs[1].name}_seleval_seed0 made in " in out
     own = f"{V.score(sel_read(0.1)):.4f}"
     assert f"score on all 169 {own}, the trainer's {own}, difference 0.0e+00" in out
-    assert "selection evals: 1 finished trainings read, 0 failed, 3 without a record" in out
+    assert "selection evals: 1 finished trainings read, 0 failed, 4 without a record" in out   # s1a, s1b, s2 and §15's two arms
     assert V.main(["seleval"]) == 0 and len(evaluator.calls) == 4                   # the three others; the first is reused
-    assert f"{len(configs) * 4 - 4} without a record" in capsys.readouterr().out
+    assert f"{len(configs) * 5 - 4} without a record" in capsys.readouterr().out
     assert V.main(["seleval"]) == 0 and len(evaluator.calls) == 4
     with pytest.raises(SystemExit, match="not a configuration of the frozen list"):
         V.main(["seleval", "--only", "c99"])
@@ -1121,11 +1122,11 @@ def test_the_clean_sets_name_is_the_certificates():
 
 
 def test_the_target_rule_takes_its_own_set_and_refuses_the_search_s():
-    """§15: the target check's set is 194 molecules with no biphenylene; the search's set (169, 8 excluded) is refused under it, and
-    the target set under the search's rule."""
+    """§15: the target check's set is 181 molecules of split 29:0.15 with no biphenylene; the search's set (169, 8 excluded) is
+    refused under it, and the target set under the search's rule."""
     sets = V.selection_sets(TARGET_SEL_IDS, NAMES, V.TARGET_RULE)
     assert sets.all_ids == sets.scored_ids == tuple(TARGET_SEL_IDS) and sets.rule == V.TARGET_RULE
-    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 194"):
+    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 181"):
         V.selection_sets(SEL_IDS, NAMES, V.TARGET_RULE)
     with pytest.raises(SystemExit, match="is 8 of 169"):
         V.selection_sets(TARGET_SEL_IDS, NAMES)
@@ -1133,15 +1134,30 @@ def test_the_target_rule_takes_its_own_set_and_refuses_the_search_s():
 
 
 def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
-    """The two arms of the target check must share one split: an own-target record on another set of the same size is refused, and so
-    is one still on the search's set."""
+    """The two arms of the target check must share one split and one pool: an own-target record on another set of the same size, one
+    trained on the search's split, and one on another pool are refused."""
     root, carried = sandbox
     w = at_read3(root, carried, winner_index=1)
     other_set = [*TARGET_SEL_IDS[1:], "A2_sel000"]
-    write_record(root, V.prefix(w, V.TARGET_TAG), dict.fromkeys(range(3), 0.05), sel_ids=other_set)
-    with pytest.raises(SystemExit, match=r"do not share one split|0 of 194"):
+    own = V.prefix(w, V.TARGET_TAG)
+    write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=other_set, selection=V.SELECTION_TARGET)
+    with pytest.raises(SystemExit, match="do not share one split"):
         V.cmd_read3()
-    write_record(root, V.prefix(w, V.TARGET_TAG), dict.fromkeys(range(3), 0.05))
-    with pytest.raises(SystemExit, match="is 0 of 194"):
+    write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS)
+    with pytest.raises(SystemExit, match=r"was not trained with --selection-split 29:0.15"):
+        V.cmd_read3()
+    write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
+    with_fields(root, own, {"pool": 1007})
+    with pytest.raises(SystemExit, match="trained on different pools"):
         V.cmd_read3()
     assert not (root / "m05" / V.OUT / "read3.json").exists()
+
+
+def test_seleval_reads_the_target_arms_under_their_own_rule(sandbox, capsys):
+    """`seleval` reads the stage records under the search's rule and the target check's arms under theirs (§15): none fails."""
+    root, carried = sandbox
+    w = at_read3(root, carried, winner_index=1)
+    assert V.main(["seleval", "--only", w.name]) == 0
+    out = capsys.readouterr().out
+    assert "FAILED" not in out and "5 finished trainings read, 0 failed" in out
+    assert (root / "m05" / V.ids_file(V.SEL_ALL, V.TARGET_RULE)).is_file()
