@@ -281,6 +281,8 @@ another — counted at the merge). Chain 40b (registered 17 Oct) reads (b) at �
 
 ### OPS — machines and tooling
 
+370. **[OPS][Operations][Event] The nightly plan-05 Windows suite reports FAIL when it is starved beside a training, not when a test fails** (04 Dec, 07:19). The run of 4 Dec 02:30 (`probes/watch_state/test_suites.json`) gave plan 05 'timeout after 1800 s', rc −1, no counts; the five other suites passed (plan 05 pyscf in WSL 361 passed). `tools/run_test_suites.py` runs the Windows suites at idle priority with two threads so that they never slow a job, and v14_target29 holds the CPU, so the suite yields until its timeout: no reading of the code, only no result. *Waits for:* `=== (V14T2) run done` (≈ 5 Dec 14:00). *Next:* the first night after it — a pass closes this row; if the suite is still slow, give a starved suite its own verdict ('no result beside a run') instead of FAIL, reviewed before it lands.
+
 
 
 
