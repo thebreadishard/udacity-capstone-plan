@@ -83,9 +83,11 @@ SELECTION_TARGET = "29:0.15"                # §15: the target check's split on 
 N_SELECTION_TARGET, N_EXCLUDED_TARGET = 181, 0  # by the rule written first (>= 15 cores, no biphenylene, <= 20 % of the pool), drawn
 N_CORES_TARGET = 24                        # before the trainer kept twins together (TASKS 371)
 TARGET_TAG, TARGET_OTHER_TAG = "s3proj29", "s3other29"   # §15: the winner with its own target and with the other one, on it
-TARGET_TWINS = None                        # the arms ran under the trainer's default twin rule (recorded as "drop")
+TARGET_TWINS = None                        # the arms ran under the trainer's default twin rule, which a record names as
+DEFAULT_TWINS_RECORDED = "drop"            # this (the search's stages ran under it too)
 TARGET_UNREAD = ("A_519351d19c",)          # 2-naphthylamine: its twin B_519351d19c trained in both arms, so it is no test (TASKS 129)
-SEL_MOLECULE_TOL = 1e-4                    # cm⁻¹: a read molecule's corrected ω rms against the trainer's (they agreed to 0.0 on 74 reads)
+SEL_MOLECULE_TOL = 1e-4                    # a read molecule's read-outs against the trainer's: corrected ω rms agreed to 1.7e-13 cm⁻¹
+SEL_MOLECULE_KEYS = ("corrected_freq_rms", "coupling_ratio", "dH_residual_ratio")   # over the stages' 6,253 molecule-reads
 SEL_ALL, SEL_SCORED = "selall", "selscored"  # the evaluator's names for the whole selection set and the part the score is read on
 SEL_REPRODUCTION_TOL = 1e-3                # score units: a selection eval must give the trainer's own score on the whole set
 TRAINED_WITH_SPLIT, TRAINED_WHOLE = 911, 1080  # molecules a stage training and a whole-pool one train on (an estimate: 1080 with two
@@ -287,9 +289,10 @@ def load_list() -> tuple[list[Config], list[str]]:
 # ------------------------------------------------------------------------------------------------------------------------------- scores
 @dataclass(frozen=True)
 class SeedRead:
-    """One seed of one training. `sel` is the trainer's read on the whole selection set (the registered score's set); `scored` holds
-    the same read-outs on the selection set without EXCLUDED_SELECTION_CORES, the set the score ranks and decides on since §13. A
-    whole-pool training has neither (it trained on the selection set)."""
+    """One seed of one training. `sel` is the trainer's read on the whole selection set (the registered score's set) — or, where the
+    rule leaves molecules unread, the evaluator's read on the read set; `scored` holds the same read-outs on the selection set without
+    EXCLUDED_SELECTION_CORES, the set the score ranks and decides on since §13. A whole-pool training has neither (it trained on the
+    selection set)."""
     sel: dict
     per_molecule: dict
     best_epoch: int | None
@@ -322,8 +325,8 @@ class SplitRule:
     unread: tuple[str, ...] = ()
 
 
-SEARCH_RULE = SplitRule(SELECTION, N_SELECTION, N_EXCLUDED, "", "drop")   # the stages ran under the trainer's default rule
-TARGET_RULE = SplitRule(SELECTION_TARGET, N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target29_", "drop", TARGET_UNREAD)
+SEARCH_RULE = SplitRule(SELECTION, N_SELECTION, N_EXCLUDED, "", DEFAULT_TWINS_RECORDED)
+TARGET_RULE = SplitRule(SELECTION_TARGET, N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target29_", DEFAULT_TWINS_RECORDED, TARGET_UNREAD)
 
 
 @dataclass(frozen=True)
@@ -448,19 +451,29 @@ def scored_read(pre: str, seed: int, registered: dict, sets: SelectionSets) -> t
 
 def reproduces_per_molecule(out: str, read: dict, registered: dict, sets: SelectionSets) -> None:
     """The second route where the rule leaves molecules unread: the trainer's score covers them and this read does not, so every read
-    molecule's corrected ω rms is checked against the trainer's per-molecule read-out for it instead."""
+    molecule's read-outs SEL_MOLECULE_KEYS are checked against the trainer's per-molecule read-outs for it instead."""
     own = registered.get("per_molecule", {})
     missing = [i for i in sets.all_ids if i not in own]
     if missing:
         raise SystemExit(f"the trainer's read of {out} names no per-molecule read-out for {len(missing)} read molecules "
                          f"({', '.join(missing[:3])}): the read cannot be checked")
-    diff = max(abs(read["per_molecule"][i]["corrected_freq_rms"] - own[i]["corrected_freq_rms"]) for i in sets.all_ids)
-    print(f"selection eval {Path(out).name}: corrected ω rms on each of the {len(sets.all_ids)} read molecules ({', '.join(sets.rule.unread)} "
-          f"unread), largest difference from the trainer's {diff:.1e} cm⁻¹", flush=True)
+    diffs = {}
+    for i in sets.all_ids:
+        for key in SEL_MOLECULE_KEYS:
+            mine, theirs = read["per_molecule"][i].get(key), own[i].get(key)
+            for who, value in (("evaluator", mine), ("trainer", theirs)):
+                # a NaN would pass the tolerance unseen (NaN > tol is False); the trainer writes one as None
+                if value is None or not math.isfinite(value):
+                    raise SystemExit(f"{out}: {i} has no {key} in the {who}'s read-outs ({value}; a NaN read-out is written as "
+                                     "None): the read cannot be checked")
+            diffs[i, key] = abs(mine - theirs)
+    (worst, key), diff = max(diffs.items(), key=lambda kv: kv[1])
+    print(f"selection eval {Path(out).name}: {', '.join(SEL_MOLECULE_KEYS)} on each of the {len(sets.all_ids)} read molecules "
+          f"({', '.join(sets.rule.unread)} unread), largest difference from the trainer's {diff:.1e} ({key}, {worst})", flush=True)
     if diff > SEL_MOLECULE_TOL:
-        raise SystemExit(f"{out}.json does not reproduce the trainer's per-molecule read-outs: largest difference {diff:.1e} cm⁻¹ "
-                         f"(tolerance {SEL_MOLECULE_TOL:g}). The labels or the model changed between the training and this read (§13); "
-                         "the tolerance is not loosened")
+        raise SystemExit(f"{out}.json does not reproduce the trainer's per-molecule read-outs: largest difference {diff:.1e} ({key}, "
+                         f"{worst}; tolerance {SEL_MOLECULE_TOL:g}). The labels or the model changed between the training and this read "
+                         "(§13); the tolerance is not loosened")
 
 
 def seed_reads(pre: str, rule: SplitRule = SEARCH_RULE) -> dict[int, SeedRead]:
@@ -779,7 +792,9 @@ def product_error_step(w: Config) -> dict:
 def _write_final_chain(w: Config) -> None:
     """The final chain as the code writes it today (the v14_final that ran on 1-3 Dec had six trainings, the other target on 26:0.15;
     §15's two arms ran as v14_target29, under the trainer of that day; read3 reads them without the selection molecule whose twin
-    they trained, TASKS 129). Both targets with the selection split SELECTION_TARGET and the twin rule TARGET_TWINS (the target
+    they trained, TASKS 129). Its arm steps are the commands that ran, but today's trainer drops hold-out twins before it draws
+    the selection set (TASKS 371): rerun, they would draw another set on 29:0.15, which read3 refuses. Both targets with the
+    selection split SELECTION_TARGET and the twin rule TARGET_TWINS (the target
     check is a selection-set read, on one
     corpus: §15), the winner on the whole
     pool without any hold-out twin of any charge (the models the promotion is read on) on the hold-outs and the clean eight, their
@@ -873,8 +888,8 @@ def target_lines(w: Config, other: Config, check: P.Promotion, registered: P.Pro
     return [f"Winner {w.name} ({w.target}) against the other target ({other.target}), both trained with the selection split on one "
             f"corpus (§15), on its selection set ({TARGET_RULE.selection}: {TARGET_RULE.n_selection} molecules of {N_CORES_TARGET} "
             f"scaffold cores, {TARGET_RULE.n_excluded} of {', '.join(EXCLUDED_SELECTION_CORES)}{unread}): {verdict}", "",
-            f"On the registered set (all {n_read} read): {sides(registered)} — "
-            + ("the same decision." if check.promoted == registered.promoted else "**the other decision.**")]
+            f"On the registered set (all {n_read} read{'; nothing is excluded, so it is the scored set' if not TARGET_RULE.n_excluded else ''}): "
+            f"{sides(registered)} — " + ("the same decision." if check.promoted == registered.promoted else "**the other decision.**")]
 
 
 def final_pair() -> tuple[Config, Config]:
@@ -901,7 +916,8 @@ def cmd_register() -> int:
 
 def cmd_seleval(only: str | None) -> int:
     """Make the selection evals that are missing for every stage training that has finished (its record exists), and check every one:
-    a line per eval with its seconds and its difference to the trainer's score. A training without a record is skipped — the reads
+    a line per eval with its seconds and its difference to the trainer's score (per molecule where the rule leaves molecules unread).
+    A training without a record is skipped — the reads
     refuse an incomplete stage, this does not. Exit 1 when an eval or its check failed."""
     configs, _ = load_list()
     if only is not None and only not in {c.name for c in configs}:

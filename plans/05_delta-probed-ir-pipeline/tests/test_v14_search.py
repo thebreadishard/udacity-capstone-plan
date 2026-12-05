@@ -49,6 +49,10 @@ def registry(tmp_path, monkeypatch):
     return path
 
 
+REGISTERED_LINE = "On the registered set (all 180 read; nothing is excluded, so it is the scored set):"   # read3's report
+MOLECULE_READ = {"corrected_freq_rms": 2.0, "coupling_ratio": 0.2, "dH_residual_ratio": 0.3}   # the stub's per-molecule read-outs
+
+
 class FakeEvaluator:
     """Stands in for `V.run_evaluator`: passes the model registry's real gate as the evaluator's first line does
     (`model_registry.require_carried`, here on the test's registry), then writes the record `rungC_eval_saved.py` would write for the
@@ -74,7 +78,7 @@ class FakeEvaluator:
         def read(name: str, shift: float) -> dict:
             ids = (V.M05 / files[name]).read_text(encoding="utf-8").split()
             return {"diag_rms": {f: v - shift for f, v in sel["diag_rms"].items()}, P.RATIO: sel[P.RATIO] - shift / 30,
-                    "per_molecule": {i: {"corrected_freq_rms": 2.0} for i in ids}, "dropped": [], "file": files[name]}
+                    "per_molecule": {i: dict(MOLECULE_READ) for i in ids}, "dropped": [], "file": files[name]}
         rec = {"model": model, V.SEL_ALL: read(V.SEL_ALL, self.all_shift), V.SEL_SCORED: read(V.SEL_SCORED, gain)}
         (V.M05 / f"{out}.json").write_text(json.dumps(rec), encoding="utf-8")
         (V.M05 / f"{out}.md").write_text("# a saved model read\n", encoding="utf-8")
@@ -230,7 +234,7 @@ def test_an_edited_list_is_refused(sandbox):
 def sel_read(shift: float, sel_ids: list[str] = ()) -> dict:
     """A selection read 'shift' below the lines on every read-out, with two per-molecule entries (one cation) and one for each of
     `sel_ids` (a target-split record's set) at the evaluator stub's value."""
-    target = {i: {"corrected_freq_rms": 2.0} for i in sel_ids}
+    target = {i: dict(MOLECULE_READ) for i in sel_ids}
     return {"diag_rms": {f: 3.0 - shift for f in P.FAMILIES}, P.RATIO: 0.25 - shift / 30,
             "per_molecule": {"P3c_x": {"corrected_freq_rms": 4.0}, "A_y": {"corrected_freq_rms": 2.0}, **target}}
 
@@ -337,6 +341,7 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
     assert whole.selection_split is None and whole.seeds == FINAL_SEEDS and whole.inner_val > 0   # early stopping keeps its inner split
     assert whole.holdout_twins == "drop-any-charge" and config_from_argv(other_step["argv"][2:]).holdout_twins == "drop"
     assert all(s["argv"][-2:] == ["--eval-ids-file", "a8=out/holdout_a_clean_2026-10-30.txt"] for s in final["steps"][4:7])
+    assert all("--holdout-b-file" in s["argv"] and "--named-sets-only" not in s["argv"] for s in final["steps"][4:7])   # hold-outs read
     assert [s["argv"][2:4] for s in final["steps"][4:7]] == [
         [f"{V.OUT}/E7_rungC_v14s3win_{w.name}_model_n*_seed{s}.pt", f"{V.OUT}/eval_winner_seed{s}"] for s in range(3)]
     assert not any(c in s["argv"] for s in final["steps"] for c in carried)
@@ -457,7 +462,7 @@ def test_plan_to_read3_end_to_end(sandbox):
     assert rec["promotion"]["promoted"] and rec["target_check"]["promoted"]          # the other target is better: the choice goes to the user
     assert rec["winner_trained_on"] == "whole pool" and rec["winner_best_epochs"] == [100, 100, 100]
     report = (root / "m05" / V.OUT / "read3.md").read_text(encoding="utf-8")
-    assert "the choice goes to the user" in report and "On the registered set (all 180 read):" in report and "the same decision." in report \
+    assert "the choice goes to the user" in report and REGISTERED_LINE in report and "the same decision." in report \
         and rec["target_check"] == rec["target_check_registered"] and rec["prediction"]["passed"]
     assert rec["expectation"]["b"] == {"winner": pytest.approx(2.51), "carried": pytest.approx(2.91), "held": True}
     assert "hold-out (b) winner 2.51 against carried 2.91 (expected below: held)" in report
@@ -719,6 +724,7 @@ def test_a_selection_eval_is_made_once_checked_and_reused(sandbox, evaluator, mo
     first = V.seed_reads(pre)
     (argv,) = evaluator.calls
     assert argv[0] == sys.executable and argv[2:4] == [f"{pre}_model_n913_seed0.pt", f"{pre}_seleval_seed0.tmp"]
+    assert "--named-sets-only" in argv and "--holdout-b-file" not in argv          # the selection sets alone (TASKS 129)
     assert [a for k, a in enumerate(argv) if argv[k - 1] == "--eval-ids-file"] == [
         f"{name}={V.OUT}/selection_{name}.ids" for name in (V.SEL_ALL, V.SEL_SCORED)]
     assert [len((root / "m05" / V.ids_file(name)).read_text(encoding="utf-8").split()) for name in (V.SEL_ALL, V.SEL_SCORED)] == [169, 161]
@@ -1167,8 +1173,63 @@ def test_read3_refuses_a_target_read_that_does_not_reproduce_the_trainers_molecu
     (entry,) = rec["curve"].values()
     entry["per_seed"][0]["sel"]["per_molecule"]["A2_tgt007"]["corrected_freq_rms"] = 2.5
     path.write_text(json.dumps(rec), encoding="utf-8")
-    with pytest.raises(SystemExit, match=r"does not reproduce the trainer's per-molecule read-outs: largest difference 5.0e-01"):
+    with pytest.raises(SystemExit, match=r"does not reproduce the trainer's per-molecule read-outs: largest difference 5.0e-01 "
+                       r"\(corrected_freq_rms, A2_tgt007"):
         V.cmd_read3()
+
+
+def target_record_edit(root: Path, pre: str, molecule: str, value) -> None:
+    """Set one molecule's corrected ω rms in seed 0's trainer read of `pre` (None deletes the molecule's entry)."""
+    path = root / "m05" / f"{pre}.json"
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    (entry,) = rec["curve"].values()
+    per_molecule = entry["per_seed"][0]["sel"]["per_molecule"]
+    if value is None:
+        del per_molecule[molecule]
+    else:
+        per_molecule[molecule]["corrected_freq_rms"] = value
+    path.write_text(json.dumps(rec), encoding="utf-8")
+
+
+def test_the_target_arms_registered_read_is_the_evaluators_on_the_read_set(sandbox, evaluator):
+    """TASKS 129: the trainer's own read covers the unread twin, so the registered read is the evaluator's on the 180; a stage keeps
+    the trainer's. The unread molecule's read-out is not checked."""
+    root, carried = sandbox
+    w = at_read3(root, carried, winner_index=1)
+    evaluator.all_shift = 0.01
+    own = V.prefix(w, V.TARGET_TAG)
+    target_record_edit(root, own, "A_519351d19c", 9.0)                              # unread: not compared
+    read = V.seed_reads(own, V.TARGET_RULE)[0]
+    trainer = json.loads((root / "m05" / f"{own}.json").read_text(encoding="utf-8"))
+    (entry,) = trainer["curve"].values()
+    assert read.sel["diag_rms"] != entry["per_seed"][0]["sel"]["diag_rms"]          # the evaluator's read, shifted by the stub
+    assert read.sel == json.loads((root / "m05" / f"{V.selection_eval_prefix(own, 0)}.json").read_text(encoding="utf-8"))[V.SEL_ALL]
+    assert "A_519351d19c" not in read.per_molecule and len(read.per_molecule) == 182   # 180 read + the two of sel_read
+
+
+@pytest.mark.parametrize(("molecule", "value", "why"), [
+    ("A2_tgt003", None, r"names no per-molecule read-out for 1 read molecules \(A2_tgt003\)"),
+    ("A2_tgt003", float("nan"), r"A2_tgt003 has no corrected_freq_rms in the trainer's read-outs \(nan;")])
+def test_a_target_read_without_a_checkable_molecule_is_refused(sandbox, molecule, value, why):
+    root, carried = sandbox
+    w = at_read3(root, carried, winner_index=1)
+    own = V.prefix(w, V.TARGET_TAG)
+    target_record_edit(root, own, molecule, value)
+    with pytest.raises(SystemExit, match=why):
+        V.seed_reads(own, V.TARGET_RULE)
+
+
+def test_a_none_read_out_is_refused_with_its_reason(sandbox):
+    root, carried = sandbox
+    w = at_read3(root, carried, winner_index=1)
+    own = V.prefix(w, V.TARGET_TAG)
+    path = root / "m05" / f"{own}.json"
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    (entry,) = rec["curve"].values()
+    entry["per_seed"][0]["sel"]["per_molecule"]["A2_tgt004"]["coupling_ratio"] = None
+    path.write_text(json.dumps(rec), encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"A2_tgt004 has no coupling_ratio in the trainer's read-outs \(None; a NaN read-out"):
+        V.seed_reads(own, V.TARGET_RULE)
 
 
 def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
