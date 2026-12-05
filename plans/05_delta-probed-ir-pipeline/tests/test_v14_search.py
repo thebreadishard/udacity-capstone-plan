@@ -236,9 +236,9 @@ def sel_read(shift: float) -> dict:
 def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int = 100, split: bool = True,  # noqa: PLR0913  a record's fields
                  sel_ids: list[str] = SEL_IDS, selection: str = V.SELECTION) -> None:
     """A trainer record as `rungC_train.py` writes it, with its checkpoints: the selection split, the selection set (`sel_ids`) and
-    the selection read only when the split was used; on the target check's split, the target check's twin rule."""
+    the selection read only when the split was used, under the twin rule of its split's rule."""
     per_seed = [{"seed": s, "best_epoch": best_epoch, **({"sel": sel_read(sh)} if split else {})} for s, sh in seeds.items()]
-    twins = {"holdout_twins": V.TARGET_TWINS} if split and selection == V.SELECTION_TARGET else {}
+    twins = {"holdout_twins": V.TARGET_TWINS if selection == V.SELECTION_TARGET else "drop"} if split else {}
     rec = {**({"selection_split": selection, "holdout_sel": sel_ids} if split else {}), "pool_ids": POOL_IDS, "epochs": V.EPOCH_CAP,
            "curve": {"1000": {"per_seed": per_seed}}, **twins}
     (root / "m05" / f"{pre}.json").write_text(json.dumps(rec), encoding="utf-8")

@@ -857,6 +857,7 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
         if cfg.overfit_one not in mols:
             raise SystemExit(f"--overfit-one {cfg.overfit_one}: not an admitted molecule of this corpus")
         pool, sizes, test_a, test_b = [cfg.overfit_one], [1], [cfg.overfit_one], [cfg.overfit_one]
+        twins = []   # the twins split_pool dropped belong to a pool this run does not train on
     # a release network has no hold-out: no entry at all, so that nothing downstream can read one under a hold-out's name
     tests = {} if release else {"a": test_a, "b": test_b} | ({"s": test_s} if test_s else {}) | ({"sel": test_sel} if test_sel else {})
     return Corpus(mols=mols, pool=pool, tests=tests, cores=cores, sizes=sizes, seeds=seeds, n_atoms=nat, excluded=excluded, substituted=substituted,
@@ -897,7 +898,8 @@ def split_pool(cfg: TrainConfig, pool: list, mols: dict, held: list, log) -> tup
     """(training pool, selection set, hold-out twins dropped): the hold-out twins leave the pool first (`drop_twins`), then the selection
     set is drawn from what is left (`selection_split`, under --selection-split). In that order no selection molecule is a hold-out twin
     the rule drops, so a choice read on the selection set reads no hold-out skeleton (TASKS 371: split 31 first drew three fluoranthene
-    cations of hold-out (b))."""
+    cations of hold-out (b)). So a selection split is defined together with its twin rule, and `--sizes` is read against the pool
+    without the twins (`all` saves n equal to the pool; v1.4's records, drawn before this order, save n1082 beside a pool of 1,080)."""
     pool, twins = drop_twins(cfg, pool, held, log)
     if not cfg.selection:
         return pool, [], twins

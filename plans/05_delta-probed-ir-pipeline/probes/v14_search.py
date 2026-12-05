@@ -310,7 +310,8 @@ def trainer_record(pre: str) -> dict:
 class SplitRule:
     """What a selection set must hold to be read (§13, §15): the split that drew it, its size, its molecules of the excluded cores,
     the tag of its id files, so that the search's set and the target check's set never share one file, and the twin rule its trainings
-    recorded (None: not checked, the search's stages)."""
+    recorded: the trainer drops hold-out twins before it draws the set (TASKS 371), so one split string under two twin rules can draw two
+    sets (None: not checked)."""
     selection: str
     n_selection: int
     n_excluded: int
@@ -318,7 +319,7 @@ class SplitRule:
     holdout_twins: str | None = None
 
 
-SEARCH_RULE = SplitRule(SELECTION, N_SELECTION, N_EXCLUDED, "")
+SEARCH_RULE = SplitRule(SELECTION, N_SELECTION, N_EXCLUDED, "", "drop")   # the stages ran under the trainer's default rule
 TARGET_RULE = SplitRule(SELECTION_TARGET, N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target27_", TARGET_TWINS)
 
 

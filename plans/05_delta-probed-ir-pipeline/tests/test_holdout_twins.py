@@ -51,6 +51,9 @@ def test_hold_out_twins_leave_before_the_selection_set_is_drawn(molecules):
         assert sorted([*rest, *sel]) == ["A_naph", "B_tol"] and len(sel) == 1
     cfg = SimpleNamespace(holdout_twins="drop", network_kind="measurement", molecules=str(molecules), selection=None)
     assert RT.split_pool(cfg, pool, mols, ["A_cn"], print) == (["B_tol", "P3c_cn", "A_naph"], [], ["B_twin"])
+    cfg = SimpleNamespace(holdout_twins="keep", network_kind="measurement", molecules=str(molecules), selection=(0, 0.3))
+    rest, sel, dropped = RT.split_pool(cfg, pool, mols, ["A_cn"], print)     # keep: the set is drawn from the whole pool
+    assert dropped == [] and sorted([*rest, *sel]) == sorted(pool) and sel
 
 
 def test_keep_reproduces_the_old_pool(molecules):

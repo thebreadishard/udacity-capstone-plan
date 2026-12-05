@@ -86,10 +86,10 @@ def fitting_sentence(networks: int, inner_val: float) -> str:
 
 
 def trained_on_whole_pool(record: Mapping, n: int) -> bool:
-    """Whether a network saved at size `n` trained on every molecule of its training record's pool. The trainer reads `--sizes`
-    against the pool before the hold-out twins leave it (`rungC_train.pool_sizes` before `drop_twins`) and trains on `pool[:n]`, so
-    `--sizes all` on 1,082 molecules of which two are twins saves n1082 beside a pool of 1,080 (v1.4; chain 42: n978, pool 976): the
-    whole pool was used where n reaches the pool, not only where it equals it."""
+    """Whether a network saved at size `n` trained on every molecule of its training record's pool. Until TASKS 371 the trainer read
+    `--sizes` against the pool before the hold-out twins left it and trained on `pool[:n]`, so `--sizes all` on 1,082 molecules of which
+    two were twins saved n1082 beside a pool of 1,080 (v1.4; chain 42: n978, pool 976); since then n equals the pool. The whole pool was
+    used where n reaches the pool, not only where it equals it."""
     pool = record.get("pool")
     if not isinstance(pool, int):
         raise ValueError(f"the training record states no pool size ({pool!r}); whether the whole pool was used cannot be read")

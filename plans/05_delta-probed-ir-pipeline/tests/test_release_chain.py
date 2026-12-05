@@ -150,7 +150,7 @@ def test_an_earlier_release_of_the_recipe_is_refused_by_name_and_nothing_is_writ
 
 
 def test_a_pool_that_lost_its_hold_out_twins_was_trained_on_whole(tmp_path):
-    """`--sizes all` is read against the pool before the twins leave it: v1.4's n1082 on a pool of 1080 is the whole pool."""
+    """v1.4's records read `--sizes all` against the pool before the twins left it: n1082 on a pool of 1080 is the whole pool."""
     measurement(tmp_path / "m05", n=1082, pool=1080)
     assert written(tmp_path)[0]["steps"][0]["label"] == "train release E7_carried_release"
     assert NK.trained_on_whole_pool({"pool": 972}, 972) and not NK.trained_on_whole_pool({"pool": 972}, 750)    # v1.3: 750 of 972
