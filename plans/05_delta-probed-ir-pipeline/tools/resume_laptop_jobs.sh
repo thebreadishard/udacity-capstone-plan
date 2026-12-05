@@ -45,7 +45,8 @@ while IFS=$'\t' read -r name cmd; do
   sleep 30
   if running "$proc"; then nrun=$((nrun + 1)); continue; fi
   if [ "$DRY" = 1 ]; then say "$name: neither finished nor running — would relaunch: $cmd"; nrel=$((nrel + 1)); continue; fi
-  if pid=$(bash "$HERE/launch_outside_app.sh" "${name}_resume" "$PLAN" "$cmd"); then
+  # stdin from /dev/null: the loop reads the job table on stdin, and the launcher read the rest of it (one job checked per relaunch)
+  if pid=$(bash "$HERE/launch_outside_app.sh" "${name}_resume" "$PLAN" "$cmd" < /dev/null); then
     say "$name: RELAUNCHED (pid $pid): $cmd"; echo "$(t) $name relaunched (pid $pid)" >> "$STATE/RELAUNCHED.txt"; nrel=$((nrel + 1))
   else
     say "$name: RELAUNCH FAILED (WMI): $cmd"; nerr=$((nerr + 1))
