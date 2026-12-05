@@ -543,20 +543,51 @@ def size_split(pool: list, n_atoms: dict, test_min_atoms: int = 0, pool_max_atom
     return keep, test
 
 
-def selection_split(pool: list, mols: dict, seed: int, fraction: float) -> tuple[list, list]:
+def twin_linked_cores(pool: list, mols: dict, keys: dict[str, tuple[str, int]]) -> dict[str, frozenset]:
+    """Every scaffold core of the pool → the cores joined to it, itself included, through molecules that are one molecule under another
+    id or charge (the same canonical SMILES, `holdout_twins.manifest_keys`). A pool id without a key is refused: it could hide a twin."""
+    missing = sorted(i for i in pool if i not in keys)
+    if missing:
+        raise SystemExit(f"--selection-split: no manifest row for {len(missing)} pool ids ({', '.join(missing[:3])}): their twins "
+                         "cannot be kept on one side")
+    parent = {mols[i]["core"]: mols[i]["core"] for i in pool}
+
+    def root(c: str) -> str:
+        while parent[c] != c:
+            c = parent[c]
+        return c
+
+    first_core: dict[str, str] = {}
+    for i in pool:
+        smiles, core = keys[i][0], mols[i]["core"]
+        if smiles in first_core:
+            parent[root(core)] = root(first_core[smiles])
+        else:
+            first_core[smiles] = core
+    groups: dict[str, set] = {}
+    for c in parent:
+        groups.setdefault(root(c), set()).add(c)
+    return {c: frozenset(groups[root(c)]) for c in parent}
+
+
+def selection_split(pool: list, mols: dict, seed: int, fraction: float, keys: dict[str, tuple[str, int]]) -> tuple[list, list]:
     """(pool without the selection set, the selection set): whole scaffold cores (the unit hold-out (b) is split by) in the order of a
     seeded permutation, until at least `fraction` of the pool is drawn. Siblings never sit on both sides, so the set measures what the
-    hold-outs measure — a new family — and not a memorised one. The pool keeps its order."""
+    hold-outs measure — a new family — and not a memorised one. A drawn core brings every core a twin joins to it (`twin_linked_cores`,
+    any charge, the evaluator's rule for a named set): a molecule read in the set while its twin trains under another id is no new
+    family. Without twins across cores the draw is the cores' alone. The pool keeps its order."""
     cores = sorted({mols[i]["core"] for i in pool})
     order = [cores[k] for k in np.random.default_rng(seed).permutation(len(cores))]
     by_core = {c: [i for i in pool if mols[i]["core"] == c] for c in cores}
+    linked = twin_linked_cores(pool, mols, keys)
     chosen: set = set()
     n = 0
     for c in order:
         if n >= fraction * len(pool):
             break
-        chosen.add(c)
-        n += len(by_core[c])
+        for d in sorted(linked[c] - chosen):
+            chosen.add(d)
+            n += len(by_core[d])
     if len(chosen) == len(cores):
         raise SystemExit(f"--selection-split: a fraction of {fraction:g} takes every scaffold core of the pool")
     return [i for i in pool if mols[i]["core"] not in chosen], [i for i in pool if mols[i]["core"] in chosen]
@@ -819,7 +850,7 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
             raise SystemExit("--split layerB: no admitted layer-B molecules under the molecules directory")
     test_sel: list = []
     if cfg.selection:
-        pool, test_sel = selection_split(pool, mols, *cfg.selection)
+        pool, test_sel = selection_split(pool, mols, *cfg.selection, HT.manifest_keys(cfg.molecules))
         log(f"selection set: {len(test_sel)} molecules of {len({mols[i]['core'] for i in test_sel})} scaffold cores (seed, fraction "
             f"{cfg.selection}); pool {len(pool)}")
     sizes, seeds = pool_sizes(cfg.sizes, len(pool)), seeds_of(cfg)
