@@ -51,6 +51,7 @@ The user, 1 Dec 2026: ''Na juli' ging er vanuit dat ik eerst zou afstuderen en d
 
 | row | the decision | what it waits for |
 |---|---|---|
+| 129 | read3 refused on split 29 (twins on both sides of the split; no number read, 05 Dec) | the user's route: read the arms on the selection set without the twin, or repair the split (TASKS 371) and retrain both arms (≈ 36 h). |
 | 303 | The product's printed spectrum against measured gas-phase spectra (23 Nov 15:01; the user: 'Ja, voeg de vier rijen toe') | the user's reading of the draft; the seven papers behind the publishers' walls — Klots 1994, 1995 (three parts) and 1998, Chawananon 2022 and 2025 — asked for by the user by e-mail on 28 Nov (the VIBFREQ1295 data file is in since 28 Nov, 09:15: seven aromatic… |
 | 341 | The z-vector solve inside the DF-MP2 gradient ends above the tolerance it is given — in upstream's conventional gradient too | the maintainers' review of 3708. |
 | 53 | The spectral shape at 30–60 atoms: the anharmonic step (13 Oct; the user: 'Daarna 3') | the user's decisions after 25 Nov on TASKS 211 (the CH-stretch bar; read 21 Nov, 09:2x), 200 and 210. |
