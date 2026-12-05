@@ -44,8 +44,8 @@ def test_the_split_takes_whole_cores_until_the_fraction():
     (3, 0.4, ["fluorene_0", "pyrene_0", "fluorene_1", "pyrene_1", "fluorene_2", "pyrene_2", "fluorene_3", "pyrene_3", "pyrene_4"])])
 def test_without_twins_the_draw_is_the_one_before_twins_were_kept_together(seed, fraction, expected):
     """Pinned on the code before TASKS 371. The search's split 26 drew its stages' sets with it from the pool before the hold-out twins
-    left it; the trainer now draws after (`split_pool`), so a stage retrained on 26:0.15 may draw another set, and `write_ids_files`
-    refuses it."""
+    left it; the trainer now draws after (`split_pool`), so a stage retrained on 26:0.15 may draw another set, which `selection_sets`
+    (another size) or `write_ids_files` (where the search's ids files exist) refuses."""
     pool, mols = pool_of({"anthracene": 6, "pyrene": 5, "fluorene": 4, "phenanthrene": 3, "chrysene": 2})
     assert RT.selection_split(pool, mols, seed, fraction, own_keys(pool))[1] == expected
 

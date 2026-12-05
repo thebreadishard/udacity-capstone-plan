@@ -759,6 +759,17 @@ def test_another_selection_set_in_a_record_is_refused(sandbox):
         V.seed_reads(b)
 
 
+def test_a_stage_record_under_another_twin_rule_is_refused(sandbox):
+    """TASKS 371: the trainer draws the set after the hold-out twins leave the pool, so the search's split is read only under its rule."""
+    root, carried = sandbox
+    V.cmd_plan(carried)
+    pre = V.prefix(V.load_list()[0][0], "s1a")
+    write_record(root, pre, {0: 0.1})
+    with_fields(root, pre, {"holdout_twins": "drop-any-charge"})
+    with pytest.raises(SystemExit, match=r"holdout_twins 'drop-any-charge', not 'drop'"):
+        V.seed_reads(pre)
+
+
 def test_read1_ranks_on_the_scored_set_and_prints_the_registered_score(sandbox, evaluator):
     root, carried = sandbox
     V.cmd_plan(carried)
