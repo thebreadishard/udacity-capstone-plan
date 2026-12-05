@@ -29,7 +29,8 @@ trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
 running() {   # $1 = process ERE; 0 when Windows (ps -ef) or WSL (pgrep -f) sees it
   [ "$(ps -ef | grep -cE "$1")" != "0" ] && return 0
-  [ "$(wsl.exe -e pgrep -fc "$1" 2>/dev/null | tr -d '\r')" -gt 0 ] 2>/dev/null && return 0
+  # stdin from /dev/null: wsl.exe forwards stdin and read the rest of the job table, so the rows after a WSL look went unchecked
+  [ "$(wsl.exe -e pgrep -fc "$1" < /dev/null 2>/dev/null | tr -d '\r')" -gt 0 ] 2>/dev/null && return 0
   return 1
 }
 
@@ -45,7 +46,7 @@ while IFS=$'\t' read -r name cmd; do
   sleep 30
   if running "$proc"; then nrun=$((nrun + 1)); continue; fi
   if [ "$DRY" = 1 ]; then say "$name: neither finished nor running — would relaunch: $cmd"; nrel=$((nrel + 1)); continue; fi
-  # stdin from /dev/null: the loop reads the job table on stdin, and the launcher read the rest of it (one job checked per relaunch)
+  # stdin from /dev/null: the loop reads the job table on stdin, and nothing it starts may read from it
   if pid=$(bash "$HERE/launch_outside_app.sh" "${name}_resume" "$PLAN" "$cmd" < /dev/null); then
     say "$name: RELAUNCHED (pid $pid): $cmd"; echo "$(t) $name relaunched (pid $pid)" >> "$STATE/RELAUNCHED.txt"; nrel=$((nrel + 1))
   else
