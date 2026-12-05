@@ -163,7 +163,28 @@ def measurement_sets(a: argparse.Namespace, mols: dict, held: dict[str, list], t
         test_b, b_plus = split_holdout_b(test_b, read_ids(a.holdout_b_file), mols)
     extra = eval_sets(a.eval_ids_file, mols, tr, keys, substituted)
     return ([("a", held["a"], {"trained_twins": trained_twins}), ("b", test_b, {})] + ([("b+", b_plus, {})] if b_plus else [])
-            + [(name, s["ids"], {k: s[k] for k in ("file", "dropped", "n_analytic")}) for name, s in extra.items()])
+            + named_entries(extra))
+
+
+def named_entries(extra: dict) -> list[tuple[str, list, dict]]:
+    """`eval_sets`'s sets as (name, ids, what the record says about the set)."""
+    return [(name, s["ids"], {k: s[k] for k in ("file", "dropped", "n_analytic")}) for name, s in extra.items()]
+
+
+def named_sets(a: argparse.Namespace, mols: dict, held: dict[str, list], tr: list, substituted: list) -> list[tuple[str, list, dict]]:
+    """--named-sets-only: every --eval-ids-file set, each passing `refuse_trained`, and no built-in hold-out. A selection-set read needs
+    only its own sets, and a model that trained a hold-out molecule's twin is still readable there (TASKS 129: split 29's target arms
+    trained three cation twins of hold-out (b), which `measurement_sets` refuses). `held` is not read."""
+    del held
+    return named_entries(eval_sets(a.eval_ids_file, mols, tr, HT.manifest_keys(a.molecules), substituted))
+
+
+def check_options(a: argparse.Namespace) -> None:
+    """Options that do not combine, refused before anything is loaded."""
+    if a.named_sets_only and not a.eval_ids_file:
+        raise SystemExit("--named-sets-only reads the --eval-ids-file sets alone: name at least one")
+    if a.named_sets_only and (a.holdout_b_file or a.insample_read):
+        raise SystemExit("--named-sets-only reads no hold-out: --holdout-b-file and --insample-read do not combine with it")
 
 
 def read_kind(ck: dict, model: str, insample: bool) -> str:
@@ -224,6 +245,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--insample-read", action="store_true",
                     help=f"decision 66: a release network's read on molecules it trained on, each set written as '{NK.INSAMPLE_PREFIX}<set>' "
                          "(never a hold-out's name); refused for a measurement network, and without it a release network is refused")
+    ap.add_argument("--named-sets-only", action="store_true",
+                    help="read only the --eval-ids-file sets, no built-in hold-out (a selection-set read; TASKS 129)")
     return ap
 
 
@@ -237,6 +260,7 @@ def write_record(out_prefix: str, res: dict, lines: list[str]) -> None:
 
 def main() -> int:
     a = build_parser().parse_args()
+    check_options(a)
     torch.set_num_threads(a.threads)
     t0 = time.time()
     MR.require_carried(Path(a.model), allow=a.allow_any_model, kind=None)          # decision 55; the kind is read_kind's, from the checkpoint
@@ -248,16 +272,19 @@ def main() -> int:
     if layers:                                                              # the trainer's --pool-layers filter, so `tr` is the training pool of the record
         pool = [i for i in pool if mols[i]["layer"] in set(layers.split(","))]
     tr, tr_source = training_ids(ck, pool, mols)
-    sets = (release_sets if kind == NK.RELEASE else measurement_sets)(a, mols, {"a": test_a, "b": test_b}, tr, substituted)
+    read_sets_of = release_sets if kind == NK.RELEASE else named_sets if a.named_sets_only else measurement_sets
+    sets = read_sets_of(a, mols, {"a": test_a, "b": test_b}, tr, substituted)
     tensors = {i: molecule_tensors(i, load_molecule(Path(a.molecules) / i, use_analytic=a.use_analytic), mols[i], Path(a.molecules) / i, cfg,
                                    Path(a.out_prefix).parent / "ls_targets") for i in dict.fromkeys(i for _, ids, _ in sets for i in ids)}
     model.eval()
     res = {"date": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": a.model, NK.FIELD: kind,
            "model_record": {k: ck[k] for k in ("pattern", "aux_mode", "aux_target", "n", "seed")},
-           "holdout_b_file": a.holdout_b_file, "use_analytic": a.use_analytic, "substituted_analytic": substituted, "n_train_ids": len(tr),
+           "holdout_b_file": a.holdout_b_file, "named_sets_only": a.named_sets_only, "use_analytic": a.use_analytic,
+           "substituted_analytic": substituted, "n_train_ids": len(tr),
            "train_ids_source": tr_source, "apt_molecules": sorted(i for i in mols if "apt" in mols[i])}
     title = (f"# Release network read on molecules it trained on ({res['date']}) — in-sample, not a hold-out error (decision 66)"
-             if kind == NK.RELEASE else f"# Saved model read on the hold-outs ({res['date']})")
+             if kind == NK.RELEASE else f"# Saved model read on the named sets alone ({res['date']})" if a.named_sets_only
+             else f"# Saved model read on the hold-outs ({res['date']})")
     lines = [title, "", f"Model `{Path(a.model).name}` ({res['model_record']}); APTs on {len(res['apt_molecules'])} molecules.", "",
              "| hold-out | n | ring-coupling ratio | ω rms (cm⁻¹) | ΔH residual | spectrum overlap (zero rule) | intensity rel. rms (zero rule) | with APT |",
              "|---|---|---|---|---|---|---|---|"]

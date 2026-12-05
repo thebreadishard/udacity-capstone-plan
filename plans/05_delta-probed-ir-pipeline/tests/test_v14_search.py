@@ -34,9 +34,9 @@ V14_MODELS = [f"{V14_PREFIX}_model_n1082_seed{s}.pt" for s in range(3)]
 BIPHENYLENES = [f"A2_bph{k}" for k in range(8)]
 SEL_IDS = [f"A2_sel{k:03d}" for k in range(161)] + BIPHENYLENES                    # the search's selection set: 169, 8 of the excluded core
 POOL_IDS = [f"A2_pool{k:03d}" for k in range(5)]                                    # what a record names as trained on
-TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(192)]                            # §15: the target check's set, no biphenylene
+TARGET_SEL_IDS = ["A_519351d19c", *(f"A2_tgt{k:03d}" for k in range(180))]                            # §15: the target check's set, no biphenylene
 NAMES = {"A_72b86c2331": "biphenylene", **{i: "pyrene+F" for i in SEL_IDS[:158]}, **{i: "fluoranthene+F" for i in SEL_IDS[158:161]},
-         **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}, **{i: "pyrene+Cl" for i in TARGET_SEL_IDS}}
+         **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}, **{i: "pyrene+Cl" for i in TARGET_SEL_IDS[1:]}, "A_519351d19c": "naphthalene+NH2"}
 
 
 @pytest.fixture(autouse=True)
@@ -227,18 +227,21 @@ def test_an_edited_list_is_refused(sandbox):
         V.load_list()
 
 
-def sel_read(shift: float) -> dict:
-    """A selection read 'shift' below the lines on every read-out, with two per-molecule entries (one cation)."""
+def sel_read(shift: float, sel_ids: list[str] = ()) -> dict:
+    """A selection read 'shift' below the lines on every read-out, with two per-molecule entries (one cation) and one for each of
+    `sel_ids` (a target-split record's set) at the evaluator stub's value."""
+    target = {i: {"corrected_freq_rms": 2.0} for i in sel_ids}
     return {"diag_rms": {f: 3.0 - shift for f in P.FAMILIES}, P.RATIO: 0.25 - shift / 30,
-            "per_molecule": {"P3c_x": {"corrected_freq_rms": 4.0}, "A_y": {"corrected_freq_rms": 2.0}}}
+            "per_molecule": {"P3c_x": {"corrected_freq_rms": 4.0}, "A_y": {"corrected_freq_rms": 2.0}, **target}}
 
 
 def write_record(root: Path, pre: str, seeds: dict[int, float], best_epoch: int = 100, split: bool = True,  # noqa: PLR0913  a record's fields
                  sel_ids: list[str] = SEL_IDS, selection: str = V.SELECTION) -> None:
     """A trainer record as `rungC_train.py` writes it, with its checkpoints: the selection split, the selection set (`sel_ids`) and
-    the selection read only when the split was used, under the twin rule of its split's rule."""
-    per_seed = [{"seed": s, "best_epoch": best_epoch, **({"sel": sel_read(sh)} if split else {})} for s, sh in seeds.items()]
-    twins = {"holdout_twins": V.TARGET_TWINS if selection == V.SELECTION_TARGET else "drop"} if split else {}
+    the selection read only when the split was used, under the default twin rule both splits' trainings ran with."""
+    target_ids = sel_ids if selection == V.SELECTION_TARGET else ()
+    per_seed = [{"seed": s, "best_epoch": best_epoch, **({"sel": sel_read(sh, target_ids)} if split else {})} for s, sh in seeds.items()]
+    twins = {"holdout_twins": "drop"} if split else {}
     rec = {**({"selection_split": selection, "holdout_sel": sel_ids} if split else {}), "pool_ids": POOL_IDS, "epochs": V.EPOCH_CAP,
            "curve": {"1000": {"per_seed": per_seed}}, **twins}
     (root / "m05" / f"{pre}.json").write_text(json.dumps(rec), encoding="utf-8")
@@ -324,16 +327,15 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
     assert own_step == V.train_step(w, V.TARGET_TAG, FINAL_SEEDS, split=V.SELECTION_TARGET, twins=V.TARGET_TWINS)  # arms: own split (§15)
     for step in (other_step, own_step):
         k = step["argv"].index("--selection-split")
-        assert step["argv"][k + 1] == "27:0.15" and step["argv"].count("--selection-split") == 1
-        t = step["argv"].index("--holdout-twins")
-        assert step["argv"][t + 1] == "drop-any-charge" and step["argv"].count("--holdout-twins") == 1   # TASKS 371
+        assert step["argv"][k + 1] == "29:0.15" and step["argv"].count("--selection-split") == 1
+        assert "--holdout-twins" not in step["argv"]                                 # the trainer's default rule, as they ran
     assert other_step["argv"].count("--aux-target") == (other.target != V.CARRIED_TARGET)
     split_twin = V.trainer_argv(w, V.prefix(w, V.FINAL_TAG), FINAL_SEEDS)             # the winner's stage command at this prefix and seeds
     k = split_twin.index("--selection-split")
     assert full_step["argv"] == [*split_twin[:k], "--holdout-twins", "drop-any-charge", *split_twin[k + 2:]]   # the split out, the twin rule in
     whole = config_from_argv(full_step["argv"][2:])
     assert whole.selection_split is None and whole.seeds == FINAL_SEEDS and whole.inner_val > 0   # early stopping keeps its inner split
-    assert whole.holdout_twins == "drop-any-charge" == config_from_argv(other_step["argv"][2:]).holdout_twins   # TASKS 371
+    assert whole.holdout_twins == "drop-any-charge" and config_from_argv(other_step["argv"][2:]).holdout_twins == "drop"
     assert all(s["argv"][-2:] == ["--eval-ids-file", "a8=out/holdout_a_clean_2026-10-30.txt"] for s in final["steps"][4:7])
     assert [s["argv"][2:4] for s in final["steps"][4:7]] == [
         [f"{V.OUT}/E7_rungC_v14s3win_{w.name}_model_n*_seed{s}.pt", f"{V.OUT}/eval_winner_seed{s}"] for s in range(3)]
@@ -387,7 +389,7 @@ def write_target_arms(root: Path, w: V.Config, own: dict[int, float], other: dic
 
 def assert_id_files_of_both_rules(root: Path) -> None:
     """The search's id files and the target check's, side by side and never one file (§15)."""
-    for tag, n in (("", 169), ("target27_", 192)):
+    for tag, n in (("", 169), ("target29_", 180)):
         assert len((root / "m05" / V.OUT / f"selection_{tag}{V.SEL_ALL}.ids").read_text(encoding="utf-8").split()) == n
 
 
@@ -455,7 +457,7 @@ def test_plan_to_read3_end_to_end(sandbox):
     assert rec["promotion"]["promoted"] and rec["target_check"]["promoted"]          # the other target is better: the choice goes to the user
     assert rec["winner_trained_on"] == "whole pool" and rec["winner_best_epochs"] == [100, 100, 100]
     report = (root / "m05" / V.OUT / "read3.md").read_text(encoding="utf-8")
-    assert "the choice goes to the user" in report and "On the registered set (all 192):" in report and "the same decision." in report \
+    assert "the choice goes to the user" in report and "On the registered set (all 180 read):" in report and "the same decision." in report \
         and rec["target_check"] == rec["target_check_registered"] and rec["prediction"]["passed"]
     assert rec["expectation"]["b"] == {"winner": pytest.approx(2.51), "carried": pytest.approx(2.91), "held": True}
     assert "hold-out (b) winner 2.51 against carried 2.91 (expected below: held)" in report
@@ -1136,15 +1138,37 @@ def test_the_clean_sets_name_is_the_certificates():
 
 
 def test_the_target_rule_takes_its_own_set_and_refuses_the_search_s():
-    """§15: the target check's set is 192 molecules of split 27:0.15 with no biphenylene; the search's set (169, 8 excluded) is
+    """§15: the target check's set is 181 molecules of split 29:0.15 with no biphenylene; the search's set (169, 8 excluded) is
     refused under it, and the target set under the search's rule."""
     sets = V.selection_sets(TARGET_SEL_IDS, NAMES, V.TARGET_RULE)
-    assert sets.all_ids == sets.scored_ids == tuple(TARGET_SEL_IDS) and sets.rule == V.TARGET_RULE
-    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 192"):
+    assert sets.all_ids == sets.scored_ids == tuple(TARGET_SEL_IDS[1:]) and sets.rule == V.TARGET_RULE   # the twin is not read
+    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 181"):
         V.selection_sets(SEL_IDS, NAMES, V.TARGET_RULE)
     with pytest.raises(SystemExit, match="is 8 of 169"):
         V.selection_sets(TARGET_SEL_IDS, NAMES)
     assert V.ids_file(V.SEL_ALL) != V.ids_file(V.SEL_ALL, V.TARGET_RULE)
+
+
+def test_the_target_set_without_its_unread_twin_is_another_split():
+    """TASKS 129: the rule leaves A_519351d19c unread; a set that does not hold it was drawn by another split."""
+    with pytest.raises(SystemExit, match=r"leaves A_519351d19c unread, but the selection set does not hold it"):
+        V.selection_sets([*TARGET_SEL_IDS[1:], "A2_sel000"], NAMES, V.TARGET_RULE)
+
+
+def test_read3_refuses_a_target_read_that_does_not_reproduce_the_trainers_molecules(sandbox):
+    """With a molecule unread the second route is per molecule: one read molecule off the trainer's read-out refuses the read."""
+    root, carried = sandbox
+    w = at_read3(root, carried, winner_index=1)
+    V.cmd_read3()
+    for s in range(3):
+        (root / "m05" / f"{V.selection_eval_prefix(V.prefix(w, V.TARGET_TAG), s)}.json").unlink()
+    path = root / "m05" / f"{V.prefix(w, V.TARGET_TAG)}.json"
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    (entry,) = rec["curve"].values()
+    entry["per_seed"][0]["sel"]["per_molecule"]["A2_tgt007"]["corrected_freq_rms"] = 2.5
+    path.write_text(json.dumps(rec), encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"does not reproduce the trainer's per-molecule read-outs: largest difference 5.0e-01"):
+        V.cmd_read3()
 
 
 def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
@@ -1152,17 +1176,17 @@ def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
     trained on the search's split, and one on another pool are refused."""
     root, carried = sandbox
     w = at_read3(root, carried, winner_index=1)
-    other_set = [*TARGET_SEL_IDS[1:], "A2_sel000"]
+    other_set = [*TARGET_SEL_IDS[:-1], "A2_sel000"]
     own = V.prefix(w, V.TARGET_TAG)
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=other_set, selection=V.SELECTION_TARGET)
     with pytest.raises(SystemExit, match="do not share one split"):
         V.cmd_read3()
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS)
-    with pytest.raises(SystemExit, match=r"was not trained with --selection-split 27:0.15"):
+    with pytest.raises(SystemExit, match=r"was not trained with --selection-split 29:0.15"):
         V.cmd_read3()
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
-    with_fields(root, own, {"holdout_twins": "drop"})                  # TASKS 371: the stages' default rule left (b) twins in training
-    with pytest.raises(SystemExit, match=r"holdout_twins 'drop', not 'drop-any-charge'.*TASKS 371"):
+    with_fields(root, own, {"holdout_twins": "drop-any-charge"})       # not the rule the split-29 arms ran under
+    with pytest.raises(SystemExit, match=r"holdout_twins 'drop-any-charge', not 'drop'.*TASKS 371"):
         V.cmd_read3()
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
     with_fields(root, own, {"pool_ids": POOL_IDS[1:]})
