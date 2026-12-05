@@ -71,6 +71,17 @@ def test_a_core_drawn_through_its_twin_is_not_drawn_twice():
         assert {"a", "b", "c"} <= {mols[i]["core"] for i in sel} or not {"a", "b", "c"} & {mols[i]["core"] for i in sel}
 
 
+def test_two_linked_groups_join_into_one():
+    """a~b and c~d are two groups until b~c joins them root to root: all four cores sit on one side."""
+    pool, mols = pool_of({"a": 3, "b": 3, "c": 3, "d": 3, "e": 3, "f": 3})
+    keys = own_keys(pool) | {"b_0": ("a_0", 0), "d_0": ("c_0", 0), "c_1": ("b_1", 0)}
+    assert RT.twin_linked_cores(pool, mols, keys)["a"] == frozenset("abcd")
+    for seed in range(20):
+        _, sel = RT.selection_split(pool, mols, seed, 0.1, keys)
+        drawn = {mols[i]["core"] for i in sel}
+        assert set("abcd") <= drawn or not set("abcd") & drawn
+
+
 def test_a_pool_id_without_a_twin_key_is_refused():
     pool, mols = pool_of({"a": 3, "b": 3})
     keys = own_keys(pool)

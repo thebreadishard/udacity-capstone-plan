@@ -79,11 +79,11 @@ SELECTION = "26:0.15"
 N_SELECTION = 169                          # what the split sets aside in this search's corpus, of 18 scaffold cores
 EXCLUDED_SELECTION_CORES = ("biphenylene",)  # not scored (§13): the corpus's only four-membered ring, and the split took all of its
 N_EXCLUDED = 8                             # derivatives, so no configuration can learn it and its error is not a recipe's
-SELECTION_TARGET = "31:0.15"                # §15: the target check's split on the corpus after its 122 DFT rows of 23 Nov, chosen
-N_SELECTION_TARGET, N_EXCLUDED_TARGET = 199, 0  # by the rule written first (>= 15 cores, no biphenylene, <= 20 % of the pool) on the
-N_CORES_TARGET = 18                        # split that keeps twins on one side (TASKS 371; 29:0.15 put one molecule on both sides)
-TARGET_TAG, TARGET_OTHER_TAG = "s3proj31", "s3other31"   # §15: the winner with its own target and with the other one, on it
-TARGET_TWINS = "drop-any-charge"           # the arms' twin rule: the evaluator refuses a hold-out (b) twin of any charge (TASKS 371)
+SELECTION_TARGET = "27:0.15"                # §15: the target check's split on the corpus after its 122 DFT rows of 23 Nov, chosen
+N_SELECTION_TARGET, N_EXCLUDED_TARGET = 192, 0  # by the rule written first (>= 15 cores, no biphenylene, <= 20 % of the pool) on the
+N_CORES_TARGET = 17                        # split that drops hold-out twins first and keeps twins together (TASKS 371; 29:0.15 had
+TARGET_TAG, TARGET_OTHER_TAG = "s3proj27", "s3other27"   # one molecule on both sides); the winner with each target, on it
+TARGET_TWINS = CLEAN_TWINS                 # the arms' twin rule: the evaluator refuses a hold-out (b) twin of any charge (TASKS 371)
 SEL_ALL, SEL_SCORED = "selall", "selscored"  # the evaluator's names for the whole selection set and the part the score is read on
 SEL_REPRODUCTION_TOL = 1e-3                # score units: a selection eval must give the trainer's own score on the whole set
 TRAINED_WITH_SPLIT, TRAINED_WHOLE = 911, 1080  # molecules a stage training and a whole-pool one train on (an estimate: 1080 with two
@@ -319,7 +319,7 @@ class SplitRule:
 
 
 SEARCH_RULE = SplitRule(SELECTION, N_SELECTION, N_EXCLUDED, "")
-TARGET_RULE = SplitRule(SELECTION_TARGET, N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target31_", TARGET_TWINS)
+TARGET_RULE = SplitRule(SELECTION_TARGET, N_SELECTION_TARGET, N_EXCLUDED_TARGET, "target27_", TARGET_TWINS)
 
 
 @dataclass(frozen=True)
@@ -434,13 +434,13 @@ def scored_read(pre: str, seed: int, registered: dict, sets: SelectionSets) -> d
 
 def seed_reads(pre: str, rule: SplitRule = SEARCH_RULE) -> dict[int, SeedRead]:
     """Every seed of a trainer record (`<prefix>.json`, one pool size): the trainer's selection read and the read on the scored set,
-    its selection set checked against `rule`."""
+    its split, twin rule and selection set checked against `rule`."""
     rec = trainer_record(pre)
     if rec.get("selection_split") != rule.selection:
         raise SystemExit(f"{pre}.json was not trained with --selection-split {rule.selection}")
     if rule.holdout_twins is not None and rec.get("holdout_twins") != rule.holdout_twins:
         raise SystemExit(f"{pre}.json was trained with holdout_twins {rec.get('holdout_twins')!r}, not {rule.holdout_twins!r}: its "
-                         "checkpoints hold a hold-out twin the evaluator refuses (TASKS 371)")
+                         "checkpoints may hold a hold-out twin the evaluator refuses (TASKS 371)")
     (entry,) = rec["curve"].values()
     sets = selection_sets(rec["holdout_sel"], manifest_names(), rule)
     write_ids_files(sets)
@@ -737,8 +737,8 @@ def product_error_step(w: Config) -> dict:
 
 def _write_final_chain(w: Config) -> None:
     """The final chain as the code writes it today (the v14_final that ran on 1-3 Dec had six trainings, the other target on 26:0.15;
-    §15's two arms ran as v14_target29, refused at read3 for twins, and run again on split 31 as v14_target31). Both targets with the
-    selection split and the twin rule TARGET_TWINS (the target check is a selection-set read, on one
+    §15's two arms ran as v14_target29 and were refused at read3 for twins, TASKS 371). Both targets with the selection split
+    SELECTION_TARGET and the twin rule TARGET_TWINS (the target check is a selection-set read, on one
     corpus: §15), the winner on the whole
     pool without any hold-out twin of any charge (the models the promotion is read on) on the hold-outs and the clean eight, their
     product-error read (`product_error_step`), read3. The carried version is not evaluated here: read3 reads it in the evals its own chain made

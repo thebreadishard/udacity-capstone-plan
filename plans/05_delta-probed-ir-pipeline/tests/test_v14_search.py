@@ -34,7 +34,7 @@ V14_MODELS = [f"{V14_PREFIX}_model_n1082_seed{s}.pt" for s in range(3)]
 BIPHENYLENES = [f"A2_bph{k}" for k in range(8)]
 SEL_IDS = [f"A2_sel{k:03d}" for k in range(161)] + BIPHENYLENES                    # the search's selection set: 169, 8 of the excluded core
 POOL_IDS = [f"A2_pool{k:03d}" for k in range(5)]                                    # what a record names as trained on
-TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(199)]                            # §15: the target check's set, no biphenylene
+TARGET_SEL_IDS = [f"A2_tgt{k:03d}" for k in range(192)]                            # §15: the target check's set, no biphenylene
 NAMES = {"A_72b86c2331": "biphenylene", **{i: "pyrene+F" for i in SEL_IDS[:158]}, **{i: "fluoranthene+F" for i in SEL_IDS[158:161]},
          **{i: f"biphenylene+X{k}" for k, i in enumerate(BIPHENYLENES)}, **{i: "pyrene+Cl" for i in TARGET_SEL_IDS}}
 
@@ -324,7 +324,7 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
     assert own_step == V.train_step(w, V.TARGET_TAG, FINAL_SEEDS, split=V.SELECTION_TARGET, twins=V.TARGET_TWINS)  # arms: own split (§15)
     for step in (other_step, own_step):
         k = step["argv"].index("--selection-split")
-        assert step["argv"][k + 1] == "31:0.15" and step["argv"].count("--selection-split") == 1
+        assert step["argv"][k + 1] == "27:0.15" and step["argv"].count("--selection-split") == 1
         t = step["argv"].index("--holdout-twins")
         assert step["argv"][t + 1] == "drop-any-charge" and step["argv"].count("--holdout-twins") == 1   # TASKS 371
     assert other_step["argv"].count("--aux-target") == (other.target != V.CARRIED_TARGET)
@@ -387,7 +387,7 @@ def write_target_arms(root: Path, w: V.Config, own: dict[int, float], other: dic
 
 def assert_id_files_of_both_rules(root: Path) -> None:
     """The search's id files and the target check's, side by side and never one file (§15)."""
-    for tag, n in (("", 169), ("target31_", 199)):
+    for tag, n in (("", 169), ("target27_", 192)):
         assert len((root / "m05" / V.OUT / f"selection_{tag}{V.SEL_ALL}.ids").read_text(encoding="utf-8").split()) == n
 
 
@@ -455,7 +455,7 @@ def test_plan_to_read3_end_to_end(sandbox):
     assert rec["promotion"]["promoted"] and rec["target_check"]["promoted"]          # the other target is better: the choice goes to the user
     assert rec["winner_trained_on"] == "whole pool" and rec["winner_best_epochs"] == [100, 100, 100]
     report = (root / "m05" / V.OUT / "read3.md").read_text(encoding="utf-8")
-    assert "the choice goes to the user" in report and "On the registered set (all 199):" in report and "the same decision." in report \
+    assert "the choice goes to the user" in report and "On the registered set (all 192):" in report and "the same decision." in report \
         and rec["target_check"] == rec["target_check_registered"] and rec["prediction"]["passed"]
     assert rec["expectation"]["b"] == {"winner": pytest.approx(2.51), "carried": pytest.approx(2.91), "held": True}
     assert "hold-out (b) winner 2.51 against carried 2.91 (expected below: held)" in report
@@ -1125,11 +1125,11 @@ def test_the_clean_sets_name_is_the_certificates():
 
 
 def test_the_target_rule_takes_its_own_set_and_refuses_the_search_s():
-    """§15: the target check's set is 199 molecules of split 31:0.15 with no biphenylene; the search's set (169, 8 excluded) is
+    """§15: the target check's set is 192 molecules of split 27:0.15 with no biphenylene; the search's set (169, 8 excluded) is
     refused under it, and the target set under the search's rule."""
     sets = V.selection_sets(TARGET_SEL_IDS, NAMES, V.TARGET_RULE)
     assert sets.all_ids == sets.scored_ids == tuple(TARGET_SEL_IDS) and sets.rule == V.TARGET_RULE
-    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 199"):
+    with pytest.raises(SystemExit, match=r"the registered rule \(§13, §15\) is 0 of 192"):
         V.selection_sets(SEL_IDS, NAMES, V.TARGET_RULE)
     with pytest.raises(SystemExit, match="is 8 of 169"):
         V.selection_sets(TARGET_SEL_IDS, NAMES)
@@ -1147,7 +1147,7 @@ def test_read3_refuses_target_arms_on_two_selection_sets(sandbox):
     with pytest.raises(SystemExit, match="do not share one split"):
         V.cmd_read3()
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS)
-    with pytest.raises(SystemExit, match=r"was not trained with --selection-split 31:0.15"):
+    with pytest.raises(SystemExit, match=r"was not trained with --selection-split 27:0.15"):
         V.cmd_read3()
     write_record(root, own, dict.fromkeys(range(3), 0.05), sel_ids=TARGET_SEL_IDS, selection=V.SELECTION_TARGET)
     with_fields(root, own, {"holdout_twins": "drop"})                  # TASKS 371: the stages' default rule left (b) twins in training

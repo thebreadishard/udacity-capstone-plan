@@ -848,11 +848,7 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
         test_a = sorted(i for i, m in mols.items() if m["layer"] == "A")
         if not pool:
             raise SystemExit("--split layerB: no admitted layer-B molecules under the molecules directory")
-    test_sel: list = []
-    if cfg.selection:
-        pool, test_sel = selection_split(pool, mols, *cfg.selection, HT.manifest_keys(cfg.molecules))
-        log(f"selection set: {len(test_sel)} molecules of {len({mols[i]['core'] for i in test_sel})} scaffold cores (seed, fraction "
-            f"{cfg.selection}); pool {len(pool)}")
+    pool, test_sel, twins = split_pool(cfg, pool, mols, [*test_a, *test_b, *test_s], log)
     sizes, seeds = pool_sizes(cfg.sizes, len(pool)), seeds_of(cfg)
     if cfg.smoke:
         sizes = [min(SMOKE_POOL, len(pool))]
@@ -863,7 +859,6 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
         pool, sizes, test_a, test_b = [cfg.overfit_one], [1], [cfg.overfit_one], [cfg.overfit_one]
     # a release network has no hold-out: no entry at all, so that nothing downstream can read one under a hold-out's name
     tests = {} if release else {"a": test_a, "b": test_b} | ({"s": test_s} if test_s else {}) | ({"sel": test_sel} if test_sel else {})
-    pool, twins = drop_twins(cfg, pool, [*test_a, *test_b, *test_s], log)
     return Corpus(mols=mols, pool=pool, tests=tests, cores=cores, sizes=sizes, seeds=seeds, n_atoms=nat, excluded=excluded, substituted=substituted,
                   twins=twins, release=release)
 
@@ -896,6 +891,20 @@ def release_pool(cfg: TrainConfig, pool: list, held: dict[str, list], substitute
         + (f"; {len(left_out)} hold-out molecules without analytic labels are not trained on" if left_out else "") + "; no hold-out is read"
         + (f"; {NK.fitting_sentence(len(seeds_of(cfg)), cfg.inner_val)}" if cfg.inner_val else ""))
     return out, {**added, "twins": twins, "left_out": left_out}
+
+
+def split_pool(cfg: TrainConfig, pool: list, mols: dict, held: list, log) -> tuple[list, list, list]:
+    """(training pool, selection set, hold-out twins dropped): the hold-out twins leave the pool first (`drop_twins`), then the selection
+    set is drawn from what is left (`selection_split`, under --selection-split). In that order no selection molecule is a hold-out twin
+    the rule drops, so a choice read on the selection set reads no hold-out skeleton (TASKS 371: split 31 first drew three fluoranthene
+    cations of hold-out (b))."""
+    pool, twins = drop_twins(cfg, pool, held, log)
+    if not cfg.selection:
+        return pool, [], twins
+    pool, test_sel = selection_split(pool, mols, *cfg.selection, HT.manifest_keys(cfg.molecules))
+    log(f"selection set: {len(test_sel)} molecules of {len({mols[i]['core'] for i in test_sel})} scaffold cores (seed, fraction "
+        f"{cfg.selection}); pool {len(pool)}")
+    return pool, test_sel, twins
 
 
 def drop_twins(cfg: TrainConfig, pool: list, held: list, log) -> tuple[list, list]:

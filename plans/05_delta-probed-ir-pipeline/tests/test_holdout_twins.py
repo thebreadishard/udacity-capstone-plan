@@ -40,6 +40,19 @@ def test_a_twin_leaves_the_pool_and_a_cation_does_not(molecules):
     assert "under another id and leave the pool (B_twin)" in logged[0]
 
 
+def test_hold_out_twins_leave_before_the_selection_set_is_drawn(molecules):
+    """TASKS 371: a hold-out twin the rule drops is in neither the training pool nor the selection set, whatever the seed draws."""
+    pool = ["B_twin", "B_tol", "P3c_cn", "A_naph"]
+    mols = {i: {"core": i} for i in pool}
+    for seed in range(10):
+        cfg = SimpleNamespace(holdout_twins="drop-any-charge", network_kind="measurement", molecules=str(molecules), selection=(seed, 0.3))
+        rest, sel, dropped = RT.split_pool(cfg, pool, mols, ["A_cn"], print)
+        assert sorted(dropped) == ["B_twin", "P3c_cn"] and not {"B_twin", "P3c_cn"} & {*rest, *sel}
+        assert sorted([*rest, *sel]) == ["A_naph", "B_tol"] and len(sel) == 1
+    cfg = SimpleNamespace(holdout_twins="drop", network_kind="measurement", molecules=str(molecules), selection=None)
+    assert RT.split_pool(cfg, pool, mols, ["A_cn"], print) == (["B_tol", "P3c_cn", "A_naph"], [], ["B_twin"])
+
+
 def test_keep_reproduces_the_old_pool(molecules):
     cfg = SimpleNamespace(holdout_twins="keep", molecules=str(molecules))
     assert RT.drop_twins(cfg, ["B_twin", "B_tol"], ["A_cn"], print) == (["B_twin", "B_tol"], [])
