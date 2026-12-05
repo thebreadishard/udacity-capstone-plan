@@ -86,8 +86,9 @@ TARGET_TAG, TARGET_OTHER_TAG = "s3proj29", "s3other29"   # §15: the winner with
 TARGET_TWINS = None                        # the arms ran under the trainer's default twin rule, which a record names as
 DEFAULT_TWINS_RECORDED = "drop"            # this (the search's stages ran under it too)
 TARGET_UNREAD = ("A_519351d19c",)          # 2-naphthylamine: its twin B_519351d19c trained in both arms, so it is no test (TASKS 129)
-SEL_MOLECULE_TOL = 1e-4                    # a read molecule's read-outs against the trainer's: corrected ω rms agreed to 1.7e-13 cm⁻¹
-SEL_MOLECULE_KEYS = ("corrected_freq_rms", "coupling_ratio", "dH_residual_ratio")   # over the stages' 6,253 molecule-reads
+SEL_MOLECULE_TOL = 1e-4   # a read molecule's read-outs against the trainer's; on the stages' 6,253 molecule-reads they agreed to
+                          # 1.7e-13 cm⁻¹ (corrected ω rms), 0.0 (coupling ratio) and 5.6e-17 (ΔH residual ratio)
+SEL_MOLECULE_KEYS = ("corrected_freq_rms", "coupling_ratio", "dH_residual_ratio")   # the per-molecule read-outs compared
 SEL_ALL, SEL_SCORED = "selall", "selscored"  # the evaluator's names for the whole selection set and the part the score is read on
 SEL_REPRODUCTION_TOL = 1e-3                # score units: a selection eval must give the trainer's own score on the whole set
 TRAINED_WITH_SPLIT, TRAINED_WHOLE = 911, 1080  # molecules a stage training and a whole-pool one train on (an estimate: 1080 with two
@@ -461,11 +462,13 @@ def reproduces_per_molecule(out: str, read: dict, registered: dict, sets: Select
     for i in sets.all_ids:
         for key in SEL_MOLECULE_KEYS:
             mine, theirs = read["per_molecule"][i].get(key), own[i].get(key)
+            if mine is None and theirs is None:
+                continue          # both report no value: a molecule without two ring modes has no coupling ratio
             for who, value in (("evaluator", mine), ("trainer", theirs)):
-                # a NaN would pass the tolerance unseen (NaN > tol is False); the trainer writes one as None
+                # a NaN would pass the tolerance unseen (NaN > tol is False)
                 if value is None or not math.isfinite(value):
-                    raise SystemExit(f"{out}: {i} has no {key} in the {who}'s read-outs ({value}; a NaN read-out is written as "
-                                     "None): the read cannot be checked")
+                    raise SystemExit(f"{out}: {i} has no {key} in the {who}'s read-outs ({value}) while the other has one: the read "
+                                     "cannot be checked")
             diffs[i, key] = abs(mine - theirs)
     (worst, key), diff = max(diffs.items(), key=lambda kv: kv[1])
     print(f"selection eval {Path(out).name}: {', '.join(SEL_MOLECULE_KEYS)} on each of the {len(sets.all_ids)} read molecules "

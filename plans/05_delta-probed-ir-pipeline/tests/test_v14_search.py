@@ -1192,8 +1192,8 @@ def target_record_edit(root: Path, pre: str, molecule: str, value) -> None:
 
 
 def test_the_target_arms_registered_read_is_the_evaluators_on_the_read_set(sandbox, evaluator):
-    """TASKS 129: the trainer's own read covers the unread twin, so the registered read is the evaluator's on the 180; a stage keeps
-    the trainer's. The unread molecule's read-out is not checked."""
+    """TASKS 129: the trainer's own read covers the unread twin, so the registered read is the evaluator's on the 180 (a stage keeps
+    the trainer's: test_a_selection_eval_is_made_once_checked_and_reused). The unread molecule's read-out is not checked."""
     root, carried = sandbox
     w = at_read3(root, carried, winner_index=1)
     evaluator.all_shift = 0.01
@@ -1209,7 +1209,7 @@ def test_the_target_arms_registered_read_is_the_evaluators_on_the_read_set(sandb
 
 @pytest.mark.parametrize(("molecule", "value", "why"), [
     ("A2_tgt003", None, r"names no per-molecule read-out for 1 read molecules \(A2_tgt003\)"),
-    ("A2_tgt003", float("nan"), r"A2_tgt003 has no corrected_freq_rms in the trainer's read-outs \(nan;")])
+    ("A2_tgt003", float("nan"), r"A2_tgt003 has no corrected_freq_rms in the trainer's read-outs \(nan\) while the other has one")])
 def test_a_target_read_without_a_checkable_molecule_is_refused(sandbox, molecule, value, why):
     root, carried = sandbox
     w = at_read3(root, carried, winner_index=1)
@@ -1228,7 +1228,7 @@ def test_a_none_read_out_is_refused_with_its_reason(sandbox):
     (entry,) = rec["curve"].values()
     entry["per_seed"][0]["sel"]["per_molecule"]["A2_tgt004"]["coupling_ratio"] = None
     path.write_text(json.dumps(rec), encoding="utf-8")
-    with pytest.raises(SystemExit, match=r"A2_tgt004 has no coupling_ratio in the trainer's read-outs \(None; a NaN read-out"):
+    with pytest.raises(SystemExit, match=r"A2_tgt004 has no coupling_ratio in the trainer's read-outs \(None\) while the other has one"):
         V.seed_reads(own, V.TARGET_RULE)
 
 
