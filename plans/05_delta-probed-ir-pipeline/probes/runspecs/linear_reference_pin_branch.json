@@ -1,0 +1,13 @@
+{"name": "linear_reference_pin_branch",
+ "purpose": "TASKS 349, the shared e0 function: the regression pin after the change. The same hashes as linear_reference_pin_trunk with the branch's code (worktree CapstonePlan-wt-linref, branch linear-reference, uncommitted), once with linear_reference=lab and once with =molecule, then compare_pins.py: lab must reproduce the trunk everywhere, molecule on every molecule without a linear centre. Read-only, geometry only; Windows python.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/linear_reference_2026-12-06",
+ "command": "export PYTHONUNBUFFERED=1 PYTHONUTF8=1 OMP_NUM_THREADS=2; M=C:/Users/thebr/Documents/CapstonePlan-wt-linref/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/m05; C=../../../modules/05_support_predictor/corpus; python pin_inputs.py $M $C pin_branch_lab.json --linear-reference lab && python pin_inputs.py $M $C pin_branch_molecule.json --linear-reference molecule && python compare_pins.py pin_trunk.json pin_branch_lab.json pin_branch_molecule.json",
+ "sources": [{"local": "probes/results_m1/linear_reference_2026-12-06/pin_inputs.py"}, {"local": "probes/results_m1/linear_reference_2026-12-06/compare_pins.py"}],
+ "progress": {"regex": "^pin: [0-9]+ of [0-9]+ read", "max_gap_minutes": 10},
+ "marker_regex": "^pin done: |^compare: |^FAIL|Traceback",
+ "end_regex": "^compare: ",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.4, "basis": "linear_reference_pin_trunk took about 8 min; two passes and the comparison"},
+ "memory": {"peak_gb": 1.0, "basis": "geometry only, one molecule at a time; the trunk's pass of the same script"}}
