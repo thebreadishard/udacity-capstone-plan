@@ -1,0 +1,14 @@
+(b) fluorene: 0 trained: []
+(b) fluorene: 0 cation parents: []
+(b) fluoranthene: 5 trained: ['COc1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12', 'FC(F)(F)c1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12', 'O=Cc1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12', 'Sc1ccc2cccc3c2c1-c1cc2ccccc2cc1-3', 'c1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12']
+(b) fluoranthene: 0 cation parents: []
+(a) A_fdc27f1bd1 c1ccc(-c2ccccc2)cc1: trained False, a trained cation's parent False
+(a) A_8448043181 c1ccccc1: trained False, a trained cation's parent False
+(a) A_e72997e726 c1ccc2c(c1)Cc1ccccc1-2: trained False, a trained cation's parent False
+(a) A_541c53d1a5 c1ccc2c(c1)ccc1ccccc12: trained False, a trained cation's parent False
+(a) A_428228e5a5 c1ccc2c(c1)-c1cccc3cccc-2c13: trained False, a trained cation's parent False
+(a) A_07cadc7923 O=C(O)c1ccc2ccccc2c1: trained False, a trained cation's parent False
+(a) A_08dde334d8 O=C(c1ccccc1)c1ccccc1: trained False, a trained cation's parent False
+(a) A_3100da3761 N#Cc1ccccc1: trained False, a trained cation's parent False
+(a) A_bce5bae234 c1ccc2c(c1)cnc1ccccc12: trained False, a trained cation's parent False
+(a) A_72b86c2331 c1ccc2c(c1)-c1ccccc1-2: trained False, a trained cation's parent False

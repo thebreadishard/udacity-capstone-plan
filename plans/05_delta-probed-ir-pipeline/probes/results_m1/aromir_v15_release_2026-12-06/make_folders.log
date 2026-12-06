@@ -1,0 +1,8 @@
+{'a': 8, 'b': 40} hold-out molecules
+kinds {'measurement'} {'release'} inner-validation shares {0.15} {0.15}
+release adds 57 ids to the measurement networks' 1196
+measurement:
+  1196 ids (1151 neutral, 45 cation rows) -> 1149 neutral SMILES, 45 cation parents; 8-40 atoms, ['C', 'Cl', 'F', 'H', 'N', 'O', 'S']
+release:
+  1253 ids (1203 neutral, 50 cation rows) -> 1199 neutral SMILES, 50 cation parents; 8-40 atoms, ['C', 'Cl', 'F', 'H', 'N', 'O', 'S']
+done

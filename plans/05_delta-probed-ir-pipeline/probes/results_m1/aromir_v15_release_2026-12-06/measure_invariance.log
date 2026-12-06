@@ -1,0 +1,8 @@
+benzene              A_8448043181: Spreads(rotation=4.449937136996596e-06, mirror_image=0.021021459872144987, xyz_atom_order=0.34335016952536535)
+benzonitrile         A_3100da3761: Spreads(rotation=3.8708208727354076, mirror_image=0.37608127794533175, xyz_atom_order=1.1438484507663134)
+biphenyl             A_fdc27f1bd1: Spreads(rotation=8.354750661965227e-06, mirror_image=1.0855445003228965, xyz_atom_order=2.6064928225574704)
+2-methylnaphthalene  A_69789470db: Spreads(rotation=2.4316305825777818e-05, mirror_image=0.3477333959601765, xyz_atom_order=0.03212504389603055)
+phenylacetylene      A_a848c04a21: Spreads(rotation=1.7241895246189642, mirror_image=0.28178602131589514, xyz_atom_order=1.0739580973863667)
+diphenylacetylene    A_014f8519af: Spreads(rotation=7.394283688372411, mirror_image=2.686398817144209, xyz_atom_order=6.23583109999538)
+phenol               B_3db4fe6829: Spreads(rotation=8.119005087792175e-06, mirror_image=0.18277155220312125, xyz_atom_order=0.9587703528713405)
+wrote /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/aromir_v15_release_2026-12-06/invariance.json
