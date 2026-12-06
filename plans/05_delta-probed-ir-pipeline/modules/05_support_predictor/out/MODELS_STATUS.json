@@ -720,25 +720,25 @@
   "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
  },
  "v14/E7_rungC_v14s3clean_c00_control_model_n1082_seed0.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.4",
   "chain": "v14_clean",
-  "note": "carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
  },
  "v14/E7_rungC_v14s3clean_c00_control_model_n1082_seed1.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.4",
   "chain": "v14_clean",
-  "note": "carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
  },
  "v14/E7_rungC_v14s3clean_c00_control_model_n1082_seed2.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.4",
   "chain": "v14_clean",
-  "note": "carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
  },
  "v14/smoke_release_v14_model_n1132_seed0.pt": {
   "status": "candidate",
@@ -749,27 +749,27 @@
   "network_kind": "release"
  },
  "v14/E7_rungC_v14s3clean_c00_control_release_model_n1132_seed0.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.4",
   "chain": "release_v14",
-  "note": "carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
   "network_kind": "release"
  },
  "v14/E7_rungC_v14s3clean_c00_control_release_model_n1132_seed1.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.4",
   "chain": "release_v14",
-  "note": "carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
   "network_kind": "release"
  },
  "v14/E7_rungC_v14s3clean_c00_control_release_model_n1132_seed2.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.4",
   "chain": "release_v14",
-  "note": "carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
   "network_kind": "release"
  },
  "v14/E7_rungC_v14s1b_c00_control_model_n913_seed1.pt": {
@@ -981,5 +981,113 @@
   "version": "",
   "chain": "v14 search",
   "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3win_c07_model_n1203_seed0.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "v14 search (c07)",
+  "note": "carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+ },
+ "v14/E7_rungC_v14s3win_c07_model_n1203_seed1.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "v14 search (c07)",
+  "note": "carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+ },
+ "v14/E7_rungC_v14s3win_c07_model_n1203_seed2.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "v14 search (c07)",
+  "note": "carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+ },
+ "v14/E7_rungC_v14s3other_c07_model_n1009_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other_c07_model_n1009_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other_c07_model_n1009_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3proj29_c07_model_n1022_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3proj29_c07_model_n1022_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3proj29_c07_model_n1022_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other29_c07_model_n1022_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other29_c07_model_n1022_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other29_c07_model_n1022_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed0.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "release_v15",
+  "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed1.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "release_v15",
+  "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed2.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "release_v15",
+  "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "network_kind": "release"
  }
 }
