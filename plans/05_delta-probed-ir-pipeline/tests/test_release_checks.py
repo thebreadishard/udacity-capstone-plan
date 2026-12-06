@@ -134,6 +134,28 @@ def test_the_pool_sample_is_seeded_and_the_kinds_may_differ_as_the_seeds_do(tmp_
     assert RC.pool_agreement(config(nowhere, measurement, tmp_path)).refusal.startswith("no pool molecule that every network trained on")
 
 
+def test_two_nearly_equal_corrections_are_paired_with_each_other_where_they_mix_the_b3lyp_modes():
+    """A correction that turns two B3LYP modes by about 45° makes each spectrum's B3LYP partners swap between 44° and 46°; paired
+    with each other, the two spectra differ by their eigenvalues only (here: not at all)."""
+    rng = np.random.default_rng(7)
+    Q, _ = np.linalg.qr(rng.standard_normal((9, 9)))                    # three atoms of 1 amu: six near-zero modes, three vibrations
+    masses = np.ones(3)
+    lo = Q @ np.diag([1e-9] * 6 + [1e-3, 2e-3, 3e-3]) @ Q.T
+
+    def turned(theta_deg: float) -> np.ndarray:
+        c, s = np.cos(np.radians(theta_deg)), np.sin(np.radians(theta_deg))
+        R = np.eye(9)
+        R[7:, 7:] = [[c, -s], [s, c]]
+        return Q @ R @ np.diag([1e-9] * 6 + [1e-3, 2.2e-3, 2.8e-3]) @ R.T @ Q.T - lo
+
+    V_low = RC.normal_modes(lo, masses)[2]
+    a, b = (RC.spectrum(lo, masses, turned(t)) for t in (44.0, 46.0))
+    each_with_b3lyp = RC.band_positions(lo, masses, turned(46.0)) - RC.band_positions(lo, masses, turned(44.0))
+    assert np.abs(each_with_b3lyp).max() > 10                           # the swap the check must not count
+    assert np.abs(RC.paired_difference(V_low, a, b)).max() < 1e-6
+    assert np.abs(RC.paired_difference(V_low, a, a)).max() == 0
+
+
 def test_the_hold_outs_must_be_learnt_and_never_leaked(tmp_path, monkeypatch):
     require_frozen_corpus()
     everything = [*POOL_ANALYTIC, *HELD_ANALYTIC]

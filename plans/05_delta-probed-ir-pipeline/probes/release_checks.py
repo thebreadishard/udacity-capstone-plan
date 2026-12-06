@@ -15,6 +15,8 @@ Networks.md, §4): five checks, each with its numbers, in one record. A failed c
   2 no surprise      on a seeded sample of pool molecules that every network of both kinds trained on: per family, the rms
                      difference between the two kinds' corrected band positions (each kind's seed-mean ΔH, what the pipeline
                      prints) is at most the rms difference among the measurement networks' own seeds (single seeds, every pair).
+                     Two compared spectra are paired band by band with each other by mode overlap, not each with B3LYP: where a
+                     correction mixes B3LYP modes, a small change of ΔH swaps the partners a spectrum finds in B3LYP.
   3 learnt           on each hold-out set (default: the clean hold-out (a) `a8` and the frozen hold-out (b)): per family, the
                      release networks' error — in-sample now — is below the measurement networks' held-out error; both are the
                      product's error (`product_error_read.molecule_read`: the corrected band positions of the seed-mean ΔH against
@@ -70,8 +72,9 @@ DEFINITIONS = {
                    f"seed; ignored: {', '.join(RUN_ONLY)} and {NK.FIELD}",
     "pool_agreement": "per family, over the sampled molecules' bands: 'difference' = rms of (corrected band position under the release "
                       "networks' seed-mean ΔH − under the measurement networks' seed-mean ΔH); 'seed_spread' = rms of the same "
-                      "difference between two single measurement seeds, over every pair; bands in the order of their B3LYP partners "
-                      "(mode overlap), families by the certificate's rule. Under one distribution the seed means of three seeds "
+                      "difference between two single measurement seeds, over every pair; the two compared spectra paired band by band "
+                      "by mode overlap, each band at the place of the B3LYP partner of the first one's (the measurement seed mean's, "
+                      "a pair's lower seed's), families by the certificate's rule. Under one distribution the seed means of three seeds "
                       "differ by about 0.58 of the single-seed spread, so the bound leaves that margin and no more",
     "holdouts_learnt": "per set and family: rms over the family's bands of the corrected band position's error against ωB97X, the "
                        "seed-mean ΔH of each kind (the licence's quantity); the release networks' is in-sample",
@@ -216,6 +219,20 @@ def band_positions(lo: np.ndarray, masses: np.ndarray, dH: np.ndarray) -> np.nda
     return w[RINT.match_modes(V_low, V)]
 
 
+def spectrum(lo: np.ndarray, masses: np.ndarray, dH: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(the band positions in cm⁻¹, the mass-weighted modes) of H_B3LYP + ΔH."""
+    _, w, V, _ = normal_modes(lo + dH, masses)
+    return w, V
+
+
+def paired_difference(V_low: np.ndarray, first: tuple[np.ndarray, np.ndarray], second: tuple[np.ndarray, np.ndarray]) -> np.ndarray:
+    """second − first band by band (cm⁻¹), in the order of the B3LYP modes `V_low`: second's bands paired with first's by mode overlap,
+    first's with B3LYP's. Pairing the two corrected spectra with each other keeps two nearly equal ΔH from showing a large difference
+    where the correction mixes B3LYP modes, since there a small change of ΔH swaps the partners each spectrum would find in B3LYP."""
+    (w_first, V_first), (w_second, V_second) = first, second
+    return (w_second[RINT.match_modes(V_first, V_second)] - w_first)[RINT.match_modes(V_low, V_first)]
+
+
 def pool_sample(nets: tuple[Net, ...], molecules: Path, size: int) -> tuple[list[str], int]:
     """(the sample, the number it was drawn from): pool molecules every network trained on that hold an analytic B3LYP Hessian, in id
     order, `size` of them drawn without replacement by SAMPLE_SEED."""
@@ -234,12 +251,16 @@ def pool_agreement(cfg: Config) -> Check:
         folder = cfg.molecules / i
         lo, masses = low_hessian(folder)
         family = np.array(molecule_features(folder, lo=lo, hi=lo)["family"])         # the families follow the B3LYP modes alone
-        release_mean = band_positions(lo, masses, P.correction(cfg.models(NK.RELEASE), folder)[0])
+        V_low = normal_modes(lo, masses)[2]
+        release_mean = spectrum(lo, masses, P.correction(cfg.models(NK.RELEASE), folder)[0])
         mean, seeds = P.correction(cfg.models(NK.MEASUREMENT), folder)
-        per_seed = [band_positions(lo, masses, d) for d in seeds]
+        measurement_mean = spectrum(lo, masses, mean)
+        per_seed = [spectrum(lo, masses, d) for d in seeds]
+        kinds = paired_difference(V_low, measurement_mean, release_mean)
+        pairs = [paired_difference(V_low, per_seed[b], per_seed[a]) for a in range(len(per_seed)) for b in range(a)]
         for f in FAMILIES:
-            difference[f].append((release_mean - band_positions(lo, masses, mean))[family == f])
-            spread[f] += [(per_seed[a] - per_seed[b])[family == f] for a in range(len(per_seed)) for b in range(a)]
+            difference[f].append(kinds[family == f])
+            spread[f] += [d[family == f] for d in pairs]
         print(f"release checks: pool sample {done}/{len(ids)} {i}", flush=True)
     rows = {f: {"difference": PE.rms(difference[f]), "seed_spread": PE.rms(spread[f]), "n_bands": int(sum(len(x) for x in difference[f]))}
             for f in FAMILIES}
