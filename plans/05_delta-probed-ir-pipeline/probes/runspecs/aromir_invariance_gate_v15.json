@@ -1,0 +1,13 @@
+{"name": "aromir_invariance_gate_v15",
+ "purpose": "TASKS 349 (the user, 6 Dec 2026: 'Oké' to aromir's side of the gate): aromir's scripts/invariance_gate.py (branch invariance-gate, commit 2fc3a2e, worktree ~/aromir-gate) holds the bundled v1.5 release networks to the gate on the eleven registered corpus molecules, put in aromir's canonical order and given in every presentation the own-spread check tries (rotations, the mirror image, swaps of equivalent atoms, canonical listings); inputs under the declared gauge, bands per seed and seed mean to 0.01 cm-1. No QC, no training. Expected to fail; the baseline the repair is judged against on the product's path. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/home/thebreadishard/aromir-gate/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; C=\\$P/modules/05_support_predictor/corpus; O=\\$P/probes/results_m1/invariance_gate_2026-12-06; cd /home/thebreadishard/aromir-gate && echo '=== (AGATE) start' && bash \\$P/probes/wsl_capped.sh 3072 -- /usr/bin/time -f '(AGATE) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python scripts/invariance_gate.py \\$C/molecules \\$C/manifest.csv \\$O/aromir_gate_v15.json --table \\$O/aromir_gate_v15.md; echo \\\"=== (AGATE) done, exit \\$?\\\"\"",
+ "sources": [{"local": "probes/wsl_capped.sh"}],
+ "progress": {"regex": "^=== \\(AGATE\\)|: PASS$|: FAIL$|\\(AGATE\\)", "max_gap_minutes": 40},
+ "marker_regex": "^=== \\(AGATE\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(AGATE\\) done",
+ "threads": 2,
+ "estimate": {"hours": 0.5, "basis": "the m05 gate on the same molecules took 9 minutes; aromir's own-spread presentations number up to about 40 per molecule"},
+ "memory": {"peak_gb": 3.0, "basis": "a bound: probes/wsl_capped.sh stops the run at 3072 MB; one process with three small networks"},
+ "resumable": false}

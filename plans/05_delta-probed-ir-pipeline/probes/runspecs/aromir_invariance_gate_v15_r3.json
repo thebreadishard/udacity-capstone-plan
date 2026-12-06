@@ -1,0 +1,13 @@
+{"name": "aromir_invariance_gate_v15_r3",
+ "purpose": "TASKS 349: aromir's invariance gate (branch invariance-gate, commit 8bbf213, after its second review: any turned row fails a head without the parity factor, worktree ~/aromir-gate): the record now names each seed's tensor hash, a NaN or a pair listed twice fails, and the inputs are built as the v1.5 networks read them (no parity factor, so parities and sines are not judged). Same eleven molecules and presentations as aromir_invariance_gate_v15; the bands cannot change, the record's inputs and hashes do. No QC, no training. Expected to fail. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/home/thebreadishard/aromir-gate/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; C=\\$P/modules/05_support_predictor/corpus; O=\\$P/probes/results_m1/invariance_gate_2026-12-06; cd /home/thebreadishard/aromir-gate && echo '=== (AGATE) start' && bash \\$P/probes/wsl_capped.sh 3072 -- /usr/bin/time -f '(AGATE) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python scripts/invariance_gate.py \\$C/molecules \\$C/manifest.csv \\$O/aromir_gate_v15_r3.json --table \\$O/aromir_gate_v15_r3.md; echo \\\"=== (AGATE) done, exit \\$?\\\"\"",
+ "sources": [{"local": "probes/wsl_capped.sh"}],
+ "progress": {"regex": "^=== \\(AGATE\\)|: PASS$|: FAIL$|\\(AGATE\\)", "max_gap_minutes": 20},
+ "marker_regex": "^=== \\(AGATE\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(AGATE\\) done",
+ "threads": 2,
+ "estimate": {"hours": 0.1, "basis": "aromir_invariance_gate_v15 took 52 s"},
+ "memory": {"peak_gb": 3.0, "basis": "a bound: probes/wsl_capped.sh stops the run at 3072 MB; the first run peaked at 445 MB"},
+ "resumable": false}
