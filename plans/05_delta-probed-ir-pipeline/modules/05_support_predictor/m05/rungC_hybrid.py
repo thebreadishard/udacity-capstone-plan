@@ -80,6 +80,17 @@ def hybrid_inputs(t: dict) -> torch.Tensor:
     return torch.stack([F[p, q], F[p, p], F[q, q]], -1)
 
 
+def head_low_inputs(t: dict, parity_odd: bool) -> torch.Tensor:
+    """(P, 3) the low-level triple the head reads per pair: `hybrid_inputs`, and under `parity_odd` a mixed pair's F_pq as |F_pq|
+    (TASKS 52: a mixed pair's F_pq is odd)."""
+    x_low = hybrid_inputs(t)
+    if not parity_odd:
+        return x_low
+    p, q = t["pairs"][:, 0], t["pairs"][:, 1]
+    mixed = t["podd"][p] ^ t["podd"][q]
+    return torch.cat([torch.where(mixed, x_low[:, 0].abs(), x_low[:, 0])[:, None], x_low[:, 1:]], -1)
+
+
 def pair_feature_stats(tensors: dict, ids: list) -> tuple[torch.Tensor, torch.Tensor]:
     """Mean and standard deviation of rung B's pair features over the pattern pairs of the fit molecules (never the hold-outs); zero spread → 1."""
     X = torch.cat([tensors[i]["pfeat"].double() for i in ids], 0)
@@ -138,11 +149,7 @@ class HybridDeltaFModel(nn.Module):
         M = t["prim_pool"].to(s.dtype)
         hs, hv = M @ s, M @ vnorm                                                     # (K, n_s), (K, n_v)
         p, q = t["pairs"][:, 0], t["pairs"][:, 1]
-        x_low = hybrid_inputs(t).to(s.dtype)
-        if self.parity_odd:                                                             # TASKS 52: a mixed pair's F_pq is odd; enter it as |F_pq|
-            mixed = t["podd"][p] ^ t["podd"][q]
-            x_low = torch.cat([torch.where(mixed, x_low[:, 0].abs(), x_low[:, 0])[:, None], x_low[:, 1:]], -1)
-        x_low = x_low / self.flow_scale.to(s.dtype)
+        x_low = head_low_inputs(t, self.parity_odd).to(s.dtype) / self.flow_scale.to(s.dtype)
         parts = [hs[p] + hs[q], hs[p] * hs[q], hv[p] + hv[q], self.cls_emb(t["pcls"]).to(s.dtype), self.flow_in(x_low)]
         if self.pfeat_in is not None:
             z = (t["pfeat"].to(s.dtype) - self.pfeat_mu.to(s.dtype)) / self.pfeat_sd.to(s.dtype)
@@ -151,7 +158,7 @@ class HybridDeltaFModel(nn.Module):
         r = self.head(x).squeeze(-1) * self.class_scale.to(s.dtype)[t["pcls"]]
         if self.parity_odd:                                                             # ... and its ΔF carries the odd member's sin(value)
             sodd = torch.where(t["podd"][p], t["psin"][p], t["psin"][q]).to(s.dtype)
-            r = torch.where(mixed, r * sodd, r)
+            r = torch.where(t["podd"][p] ^ t["podd"][q], r * sodd, r)
         if self.alpha is not None:                                                      # α F_pq is equivariant as it is (F_pq transforms with B)
             r = r + self.alpha.to(s.dtype)[t["pcls"]] * t["F_int"][p, q].to(s.dtype)
         return r

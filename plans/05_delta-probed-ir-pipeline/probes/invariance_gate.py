@@ -34,7 +34,7 @@ PLAN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLAN / "modules" / "08_industry_synthesis"), str(PLAN / "probes"), str(PLAN / "src")]
 from m08 import pipeline as P  # noqa: E402
 from network_invariance_check import random_rotation, smiles_like_order, transformed  # noqa: E402
-from rungC_hybrid import hybrid_inputs  # noqa: E402  (on the path through m08.pipeline)
+from rungC_hybrid import head_low_inputs  # noqa: E402  (on the path through m08.pipeline)
 from rungC_intensities import mode_intensities  # noqa: E402  (on the path through m08.pipeline)
 
 from dpir.provenance import provenance  # noqa: E402
@@ -208,6 +208,7 @@ def primitive_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
     c, sm = pi[m], s[m]
     gaps = {"primitives_stored": len(pi), "primitives_presented": len(cur["B"]), "primitives_unmatched": int((pi < 0).sum()) - shared,
             "primitives_ambiguous": shared, "B_rows_flipped": int((sm < 0).sum()),
+            "even_rows_flipped": int(((sm < 0) & (ref["podd"][m] == 0)).sum()),
             "B_gauge": relative_gap(sm[:, None] * B_ref[m], cur["B"][c]),
             "F_int_gauge": relative_gap(np.outer(sm, sm) * ref["F_int"][np.ix_(m, m)], cur["F_int"][np.ix_(c, c)]),
             "F_int_raw": relative_gap(ref["F_int"][np.ix_(m, m)], cur["F_int"][np.ix_(c, c)]),
@@ -239,7 +240,8 @@ def pair_gaps(ref: dict, cur: dict, pi: np.ndarray) -> dict:
 
 
 GAUGE_FREE = ("F_int_raw", "B_rows_flipped", "pairs_reversed", "primitives_stored", "primitives_presented")   # reported, not judged
-COUNTED = ("primitives_unmatched", "primitives_ambiguous", "pairs_one_side")                               # judged as counts
+# judged as counts; an even primitive's turned row has no sine and no |F_pq| to carry its sign back onto the output
+COUNTED = ("primitives_unmatched", "primitives_ambiguous", "pairs_one_side", "even_rows_flipped")
 
 
 def failing_inputs(gaps: dict) -> list[str]:
@@ -253,17 +255,6 @@ def failing_inputs(gaps: dict) -> list[str]:
 def input_verdict(gaps: dict) -> bool:
     """True when every judged input agrees: no primitive or pair on one side only, none ambiguous, every gap within INPUT_RTOL."""
     return not failing_inputs(gaps)
-
-
-def head_low_inputs(t: dict, parity_odd: bool) -> np.ndarray:
-    """(P, 3) the low-level triple the hybrid head reads per pair: `rungC_hybrid.hybrid_inputs`, and under `parity_odd` a mixed pair's
-    F_pq as |F_pq| — the head's own rule in `HybridDeltaH.forward`, repeated here because it sits inside the forward pass."""
-    x = hybrid_inputs(t).numpy().astype(float)
-    if parity_odd:
-        p, q = t["pairs"][:, 0], t["pairs"][:, 1]
-        mixed = (t["podd"][p] ^ t["podd"][q]).numpy()
-        x[:, 0] = np.where(mixed, np.abs(x[:, 0]), x[:, 0])
-    return x
 
 
 def bands(H_low: np.ndarray, masses: np.ndarray, dH: np.ndarray) -> np.ndarray:
@@ -305,7 +296,7 @@ class Networks:
             raise ValueError("the carried networks differ in parity_odd; the gate judges one head")
         _model, cfg = next(iter(self.by_kind.values()))[0]
         t = P.RI.input_tensors_of(d, cfg)
-        return {**numpy_of(t), "x_low": head_low_inputs(t, parity.pop())}
+        return {**numpy_of(t), "x_low": head_low_inputs(t, parity.pop()).numpy().astype(float)}
 
 
 def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng: np.random.Generator) -> dict:

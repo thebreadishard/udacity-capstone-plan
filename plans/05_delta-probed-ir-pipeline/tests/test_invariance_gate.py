@@ -8,10 +8,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "probes"))
 import invariance_gate as G
 from network_invariance_check import random_rotation, transformed
+from rungC_hybrid import head_low_inputs
 
 N_ATOMS, N_PRIM = 4, 5
 SIGNS = np.array([1.0, -1.0, 1.0, -1.0, -1.0])
@@ -42,10 +44,10 @@ def low_triple(F: np.ndarray, pairs: np.ndarray, unsigned: bool) -> np.ndarray:
 
 
 def synthetic(rng: np.random.Generator, unsigned: bool) -> dict:
-    """A stored molecule's tensors: primitives with distinct B rows, one pair per primitive pair (i ≤ j), symmetric pair features."""
+    """A stored molecule's tensors: odd primitives with distinct B rows, one pair per primitive pair (i ≤ j), symmetric pair features."""
     pairs = np.array([(i, j) for i in range(N_PRIM) for j in range(i, N_PRIM)])
     F = symmetric(rng, N_PRIM)
-    return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": F, "podd": rng.integers(0, 2, N_PRIM).astype(float),
+    return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": F, "podd": np.ones(N_PRIM),
             "psin": rng.normal(size=N_PRIM), "pat_cls": rng.integers(0, 4, (N_PRIM, N_PRIM)).astype(float),
             "prim_pool": rng.random((N_PRIM, N_ATOMS)), "pairs": pairs.astype(float), "pcls": rng.integers(0, 3, len(pairs)).astype(float),
             "pfeat": rng.normal(size=(len(pairs), 3)), "x_low": low_triple(F, pairs, unsigned)}
@@ -185,6 +187,25 @@ def test_bands_keeps_a_fixed_count() -> None:
     H = np.zeros((3 * n, 3 * n))
     H[np.diag_indices(3 * n)] = np.linspace(0.0, 1e-3, 3 * n)
     assert len(G.bands(H, np.ones(n), np.zeros_like(H))) == 3 * n - G.RIGID_MOTIONS
+
+
+def test_head_low_inputs_unsigns_only_mixed_pairs() -> None:
+    F = torch.tensor([[1.0, -2.0, -3.0], [-2.0, 4.0, -5.0], [-3.0, -5.0, 6.0]])
+    t = {"F_int": F, "pairs": torch.tensor([[0, 1], [0, 2], [1, 2]]), "podd": torch.tensor([True, False, False])}
+    signed = head_low_inputs(t, parity_odd=False)
+    unsigned = head_low_inputs(t, parity_odd=True)
+    np.testing.assert_array_equal(signed[:, 0].numpy(), [-2.0, -3.0, -5.0])
+    np.testing.assert_array_equal(unsigned[:, 0].numpy(), [2.0, 3.0, -5.0])   # (1, 2) is even-even: its F_pq keeps its sign
+    np.testing.assert_array_equal(unsigned[:, 1:].numpy(), signed[:, 1:].numpy())
+
+
+def test_an_even_primitive_whose_row_turns_fails() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    ref["podd"] = np.array([1.0, 0.0, 1.0, 1.0, 1.0])     # primitive 1 is even, and SIGNS turns its row
+    gaps = G.primitive_gaps(ref, presented(ref, pres, np.arange(N_PRIM), SIGNS, True), pres)
+    assert gaps["even_rows_flipped"] == 1
+    assert G.failing_inputs(gaps) == ["even_rows_flipped"]
 
 
 def test_tie_swaps_swap_two_equivalent_atoms() -> None:
