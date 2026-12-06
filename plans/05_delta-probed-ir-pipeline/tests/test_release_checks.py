@@ -156,6 +156,26 @@ def test_two_nearly_equal_corrections_are_paired_with_each_other_where_they_mix_
     assert np.abs(RC.paired_difference(V_low, a, a)).max() == 0
 
 
+def test_a_paired_difference_lands_at_its_b3lyp_mode_and_turns_sign_with_the_order():
+    """The modes stay B3LYP's while the first spectrum cycles their eigenvalues and the second moves one band past four others: the
+    difference is that band's alone, at its B3LYP mode's place, whatever order either spectrum's bands come in."""
+    rng = np.random.default_rng(3)
+    Q, _ = np.linalg.qr(rng.standard_normal((15, 15)))                 # five atoms of 1 amu: nine vibrations
+    masses = np.ones(5)
+    ev = np.array([1e-9] * 6 + list(np.linspace(1e-3, 9e-3, 9)))
+    lo = Q @ np.diag(ev) @ Q.T
+    cycled = np.concatenate([ev[:6], np.roll(ev[6:], 3)])                # B3LYP mode k gets eigenvalue k - 3 (cyclically)
+    moved = cycled.copy()
+    moved[9] = 5.5e-3                                                    # B3LYP mode 3 (column 9): from 1e-3 past four bands
+    first, second = (RC.spectrum(lo, masses, Q @ np.diag(e) @ Q.T - lo) for e in (cycled, moved))
+    V_low = RC.normal_modes(lo, masses)[2]
+    d = RC.paired_difference(V_low, first, second)
+    expected = RC.spectrum(lo, masses, Q @ np.diag(ev[:6].tolist() + [5.5e-3] * 9) @ Q.T - lo)[0][0] - first[0][0]
+    assert abs(d[3] - expected) < 1e-6 and expected > 100
+    assert np.abs(np.delete(d, 3)).max() < 1e-6
+    np.testing.assert_allclose(RC.paired_difference(V_low, second, first), -d, atol=1e-6)
+
+
 def test_the_hold_outs_must_be_learnt_and_never_leaked(tmp_path, monkeypatch):
     require_frozen_corpus()
     everything = [*POOL_ANALYTIC, *HELD_ANALYTIC]

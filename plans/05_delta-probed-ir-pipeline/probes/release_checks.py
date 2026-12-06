@@ -16,7 +16,8 @@ Networks.md, §4): five checks, each with its numbers, in one record. A failed c
                      difference between the two kinds' corrected band positions (each kind's seed-mean ΔH, what the pipeline
                      prints) is at most the rms difference among the measurement networks' own seeds (single seeds, every pair).
                      Two compared spectra are paired band by band with each other by mode overlap, not each with B3LYP: where a
-                     correction mixes B3LYP modes, a small change of ΔH swaps the partners a spectrum finds in B3LYP.
+                     correction mixes B3LYP modes, a small change of ΔH swaps the partners a spectrum finds in B3LYP. A band's
+                     family is that of the first spectrum's B3LYP partner.
   3 learnt           on each hold-out set (default: the clean hold-out (a) `a8` and the frozen hold-out (b)): per family, the
                      release networks' error — in-sample now — is below the measurement networks' held-out error; both are the
                      product's error (`product_error_read.molecule_read`: the corrected band positions of the seed-mean ΔH against
@@ -74,7 +75,7 @@ DEFINITIONS = {
                       "networks' seed-mean ΔH − under the measurement networks' seed-mean ΔH); 'seed_spread' = rms of the same "
                       "difference between two single measurement seeds, over every pair; the two compared spectra paired band by band "
                       "by mode overlap, each band at the place of the B3LYP partner of the first one's (the measurement seed mean's, "
-                      "a pair's lower seed's), families by the certificate's rule. Under one distribution the seed means of three seeds "
+                      "a pair's earlier-listed seed's), families by the certificate's rule. Under one distribution the seed means of three seeds "
                       "differ by about 0.58 of the single-seed spread, so the bound leaves that margin and no more",
     "holdouts_learnt": "per set and family: rms over the family's bands of the corrected band position's error against ωB97X, the "
                        "seed-mean ΔH of each kind (the licence's quantity); the release networks' is in-sample",
