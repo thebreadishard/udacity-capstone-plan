@@ -5,10 +5,14 @@ explicit swaps of graph-equivalent atoms — by renumbering and turning the stor
 presentation the network's input tensors are built by the inference path (`rungC_infer.input_tensors_of`, the trainer's own functions)
 and compared with the stored presentation's, and the carried networks' corrected band positions are compared mode for mode (sorted).
 
-**The declared gauge.** Wilson's B and the internal force constants F_int may differ by the order of the primitives and by one sign per
-primitive (B row p → s_p B_p, F_pq → s_p s_q F_pq): these only carry the projection and the network's output back to Cartesians. Every
-tensor the head reads — the pair list and its features, the pair and pattern classes, the primitive parities, sines and pooling — must be
-equal after the atom map and the primitive map, within INPUT_RTOL; the Cartesian inputs must transform with the frame. Every printed
+**The declared gauge.** Wilson's B, the internal force constants F_int and the odd primitives' sines `psin` may differ by the order of
+the primitives and by one sign per primitive (B row p → s_p B_p, F_pq → s_p s_q F_pq, psin_p → s_p psin_p): they carry the projection,
+and the sine puts the convention's sign back on an odd pair's output (`rungC_hybrid`, `parity_odd`). Every other tensor the head reads —
+the pair list and its features, the low-level triple (F_pq, F_pp, F_qq) in the orientation the head reads it (|F_pq| for a mixed pair
+under `parity_odd`), the pair and pattern classes, the parities, the pooling — must be equal after the atom map and the primitive map,
+within INPUT_RTOL: a head that reads a signed F_pq fails when a B row turns, as it must, since its output would then need s_p s_q. The
+inputs are compared over the primitives matched on both sides, so an unmatched one does not hide the others. The Cartesian inputs must
+transform with the frame. Every printed
 band, per seed and for the seed mean, must stay within BAND_TOL_CM. A presentation passes only when all of this holds; the gate passes
 only when every presentation of every molecule passes, and it exits 1 otherwise.
 
@@ -30,13 +34,14 @@ PLAN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLAN / "modules" / "08_industry_synthesis"), str(PLAN / "probes"), str(PLAN / "src")]
 from m08 import pipeline as P  # noqa: E402
 from network_invariance_check import random_rotation, smiles_like_order, transformed  # noqa: E402
+from rungC_hybrid import hybrid_inputs  # noqa: E402  (on the path through m08.pipeline)
 from rungC_intensities import mode_intensities  # noqa: E402  (on the path through m08.pipeline)
 
 from dpir.provenance import provenance  # noqa: E402
 
 INPUT_RTOL = 1e-4      # float32 inputs built from a turned geometry agree to about 1e-6; a convention changes them by order one
 BAND_TOL_CM = 0.01     # the printed precision (the design note's 'every printed number to 0.01 cm⁻¹')
-ROW_MATCH = 1e-5       # |cos| of two B rows above 1 - ROW_MATCH: the same primitive
+ROW_MATCH = 1e-5       # |cos| of two B rows above 1 - ROW_MATCH and their lengths within ROW_MATCH: the same primitive
 MIRROR = np.diag([1.0, 1.0, -1.0])
 RIGID_MOTIONS = 6       # translations and rotations of a non-linear molecule
 
@@ -48,9 +53,6 @@ MOLECULES = {
     "A_8448043181": "benzene", "B_0774d4b03f": "thiazole-5-carbaldehyde (control, no graph ties)",
 }
 ATOM_KEYS = ("Z", "masses", "hidx")                       # one value per atom, frame-free
-PRIMITIVE_VECTORS = ("podd", "psin")                      # one value per primitive, read by the head
-PRIMITIVE_MATRICES = ("pat_cls",)                         # primitive × primitive, read by the head
-PAIR_KEYS = ("pcls", "pfeat")                             # one row per entry of `pairs`, read by the head
 
 
 @dataclass(frozen=True)
@@ -143,17 +145,19 @@ def stored_columns(B: np.ndarray, pres: Presentation) -> np.ndarray:
     return rows.reshape(k, 3 * n)
 
 
-def match_primitives(B_ref: np.ndarray, B_cur: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """(index of the presented primitive for each stored one or -1, its sign s_p): rows equal up to sign are the same primitive."""
-    a = B_ref / np.linalg.norm(B_ref, axis=1, keepdims=True)
-    b = B_cur / np.linalg.norm(B_cur, axis=1, keepdims=True)
+def match_primitives(B_ref: np.ndarray, B_cur: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+    """(index of the presented primitive for each stored one or -1, its sign s_p, how many stored primitives share their presented row
+    with another and are left unmatched): rows equal up to sign — direction and length — are the same primitive."""
+    norm_ref, norm_cur = np.linalg.norm(B_ref, axis=1), np.linalg.norm(B_cur, axis=1)
+    a, b = B_ref / norm_ref[:, None], B_cur / norm_cur[:, None]
     cos = a @ b.T
     best = np.argmax(np.abs(cos), axis=1)
     value = cos[np.arange(len(best)), best]
-    found = np.abs(value) > 1 - ROW_MATCH
-    if len(set(best[found].tolist())) != int(found.sum()):
-        raise ValueError("two stored primitives match one presented primitive")
-    return np.where(found, best, -1), np.where(found, np.sign(value), 0.0)
+    found = (np.abs(value) > 1 - ROW_MATCH) & (np.abs(norm_cur[best] / norm_ref - 1.0) < ROW_MATCH)
+    rows, counts = np.unique(best[found], return_counts=True)
+    shared = found & np.isin(best, rows[counts > 1])
+    found &= ~shared
+    return np.where(found, best, -1), np.where(found, np.sign(value), 0.0), int(shared.sum())
 
 
 def relative_gap(a: np.ndarray, b: np.ndarray) -> float:
@@ -168,8 +172,8 @@ def numpy_of(t: dict) -> dict:
 
 
 def atom_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
-    """The atom tensors: frame-free ones renumbered, the classes and the element-wise mass weight renumbered on both axes, positions
-    and H_low turned too."""
+    """The atom tensors: frame-free ones renumbered, the classes renumbered on both axes, positions and H_low turned too. `mw` is the
+    loss's mass weight, not an input, and `masses` covers it."""
     p = pres.perm
     gaps = {k: relative_gap(ref[k][p], cur[k]) for k in ATOM_KEYS}
     gaps["cls"] = relative_gap(ref["cls"][np.ix_(p, p)], cur["cls"])
@@ -179,66 +183,94 @@ def atom_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
     big = np.kron(np.eye(n), pres.M)
     idx = (3 * p[:, None] + np.arange(3)[None, :]).ravel()
     gaps["H_low"] = relative_gap(big @ ref["H_low"][np.ix_(idx, idx)] @ big.T, cur["H_low"])
-    gaps["mw"] = relative_gap(ref["mw"][np.ix_(idx, idx)], cur["mw"])
     return gaps
 
 
 def pair_rows(t: dict, to_ref: np.ndarray | None) -> dict:
-    """Each pair's (pcls, pfeat) by its primitives, as an unordered key; `to_ref` renames presented primitives to stored ones."""
+    """Each pair's (pcls, pfeat, x_low, reversed) by its primitives as an unordered key — x_low as the head reads it, so a pair that
+    arrives reversed carries F_qq where the stored one has F_pp; `to_ref` renames presented primitives to stored ones (-1: unmatched,
+    the pair is left out)."""
     rows = {}
     for r, (i, j) in enumerate(t["pairs"].astype(int)):
         a, b = (int(i), int(j)) if to_ref is None else (int(to_ref[i]), int(to_ref[j]))
-        rows[(min(a, b), max(a, b))] = (t["pcls"][r], t["pfeat"][r])
+        if a < 0 or b < 0:
+            continue
+        rows[(min(a, b), max(a, b))] = (t["pcls"][r], t["pfeat"][r], t["x_low"][r], a > b)
     return rows
 
 
 def primitive_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
-    """The primitive tensors under the declared gauge: B and F_int up to order and sign, every head input up to order only."""
-    pi, s = match_primitives(stored_columns(ref["B"], pres), cur["B"])
-    gaps = {"primitives_stored": len(pi), "primitives_presented": len(cur["B"]), "primitives_unmatched": int((pi < 0).sum())}
-    if gaps["primitives_unmatched"] or len(pi) != len(cur["B"]):
-        return gaps
-    gaps["B_gauge"] = relative_gap(s[:, None] * stored_columns(ref["B"], pres), cur["B"][pi])
-    gaps["F_int_gauge"] = relative_gap(np.outer(s, s) * ref["F_int"], cur["F_int"][np.ix_(pi, pi)])
-    gaps["F_int_raw"] = relative_gap(ref["F_int"], cur["F_int"][np.ix_(pi, pi)])
-    gaps["B_rows_flipped"] = int((s < 0).sum())
-    for k in PRIMITIVE_VECTORS:
-        gaps[k] = relative_gap(ref[k], cur[k][pi])
-    for k in PRIMITIVE_MATRICES:
-        gaps[k] = relative_gap(ref[k], cur[k][np.ix_(pi, pi)])
-    gaps["prim_pool"] = relative_gap(ref["prim_pool"][:, pres.perm], cur["prim_pool"][pi])
+    """The primitive tensors under the declared gauge, over the primitives matched on both sides: B, F_int and psin up to order and
+    sign, every other head input up to order only."""
+    B_ref = stored_columns(ref["B"], pres)
+    pi, s, shared = match_primitives(B_ref, cur["B"])
+    m = np.flatnonzero(pi >= 0)
+    c, sm = pi[m], s[m]
+    gaps = {"primitives_stored": len(pi), "primitives_presented": len(cur["B"]), "primitives_unmatched": int((pi < 0).sum()) - shared,
+            "primitives_ambiguous": shared, "B_rows_flipped": int((sm < 0).sum()),
+            "B_gauge": relative_gap(sm[:, None] * B_ref[m], cur["B"][c]),
+            "F_int_gauge": relative_gap(np.outer(sm, sm) * ref["F_int"][np.ix_(m, m)], cur["F_int"][np.ix_(c, c)]),
+            "F_int_raw": relative_gap(ref["F_int"][np.ix_(m, m)], cur["F_int"][np.ix_(c, c)]),
+            "psin_gauge": relative_gap(sm * ref["psin"][m], cur["psin"][c]),
+            "podd": relative_gap(ref["podd"][m], cur["podd"][c]),
+            "pat_cls": relative_gap(ref["pat_cls"][np.ix_(m, m)], cur["pat_cls"][np.ix_(c, c)]),
+            "prim_pool": relative_gap(ref["prim_pool"][m][:, pres.perm], cur["prim_pool"][c])}
     gaps.update(pair_gaps(ref, cur, pi))
     return gaps
 
 
 def pair_gaps(ref: dict, cur: dict, pi: np.ndarray) -> dict:
-    """Pairs present on one side only, and the largest class and feature gaps of the pairs on both."""
-    to_ref = np.empty(len(pi), dtype=int)
-    to_ref[pi] = np.arange(len(pi))
-    a, b = pair_rows(ref, None), pair_rows(cur, to_ref)
+    """Pairs of matched primitives present on one side only, how many arrive reversed, and the largest class, feature and low-level
+    gaps of the pairs on both."""
+    matched = np.flatnonzero(pi >= 0)
+    to_ref = np.full(len(cur["B"]), -1, dtype=int)
+    to_ref[pi[matched]] = matched
+    on_both = np.zeros(len(pi), dtype=bool)
+    on_both[matched] = True
+    a = {k: v for k, v in pair_rows(ref, None).items() if on_both[k[0]] and on_both[k[1]]}
+    b = pair_rows(cur, to_ref)
     common = sorted(a.keys() & b.keys())
-    out = {"pairs_one_side": len(a.keys() ^ b.keys()), "pcls": 0.0, "pfeat": 0.0}
-    if common:
-        out["pcls"] = relative_gap(np.array([a[k][0] for k in common]), np.array([b[k][0] for k in common]))
-        out["pfeat"] = relative_gap(np.stack([a[k][1] for k in common]), np.stack([b[k][1] for k in common]))
+    out = {"pairs_one_side": len(a.keys() ^ b.keys()), "pairs_reversed": int(sum(b[k][3] for k in common)),
+           "pcls": 0.0, "pfeat": 0.0, "x_low": 0.0}
+    for n, key in enumerate(("pcls", "pfeat", "x_low")):
+        if common:
+            out[key] = relative_gap(np.stack([a[k][n] for k in common]), np.stack([b[k][n] for k in common]))
     return out
 
 
-GAUGE_FREE = ("F_int_raw", "B_rows_flipped", "primitives_stored", "primitives_presented")   # reported, not judged
+GAUGE_FREE = ("F_int_raw", "B_rows_flipped", "pairs_reversed", "primitives_stored", "primitives_presented")   # reported, not judged
+COUNTED = ("primitives_unmatched", "primitives_ambiguous", "pairs_one_side")                               # judged as counts
+
+
+def failing_inputs(gaps: dict) -> list[str]:
+    """The judged inputs of one presentation that break the gauge."""
+    bad = [k for k in COUNTED if gaps.get(k, 0)]
+    if gaps["primitives_stored"] != gaps["primitives_presented"]:
+        bad.append("primitive_count")
+    return bad + [k for k, v in gaps.items() if k not in GAUGE_FREE and k not in COUNTED and v > INPUT_RTOL]
 
 
 def input_verdict(gaps: dict) -> bool:
-    """True when every judged input agrees: no primitive or pair on one side only, every gap within INPUT_RTOL."""
-    if gaps.get("primitives_unmatched", 0) or gaps["primitives_stored"] != gaps["primitives_presented"] or gaps.get("pairs_one_side", 0):
-        return False
-    return all(v <= INPUT_RTOL for k, v in gaps.items() if k not in GAUGE_FREE and k not in ("primitives_unmatched", "pairs_one_side"))
+    """True when every judged input agrees: no primitive or pair on one side only, none ambiguous, every gap within INPUT_RTOL."""
+    return not failing_inputs(gaps)
+
+
+def head_low_inputs(t: dict, parity_odd: bool) -> np.ndarray:
+    """(P, 3) the low-level triple the hybrid head reads per pair: `rungC_hybrid.hybrid_inputs`, and under `parity_odd` a mixed pair's
+    F_pq as |F_pq| — the head's own rule in `HybridDeltaH.forward`, repeated here because it sits inside the forward pass."""
+    x = hybrid_inputs(t).numpy().astype(float)
+    if parity_odd:
+        p, q = t["pairs"][:, 0], t["pairs"][:, 1]
+        mixed = (t["podd"][p] ^ t["podd"][q]).numpy()
+        x[:, 0] = np.where(mixed, np.abs(x[:, 0]), x[:, 0])
+    return x
 
 
 def bands(H_low: np.ndarray, masses: np.ndarray, dH: np.ndarray) -> np.ndarray:
     """The 3N - 6 sorted signed wavenumbers (cm⁻¹) of the corrected Hessian left after the six of smallest size, the rigid motions
     (every molecule of the set is non-linear): a fixed count, so a soft mode crossing the printed 20 cm⁻¹ cut is a change of value,
     not of length, and the rigid modes' numerical noise is not read."""
-    freq = mode_intensities(H_low + dH, masses, np.zeros((3, H_low.shape[0])), vib_min_cm=0.0)[0]
+    freq = mode_intensities(H_low + dH, masses, np.zeros((3, H_low.shape[0])), vib_min_cm=-1.0)[0]   # every value: the cut is |f| >
     return np.sort(freq[np.argsort(np.abs(freq))[RIGID_MOTIONS:]])
 
 
@@ -268,8 +300,12 @@ class Networks:
         settings = {repr(cfg) for nets in self.by_kind.values() for _m, cfg in nets}
         if len(settings) != 1:
             raise ValueError(f"the carried networks build their inputs in {len(settings)} ways; the gate compares one")
+        parity = {bool(m.parity_odd) for nets in self.by_kind.values() for m, _cfg in nets}
+        if len(parity) != 1:
+            raise ValueError("the carried networks differ in parity_odd; the gate judges one head")
         _model, cfg = next(iter(self.by_kind.values()))[0]
-        return numpy_of(P.RI.input_tensors_of(d, cfg))
+        t = P.RI.input_tensors_of(d, cfg)
+        return {**numpy_of(t), "x_low": head_low_inputs(t, parity.pop())}
 
 
 def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng: np.random.Generator) -> dict:
@@ -313,14 +349,6 @@ def summary_rows(record: dict) -> list[str]:
     return lines
 
 
-def failing_inputs(gaps: dict) -> list[str]:
-    """The judged inputs of one presentation that break the gauge."""
-    bad = [k for k in ("primitives_unmatched", "pairs_one_side") if gaps.get(k, 0)]
-    if gaps["primitives_stored"] != gaps["primitives_presented"]:
-        bad.append("primitive_count")
-    return bad + [k for k, v in gaps.items() if k not in GAUGE_FREE and k not in ("primitives_unmatched", "pairs_one_side") and v > INPUT_RTOL]
-
-
 def write_atomic(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text, encoding="utf-8")
@@ -340,6 +368,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a = ap.parse_args(argv)
     if a.rotations < 1 or a.listings < 2 or a.ties < 0:
         ap.error("--rotations ≥ 1, --listings ≥ 2 (one random and one SMILES-like), --ties ≥ 0")
+    missing = [str(p.parent) for p in (a.out, a.table) if p is not None and not p.parent.is_dir()]
+    if missing:
+        ap.error(f"no folder {missing} for the record")
     unknown = [m for m in a.molecules if not (P.CORPUS / m / P.RI.LOW_HESSIAN).exists()]
     if unknown:
         ap.error(f"no {P.RI.LOW_HESSIAN} in the corpus for {unknown}")

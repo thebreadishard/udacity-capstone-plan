@@ -1,5 +1,6 @@
 """The invariance gate's own logic on synthetic tensors (no network, no corpus): the frame and listing maps, the primitive matching, the
-declared gauge — B and F_int may change sign per primitive, a head input may not — and the tie swaps."""
+declared gauge — B, F_int and psin may change sign per primitive, a head input may not — the orientation of the head's low-level
+triple, the atom tensors and the tie swaps."""
 from __future__ import annotations
 
 import sys
@@ -13,6 +14,7 @@ import invariance_gate as G
 from network_invariance_check import random_rotation, transformed
 
 N_ATOMS, N_PRIM = 4, 5
+SIGNS = np.array([1.0, -1.0, 1.0, -1.0, -1.0])
 
 
 def symmetric(rng: np.random.Generator, n: int) -> np.ndarray:
@@ -26,86 +28,163 @@ def test_back_to_stored_inverts_the_presentation(mirror: bool) -> None:
     M = random_rotation(rng) @ (G.MIRROR if mirror else np.eye(3))
     pres = G.Presentation("x", rng.permutation(N_ATOMS), M)
     H = symmetric(rng, 3 * N_ATOMS)
-    presented, _ = transformed(H, rng.normal(size=(N_ATOMS, 3)), pres.perm, pres.M)
-    np.testing.assert_allclose(G.back_to_stored(presented, pres), H, atol=1e-12)
+    presented_H, _ = transformed(H, rng.normal(size=(N_ATOMS, 3)), pres.perm, pres.M)
+    np.testing.assert_allclose(G.back_to_stored(presented_H, pres), H, atol=1e-12)
 
 
-def synthetic(rng: np.random.Generator) -> dict:
-    """A stored molecule's tensors: primitives with distinct B rows, one pair per primitive pair."""
+def low_triple(F: np.ndarray, pairs: np.ndarray, unsigned: bool) -> np.ndarray:
+    """The head's (F_pq, F_pp, F_qq) per pair; `unsigned` stands in for a head that reads |F_pq|."""
+    p, q = pairs[:, 0], pairs[:, 1]
+    x = np.stack([F[p, q], F[p, p], F[q, q]], -1)
+    if unsigned:
+        x[:, 0] = np.abs(x[:, 0])
+    return x
+
+
+def synthetic(rng: np.random.Generator, unsigned: bool) -> dict:
+    """A stored molecule's tensors: primitives with distinct B rows, one pair per primitive pair (i ≤ j), symmetric pair features."""
     pairs = np.array([(i, j) for i in range(N_PRIM) for j in range(i, N_PRIM)])
-    return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": symmetric(rng, N_PRIM), "podd": rng.integers(0, 2, N_PRIM).astype(float),
+    F = symmetric(rng, N_PRIM)
+    return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": F, "podd": rng.integers(0, 2, N_PRIM).astype(float),
             "psin": rng.normal(size=N_PRIM), "pat_cls": rng.integers(0, 4, (N_PRIM, N_PRIM)).astype(float),
             "prim_pool": rng.random((N_PRIM, N_ATOMS)), "pairs": pairs.astype(float), "pcls": rng.integers(0, 3, len(pairs)).astype(float),
-            "pfeat": rng.normal(size=(len(pairs), 3))}
+            "pfeat": rng.normal(size=(len(pairs), 3)), "x_low": low_triple(F, pairs, unsigned)}
 
 
-def presented(ref: dict, pres: G.Presentation, order: np.ndarray, signs: np.ndarray) -> dict:
-    """The same molecule as a correct builder gives it under `pres`: primitives in `order`, B rows signed, F_int in the gauge, head inputs
-    carried unchanged."""
+def presented(ref: dict, pres: G.Presentation, order: np.ndarray, signs: np.ndarray, unsigned: bool) -> dict:
+    """The same molecule as the builder gives it under `pres`: primitives in `order`, B rows and psin signed, F_int in the gauge, each
+    pair listed (i ≤ j) in the presented numbering with its symmetric features, the triple read from the presented F_int."""
     inv = np.argsort(order)
-    B = (signs[:, None] * G.stored_columns(ref["B"], pres))[order]
+    F = (np.outer(signs, signs) * ref["F_int"])[np.ix_(order, order)]
     pairs = np.array([sorted((inv[i], inv[j])) for i, j in ref["pairs"].astype(int)])
-    return {"B": B, "F_int": (np.outer(signs, signs) * ref["F_int"])[np.ix_(order, order)], "podd": ref["podd"][order],
-            "psin": ref["psin"][order], "pat_cls": ref["pat_cls"][np.ix_(order, order)], "prim_pool": ref["prim_pool"][order][:, pres.perm],
-            "pairs": pairs.astype(float), "pcls": ref["pcls"].copy(), "pfeat": ref["pfeat"].copy()}
+    return {"B": (signs[:, None] * G.stored_columns(ref["B"], pres))[order], "F_int": F, "podd": ref["podd"][order],
+            "psin": (signs * ref["psin"])[order], "pat_cls": ref["pat_cls"][np.ix_(order, order)],
+            "prim_pool": ref["prim_pool"][order][:, pres.perm], "pairs": pairs.astype(float), "pcls": ref["pcls"].copy(),
+            "pfeat": ref["pfeat"].copy(), "x_low": low_triple(F, pairs, unsigned)}
 
 
-@pytest.fixture
-def case() -> tuple[dict, G.Presentation, np.ndarray, np.ndarray]:
+def presentation(rng: np.random.Generator) -> G.Presentation:
+    return G.Presentation("x", rng.permutation(N_ATOMS), random_rotation(rng) @ G.MIRROR)
+
+
+def test_match_primitives_finds_order_and_sign() -> None:
     rng = np.random.default_rng(7)
-    ref = synthetic(rng)
-    pres = G.Presentation("x", rng.permutation(N_ATOMS), random_rotation(rng) @ G.MIRROR)
-    return ref, pres, rng.permutation(N_PRIM), np.array([1.0, -1.0, 1.0, -1.0, -1.0])
-
-
-def test_match_primitives_finds_order_and_sign(case) -> None:
-    ref, pres, order, signs = case
-    cur = presented(ref, pres, order, signs)
-    pi, s = G.match_primitives(G.stored_columns(ref["B"], pres), cur["B"])
+    ref, pres, order = synthetic(rng, True), presentation(rng), rng.permutation(N_PRIM)
+    cur = presented(ref, pres, order, SIGNS, True)
+    pi, s, shared = G.match_primitives(G.stored_columns(ref["B"], pres), cur["B"])
     np.testing.assert_array_equal(pi, np.argsort(order))
-    np.testing.assert_array_equal(s, signs)
+    np.testing.assert_array_equal(s, SIGNS)
+    assert shared == 0
 
 
-def test_a_missing_primitive_is_unmatched(case) -> None:
-    ref, pres, order, signs = case
-    cur = presented(ref, pres, order, signs)
-    cur["B"][0] = np.random.default_rng(3).normal(size=cur["B"].shape[1])
-    pi, _ = G.match_primitives(G.stored_columns(ref["B"], pres), cur["B"])
-    assert (pi < 0).sum() == 1
-
-
-def test_the_declared_gauge_passes(case) -> None:
-    ref, pres, order, signs = case
-    gaps = G.primitive_gaps(ref, presented(ref, pres, order, signs), pres)
+def test_the_declared_gauge_passes() -> None:
+    """Rows reordered without reversing a pair (a monotone order), B rows and sines turned, a head that reads |F_pq|."""
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    gaps = G.primitive_gaps(ref, presented(ref, pres, np.arange(N_PRIM), SIGNS, True), pres)
     assert G.input_verdict(gaps), G.failing_inputs(gaps)
     assert gaps["B_rows_flipped"] == 3
     assert gaps["F_int_raw"] > G.INPUT_RTOL            # reported: the gauge changes the raw F_int, and that is allowed
 
 
-def test_a_signed_head_input_fails(case) -> None:
-    ref, pres, order, signs = case
-    cur = presented(ref, pres, order, signs)
-    cur["psin"] = signs[order] * cur["psin"]            # a head input that follows the B-row sign: the defect the gate exists for
-    gaps = G.primitive_gaps(ref, cur, pres)
-    assert not G.input_verdict(gaps)
-    assert "psin" in G.failing_inputs(gaps)
+def test_psin_that_ignores_the_turned_row_fails() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    cur = presented(ref, pres, np.arange(N_PRIM), SIGNS, True)
+    cur["psin"] = ref["psin"].copy()                    # the sine kept although B's row turned: the output's sign would be wrong
+    assert "psin_gauge" in G.failing_inputs(G.primitive_gaps(ref, cur, pres))
 
 
-def test_f_int_outside_the_gauge_fails(case) -> None:
-    ref, pres, order, signs = case
-    cur = presented(ref, pres, order, signs)
+def test_a_signed_f_pq_fails_when_a_row_turns() -> None:
+    """A head that reads the signed F_pq: its output would need s_p s_q, which nothing puts back."""
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, False), presentation(rng)
+    gaps = G.primitive_gaps(ref, presented(ref, pres, np.arange(N_PRIM), SIGNS, False), pres)
+    assert G.failing_inputs(gaps) == ["x_low"]
+
+
+def test_a_reversed_pair_fails_on_the_triple_only() -> None:
+    """Reordering primitives reverses some pairs: F_pp and F_qq swap in the head's input; pfeat (symmetric) cannot see it."""
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    gaps = G.primitive_gaps(ref, presented(ref, pres, np.arange(N_PRIM)[::-1], np.ones(N_PRIM), True), pres)
+    assert gaps["pairs_reversed"] > 0
+    assert G.failing_inputs(gaps) == ["x_low"]
+
+
+def test_f_int_outside_the_gauge_fails() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres, order = synthetic(rng, True), presentation(rng), rng.permutation(N_PRIM)
+    cur = presented(ref, pres, order, SIGNS, True)
     cur["F_int"] = ref["F_int"][np.ix_(order, order)]   # the stored signs kept although B's rows turned
     assert "F_int_gauge" in G.failing_inputs(G.primitive_gaps(ref, cur, pres))
 
 
-def test_a_pair_on_one_side_fails(case) -> None:
-    ref, pres, order, signs = case
-    cur = presented(ref, pres, order, signs)
-    for k in ("pairs", "pcls", "pfeat"):
+def test_an_unmatched_primitive_does_not_hide_the_others() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    cur = presented(ref, pres, np.arange(N_PRIM), SIGNS, True)
+    cur["B"][0] = np.random.default_rng(3).normal(size=cur["B"].shape[1])
+    cur["pat_cls"][1, 2] += 1.0                          # a head input of two matched primitives differs as well
+    gaps = G.primitive_gaps(ref, cur, pres)
+    assert gaps["primitives_unmatched"] == 1
+    assert set(G.failing_inputs(gaps)) == {"primitives_unmatched", "pat_cls"}   # its pairs are left out on both sides
+
+
+def test_a_parallel_row_of_another_length_is_another_primitive() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    cur = presented(ref, pres, np.arange(N_PRIM), SIGNS, True)
+    cur["B"][2] *= 1.5                                  # same direction, other length: not the stored primitive
+    gaps = G.primitive_gaps(ref, cur, pres)
+    assert gaps["primitives_unmatched"] == 1
+    assert gaps["B_gauge"] < 1e-12
+
+
+def test_a_shared_row_is_recorded_not_raised() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    ref["B"][1] = -ref["B"][0]                           # two stored primitives equal up to sign: both match one presented row
+    cur = presented(ref, pres, np.arange(N_PRIM), np.ones(N_PRIM), True)
+    gaps = G.primitive_gaps(ref, cur, pres)
+    assert gaps["primitives_ambiguous"] >= 2
+    assert "primitives_ambiguous" in G.failing_inputs(gaps)
+
+
+def test_a_pair_on_one_side_fails() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    cur = presented(ref, pres, np.arange(N_PRIM), SIGNS, True)
+    for k in ("pairs", "pcls", "pfeat", "x_low"):
         cur[k] = cur[k][1:]
     gaps = G.primitive_gaps(ref, cur, pres)
     assert gaps["pairs_one_side"] == 1
     assert not G.input_verdict(gaps)
+
+
+def atoms(rng: np.random.Generator) -> dict:
+    n = N_ATOMS
+    return {"Z": rng.integers(1, 9, n).astype(float), "masses": rng.random(n) * 10, "hidx": rng.integers(0, 3, n).astype(float),
+            "cls": rng.integers(0, 4, (n, n)).astype(float), "pos": rng.normal(size=(n, 3)), "H_low": symmetric(rng, 3 * n)}
+
+
+def test_atom_tensors_follow_the_presentation_and_a_wrong_one_fails() -> None:
+    rng = np.random.default_rng(5)
+    ref, pres = atoms(rng), presentation(rng)
+    H, pos = transformed(ref["H_low"], ref["pos"], pres.perm, pres.M)
+    p = pres.perm
+    cur = {"Z": ref["Z"][p], "masses": ref["masses"][p], "hidx": ref["hidx"][p], "cls": ref["cls"][np.ix_(p, p)], "pos": pos, "H_low": H}
+    assert max(G.atom_gaps(ref, cur, pres).values()) < 1e-12
+    cur["masses"] = ref["masses"].copy()                 # masses left in the stored listing
+    assert G.atom_gaps(ref, cur, pres)["masses"] > G.INPUT_RTOL
+
+
+def test_bands_keeps_a_fixed_count() -> None:
+    """3N - 6 values whatever their size: a soft mode below 20 cm⁻¹ stays in the comparison."""
+    n = N_ATOMS
+    H = np.zeros((3 * n, 3 * n))
+    H[np.diag_indices(3 * n)] = np.linspace(0.0, 1e-3, 3 * n)
+    assert len(G.bands(H, np.ones(n), np.zeros_like(H))) == 3 * n - G.RIGID_MOTIONS
 
 
 def test_tie_swaps_swap_two_equivalent_atoms() -> None:
