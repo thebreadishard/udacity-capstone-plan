@@ -34,8 +34,12 @@ from learning_curve_layerA_v2_descriptors import bond_graph
 ANGLE_CHOICES: tuple[str, ...] = ("geometric", "canonical")
 DIHEDRAL_ENCODINGS: tuple[str, ...] = ("raw", "cos", "cossin")
 LINEAR_REFERENCES: tuple[str, ...] = ("lab", "molecule")
-AXIS_GAP = 1e-6    # rounding turns the axis by about 1e-16 / gap; the corpus's smallest relative gap is 0.43 (06 Dec 2026)
-SIGN_TIE = 1e-9    # above rotation rounding (1e-15); the corpus's smallest relative third moment is 9e-7
+# a distortion turns the axis by about its size over the gap: below 1e-2 (an allene's 4e-4) the axis would jump between near-identical
+# geometries, so such a centre is refused; the corpus's smallest relative gap is 0.43 (06 Dec 2026)
+AXIS_GAP = 1e-2
+# above rotation rounding (1e-15); the corpus's smallest relative third moment, 9e-7, is a near-symmetry's optimiser noise: there the
+# sign follows the noise and a new optimisation can turn both bends' rows, a sign gauge the head must be covariant under (TASKS 349 step 2)
+SIGN_TIE = 1e-9
 
 
 @dataclass(frozen=True)
