@@ -36,6 +36,7 @@ SMOKE_HOLDOUT = 3
 NAMED_SIZES = ("all", "half")
 RELEASE_LAYERS = frozenset({"A", "A2"})   # hold-out (a) is drawn from layer A, hold-out (b) from layer A2 (`e6_learning_curve.splits`)
 HYBRID_ONLY = {"sqm_scale": "--sqm-scale", "pair_features": "--pair-features", "parity_odd_mixed": "--parity-odd-mixed",
+               "sign_carrier": "--sign-carrier",
                "hinge_feature": "--hinge-feature", "save_model": "--save-model"}
 
 
@@ -97,6 +98,7 @@ class TrainConfig(BaseModel):
     sqm_scale: bool = False
     pair_features: bool = False
     parity_odd_mixed: bool = False
+    sign_carrier: bool = False                                          # TASKS 349: sign-free inputs, ΔF_pq = F_low,pq · h
     hybrid_hidden: int = Field(HYBRID_HIDDEN, ge=1)
     pattern: Literal["c", "d", "e", "f"] = "c"
     angle_choice: Literal["geometric", "canonical"] = "geometric"      # TASKS 149: v1.5's candidate is canonical with dihedral cos
@@ -172,7 +174,7 @@ class TrainConfig(BaseModel):
     def primitives(self) -> PrimitiveSettings:
         """How the primitives are built and how a dihedral enters the pair features (`internal_coords`)."""
         return PrimitiveSettings(angle_choice=self.angle_choice, dihedral_encoding=self.dihedral_encoding,
-                                 linear_reference=self.linear_reference)
+                                 linear_reference=self.linear_reference, sign_free=self.sign_carrier and self.pair_features)
 
     def missing_files(self) -> list[str]:
         """Input files the run names that do not exist — checked before the corpus is loaded."""
@@ -306,6 +308,10 @@ CONFLICTS: tuple[tuple[Callable[[TrainConfig], object], str], ...] = (   # (trut
      "--hybrid-hidden sets the width of the hybrid head; the Cartesian head has none"),
     (lambda c: c.parity_odd_mixed and c.pair_features,
      "--parity-odd-mixed with --pair-features: rung B's pair features carry signed primitive values (parity-odd)"),
+    (lambda c: c.sign_carrier and c.parity_odd_mixed,
+     "--sign-carrier with --parity-odd-mixed: the carrier replaces the sine factor"),
+    (lambda c: c.sign_carrier and c.pair_features and c.dihedral_encoding != "cos",
+     "--sign-carrier with --pair-features needs --dihedral-encoding cos: raw and cossin carry a dihedral's sign"),
     (lambda c: c.head == "hybrid" and c.scale == "class",
      "--scale class sets the Cartesian head's output scale; the hybrid head has none"),
     (lambda c: c.aux != "both" and (c.kdiag_weight or c.kring_weight != KRING_WEIGHT),
@@ -451,6 +457,10 @@ def build_parser(description: str) -> argparse.ArgumentParser:
     ap.add_argument("--pair-features", action="store_true", help="hybrid head: rung B's 66 pair features beside the encoder's features")
     ap.add_argument("--parity-odd-mixed", action="store_true", help="hybrid head (TASKS 52): reflection-equivariant — a pair of a parity-odd "
                     "primitive (dihedral, wag) and an even one gets ΔF = r · sin(odd value) and |F_pq| as input; off = the carried models' head")
+    ap.add_argument("--sign-carrier", action="store_true", help="hybrid head (TASKS 349): every input sign-free and an off-diagonal "
+                    "ΔF_pq = F_low,pq · h, covariant under every row-sign convention (mirror, atom order, the sign of a molecule linear "
+                    "reference; the lab reference is not a sign convention); replaces "
+                    "--parity-odd-mixed; off = the carried models' head")
     ap.add_argument("--hybrid-hidden", type=int, default=HYBRID_HIDDEN, help="hybrid head: width of its MLP")
     ap.add_argument("--pattern", default="c", choices=["c", "d", "e", "f"], help="'c' = the registered pattern; 'd' = (c) + disjoint pairs one bond "
                     "apart; 'e' / 'f' = up to two / three bonds apart")

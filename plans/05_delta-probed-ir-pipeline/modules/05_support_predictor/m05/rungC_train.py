@@ -362,7 +362,7 @@ def _hybrid_model(cfg: TrainConfig, tensors: dict, train_ids: list, seed: int, c
     n_pf = int(tensors[train_ids[0]]["pfeat"].shape[1]) if cfg.pair_features else 0
     model = HybridDeltaFModel(aggregation=cfg.aggregation, tensor_input=cfg.tensor_input, sqm_scale=cfg.sqm_scale, class_scale=class_scale,
                               n_pair_features=n_pf, hidden=cfg.hybrid_hidden, n_s=cfg.body_width, n_v=cfg.body_width, n_blocks=cfg.body_blocks,
-                              parity_odd=cfg.parity_odd_mixed)
+                              parity_odd=cfg.parity_odd_mixed, sign_carrier=cfg.sign_carrier)
     model.set_input_scales(input_scales(tensors, train_ids))
     if cfg.pretrained:
         reset = attach_pretrained_body(model, cfg.pretrained, seed, cfg.aggregation, _training_elements(tensors, train_ids), cfg.pretrained_elements)
@@ -714,8 +714,10 @@ def pattern_target(i: str, m: dict, mol: dict, t: dict, cfg, cache_dir: Path) ->
     return PatternTarget(X=X, projected=projected, ratio=ratio, cached=cached)
 
 
-PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference")   # in a record only together, and only when not the carried recipe
-PRE_REFERENCE_KEYS = {"angle_choice", "dihedral_encoding"}   # records from 1 Nov to 6 Dec 2026, built on the lab reference
+# in a record only when not the carried recipe, and then as a leading part of this tuple: records from 1 Nov to 6 Dec 2026 carry the
+# first two (lab reference), records of 6 Dec the first three (signed pair features); any other part is refused
+PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference", "sign_free")
+RECORDED_KEY_SETS = tuple(set(PRIMITIVE_KEYS[:n]) for n in (0, 2, 3, 4))
 
 
 def cache_pattern(cfg) -> str:
@@ -726,18 +728,20 @@ def cache_pattern(cfg) -> str:
 
 
 def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, args: dict, n: int, seed: int,   # noqa: PLR0913  the record's fields
-                      train_ids: list | None = None) -> None:
+                      train_ids: list | None = None, primitives: IC.PrimitiveSettings = IC.CARRIED) -> None:
     """The trained hybrid model with everything needed to rebuild it — state (buffers included), the loss settings, constructor arguments, the
     run's arguments and provenance (decision 55), and the pool it was trained on (inner validation included), so a later read does not
-    re-derive it from a grown corpus."""
+    re-derive it from a grown corpus. The primitive settings are top-level keys only when they are not the carried ones; they come from
+    `primitives`, not from `args`, because `sign_free` is derived, and `args` must rebuild a TrainConfig (the release chain)."""
     ctor = dict(aggregation=args["aggregation"], tensor_input=bool(args["tensor_input"]), sqm_scale=bool(args["sqm_scale"]),
                 n_pair_features=int(model.n_pair_features), hidden=int(model.head[0].out_features), n_s=int(model.body.blocks[0].n_s),
-                n_v=int(model.body.n_v), n_blocks=len(model.body.blocks), parity_odd=bool(model.parity_odd))
+                n_v=int(model.body.n_v), n_blocks=len(model.body.blocks), parity_odd=bool(model.parity_odd),
+                **({"sign_carrier": True} if model.sign_carrier else {}))          # older records rebuild without the key
     torch.save({"state": model.state_dict(), "ctor": ctor, "aux_mode": loss.mode,
                 "aux_class_scale": None if loss.class_scale is None else loss.class_scale.clone(),
                 "kring_weight": float(loss.kring_weight), "kdiag_weight": float(loss.kdiag_weight), "kdiag_mode": loss.kdiag_mode,
                 "pattern": args["pattern"], "aux_target": args["aux_target"], "ls_lam": args["ls_lam"], "head": args["head"],
-                **{k: args[k] for k in PRIMITIVE_KEYS if k in args},
+                **({k: getattr(primitives, k) for k in PRIMITIVE_KEYS} if primitives != IC.CARRIED else {}),
                 "n": n, "seed": seed, "args": args, "provenance": provenance(),
                 "train_ids": None if train_ids is None else list(train_ids)}, path)
 
@@ -772,12 +776,12 @@ class TensorSettings:
 
 def record_primitives(record: dict) -> IC.PrimitiveSettings:
     """A saved model's primitive settings. Records saved before the switches existed (1 Nov 2026) carry no key and were built the
-    carried way; records saved before the linear reference (6 Dec 2026) carry the other two and used the lab's; any other part of
-    the set is refused."""
+    carried way; older records carry a leading part of PRIMITIVE_KEYS and used the defaults of the rest; any other part of the set
+    is refused."""
     keys = set(PRIMITIVE_KEYS) & record.keys()
     if not keys:
         return IC.CARRIED
-    if keys not in (PRE_REFERENCE_KEYS, set(PRIMITIVE_KEYS)):
+    if keys not in RECORDED_KEY_SETS:
         raise ValueError(f"the model record names {sorted(keys)} without the other primitive settings")
     return IC.PrimitiveSettings(**{k: record[k] for k in keys})
 
@@ -1003,6 +1007,7 @@ def new_record(cfg: TrainConfig, corpus: Corpus, target_residuals: dict) -> dict
                 target_residuals=target_residuals, pair_class_names=list(PAIR_CLASS_NAMES), substituted_analytic=corpus.substituted,
                 curve={}, zero_rule={h: zero_rule(corpus.mols, ids, corpus.pool) for h, ids in t.items() if ids},
                 **({"family_scale": cfg.family_scale} if cfg.family_scale else {}),
+                **({"sign_carrier": True} if cfg.sign_carrier else {}),
                 **({k: getattr(cfg.primitives, k) for k in PRIMITIVE_KEYS} if cfg.primitives != IC.CARRIED else {}),
                 **({"distortion_file": cfg.distortion_file} if cfg.distortion_file else {}),
                 **({"selection_split": cfg.selection_split, "holdout_sel": t["sel"]} if "sel" in t else {}))
@@ -1037,10 +1042,12 @@ def table_header(cfg: TrainConfig, date: str) -> list[str]:
         recipe += "; rank-2 tensor input"
     if cfg.head == "hybrid":
         recipe += f"; hybrid head{' + SQM α' if cfg.sqm_scale else ''}{' + rung B pair features' if cfg.pair_features else ''}"
+        recipe += " + sign carrier (ΔF_pq = F_low,pq · h)" if cfg.sign_carrier else ""
     if cfg.pattern != "c":
         recipe += f"; pattern {cfg.pattern}"
     if cfg.primitives != IC.CARRIED:
-        recipe += f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}, linear reference {cfg.linear_reference}"
+        recipe += (f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}, linear reference {cfg.linear_reference}"
+                   + (", sign-free pair features" if cfg.primitives.sign_free else ""))
     if cfg.aux_target in ("ls", "kfit"):
         recipe += f"; {cfg.aux_target} pattern target (λ_rel {cfg.ls_lam:g})"
     if cfg.network_kind == NK.RELEASE:
@@ -1080,9 +1087,10 @@ def train_and_read(cfg: TrainConfig, corpus: Corpus, tensors: dict, n: int, seed
         # an optional key only when used, so checkpoints without it keep their settings
         unused = {k for k, v in (("family_scale", cfg.family_scale), ("distortion_file", cfg.distortion_file),
                                  ("selection_split", cfg.selection_split)) if v is None}
+        unused |= set() if cfg.sign_carrier else {"sign_carrier"}
         unused.add("event_log")                                          # where the curves go says nothing about the model
         unused |= set(PRIMITIVE_KEYS) if cfg.primitives == IC.CARRIED else set()
-        save_hybrid_model(model, trained.loss, path, cfg.model_dump(exclude=unused), n, seed, train_ids=tr)
+        save_hybrid_model(model, trained.loss, path, cfg.model_dump(exclude=unused), n, seed, train_ids=tr, primitives=cfg.primitives)
         log(f"  model saved: {path}")
     out = {"seed": seed, "train_history": trained.history, "output_scale": trained.output_scale, "class_scale": trained.class_scale,
            "aux_class_scale": None if trained.loss.class_scale is None else trained.loss.class_scale.tolist(),

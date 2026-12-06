@@ -10,22 +10,29 @@ import pytest
 torch = pytest.importorskip("torch")
 M05 = Path(__file__).resolve().parents[1] / "modules" / "05_support_predictor" / "m05"
 sys.path.insert(0, str(M05))
+import internal_coords as IC  # noqa: E402
 import rungC_equivariant as RC  # noqa: E402
 import rungC_hybrid as RH  # noqa: E402
 
 torch.set_num_threads(1)
 
 
-def _hybrid_tensors(m, R=None):
+def _hybrid_tensors(m, R=None, settings=None):
     """Tensors (water, or any small stand-in) with the pattern from e7_rungB_pairs on the (optionally rotated)
-    geometry; F_int = B⁺ᵀ H_low B⁺, as the loader builds it."""
+    geometry; F_int = B⁺ᵀ H_low B⁺, as the loader builds it. With `settings` the pair features are built under them from that F_int
+    (without: the carried construction on an identity F_low, as these tests always did)."""
     geometric = pytest.importorskip("geometric")  # noqa: F841
     import e7_rungB_pairs as RB
     pos = m["pos"] if R is None else m["pos"] @ R.T
     H = m["H_low"] if R is None else RC.transform_hessian(m["H_low"], R)
     symbols = m["symbols"]
     K0 = RB.T2.internals(symbols, pos)[0].shape[0]                     # was np.eye(3): right for water only (13 Oct 2026)
-    pairs, feat, pcls, B, atoms = RB.molecule_pairs(symbols, pos, np.eye(K0), return_atoms=True)
+    if settings is None:
+        pairs, feat, pcls, B, atoms = RB.molecule_pairs(symbols, pos, np.eye(K0), return_atoms=True)
+    else:
+        B_s = RB.T2.internals(symbols, pos, settings)[0]
+        F_s = np.linalg.pinv(B_s).T @ H @ np.linalg.pinv(B_s)
+        pairs, feat, pcls, B, atoms = RB.molecule_pairs(symbols, pos, F_s, return_atoms=True, settings=settings)
     Bp = np.linalg.pinv(B)
     F_int = Bp.T @ H @ Bp                                               # 13 Oct 2026: the loader's F_low (was a fixed synthetic matrix, which
                                                                         # does not transform with the frame and broke the α term's reflection)
@@ -210,3 +217,121 @@ def test_primitive_parity_finds_dihedrals_odd_and_bonds_even():
     assert all(o == (k in ("dihedral", "oop")) for o, k in zip(odd, kinds, strict=True)) and np.allclose(s, 0.0, atol=1e-12)   # planar: sin = 0
     with pytest.raises(ValueError, match="pair features"):
         RH.HybridDeltaFModel(parity_odd=True, n_pair_features=3)
+
+
+SIGN_FREE = IC.PrimitiveSettings(dihedral_encoding="cos", sign_free=True)
+# formaldehyde with its carbon pushed out of plane: the wag's value is nonzero and a reflection turns its sign
+PYRAMIDAL_H2CO = (["C", "O", "H", "H"], [[0.0, 0.0, 0.25], [0.0, 0.0, 2.53], [1.77, 0.0, -0.80], [-1.77, 0.3, -0.80]],
+                  [(0, 1, 0.8), (0, 2, 0.4), (0, 3, 0.4)])
+
+
+def _carrier_model(n_pair_features=0, stats=None):
+    """A sign-carrier head with a nonzero α term (the carrier and α F_pq must both turn with the rows)."""
+    torch.manual_seed(0)
+    model = RH.HybridDeltaFModel(aggregation="mean", class_scale=torch.tensor([1e-2] * RH.N_PAIR_CLASSES), sign_carrier=True, sqm_scale=True,
+                                 n_pair_features=n_pair_features).double()
+    with torch.no_grad():
+        model.alpha.copy_(torch.linspace(-0.2, 0.2, RH.N_PAIR_CLASSES, dtype=torch.float64))
+    if stats is not None:
+        model.set_pair_feature_stats(*stats)
+    return model
+
+
+def _row_signs_turned(t, sigma):
+    """The same tensors under another sign convention of the rows: B → σB, so B⁺ → B⁺σ and F_int → σ F_int σ."""
+    s = torch.as_tensor(sigma, dtype=torch.float64)
+    return {**t, "B": s[:, None] * t["B"], "F_int": s[:, None] * t["F_int"] * s[None, :]}
+
+
+@pytest.mark.parametrize("name", ["H2O2", "ETHYLENE", "PYRAMIDAL_H2CO"])
+def test_the_sign_carrier_head_follows_every_row_sign_convention(name):
+    """TASKS 349 step 2: the off-diagonal ΔF turns with σ_p σ_q, so the Cartesian ΔH is the same whatever sign each row was given (the
+    mirror, the linear reference and an out-of-plane coordinate's atom order are such conventions); the default head is not."""
+    m = _molecule(*globals()[name])
+    t0 = _hybrid_tensors(m)
+    sigma = np.random.default_rng(3).choice([-1.0, 1.0], size=t0["B"].shape[0])
+    t1 = _row_signs_turned(t0, sigma)
+    p, q = t0["pairs"][:, 0].numpy(), t0["pairs"][:, 1].numpy()
+    carrier = _carrier_model()
+    torch.manual_seed(0)
+    default = RH.HybridDeltaFModel(aggregation="mean", class_scale=torch.tensor([1e-2] * RH.N_PAIR_CLASSES)).double()
+    with torch.no_grad():
+        dF0, dF1 = (carrier.delta_f(t["Z"], t["pos"], t["H_low"], t).numpy() for t in (t0, t1))
+        dH0, dH1 = (carrier(t["Z"], t["pos"], t["H_low"], t).numpy() for t in (t0, t1))
+        plain0, plain1 = (default(t["Z"], t["pos"], t["H_low"], t).numpy() for t in (t0, t1))
+    np.testing.assert_allclose(dF1, sigma[p] * sigma[q] * dF0, rtol=1e-12, atol=1e-18)
+    assert np.abs(dH1 - dH0).max() / (np.abs(dH0).max() + 1e-30) < 1e-12
+    assert np.abs(plain1 - plain0).max() / (np.abs(plain0).max() + 1e-30) > 1e-6
+
+
+@pytest.mark.parametrize("pair_features", [False, True])
+@pytest.mark.parametrize("name", ["H2O2", "ETHYLENE", "PYRAMIDAL_H2CO"])
+def test_the_sign_carrier_head_is_reflection_equivariant(name, pair_features):
+    """The checks the default head fails (the strict xfails above) pass with the carrier, with rung B's pair features too when they are
+    sign-free; rotations still hold, and ethylene's prediction keeps its mirror plane."""
+    m = _molecule(*globals()[name])
+    # couplings of every pair (the stand-in's bond-only Hessian couples a dihedral or wag to nothing), symmetric under z → −z so
+    # ethylene keeps its mirror plane
+    A = np.random.default_rng(5).normal(size=m["H_low"].shape)
+    A = A + A.T
+    A = A + RC.transform_hessian(A, np.diag([1.0, 1.0, -1.0]))
+    m = dict(m, H_low=m["H_low"] + 0.02 * A)
+    settings = SIGN_FREE if pair_features else None
+    t0 = _hybrid_tensors(m, settings=settings)
+    stats = RH.pair_feature_stats({"m": t0}, ["m"]) if pair_features else None
+    model = _carrier_model(int(t0["pfeat"].shape[1]) if pair_features else 0, stats)
+    with torch.no_grad():
+        dH = model(t0["Z"], t0["pos"], t0["H_low"], t0).numpy()
+        scale = np.abs(dH).max() + 1e-30
+        for R in (RC.rotation(3, reflect=True), RC.rotation(5), np.diag([1.0, 1.0, -1.0])):
+            t1 = _hybrid_tensors(m, R, settings=settings)
+            dH1 = model(t1["Z"], t1["pos"], t1["H_low"], t1).numpy()
+            assert np.abs(dH1 - RC.transform_hessian(dH, R)).max() / scale < 1e-6
+    if name == "ETHYLENE":
+        S = np.diag([1.0, 1.0, -1.0])
+        assert np.abs(RC.transform_hessian(dH, S) - dH).max() / scale < 1e-10
+
+
+@pytest.mark.parametrize("name", ["H2O2", "PYRAMIDAL_H2CO"])
+def test_sign_free_pair_features_are_the_same_for_a_mirror_image(name):
+    """Under `sign_free` (with cos dihedrals) a mirror image has the same pair features; signed, a dihedral's F_pq or a wag's value turns.
+    A general symmetric Hessian: the stand-in's bond-only one has no coupling of a dihedral to anything (F_pq ≈ 1e-17)."""
+    m = _molecule(*globals()[name])
+    A = np.random.default_rng(5).normal(size=m["H_low"].shape)
+    m = dict(m, H_low=m["H_low"] + 0.05 * (A + A.T))
+    R = RC.rotation(3, reflect=True)
+    cos_only = IC.PrimitiveSettings(dihedral_encoding="cos")
+    for settings, same in ((SIGN_FREE, True), (cos_only, False)):
+        f0, f1 = (_hybrid_tensors(m, rot, settings=settings)["pfeat"].numpy() for rot in (None, R))
+        assert np.allclose(f0, f1, atol=1e-5) == same
+
+
+def test_the_wag_s_value_enters_as_its_magnitude():
+    pytest.importorskip("geometric")
+    import e7_rungB_pairs as RB
+    symbols, pos, _ = PYRAMIDAL_H2CO
+    pos = np.asarray(pos, float) * np.array([1.0, 1.0, -1.0])               # the mirror image: there the wag's value is negative
+    _, types = RB.T2.internals(symbols, pos)
+    wags = [k for k, ty in enumerate(types) if ty[0] == "oop"]
+    assert wags, "the stand-in must hold an out-of-plane coordinate"
+    K = len(types)
+    value_slot = len(RB.PRIM_CLASSES) + len(RB.ELEMS) + 1
+    signed = RB.molecule_pairs(symbols, pos, np.eye(K), pattern="c", settings=IC.PrimitiveSettings(dihedral_encoding="cos"))
+    unsigned = RB.molecule_pairs(symbols, pos, np.eye(K), pattern="c", settings=SIGN_FREE)
+    diag = [n for n, (i, j) in enumerate(signed[0]) if i == j and i in wags]
+    v_signed = signed[1][diag, value_slot] / 2                                         # the pair vector holds feats[i] + feats[j]
+    v_unsigned = unsigned[1][diag, value_slot] / 2
+    assert v_signed.max() < -1e-3
+    np.testing.assert_allclose(v_unsigned, np.abs(v_signed), rtol=1e-6)
+
+
+def test_head_low_inputs_unsigns_every_off_diagonal_pair_under_the_carrier():
+    F = torch.tensor([[-1.0, -2.0, -3.0], [-2.0, 4.0, -5.0], [-3.0, -5.0, 6.0]])
+    t = {"F_int": F, "pairs": torch.tensor([[0, 0], [0, 1], [1, 2]]), "podd": torch.tensor([True, False, False])}
+    x = RH.head_low_inputs(t, parity_odd=False, sign_carrier=True)
+    np.testing.assert_array_equal(x[:, 0].numpy(), [-1.0, 2.0, 5.0])                    # the diagonal is invariant and keeps its sign
+
+
+def test_the_carrier_and_the_sine_factor_are_not_combined():
+    with pytest.raises(ValueError, match="sign_carrier"):
+        RH.HybridDeltaFModel(parity_odd=True, sign_carrier=True)

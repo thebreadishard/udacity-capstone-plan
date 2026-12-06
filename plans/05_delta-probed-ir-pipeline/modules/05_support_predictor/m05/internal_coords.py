@@ -49,6 +49,7 @@ class PrimitiveSettings:
     angle_choice: str = "geometric"
     dihedral_encoding: str = "raw"
     linear_reference: str = "lab"
+    sign_free: bool = False   # every signed value of rung B's pair features as its magnitude (the sign-carrier head, TASKS 349)
 
     def __post_init__(self) -> None:
         if self.angle_choice not in ANGLE_CHOICES:
@@ -57,6 +58,8 @@ class PrimitiveSettings:
             raise ValueError(f"dihedral_encoding must be one of {DIHEDRAL_ENCODINGS}, got {self.dihedral_encoding!r}")
         if self.linear_reference not in LINEAR_REFERENCES:
             raise ValueError(f"linear_reference must be one of {LINEAR_REFERENCES}, got {self.linear_reference!r}")
+        if self.sign_free and self.dihedral_encoding != "cos":
+            raise ValueError(f"sign_free needs dihedral_encoding 'cos' (the only sign-free one), got {self.dihedral_encoding!r}")
 
 
 CARRIED = PrimitiveSettings()   # v1.3's construction and encoding

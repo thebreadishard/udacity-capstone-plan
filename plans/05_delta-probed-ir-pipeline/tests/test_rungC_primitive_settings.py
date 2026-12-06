@@ -24,6 +24,7 @@ torch.set_num_threads(1)
 PHENANTHRENE = PIN_CORPUS / "molecules" / "A_541c53d1a5"
 V15 = IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos")
 REPAIRED = IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos", linear_reference="molecule")
+SIGN_FREE = IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos", linear_reference="molecule", sign_free=True)
 HYBRID = dict(molecules="m", out_prefix="o", head="hybrid", aux="pattern", pair_features=True)
 
 
@@ -55,14 +56,16 @@ def test_the_angle_choice_combines_with_every_head() -> None:
 @pytest.mark.parametrize("record, expected", [
     ({}, IC.CARRIED),
     ({"angle_choice": "canonical", "dihedral_encoding": "cos"}, V15),      # saved before the linear reference: the lab's
-    ({"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}, REPAIRED),
+    ({"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}, REPAIRED),   # saved on 6 Dec: signed
+    ({"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule", "sign_free": True}, SIGN_FREE),
 ])
 def test_record_primitives(record: dict, expected: IC.PrimitiveSettings) -> None:
     assert RT.record_primitives(record) == expected
 
 
 @pytest.mark.parametrize("record", [{"angle_choice": "canonical"}, {"linear_reference": "molecule"},
-                                    {"angle_choice": "canonical", "linear_reference": "molecule"}])
+                                    {"angle_choice": "canonical", "linear_reference": "molecule"},
+                                    {"angle_choice": "canonical", "dihedral_encoding": "cos", "sign_free": True}])
 def test_a_record_with_part_of_the_primitive_settings_is_refused(record: dict) -> None:
     with pytest.raises(ValueError, match="without the other"):
         RT.record_primitives(record)
@@ -75,7 +78,7 @@ def test_the_saved_model_carries_its_settings_only_when_they_are_not_the_carried
     repaired = {**base, "angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}
     for args, expected in ((base, IC.CARRIED), (repaired, REPAIRED)):
         path = tmp_path / f"{expected.angle_choice}.pt"
-        RT.save_hybrid_model(model, loss, path, args, n=1, seed=0)
+        RT.save_hybrid_model(model, loss, path, args, n=1, seed=0, primitives=expected)
         _m, ck = RT.load_hybrid_model(path)
         assert RT.tensor_config(ck).primitives == expected
         assert set(RT.PRIMITIVE_KEYS) & ck.keys() == (set() if expected == IC.CARRIED else set(RT.PRIMITIVE_KEYS))
@@ -118,3 +121,42 @@ def test_the_inference_loader_builds_the_model_s_primitives(phenanthrene) -> Non
     symbols, x = phenanthrene
     _m, mol = RI.low_level(PHENANTHRENE, V15)
     np.testing.assert_allclose(mol["B"], T2.internals(symbols, x, V15)[0], atol=1e-12)
+
+
+def test_the_sign_carrier_makes_the_pair_features_sign_free_only_where_there_are_any() -> None:
+    with_features = config_from_argv(["m", "o", "--head", "hybrid", "--aux", "pattern", "--pair-features", "--angle-choice", "canonical",
+                                      "--dihedral-encoding", "cos", "--linear-reference", "molecule", "--sign-carrier"])
+    assert with_features.primitives == SIGN_FREE
+    without = config_from_argv(["m", "o", "--head", "hybrid", "--aux", "pattern", "--sign-carrier"])
+    assert without.sign_carrier and without.primitives == IC.CARRIED
+
+
+def test_sign_free_features_need_the_cos_encoding() -> None:
+    for encoding in ("raw", "cossin"):
+        with pytest.raises(ValueError, match="sign_free needs dihedral_encoding"):
+            IC.PrimitiveSettings(dihedral_encoding=encoding, sign_free=True)
+
+
+def test_the_saved_model_carries_the_sign_carrier(tmp_path) -> None:
+    model = RH.HybridDeltaFModel(aggregation="sum", n_pair_features=66, sign_carrier=True)
+    loss = RT.LossSettings(mode="pattern", kring_weight=0.3, kdiag_weight=0.0, kdiag_mode="all", class_scale=torch.ones(RH.N_PAIR_CLASSES))
+    args = dict(aggregation="sum", tensor_input=False, sqm_scale=False, pattern="f", aux_target="projected", ls_lam=1e-3, head="hybrid",
+                angle_choice="canonical", dihedral_encoding="cos", linear_reference="molecule", pair_features=True, sign_carrier=True)
+    path = tmp_path / "carrier.pt"
+    cfg = TrainConfig(molecules="m", out_prefix="o", head="hybrid", aux="pattern", **{k: v for k, v in args.items() if k in (
+        "angle_choice", "dihedral_encoding", "linear_reference", "pair_features", "sign_carrier")})
+    RT.save_hybrid_model(model, loss, path, args, n=1, seed=0, primitives=cfg.primitives)
+    loaded, ck = RT.load_hybrid_model(path)
+    assert "sign_free" not in ck["args"]                                        # the args rebuild a TrainConfig (the release chain)
+    assert loaded.sign_carrier and not loaded.parity_odd
+    assert RT.tensor_config(ck).primitives == SIGN_FREE
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_trainer_builds_the_head_the_switch_names(on: bool) -> None:
+    cfg = TrainConfig(molecules="m", out_prefix="o", head="hybrid", aux="pattern", sign_carrier=on)
+    import rungC_equivariant as RC
+    water = RC.to_torch(RC.water())
+    tensors = {"w": {**water, "F_int": torch.eye(3), "pairs": torch.tensor([[0, 0], [0, 1], [1, 2]])}}
+    model = RT._hybrid_model(cfg, tensors, ["w"], 0, torch.ones(RH.N_PAIR_CLASSES), log=lambda _s: None)
+    assert model.sign_carrier == on

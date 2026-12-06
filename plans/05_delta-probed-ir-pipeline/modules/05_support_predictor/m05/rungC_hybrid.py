@@ -14,8 +14,11 @@ reflection test above used water, which has no dihedral; the strict xfails in th
 parity-odd factor, e.g. sin φ, on mixed pairs — the next model version).
 
 Options: `parity_odd` (13 Oct 2026, TASKS 52: the fix of the reflection defect above — off by default, so saved models and their records are
-unchanged), `tensor_input` (the rank-2 input of the encoder, rank 1), `sqm_scale` (Gemini's suggestion: ΔF_pq = α_c F_low,pq + residual, one α per
-pair class, initialised at 0 so the default is the pure residual). Class scales (one per pair class, the RMS of the true internal ΔF over the fit
+unchanged), `sign_carrier` (TASKS 349 step 2: every input sign-free and an off-diagonal ΔF_pq = F_low,pq · h, covariant under every
+row-sign convention — the mirror, an out-of-plane coordinate's atom order, the sign of a linear bend's reference from the molecule
+(the lab reference mixes the two bends under a rotation, which no sign fixes); replaces `parity_odd`), `tensor_input`
+(the rank-2 input of the encoder, rank 1), `sqm_scale` (Gemini's suggestion: ΔF_pq = α_c F_low,pq + residual, one α per pair class,
+initialised at 0 so the default is the pure residual). Class scales (one per pair class, the RMS of the true internal ΔF over the fit
 molecules) and input scales (RMS of the three F_low inputs over the fit molecules) are set by the trainer from the fit ids only.
 """
 from __future__ import annotations
@@ -84,15 +87,18 @@ def hybrid_inputs(t: dict) -> torch.Tensor:
     return torch.stack([F[p, q], F[p, p], F[q, q]], -1)
 
 
-def head_low_inputs(t: dict, parity_odd: bool) -> torch.Tensor:
-    """(P, 3) the low-level triple the head reads per pair: `hybrid_inputs`, and under `parity_odd` a mixed pair's F_pq as |F_pq|
-    (TASKS 52: a mixed pair's F_pq is odd)."""
+def head_low_inputs(t: dict, parity_odd: bool, sign_carrier: bool = False) -> torch.Tensor:
+    """(P, 3) the low-level triple the head reads per pair: `hybrid_inputs`, with F_pq as |F_pq| for a mixed pair under `parity_odd`
+    (TASKS 52: a mixed pair's F_pq is odd) and for every off-diagonal pair under `sign_carrier` (its sign is the rows' convention)."""
     x_low = hybrid_inputs(t)
-    if not parity_odd:
-        return x_low
     p, q = t["pairs"][:, 0], t["pairs"][:, 1]
-    mixed = t["podd"][p] ^ t["podd"][q]
-    return torch.cat([torch.where(mixed, x_low[:, 0].abs(), x_low[:, 0])[:, None], x_low[:, 1:]], -1)
+    if sign_carrier:
+        unsigned = p != q
+    elif parity_odd:
+        unsigned = t["podd"][p] ^ t["podd"][q]
+    else:
+        return x_low
+    return torch.cat([torch.where(unsigned, x_low[:, 0].abs(), x_low[:, 0])[:, None], x_low[:, 1:]], -1)
 
 
 def pair_feature_stats(tensors: dict, ids: list) -> tuple[torch.Tensor, torch.Tensor]:
@@ -117,13 +123,15 @@ def input_scales(tensors: dict, ids: list) -> torch.Tensor:
 
 
 class HybridDeltaFModel(nn.Module):
-    def __init__(self, aggregation: str = AGGREGATION, tensor_input: bool = False, sqm_scale: bool = False,
+    def __init__(self, aggregation: str = AGGREGATION, tensor_input: bool = False, sqm_scale: bool = False,  # noqa: PLR0913  saved records rebuild from these keywords
                  class_scale: torch.Tensor | None = None, n_s: int = N_S, hidden: int = HIDDEN, n_pair_features: int = 0,
-                 n_v: int = N_V, n_blocks: int = N_BLOCKS, parity_odd: bool = False):
+                 n_v: int = N_V, n_blocks: int = N_BLOCKS, parity_odd: bool = False, sign_carrier: bool = False):
         super().__init__()
         if parity_odd and n_pair_features:
             raise ValueError("parity_odd with rung B's pair features: those carry signed primitive values (parity-odd); not combined")
-        self.parity_odd = bool(parity_odd)
+        if parity_odd and sign_carrier:
+            raise ValueError("parity_odd with sign_carrier: the carrier already makes every pair covariant; not combined")
+        self.parity_odd, self.sign_carrier = bool(parity_odd), bool(sign_carrier)
         self.body = DeltaHessianModel(n_s=n_s, n_v=n_v, n_blocks=n_blocks, aggregation=aggregation, tensor_input=tensor_input)   # encode() only
 
         self.cls_emb = nn.Embedding(N_PAIR_CLASSES, N_CLASS_EMB)
@@ -153,7 +161,7 @@ class HybridDeltaFModel(nn.Module):
         M = t["prim_pool"].to(s.dtype)
         hs, hv = M @ s, M @ vnorm                                                     # (K, n_s), (K, n_v)
         p, q = t["pairs"][:, 0], t["pairs"][:, 1]
-        x_low = head_low_inputs(t, self.parity_odd).to(s.dtype) / self.flow_scale.to(s.dtype)
+        x_low = head_low_inputs(t, self.parity_odd, self.sign_carrier).to(s.dtype) / self.flow_scale.to(s.dtype)
         parts = [hs[p] + hs[q], hs[p] * hs[q], hv[p] + hv[q], self.cls_emb(t["pcls"]).to(s.dtype), self.flow_in(x_low)]
         if self.pfeat_in is not None:
             z = (t["pfeat"].to(s.dtype) - self.pfeat_mu.to(s.dtype)) / self.pfeat_sd.to(s.dtype)
@@ -163,6 +171,9 @@ class HybridDeltaFModel(nn.Module):
         if self.parity_odd:                                                             # ... and its ΔF carries the odd member's sin(value)
             sodd = torch.where(t["podd"][p], t["psin"][p], t["psin"][q]).to(s.dtype)
             r = torch.where(t["podd"][p] ^ t["podd"][q], r * sodd, r)
+        if self.sign_carrier:                                                           # off-diagonal ΔF turns with F_low,pq's row signs
+            carrier = t["F_int"][p, q].to(s.dtype) / self.flow_scale.to(s.dtype)[0]
+            r = torch.where(p != q, r * carrier, r)
         if self.alpha is not None:                                                      # α F_pq is equivariant as it is (F_pq transforms with B)
             r = r + self.alpha.to(s.dtype)[t["pcls"]] * t["F_int"][p, q].to(s.dtype)
         return r

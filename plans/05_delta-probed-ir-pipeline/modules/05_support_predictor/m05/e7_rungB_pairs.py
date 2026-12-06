@@ -120,6 +120,10 @@ def _topology(symbols: list[str], coords: np.ndarray, pattern: str) -> _Topology
     return _Topology(symbols, cls, nring_atom, ring_bonds, cycles, dist)
 
 
+# out-of-plane, linear bend, other: a value whose sign follows the atom order or the reference (a dihedral's is handled by its encoding)
+SIGNED_VALUE_CLASSES = (3, 4, 5)
+
+
 def _primitive_class(p: object, topo: _Topology) -> tuple[int, bool]:
     """(PRIM_CLASSES index, ring flag) of one geomeTRIC primitive."""
     from geometric.internal import Angle, Dihedral, Distance, LinearAngle, OutOfPlane
@@ -137,9 +141,12 @@ def _primitive_class(p: object, topo: _Topology) -> tuple[int, bool]:
     return 5, False
 
 
-def _primitive_vector(p: object, k: int, topo: _Topology, F_low: np.ndarray, xyz: np.ndarray, encoding: str) -> tuple[np.ndarray, int]:
+def _primitive_vector(p: object, k: int, topo: _Topology, F_low: np.ndarray, xyz: np.ndarray,
+                      settings: IC.PrimitiveSettings) -> tuple[np.ndarray, int]:
     """(Primitive k's feature vector, its PRIM_CLASSES index). The vector: class, element counts, ring flag, value (a dihedral's under
-    `encoding`), F_low,kk, atom classes, ring counts, and the sine slot under `cossin`."""
+    the settings' encoding; under `sign_free` the magnitude of a value whose sign is a convention), F_low,kk, atom classes, ring counts,
+    and the sine slot under `cossin`."""
+    encoding = settings.dihedral_encoding
     pc, ringflag = _primitive_class(p, topo)
     try:
         val = float(p.value(xyz))
@@ -148,6 +155,8 @@ def _primitive_vector(p: object, k: int, topo: _Topology, F_low: np.ndarray, xyz
     sin_val = 0.0
     if pc == 2:
         val, sin_val = IC.torsion_values(val, encoding)
+    elif settings.sign_free and pc in SIGNED_VALUE_CLASSES:
+        val = abs(val)
     f = np.zeros(N_PRIM_BASE + (encoding == "cossin"), np.float32)
     if encoding == "cossin":
         f[N_PRIM_BASE] = sin_val
@@ -165,11 +174,11 @@ def _primitive_vector(p: object, k: int, topo: _Topology, F_low: np.ndarray, xyz
     return f, pc
 
 
-def _primitives(prims: list, topo: _Topology, F_low: np.ndarray, xyz: np.ndarray, encoding: str) -> _Primitives:
+def _primitives(prims: list, topo: _Topology, F_low: np.ndarray, xyz: np.ndarray, settings: IC.PrimitiveSettings) -> _Primitives:
     atoms, feats, pclass, bond_edge = [], [], [], []
     for k, p in enumerate(prims):
         at = [getattr(p, key) for key in ("a", "b", "c", "d") if hasattr(p, key)]
-        f, pc = _primitive_vector(p, k, topo, F_low, xyz, encoding)
+        f, pc = _primitive_vector(p, k, topo, F_low, xyz, settings)
         atoms.append(set(at))
         feats.append(f)
         pclass.append(pc)
@@ -209,8 +218,10 @@ def _pair_class(prim: _Primitives, topo: _Topology, pattern: str, i: int, j: int
     return pc_pair, shared, same_ring, rdist
 
 
-def _pattern_pairs(prim: _Primitives, topo: _Topology, F_low: np.ndarray, pattern: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """The pattern's pairs (i ≤ j), their feature vectors and classes."""
+def _pattern_pairs(prim: _Primitives, topo: _Topology, F_low: np.ndarray, pattern: str,
+                   sign_free: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The pattern's pairs (i ≤ j), their feature vectors and classes; under `sign_free` a pair's F_low,ij as its magnitude (it turns
+    with the rows' sign conventions)."""
     feats = prim.feats
     pairs, pfeat, pcls = [], [], []
     for i in range(len(prim.atoms)):
@@ -219,7 +230,8 @@ def _pattern_pairs(prim: _Primitives, topo: _Topology, F_low: np.ndarray, patter
             if held is None:
                 continue
             pc_pair, shared, same_ring, rdist = held
-            extra = np.array([shared, same_ring, float(rdist == 1), float(rdist == 2), float(rdist >= 3), F_low[i, j], F_low[i, i] * F_low[j, j],
+            f_ij = abs(F_low[i, j]) if sign_free and i != j else F_low[i, j]
+            extra = np.array([shared, same_ring, float(rdist == 1), float(rdist == 2), float(rdist >= 3), f_ij, F_low[i, i] * F_low[j, j],
                               float(i == j)], np.float32)
             pairs.append((i, j))
             pfeat.append(np.concatenate([feats[i] + feats[j], np.abs(feats[i] - feats[j]), extra]))
@@ -235,7 +247,8 @@ def molecule_pairs(symbols_raw, coords_bohr, F_low, return_atoms=False, pattern=
     apart (classes 7 / 8). PATTERN_REACH holds the rule. `settings` (TASKS 149; the default is the carried recipe) as in `internal_coords`:
     the `canonical` angle choice builds everything on the atoms in canonical order and returns B's columns and the atom sets in the input
     order; a `cos` or `cossin` encoding changes a dihedral's value slot, `cossin` adding a sine slot at the end; the `molecule` linear
-    reference turns a linear centre's two bends with the molecule."""
+    reference turns a linear centre's two bends with the molecule; `sign_free` gives every value whose sign is a convention as its
+    magnitude."""
     if pattern not in PATTERN_REACH:
         raise ValueError(f"pattern must be one of {sorted(PATTERN_REACH)}, got {pattern!r}")
     if settings.angle_choice == "canonical":
@@ -256,8 +269,8 @@ def molecule_pairs(symbols_raw, coords_bohr, F_low, return_atoms=False, pattern=
     IC.set_linear_references(ic.Internals, coords, settings)
     xyz = coords.flatten()
     topo = _topology(symbols, coords, pattern)
-    prim = _primitives(ic.Internals, topo, F_low, xyz, settings.dihedral_encoding)
-    pairs, pfeat, pcls = _pattern_pairs(prim, topo, F_low, pattern)
+    prim = _primitives(ic.Internals, topo, F_low, xyz, settings)
+    pairs, pfeat, pcls = _pattern_pairs(prim, topo, F_low, pattern, settings.sign_free)
     if return_atoms:
         return pairs, pfeat, pcls, ic.wilsonB(xyz), prim.atoms
     return pairs, pfeat, pcls, ic.wilsonB(xyz)

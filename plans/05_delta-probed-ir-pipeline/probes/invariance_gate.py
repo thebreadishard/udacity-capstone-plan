@@ -291,6 +291,8 @@ class Networks:
         settings = {repr(cfg) for nets in self.by_kind.values() for _m, cfg in nets}
         if len(settings) != 1:
             raise ValueError(f"the carried networks build their inputs in {len(settings)} ways; the gate compares one")
+        if any(m.sign_carrier for nets in self.by_kind.values() for m, _cfg in nets):
+            raise ValueError("a sign-carrier head (TASKS 349): the gate judges which rows may turn by parity; not taught the carrier yet")
         parity = {bool(m.parity_odd) for nets in self.by_kind.values() for m, _cfg in nets}
         if len(parity) != 1:
             raise ValueError("the carried networks differ in parity_odd; the gate judges one head")
