@@ -97,7 +97,8 @@ def test_without_a_linear_centre_nothing_changes(settings: IC.PrimitiveSettings)
     lab = IC.PrimitiveSettings(angle_choice=settings.angle_choice, dihedral_encoding=settings.dihedral_encoding)
     for got, expected in zip(pair_build(symbols, coords, H, settings), pair_build(symbols, coords, H, lab), strict=True):
         np.testing.assert_array_equal(got, expected)
-    np.testing.assert_array_equal(RH.primitive_parity(symbols, coords, settings)[0], RH.primitive_parity(symbols, coords, lab)[0])
+    for got, expected in zip(RH.primitive_parity(symbols, coords, settings), RH.primitive_parity(symbols, coords, lab), strict=True):
+        np.testing.assert_array_equal(got, expected)
 
 
 def test_the_parities_are_classified_with_the_mirrored_reference() -> None:
@@ -108,6 +109,34 @@ def test_the_parities_are_classified_with_the_mirrored_reference() -> None:
     lab_odd, lab_s = RH.primitive_parity(symbols, coords, LAB)
     np.testing.assert_array_equal(odd[~linear], lab_odd[~linear])
     np.testing.assert_array_equal(s[~linear], lab_s[~linear])
+    assert sorted(odd[linear].tolist()) == [False, False, True, True]     # per centre one bend in the plane, one out
+
+
+def test_the_linear_bends_sines_are_the_unmirrored_geometry_s() -> None:
+    """The odd bends' sin(value) at the molecule's own geometry, with its own reference, not the mirrored one."""
+    from geometric.internal import LinearAngle, PrimitiveInternalCoordinates
+    from geometric.molecule import Molecule
+
+    symbols, coords, _H = load(ETHYNYL_PYRIDINE)
+    odd, s = RH.primitive_parity(symbols, coords, MOLECULE)
+    mol = Molecule()
+    mol.elem = [x.capitalize() for x in symbols]
+    mol.xyzs = [coords * 0.529177210903]
+    ic = PrimitiveInternalCoordinates(mol, build=True, connect=True, addcart=False)
+    IC.set_linear_references(ic.Internals, coords, MOLECULE)
+    for k, p in enumerate(ic.Internals):
+        if isinstance(p, LinearAngle) and odd[k]:
+            assert s[k] == pytest.approx(np.sin(p.value(coords.reshape(-1))), abs=1e-12)
+
+
+@pytest.mark.parametrize("settings", [MOLECULE, CANONICAL_MOLECULE], ids=["geometric", "canonical"])
+def test_the_parities_do_not_turn_with_the_molecule(settings: IC.PrimitiveSettings) -> None:
+    symbols, coords, _H = load(ETHYNYL_PYRIDINE)
+    odd, s = RH.primitive_parity(symbols, coords, settings)
+    for R in Rotation.random(ROTATIONS, random_state=11).as_matrix():
+        odd_r, s_r = RH.primitive_parity(symbols, coords @ R.T, settings)
+        np.testing.assert_array_equal(odd_r, odd)
+        np.testing.assert_allclose(s_r, s, atol=1e-10)
 
 
 def axis_with(*others: tuple[float, float, float]) -> np.ndarray:
