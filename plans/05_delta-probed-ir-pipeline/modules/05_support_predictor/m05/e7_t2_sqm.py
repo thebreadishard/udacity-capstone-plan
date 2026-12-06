@@ -17,6 +17,7 @@ import argparse
 import json
 import sys
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -38,13 +39,14 @@ def internals(symbols, coords_bohr, settings: IC.PrimitiveSettings = IC.CARRIED)
     built on the atoms in canonical order, B's columns back in the input order). The encoding does not enter B."""
     if settings.angle_choice == "canonical":
         order = IC.canonical_order(symbols, coords_bohr)
-        B, types = internals([symbols[k] for k in order], np.asarray(coords_bohr, float)[order])
+        B, types = internals([symbols[k] for k in order], np.asarray(coords_bohr, float)[order], replace(settings, angle_choice="geometric"))
         return IC.to_input_order_B(B, order), types
     from geometric.internal import Angle, Dihedral, Distance, LinearAngle, OutOfPlane, PrimitiveInternalCoordinates
     from geometric.molecule import Molecule
     symbols = [s.capitalize() for s in symbols]           # the corpus writes upper-case symbols ("CL"); geomeTRIC's table wants "Cl"
     M = Molecule(); M.elem = list(symbols); M.xyzs = [np.asarray(coords_bohr) * BOHR2ANG]
     ic = PrimitiveInternalCoordinates(M, build=True, connect=True, addcart=False)
+    IC.set_linear_references(ic.Internals, coords_bohr, settings)
     xyz = np.asarray(coords_bohr, float).flatten()
     B = np.asarray(ic.wilsonB(xyz))                      # (n_ic, 3N)
     adj = bond_graph(symbols, coords_bohr); R = rings(adj)

@@ -101,6 +101,7 @@ class TrainConfig(BaseModel):
     pattern: Literal["c", "d", "e", "f"] = "c"
     angle_choice: Literal["geometric", "canonical"] = "geometric"      # TASKS 149: v1.5's candidate is canonical with dihedral cos
     dihedral_encoding: Literal["raw", "cos", "cossin"] = "raw"
+    linear_reference: Literal["lab", "molecule"] = "lab"               # TASKS 349: "molecule" turns linear bends with the molecule
     aux_target: Literal["projected", "ls", "kfit"] = "projected"
     ls_lam: float = Field(LAM_REL, ge=0)
     body_blocks: int = Field(N_BLOCKS, ge=1)
@@ -170,7 +171,8 @@ class TrainConfig(BaseModel):
     @property
     def primitives(self) -> PrimitiveSettings:
         """How the primitives are built and how a dihedral enters the pair features (`internal_coords`)."""
-        return PrimitiveSettings(angle_choice=self.angle_choice, dihedral_encoding=self.dihedral_encoding)
+        return PrimitiveSettings(angle_choice=self.angle_choice, dihedral_encoding=self.dihedral_encoding,
+                                 linear_reference=self.linear_reference)
 
     def missing_files(self) -> list[str]:
         """Input files the run names that do not exist — checked before the corpus is loaded."""
@@ -384,6 +386,19 @@ def _holdout_arguments(ap: argparse.ArgumentParser) -> None:
                          "the pipeline ships once probes/release_checks.py has passed; --holdout-twins has no hold-out to act for then")
 
 
+def _add_primitive_options(ap: argparse.ArgumentParser) -> None:
+    """How the primitives are built and encoded (`internal_coords.PrimitiveSettings`)."""
+    ap.add_argument("--angle-choice", default="geometric", choices=["geometric", "canonical"],
+                    help="TASKS 149: 'canonical' builds the primitives on the atoms in canonical order, so the answer does not depend on how the "
+                         "molecule was written; 'geometric' = geomeTRIC's own choice (the carried models)")
+    ap.add_argument("--dihedral-encoding", default="raw", choices=["raw", "cos", "cossin"],
+                    help="TASKS 149: a dihedral's value in rung B's pair features — 'cos' = cos φ, continuous across ±π and reflection-even "
+                         "(v1.5's candidate, with --angle-choice canonical); 'cossin' adds sin φ; 'raw' = φ (the carried models)")
+    ap.add_argument("--linear-reference", default="lab", choices=["lab", "molecule"],
+                    help="TASKS 349: the reference vector of a linear centre's two bends — 'molecule' = from the atoms around it, so the "
+                         "bends turn with the molecule; 'lab' = geomeTRIC's lab axis (the carried models)")
+
+
 def build_parser(description: str) -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=description)
     ap.add_argument("molecules")
@@ -439,12 +454,7 @@ def build_parser(description: str) -> argparse.ArgumentParser:
     ap.add_argument("--hybrid-hidden", type=int, default=HYBRID_HIDDEN, help="hybrid head: width of its MLP")
     ap.add_argument("--pattern", default="c", choices=["c", "d", "e", "f"], help="'c' = the registered pattern; 'd' = (c) + disjoint pairs one bond "
                     "apart; 'e' / 'f' = up to two / three bonds apart")
-    ap.add_argument("--angle-choice", default="geometric", choices=["geometric", "canonical"],
-                    help="TASKS 149: 'canonical' builds the primitives on the atoms in canonical order, so the answer does not depend on how the "
-                         "molecule was written; 'geometric' = geomeTRIC's own choice (the carried models)")
-    ap.add_argument("--dihedral-encoding", default="raw", choices=["raw", "cos", "cossin"],
-                    help="TASKS 149: a dihedral's value in rung B's pair features — 'cos' = cos φ, continuous across ±π and reflection-even "
-                         "(v1.5's candidate, with --angle-choice canonical); 'cossin' adds sin φ; 'raw' = φ (the carried models)")
+    _add_primitive_options(ap)
     ap.add_argument("--aux-target", default="projected", choices=["projected", "ls", "kfit"],
                     help="target of the pattern term — 'projected' = B⁺ᵀ ΔH B⁺ on the pattern (registered), 'ls' = the mass-weighted least-squares "
                          "ΔF supported on the pattern, 'kfit' = the same in the read-out's metric, the mode-basis K; both ridge-anchored by --ls-lam")

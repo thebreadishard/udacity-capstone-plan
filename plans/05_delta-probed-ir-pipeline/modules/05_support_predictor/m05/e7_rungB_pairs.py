@@ -21,7 +21,7 @@ import argparse
 import json
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -234,12 +234,13 @@ def molecule_pairs(symbols_raw, coords_bohr, F_low, return_atoms=False, pattern=
     bond (the between-branch's 'two bonds apart'), pair class 6; "e" / "f" (12:1x) = (d) plus disjoint pairs whose atom sets are two / up to three bonds
     apart (classes 7 / 8). PATTERN_REACH holds the rule. `settings` (TASKS 149; the default is the carried recipe) as in `internal_coords`:
     the `canonical` angle choice builds everything on the atoms in canonical order and returns B's columns and the atom sets in the input
-    order; a `cos` or `cossin` encoding changes a dihedral's value slot, `cossin` adding a sine slot at the end."""
+    order; a `cos` or `cossin` encoding changes a dihedral's value slot, `cossin` adding a sine slot at the end; the `molecule` linear
+    reference turns a linear centre's two bends with the molecule."""
     if pattern not in PATTERN_REACH:
         raise ValueError(f"pattern must be one of {sorted(PATTERN_REACH)}, got {pattern!r}")
     if settings.angle_choice == "canonical":
         order = IC.canonical_order(symbols_raw, coords_bohr)
-        geometric = IC.PrimitiveSettings(angle_choice="geometric", dihedral_encoding=settings.dihedral_encoding)
+        geometric = replace(settings, angle_choice="geometric")
         pairs, pfeat, pcls, B, atoms = molecule_pairs([symbols_raw[k] for k in order], np.asarray(coords_bohr, float)[order], F_low,
                                                       return_atoms=True, pattern=pattern, settings=geometric)
         B = IC.to_input_order_B(np.asarray(B), order)
@@ -252,6 +253,7 @@ def molecule_pairs(symbols_raw, coords_bohr, F_low, return_atoms=False, pattern=
     M.elem = list(symbols)
     M.xyzs = [coords * T2.BOHR2ANG]
     ic = PrimitiveInternalCoordinates(M, build=True, connect=True, addcart=False)
+    IC.set_linear_references(ic.Internals, coords, settings)
     xyz = coords.flatten()
     topo = _topology(symbols, coords, pattern)
     prim = _primitives(ic.Internals, topo, F_low, xyz, settings.dihedral_encoding)

@@ -714,12 +714,15 @@ def pattern_target(i: str, m: dict, mol: dict, t: dict, cfg, cache_dir: Path) ->
     return PatternTarget(X=X, projected=projected, ratio=ratio, cached=cached)
 
 
-PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding")   # in a record only together, and only when not the carried recipe
+PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference")   # in a record only together, and only when not the carried recipe
+PRE_REFERENCE_KEYS = {"angle_choice", "dihedral_encoding"}   # records from 1 Nov to 6 Dec 2026, built on the lab reference
 
 
 def cache_pattern(cfg) -> str:
-    """The target cache's pattern name: the pattern, and the angle choice where it is not geomeTRIC's (it changes B, so the targets)."""
-    return cfg.pattern if cfg.primitives.angle_choice == "geometric" else f"{cfg.pattern}-{cfg.primitives.angle_choice}"
+    """The target cache's pattern name: the pattern, the angle choice where it is not geomeTRIC's and the linear reference where it is
+    not the lab's (each changes B, so the targets)."""
+    name = cfg.pattern if cfg.primitives.angle_choice == "geometric" else f"{cfg.pattern}-{cfg.primitives.angle_choice}"
+    return name if cfg.primitives.linear_reference == "lab" else f"{name}-molecule-reference"
 
 
 def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, args: dict, n: int, seed: int,   # noqa: PLR0913  the record's fields
@@ -768,14 +771,15 @@ class TensorSettings:
 
 
 def record_primitives(record: dict) -> IC.PrimitiveSettings:
-    """A saved model's primitive settings. Records saved before the switches existed (1 Nov 2026) carry neither key and were built the
-    carried way; a record with one key and not the other is refused."""
-    keys = {"angle_choice", "dihedral_encoding"} & record.keys()
+    """A saved model's primitive settings. Records saved before the switches existed (1 Nov 2026) carry no key and were built the
+    carried way; records saved before the linear reference (6 Dec 2026) carry the other two and used the lab's; any other part of
+    the set is refused."""
+    keys = set(PRIMITIVE_KEYS) & record.keys()
     if not keys:
         return IC.CARRIED
-    if len(keys) == 1:
-        raise ValueError(f"the model record names {sorted(keys)} without the other primitive setting")
-    return IC.PrimitiveSettings(angle_choice=record["angle_choice"], dihedral_encoding=record["dihedral_encoding"])
+    if keys not in (PRE_REFERENCE_KEYS, set(PRIMITIVE_KEYS)):
+        raise ValueError(f"the model record names {sorted(keys)} without the other primitive settings")
+    return IC.PrimitiveSettings(**{k: record[k] for k in keys})
 
 
 def tensor_config(record: dict) -> TensorSettings:
@@ -1036,7 +1040,7 @@ def table_header(cfg: TrainConfig, date: str) -> list[str]:
     if cfg.pattern != "c":
         recipe += f"; pattern {cfg.pattern}"
     if cfg.primitives != IC.CARRIED:
-        recipe += f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}"
+        recipe += f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}, linear reference {cfg.linear_reference}"
     if cfg.aux_target in ("ls", "kfit"):
         recipe += f"; {cfg.aux_target} pattern target (λ_rel {cfg.ls_lam:g})"
     if cfg.network_kind == NK.RELEASE:

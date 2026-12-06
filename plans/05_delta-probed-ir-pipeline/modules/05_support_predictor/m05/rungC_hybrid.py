@@ -21,6 +21,7 @@ molecules) and input scales (RMS of the three F_low inputs over the fit molecule
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import torch
@@ -53,7 +54,7 @@ def primitive_parity(symbols: list, coords_bohr, settings: IC.PrimitiveSettings 
     import numpy as np
     if settings.angle_choice == "canonical":
         order = IC.canonical_order(symbols, coords_bohr)
-        return primitive_parity([symbols[k] for k in order], np.asarray(coords_bohr, float)[order])
+        return primitive_parity([symbols[k] for k in order], np.asarray(coords_bohr, float)[order], replace(settings, angle_choice="geometric"))
     from geometric.internal import PrimitiveInternalCoordinates
     from geometric.molecule import Molecule
     x = np.asarray(coords_bohr, float)
@@ -62,8 +63,11 @@ def primitive_parity(symbols: list, coords_bohr, settings: IC.PrimitiveSettings 
     mol.xyzs = [x * 0.529177210903]
     ic = PrimitiveInternalCoordinates(mol, build=True, connect=True, addcart=False)
     S = np.diag([1.0, 1.0, -1.0])
+    IC.set_linear_references(ic.Internals, x, settings)
     B0 = np.asarray(ic.wilsonB(x.reshape(-1)))
+    IC.set_linear_references(ic.Internals, x @ S, settings)   # the molecule's reference is mirrored with it
     B1 = np.asarray(ic.wilsonB((x @ S).reshape(-1)))
+    IC.set_linear_references(ic.Internals, x, settings)       # the values below are the unmirrored geometry's
     ref = (B0.reshape(len(B0), -1, 3) @ S).reshape(len(B0), -1)
     cos = (B1 * ref).sum(1) / (np.linalg.norm(B1, axis=1) * np.linalg.norm(ref, axis=1) + 1e-300)
     if np.abs(np.abs(cos) - 1.0).max() > 1e-6:

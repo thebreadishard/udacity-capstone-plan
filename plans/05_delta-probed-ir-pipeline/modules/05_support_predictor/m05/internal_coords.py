@@ -16,7 +16,12 @@ tie-break follows the input order, so another order can give a symmetry image of
 as a set. A raw dihedral at ±π changes sign between mirror images (phenanthrene: 4π in a sum feature, 1 Nov 2026); under `cos` the
 image's features equal the original's (`tests/test_internal_coords.py`, `probes/v15_feature_order_check.py`).
 
-The defaults (`geometric`, `raw`) are the carried recipe (v1.3); `canonical` with `cos` is v1.5's candidate.
+A linear centre a–b–c gets two `LinearAngle` bends, whose axes geomeTRIC builds from a reference vector: the lab axis least
+parallel to a–c. Their B rows, and every F_low entry with them, therefore turn with the molecule's orientation (TASKS 287:
+diphenylacetylene's bands moved 11.20 cm⁻¹ under rotation). The `molecule` linear reference takes the vector from the atoms around
+the centre instead (`linear_reference`); a molecule without a linear centre is built exactly as before.
+
+The defaults (`geometric`, `raw`, `lab`) are the carried recipe (v1.3); `canonical` with `cos` is v1.5's candidate.
 """
 from __future__ import annotations
 
@@ -28,6 +33,9 @@ from learning_curve_layerA_v2_descriptors import bond_graph
 
 ANGLE_CHOICES: tuple[str, ...] = ("geometric", "canonical")
 DIHEDRAL_ENCODINGS: tuple[str, ...] = ("raw", "cos", "cossin")
+LINEAR_REFERENCES: tuple[str, ...] = ("lab", "molecule")
+AXIS_GAP = 1e-6    # rounding turns the axis by about 1e-16 / gap; the corpus's smallest relative gap is 0.43 (06 Dec 2026)
+SIGN_TIE = 1e-9    # above rotation rounding (1e-15); the corpus's smallest relative third moment is 9e-7
 
 
 @dataclass(frozen=True)
@@ -36,12 +44,15 @@ class PrimitiveSettings:
 
     angle_choice: str = "geometric"
     dihedral_encoding: str = "raw"
+    linear_reference: str = "lab"
 
     def __post_init__(self) -> None:
         if self.angle_choice not in ANGLE_CHOICES:
             raise ValueError(f"angle_choice must be one of {ANGLE_CHOICES}, got {self.angle_choice!r}")
         if self.dihedral_encoding not in DIHEDRAL_ENCODINGS:
             raise ValueError(f"dihedral_encoding must be one of {DIHEDRAL_ENCODINGS}, got {self.dihedral_encoding!r}")
+        if self.linear_reference not in LINEAR_REFERENCES:
+            raise ValueError(f"linear_reference must be one of {LINEAR_REFERENCES}, got {self.linear_reference!r}")
 
 
 CARRIED = PrimitiveSettings()   # v1.3's construction and encoding
@@ -93,3 +104,43 @@ def torsion_values(value: float, encoding: str) -> tuple[float, float]:
     if encoding == "cos":
         return float(np.cos(value)), 0.0
     return value, 0.0
+
+
+def linear_reference(coords_bohr: np.ndarray, a: int, b: int, c: int) -> np.ndarray:
+    """The reference direction of the linear centre a–b–c, taken from the atoms around it (TASKS 349).
+
+    The principal axis of the other atoms' second moment perpendicular to a–c about b, each atom weighted 1/r² so that the near ones
+    decide. Its sign makes the weighted third moment along it positive; where that vanishes by symmetry (at most SIGN_TIE of its scale),
+    the first atom in the listing that lies off the plane through the axis puts itself on the positive side. Refused where the second
+    moment is the same in every perpendicular direction to within AXIS_GAP: no direction of the molecule is singled out there and
+    rounding would pick one."""
+    x = np.asarray(coords_bohr, float).reshape(-1, 3)
+    axis = x[c] - x[a]
+    axis = axis / np.linalg.norm(axis)
+    offsets = np.delete(x, b, axis=0) - x[b]
+    across = offsets - np.outer(offsets @ axis, axis)
+    weights = 1.0 / np.einsum("ij,ij->i", offsets, offsets)
+    values, vectors = np.linalg.eigh((weights[:, None] * across).T @ across)
+    if values[2] - values[1] <= AXIS_GAP * values[2]:
+        raise ValueError(f"linear centre {a}-{b}-{c}: the atoms around it are symmetric about its axis (perpendicular second moments "
+                         f"{values[1]:.3e} and {values[2]:.3e}), so no direction of the molecule fixes the bend's reference")
+    reference = vectors[:, 2]
+    along = across @ reference
+    third = float(weights @ along**3)
+    if abs(third) > SIGN_TIE * float(weights @ np.abs(along) ** 3):
+        return reference if third > 0 else -reference
+    first = int(np.flatnonzero(np.abs(along) > SIGN_TIE * np.abs(along).max())[0])
+    return reference if along[first] > 0 else -reference
+
+
+def set_linear_references(internals: Sequence, coords_bohr: np.ndarray, settings: PrimitiveSettings) -> None:
+    """Give every LinearAngle among geomeTRIC's `internals` the reference `settings.linear_reference` names, at `coords_bohr`: the
+    molecule's (`linear_reference`), or under `lab` geomeTRIC's own, which it sets at its first evaluation and keeps."""
+    if settings.linear_reference == "lab":
+        return
+    from geometric.internal import LinearAngle
+
+    for primitive in internals:
+        if isinstance(primitive, LinearAngle):
+            primitive.e0 = linear_reference(coords_bohr, primitive.a, primitive.b, primitive.c)
+            primitive.stored_dot2 = 0.0

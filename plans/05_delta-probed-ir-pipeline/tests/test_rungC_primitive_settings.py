@@ -23,6 +23,7 @@ from rungC_config import TrainConfig, config_from_argv  # noqa: E402
 torch.set_num_threads(1)
 PHENANTHRENE = PIN_CORPUS / "molecules" / "A_541c53d1a5"
 V15 = IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos")
+REPAIRED = IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos", linear_reference="molecule")
 HYBRID = dict(molecules="m", out_prefix="o", head="hybrid", aux="pattern", pair_features=True)
 
 
@@ -36,6 +37,12 @@ def test_the_command_line_sets_both_switches() -> None:
     assert cfg.primitives == V15
 
 
+def test_the_command_line_sets_the_linear_reference() -> None:
+    cfg = config_from_argv(["m", "o", "--head", "hybrid", "--aux", "pattern", "--pair-features", "--angle-choice", "canonical",
+                            "--dihedral-encoding", "cos", "--linear-reference", "molecule"])
+    assert cfg.primitives == REPAIRED
+
+
 def test_a_dihedral_encoding_without_pair_features_is_refused() -> None:
     with pytest.raises(ValueError, match="--dihedral-encoding"):
         TrainConfig(molecules="m", out_prefix="o", head="hybrid", aux="pattern", dihedral_encoding="cos")
@@ -45,21 +52,28 @@ def test_the_angle_choice_combines_with_every_head() -> None:
     assert TrainConfig(molecules="m", out_prefix="o", angle_choice="canonical").primitives.angle_choice == "canonical"
 
 
-@pytest.mark.parametrize("record, expected", [({}, IC.CARRIED), ({"angle_choice": "canonical", "dihedral_encoding": "cos"}, V15)])
+@pytest.mark.parametrize("record, expected", [
+    ({}, IC.CARRIED),
+    ({"angle_choice": "canonical", "dihedral_encoding": "cos"}, V15),      # saved before the linear reference: the lab's
+    ({"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}, REPAIRED),
+])
 def test_record_primitives(record: dict, expected: IC.PrimitiveSettings) -> None:
     assert RT.record_primitives(record) == expected
 
 
-def test_a_record_with_one_primitive_setting_is_refused() -> None:
+@pytest.mark.parametrize("record", [{"angle_choice": "canonical"}, {"linear_reference": "molecule"},
+                                    {"angle_choice": "canonical", "linear_reference": "molecule"}])
+def test_a_record_with_part_of_the_primitive_settings_is_refused(record: dict) -> None:
     with pytest.raises(ValueError, match="without the other"):
-        RT.record_primitives({"angle_choice": "canonical"})
+        RT.record_primitives(record)
 
 
 def test_the_saved_model_carries_its_settings_only_when_they_are_not_the_carried_ones(tmp_path) -> None:
     model = RH.HybridDeltaFModel(aggregation="sum", n_pair_features=66)
     loss = RT.LossSettings(mode="pattern", kring_weight=0.3, kdiag_weight=0.0, kdiag_mode="all", class_scale=torch.ones(RH.N_PAIR_CLASSES))
     base = dict(aggregation="sum", tensor_input=False, sqm_scale=False, pattern="f", aux_target="projected", ls_lam=1e-3, head="hybrid")
-    for args, expected in ((base, IC.CARRIED), ({**base, "angle_choice": "canonical", "dihedral_encoding": "cos"}, V15)):
+    repaired = {**base, "angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}
+    for args, expected in ((base, IC.CARRIED), (repaired, REPAIRED)):
         path = tmp_path / f"{expected.angle_choice}.pt"
         RT.save_hybrid_model(model, loss, path, args, n=1, seed=0)
         _m, ck = RT.load_hybrid_model(path)
@@ -70,6 +84,8 @@ def test_the_saved_model_carries_its_settings_only_when_they_are_not_the_carried
 def test_the_target_cache_keeps_the_angle_choices_apart() -> None:
     assert RT.cache_pattern(TrainConfig(molecules="m", out_prefix="o", pattern="f")) == "f"
     assert RT.cache_pattern(TrainConfig(molecules="m", out_prefix="o", pattern="f", angle_choice="canonical")) == "f-canonical"
+    molecule = TrainConfig(molecules="m", out_prefix="o", pattern="f", angle_choice="canonical", linear_reference="molecule")
+    assert RT.cache_pattern(molecule) == "f-canonical-molecule-reference"
 
 
 @pytest.fixture(scope="module")
