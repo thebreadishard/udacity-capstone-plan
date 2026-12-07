@@ -237,6 +237,15 @@ def _carrier_model(n_pair_features=0, stats=None):
     return model
 
 
+def _sign_rows(t):
+    """(K,) bool: the rows whose sign is a convention (their diagonal's class), the rows the carrier may see turned."""
+    p, q = t["pairs"][:, 0].numpy(), t["pairs"][:, 1].numpy()
+    rows = np.zeros(t["B"].shape[0], bool)
+    diag = p == q
+    rows[p[diag]] = np.isin(t["pcls"].numpy()[diag], RH.SIGN_ROW_DIAGONALS)
+    return rows
+
+
 def _row_signs_turned(t, sigma):
     """The same tensors under another sign convention of the rows: B → σB, so B⁺ → B⁺σ and F_int → σ F_int σ."""
     s = torch.as_tensor(sigma, dtype=torch.float64)
@@ -245,11 +254,18 @@ def _row_signs_turned(t, sigma):
 
 @pytest.mark.parametrize("name", ["H2O2", "ETHYLENE", "PYRAMIDAL_H2CO"])
 def test_the_sign_carrier_head_follows_every_row_sign_convention(name):
-    """TASKS 349 step 2: the off-diagonal ΔF turns with σ_p σ_q, so the Cartesian ΔH is the same whatever sign each row was given (the
-    mirror, the linear reference and an out-of-plane coordinate's atom order are such conventions); the default head is not."""
+    """TASKS 349 step 2: the off-diagonal ΔF turns with σ_p σ_q, so the Cartesian ΔH is the same whatever sign each sign-convention
+    row was given (the mirror, the linear reference and an out-of-plane coordinate's atom order are such conventions); the default head
+    is not."""
     m = _molecule(*globals()[name])
+    A = np.random.default_rng(5).normal(size=m["H_low"].shape)          # the stand-in's bond-only Hessian couples a dihedral to nothing
+    m = dict(m, H_low=m["H_low"] + 0.02 * (A + A.T))
     t0 = _hybrid_tensors(m)
-    sigma = np.random.default_rng(3).choice([-1.0, 1.0], size=t0["B"].shape[0])
+    sign_rows = _sign_rows(t0)
+    assert sign_rows.any() and not sign_rows.all()
+    draw = np.random.default_rng(3).choice([-1.0, 1.0], size=t0["B"].shape[0])
+    draw[np.flatnonzero(sign_rows)[0]] = -1.0                                        # at least one row turned
+    sigma = np.where(sign_rows, draw, 1.0)
     t1 = _row_signs_turned(t0, sigma)
     p, q = t0["pairs"][:, 0].numpy(), t0["pairs"][:, 1].numpy()
     carrier = _carrier_model()
@@ -325,11 +341,66 @@ def test_the_wag_s_value_enters_as_its_magnitude():
     np.testing.assert_allclose(v_unsigned, np.abs(v_signed), rtol=1e-6)
 
 
-def test_head_low_inputs_unsigns_every_off_diagonal_pair_under_the_carrier():
+def test_sign_free_pair_features_unsign_only_the_sign_pairs_coupling():
+    pytest.importorskip("geometric")
+    import e7_rungB_pairs as RB
+    symbols, pos, _ = H2O2
+    pos = np.asarray(pos, float)
+    _, types = RB.T2.internals(symbols, pos, SIGN_FREE)
+    K = len(types)
+    F = -np.ones((K, K)) + 2.0 * K * np.eye(K)                                        # every coupling negative
+    pairs, feat, pcls, _ = RB.molecule_pairs(symbols, pos, F, pattern="c", settings=SIGN_FREE)
+    coupling = feat[:, -3]                                                             # the pair's F_ij among the extras
+    t = {"F_int": torch.as_tensor(F), "pairs": torch.as_tensor(pairs), "pcls": torch.as_tensor(pcls)}
+    signs = RH.sign_pairs(t).numpy()
+    off = pairs[:, 0] != pairs[:, 1]
+    assert signs.any() and (off & ~signs).any()
+    np.testing.assert_array_equal(coupling[signs], 1.0)
+    np.testing.assert_array_equal(coupling[off & ~signs], -1.0)                        # a bond or angle pair keeps its physical sign
+
+
+def test_head_low_inputs_unsigns_only_the_sign_pairs_under_the_carrier():
     F = torch.tensor([[-1.0, -2.0, -3.0], [-2.0, 4.0, -5.0], [-3.0, -5.0, 6.0]])
-    t = {"F_int": F, "pairs": torch.tensor([[0, 0], [0, 1], [1, 2]]), "podd": torch.tensor([True, False, False])}
+    pairs = torch.tensor([[0, 0], [1, 1], [2, 2], [0, 1], [1, 2]])
+    t = {"F_int": F, "pairs": pairs, "pcls": torch.tensor([2, 0, 0, 5, 4]), "podd": torch.tensor([True, False, False])}
     x = RH.head_low_inputs(t, parity_odd=False, sign_carrier=True)
-    np.testing.assert_array_equal(x[:, 0].numpy(), [-1.0, 2.0, 5.0])                    # the diagonal is invariant and keeps its sign
+    # row 0 is a dihedral, rows 1 and 2 bonds: the diagonal keeps its sign, the dihedral–bond pair loses it, the bond–bond pair keeps it
+    np.testing.assert_array_equal(x[:, 0].numpy(), [-1.0, 4.0, 6.0, 2.0, -5.0])
+
+
+def test_sign_pairs_refuses_a_pattern_without_every_diagonal():
+    t = {"F_int": torch.eye(3), "pairs": torch.tensor([[0, 0], [1, 1], [0, 2]]), "pcls": torch.tensor([2, 0, 5])}
+    with pytest.raises(ValueError, match="every row's diagonal"):
+        RH.sign_pairs(t)
+
+
+def test_the_sign_rows_of_the_head_are_those_of_the_pair_builder():
+    pytest.importorskip("geometric")
+    import e7_rungB_pairs as RB
+    diagonal_of = {0: 0, 1: 1, 2: 2}                                                   # e7_rungB_pairs._pair_class on i == j; 3 otherwise
+    assert {diagonal_of.get(c, 3) for c in RB.SIGN_ROW_CLASSES} == set(RH.SIGN_ROW_DIAGONALS)
+    assert {diagonal_of.get(c, 3) for c in range(len(RB.PRIM_CLASSES)) if c not in RB.SIGN_ROW_CLASSES}.isdisjoint(RH.SIGN_ROW_DIAGONALS)
+
+
+def test_the_carrier_leaves_a_bond_pair_free_where_f_low_is_zero():
+    """A bond–bond pair's ΔF is not tied to F_low,pq: with that coupling zero the head can still correct it (a sign pair's cannot)."""
+    m = _molecule(*H2O2)
+    t = _hybrid_tensors(m)
+    p, q = t["pairs"][:, 0], t["pairs"][:, 1]
+    signs = RH.sign_pairs(t).numpy()
+    bond_bond = (t["pcls"] == 4).numpy()
+    assert bond_bond.any() and signs.any() and not (signs & bond_bond).any()
+    F = t["F_int"].clone()
+    F[p, q] = 0.0
+    F[q, p] = 0.0
+    F = F + torch.diag(torch.diagonal(t["F_int"]))
+    zeroed = {**t, "F_int": F}
+    model = _carrier_model()
+    with torch.no_grad():
+        model.alpha.zero_()
+        dF = model.delta_f(zeroed["Z"], zeroed["pos"], zeroed["H_low"], zeroed).numpy()
+    assert np.abs(dF[bond_bond]).min() > 0
+    np.testing.assert_array_equal(dF[signs], 0.0)
 
 
 def test_the_carrier_and_the_sine_factor_are_not_combined():

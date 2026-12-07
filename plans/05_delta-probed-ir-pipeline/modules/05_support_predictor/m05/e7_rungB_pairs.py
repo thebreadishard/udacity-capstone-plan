@@ -122,6 +122,8 @@ def _topology(symbols: list[str], coords: np.ndarray, pattern: str) -> _Topology
 
 # out-of-plane, linear bend, other: a value whose sign follows the atom order or the reference (a dihedral's is handled by its encoding)
 SIGNED_VALUE_CLASSES = (3, 4, 5)
+# dihedral and the three above: a row whose sign is a convention (the mirror turns a dihedral's), so a pair holding one turns with it
+SIGN_ROW_CLASSES = (2, 3, 4, 5)
 
 
 def _primitive_class(p: object, topo: _Topology) -> tuple[int, bool]:
@@ -220,8 +222,8 @@ def _pair_class(prim: _Primitives, topo: _Topology, pattern: str, i: int, j: int
 
 def _pattern_pairs(prim: _Primitives, topo: _Topology, F_low: np.ndarray, pattern: str,
                    sign_free: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """The pattern's pairs (i ≤ j), their feature vectors and classes; under `sign_free` a pair's F_low,ij as its magnitude (it turns
-    with the rows' sign conventions)."""
+    """The pattern's pairs (i ≤ j), their feature vectors and classes; under `sign_free` the F_low,ij of a pair holding a `SIGN_ROW_CLASSES`
+    row as its magnitude (it turns with that row's sign convention; a bond or angle row's sign is physical)."""
     feats = prim.feats
     pairs, pfeat, pcls = [], [], []
     for i in range(len(prim.atoms)):
@@ -230,7 +232,8 @@ def _pattern_pairs(prim: _Primitives, topo: _Topology, F_low: np.ndarray, patter
             if held is None:
                 continue
             pc_pair, shared, same_ring, rdist = held
-            f_ij = abs(F_low[i, j]) if sign_free and i != j else F_low[i, j]
+            sign_pair = i != j and (prim.pclass[i] in SIGN_ROW_CLASSES or prim.pclass[j] in SIGN_ROW_CLASSES)
+            f_ij = abs(F_low[i, j]) if sign_free and sign_pair else F_low[i, j]
             extra = np.array([shared, same_ring, float(rdist == 1), float(rdist == 2), float(rdist >= 3), f_ij, F_low[i, i] * F_low[j, j],
                               float(i == j)], np.float32)
             pairs.append((i, j))

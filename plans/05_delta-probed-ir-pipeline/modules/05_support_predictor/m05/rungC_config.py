@@ -457,8 +457,9 @@ def build_parser(description: str) -> argparse.ArgumentParser:
     ap.add_argument("--pair-features", action="store_true", help="hybrid head: rung B's 66 pair features beside the encoder's features")
     ap.add_argument("--parity-odd-mixed", action="store_true", help="hybrid head (TASKS 52): reflection-equivariant — a pair of a parity-odd "
                     "primitive (dihedral, wag) and an even one gets ΔF = r · sin(odd value) and |F_pq| as input; off = the carried models' head")
-    ap.add_argument("--sign-carrier", action="store_true", help="hybrid head (TASKS 349): every input sign-free and an off-diagonal "
-                    "ΔF_pq = F_low,pq · h, covariant under every row-sign convention (mirror, atom order, the sign of a molecule linear "
+    ap.add_argument("--sign-carrier", action="store_true", help="hybrid head (TASKS 349): on every pair holding a dihedral, "
+                    "out-of-plane, linear or other row, |F_pq| in and ΔF_pq = F_low,pq · h out, covariant under every row-sign "
+                    "convention (mirror, atom order, the sign of a molecule linear "
                     "reference; the lab reference is not a sign convention); replaces "
                     "--parity-odd-mixed; off = the carried models' head")
     ap.add_argument("--hybrid-hidden", type=int, default=HYBRID_HIDDEN, help="hybrid head: width of its MLP")
