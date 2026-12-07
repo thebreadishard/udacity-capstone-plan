@@ -98,7 +98,7 @@ class TrainConfig(BaseModel):
     sqm_scale: bool = False
     pair_features: bool = False
     parity_odd_mixed: bool = False
-    sign_carrier: bool = False                                          # TASKS 349: sign-free inputs, ΔF_pq = F_low,pq · h
+    sign_carrier: bool = False                                          # TASKS 349: on sign pairs |F_pq| in, ΔF_pq = F_low,pq · h out
     hybrid_hidden: int = Field(HYBRID_HIDDEN, ge=1)
     pattern: Literal["c", "d", "e", "f"] = "c"
     angle_choice: Literal["geometric", "canonical"] = "geometric"      # TASKS 149: v1.5's candidate is canonical with dihedral cos

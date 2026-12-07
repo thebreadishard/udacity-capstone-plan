@@ -49,7 +49,7 @@ class PrimitiveSettings:
     angle_choice: str = "geometric"
     dihedral_encoding: str = "raw"
     linear_reference: str = "lab"
-    sign_free: bool = False   # every signed value of rung B's pair features as its magnitude (the sign-carrier head, TASKS 349)
+    sign_free: bool = False   # rung B's pair features: signed values, and a sign pair's F_ij, as magnitudes (the sign carrier, TASKS 349)
 
     def __post_init__(self) -> None:
         if self.angle_choice not in ANGLE_CHOICES:

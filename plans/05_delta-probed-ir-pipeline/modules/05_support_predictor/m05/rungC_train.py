@@ -1042,7 +1042,7 @@ def table_header(cfg: TrainConfig, date: str) -> list[str]:
         recipe += "; rank-2 tensor input"
     if cfg.head == "hybrid":
         recipe += f"; hybrid head{' + SQM α' if cfg.sqm_scale else ''}{' + rung B pair features' if cfg.pair_features else ''}"
-        recipe += " + sign carrier (ΔF_pq = F_low,pq · h)" if cfg.sign_carrier else ""
+        recipe += " + sign carrier (ΔF_pq = F_low,pq · h on sign pairs)" if cfg.sign_carrier else ""
     if cfg.pattern != "c":
         recipe += f"; pattern {cfg.pattern}"
     if cfg.primitives != IC.CARRIED:

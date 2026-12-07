@@ -254,7 +254,7 @@ def _row_signs_turned(t, sigma):
 
 @pytest.mark.parametrize("name", ["H2O2", "ETHYLENE", "PYRAMIDAL_H2CO"])
 def test_the_sign_carrier_head_follows_every_row_sign_convention(name):
-    """TASKS 349 step 2: the off-diagonal ΔF turns with σ_p σ_q, so the Cartesian ΔH is the same whatever sign each sign-convention
+    """TASKS 349 step 2: a sign pair's ΔF turns with σ_p σ_q, so the Cartesian ΔH is the same whatever sign each sign-convention
     row was given (the mirror, the linear reference and an out-of-plane coordinate's atom order are such conventions); the default head
     is not."""
     m = _molecule(*globals()[name])
@@ -341,20 +341,32 @@ def test_the_wag_s_value_enters_as_its_magnitude():
     np.testing.assert_allclose(v_unsigned, np.abs(v_signed), rtol=1e-6)
 
 
-def test_sign_free_pair_features_unsign_only_the_sign_pairs_coupling():
+# acetonitrile slightly off its axis: two linear bends (the reviewer's probe, 7 Dec)
+BENT_CH3CN = (["C", "C", "N", "H", "H", "H"],
+              [[0, 0, 0], [0, 0, 1.46], [0.01, 0.0, 2.62], [1.03, 0, -0.36], [-0.5, 0.89, -0.37], [-0.52, -0.88, -0.35]])
+SIGN_FREE_MOLECULE = IC.PrimitiveSettings(dihedral_encoding="cos", linear_reference="molecule", sign_free=True)
+
+
+@pytest.mark.parametrize(("name", "settings", "kind"), [("H2O2", SIGN_FREE, "dihedral"),
+                                                       ("BENT_CH3CN", SIGN_FREE_MOLECULE, "linear")])
+def test_sign_free_pair_features_unsign_only_the_sign_pairs_coupling(name, settings, kind):
+    """The builder's unsigned couplings are exactly the head's `sign_pairs`, read from the diagonal classes; with a linear bend too."""
     pytest.importorskip("geometric")
     import e7_rungB_pairs as RB
-    symbols, pos, _ = H2O2
+    symbols, pos = globals()[name][:2]
     pos = np.asarray(pos, float)
-    _, types = RB.T2.internals(symbols, pos, SIGN_FREE)
+    _, types = RB.T2.internals(symbols, pos, settings)
     K = len(types)
+    rows = [k for k, ty in enumerate(types) if ty[0] == kind]
+    assert rows, f"the stand-in must hold a {kind} row"
     F = -np.ones((K, K)) + 2.0 * K * np.eye(K)                                        # every coupling negative
-    pairs, feat, pcls, _ = RB.molecule_pairs(symbols, pos, F, pattern="c", settings=SIGN_FREE)
+    pairs, feat, pcls, _ = RB.molecule_pairs(symbols, pos, F, pattern="c", settings=settings)
     coupling = feat[:, -3]                                                             # the pair's F_ij among the extras
     t = {"F_int": torch.as_tensor(F), "pairs": torch.as_tensor(pairs), "pcls": torch.as_tensor(pcls)}
     signs = RH.sign_pairs(t).numpy()
     off = pairs[:, 0] != pairs[:, 1]
     assert signs.any() and (off & ~signs).any()
+    assert signs[off & (np.isin(pairs[:, 0], rows) | np.isin(pairs[:, 1], rows))].all()
     np.testing.assert_array_equal(coupling[signs], 1.0)
     np.testing.assert_array_equal(coupling[off & ~signs], -1.0)                        # a bond or angle pair keeps its physical sign
 
@@ -372,14 +384,6 @@ def test_sign_pairs_refuses_a_pattern_without_every_diagonal():
     t = {"F_int": torch.eye(3), "pairs": torch.tensor([[0, 0], [1, 1], [0, 2]]), "pcls": torch.tensor([2, 0, 5])}
     with pytest.raises(ValueError, match="every row's diagonal"):
         RH.sign_pairs(t)
-
-
-def test_the_sign_rows_of_the_head_are_those_of_the_pair_builder():
-    pytest.importorskip("geometric")
-    import e7_rungB_pairs as RB
-    diagonal_of = {0: 0, 1: 1, 2: 2}                                                   # e7_rungB_pairs._pair_class on i == j; 3 otherwise
-    assert {diagonal_of.get(c, 3) for c in RB.SIGN_ROW_CLASSES} == set(RH.SIGN_ROW_DIAGONALS)
-    assert {diagonal_of.get(c, 3) for c in range(len(RB.PRIM_CLASSES)) if c not in RB.SIGN_ROW_CLASSES}.isdisjoint(RH.SIGN_ROW_DIAGONALS)
 
 
 def test_the_carrier_leaves_a_bond_pair_free_where_f_low_is_zero():
