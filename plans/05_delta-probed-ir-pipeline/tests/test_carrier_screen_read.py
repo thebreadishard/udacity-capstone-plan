@@ -85,10 +85,13 @@ def test_a_training_must_hold_its_seed_and_no_other(monkeypatch):
     assert pre0 != pre1
 
 
-def test_the_reference_gives_only_the_named_seeds(monkeypatch):
-    monkeypatch.setattr(S, "seed_reads", lambda pre, rule: {0: _seed_read(1.0), 1: _seed_read(1.1), 2: _seed_read(9.0)})
-    reads = R.seed_reads(R.REFERENCE)
-    assert [r.scored["diag_rms"]["ring-ip"] for r in reads] == [1.0, 1.1]
+def test_the_arms_are_read_under_the_screening_s_split(monkeypatch):
+    rules = []
+    monkeypatch.setattr(S, "seed_reads", lambda pre, rule: rules.append(rule) or {0: _seed_read(1.0)})
+    R.seed_reads(R.ARMS["inputs"][:1])
+    assert rules == [R.RULE]
+    expected = S.SplitRule("31:0.15", 199, 0, "carrier31_", "drop", ())         # the scan of 07 Dec: 199 molecules, 18 cores
+    assert expected == R.RULE
 
 
 def _records(pool_of: dict[str, list[str]]) -> dict[str, dict]:
@@ -107,33 +110,24 @@ def test_the_molecule_check_compares_the_training_ids(monkeypatch):
         R.same_molecules((("a", 0), ("e", 1)))
 
 
-def _whole_read(monkeypatch, reference_ids: list[str]) -> dict:
-    screening = [pre for name in R.ARMS for pre, _ in R.ARMS[name]]
-    pools = {pre: ["m1", "m2"] for pre in screening} | {R.REFERENCE[0][0]: reference_ids}
+def _whole_read(monkeypatch) -> dict:
+    pools = {pre: ["m1", "m2"] for name in R.ARMS for pre, _ in R.ARMS[name]}
     monkeypatch.setattr(S, "trainer_record", _records(pools).__getitem__)
     levels = {R.ARMS["inputs"][0][0]: {0: 2.0}, R.ARMS["inputs"][1][0]: {1: 2.2},
-              R.ARMS["carrier"][0][0]: {0: 2.1}, R.ARMS["carrier"][1][0]: {1: 2.1},
-              R.REFERENCE[0][0]: {0: 2.4, 1: 2.6, 2: 2.5}}
+              R.ARMS["carrier"][0][0]: {0: 2.1}, R.ARMS["carrier"][1][0]: {1: 2.1}}
     monkeypatch.setattr(S, "seed_reads", lambda pre, rule: {s: _seed_read(x) for s, x in levels[pre].items()})
     return levels
 
 
 def test_a_whole_read_decides_and_records_its_evidence(monkeypatch, tmp_path):
-    _whole_read(monkeypatch, ["m1", "m2"])
+    _whole_read(monkeypatch)
     path = tmp_path / "read.json"
     R.main(path)
     rec = json.loads(path.read_text(encoding="utf-8"))
     assert rec["decision"]["not_worse"] is True
     assert len(rec["decision"]["comparisons"]) == len(P.QUANTITIES)
-    assert rec["reference"]["old"] == "s3proj29_c07" and len(rec["reference"]["composites_old"]) == 2
-    assert [t["seed"] for t in rec["trainings"]] == [0, 1, 0, 1, 0, 1]
-    assert rec["reference_note"] is None
-
-
-def test_a_reference_on_other_molecules_is_not_read(monkeypatch, tmp_path):
-    _whole_read(monkeypatch, ["m1", "m9"])
-    rec = R.main(tmp_path / "read.json")
-    assert rec["reference"] is None and "other molecules" in rec["reference_note"]
+    assert [t["seed"] for t in rec["trainings"]] == [0, 1, 0, 1]
+    assert rec["split"] == "31:0.15"
 
 
 def test_a_whole_read_refuses_arms_on_different_molecules(monkeypatch, tmp_path):
