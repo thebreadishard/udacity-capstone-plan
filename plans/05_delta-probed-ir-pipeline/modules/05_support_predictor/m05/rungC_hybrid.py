@@ -89,8 +89,8 @@ def hybrid_inputs(t: dict) -> torch.Tensor:
     return torch.stack([F[p, q], F[p, p], F[q, q]], -1)
 
 
-def sign_pairs(t: dict) -> torch.Tensor:
-    """(P,) bool: the off-diagonal pairs holding a row whose sign is a convention, read from the class of each row's diagonal pair."""
+def sign_rows(t: dict) -> torch.Tensor:
+    """(K,) bool: the rows whose sign is a convention, read from the class of each row's diagonal pair."""
     p, q, cls = t["pairs"][:, 0], t["pairs"][:, 1], t["pcls"]
     diagonal = p == q
     K = t["F_int"].shape[0]
@@ -98,7 +98,14 @@ def sign_pairs(t: dict) -> torch.Tensor:
         raise ValueError(f"the pattern must hold every row's diagonal once: {int(diagonal.sum())} diagonals for {K} rows")
     rows = torch.zeros(K, dtype=torch.bool, device=p.device)
     rows[p[diagonal]] = torch.isin(cls[diagonal], torch.tensor(SIGN_ROW_DIAGONALS, device=cls.device))
-    return ~diagonal & (rows[p] | rows[q])
+    return rows
+
+
+def sign_pairs(t: dict) -> torch.Tensor:
+    """(P,) bool: the off-diagonal pairs holding a `sign_rows` row."""
+    p, q = t["pairs"][:, 0], t["pairs"][:, 1]
+    rows = sign_rows(t)
+    return (p != q) & (rows[p] | rows[q])
 
 
 def head_low_inputs(t: dict, parity_odd: bool, sign_carrier: bool = False) -> torch.Tensor:

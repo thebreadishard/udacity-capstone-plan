@@ -131,6 +131,33 @@ def test_the_sign_carrier_makes_the_pair_features_sign_free_only_where_there_are
     assert without.sign_carrier and without.primitives == IC.CARRIED
 
 
+def test_shared_primitives_refuses_models_built_two_ways() -> None:
+    v15 = RT.primitive_record(V15)
+    assert RT.shared_primitives([{}, {}]) == IC.CARRIED
+    assert RT.shared_primitives([v15, v15]) == V15
+    with pytest.raises(ValueError, match="2 ways"):
+        RT.shared_primitives([{}, v15])
+
+
+def test_the_record_names_every_primitive_key_or_none() -> None:
+    assert RT.primitive_record(IC.CARRIED) == {}
+    assert RT.primitive_record(SIGN_FREE) == {"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule",
+                                             "sign_free": True}
+    assert RT.record_primitives(RT.primitive_record(SIGN_FREE)) == SIGN_FREE
+
+
+def test_input_tensors_refuses_an_entry_built_under_other_settings() -> None:
+    """A corpus loaded the carried way and a model built canonically: B's rows are not the ones the model's pairs index."""
+    cfg = RT.TensorSettings(aux="pattern", head="hybrid", pattern="f", aux_target=None, ls_lam=None, primitives=V15)
+    with pytest.raises(ValueError, match="load the corpus with the model's settings"):
+        RT.input_tensors({}, {"primitives": IC.CARRIED}, PHENANTHRENE, cfg)
+
+
+def test_the_loaders_record_the_settings_b_was_built_under() -> None:
+    _m, mol = RI.low_level(PHENANTHRENE, V15)
+    assert mol["primitives"] == V15
+
+
 def test_sign_free_features_need_the_cos_encoding() -> None:
     for encoding in ("raw", "cossin"):
         with pytest.raises(ValueError, match="sign_free needs dihedral_encoding"):

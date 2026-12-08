@@ -87,7 +87,8 @@ def load(mdir, analytic_only_ok=False, settings: IC.PrimitiveSettings = IC.CARRI
         w, f, V, _ = normal_modes(lo, masses)
         B, types = internals(g["symbols"], coords, settings)
         Fl, rec_l = to_internal(lo, B); Fh, rec_h = to_internal(hi, B)
-        m.update(masses=masses, V=V, w=w, B=B, types=types, F_low=Fl, F_high=Fh, H_low=lo, dH_true=hi - lo, rec_err=max(rec_l, rec_h))
+        m.update(masses=masses, V=V, w=w, B=B, types=types, F_low=Fl, F_high=Fh, H_low=lo, dH_true=hi - lo, rec_err=max(rec_l, rec_h),
+                 primitives=settings)
     return mols
 
 

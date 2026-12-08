@@ -6,7 +6,9 @@ the two codes are held to the same output without aromir importing this reposito
 
 Each pin is one configuration of the head (a seeded random model, every parameter and buffer drawn, so no zero-initialised row hides a
 wiring error) and a handful of molecules that between them meet every pair class, every hinge class but ring4, a linear group and a
-non-planar dihedral. The geometries are RDKit's (no quantum chemistry) and the low-level Hessian is a seeded random symmetric matrix
+non-planar dihedral. The configurations: the carried shape, the order-free primitives, the parity-odd factor, and `carrier` — the
+retrain's inputs (canonical angle choice, cos dihedrals, the linear reference from the molecule, sign-free pair features) with the sign
+carrier. The geometries are RDKit's (no quantum chemistry) and the low-level Hessian is a seeded random symmetric matrix
 with the rigid motions projected out: the network's arithmetic does not care that it is not a real Hessian, and the pin needs no pyscf.
 
     python probes/aromir_network_golden.py <out folder>      # run under an environment with torch, geomeTRIC, RDKit and safetensors
@@ -30,7 +32,7 @@ import internal_coords as IC  # noqa: E402  (module 05's code is not a package)
 import rungC_infer as RI  # noqa: E402
 import vibrations as VIB  # noqa: E402
 from rungC_hybrid import HybridDeltaFModel  # noqa: E402
-from rungC_train import TensorSettings  # noqa: E402
+from rungC_train import TensorSettings, primitive_record  # noqa: E402
 from safetensors.torch import save_file  # noqa: E402
 
 MOLECULES = {"benzene": "c1ccccc1", "phenanthrene": "c1ccc2c(c1)ccc1ccccc12", "toluene": "Cc1ccccc1", "benzonitrile": "N#Cc1ccccc1",
@@ -47,6 +49,10 @@ CONFIGS = {
                        pattern="f", primitives=IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos")),
     "parity_odd": dict(molecules=SIDE_MOLECULES, ctor=SMALL | dict(aggregation="mean", sqm_scale=False, n_pair_features=0, parity_odd=True),
                        pattern="d", primitives=IC.PrimitiveSettings()),
+    "carrier": dict(molecules=SIDE_MOLECULES, ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False,
+                                                                 sign_carrier=True),
+                    pattern="f", primitives=IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos", linear_reference="molecule",
+                                                                 sign_free=True)),
 }
 MASSES = {"H": 1.00782503223, "C": 12.0, "N": 14.00307400443, "O": 15.99491461957, "F": 18.99840316273, "S": 31.9720711744,
           "Cl": 34.968852682}
@@ -105,8 +111,7 @@ def pin(name: str, cfg: dict, out: Path, seed: int) -> None:
     moved_into_place(out / f"{name}.tmp.safetensors", out / f"{name}.safetensors")
     primitives: IC.PrimitiveSettings = cfg["primitives"]
     record = {"ctor": cfg["ctor"], "head": "hybrid", "pattern": cfg["pattern"], "seed": seed}
-    if primitives != IC.CARRIED:
-        record |= {"angle_choice": primitives.angle_choice, "dihedral_encoding": primitives.dihedral_encoding}
+    record |= primitive_record(primitives)
     (out / f"{name}.json.tmp").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     moved_into_place(out / f"{name}.json.tmp", out / f"{name}.json")
     settings = TensorSettings(aux="both", head="hybrid", pattern=cfg["pattern"], aux_target=None, ls_lam=None, primitives=primitives)

@@ -650,7 +650,11 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
 def input_tensors(m: dict, mol: dict, mol_dir: Path, cfg) -> dict:
     """The tensors the network reads of one molecule, without its truth: the Cartesian inputs (`m`), B⁺, the entry classes, the charge and
     hinge indices, the pattern classes when the head or the aux term asks for them, the hybrid tensors, the low level zeroed under
-    `cfg.zero_hlow`. `mol` is the rung-B loader's entry, or the inference path's (`rungC_infer.low_level`): B and F_low are read here."""
+    `cfg.zero_hlow`. `mol` is the rung-B loader's entry, or the inference path's (`rungC_infer.low_level`): B and F_low are read here,
+    so an entry built under other primitive settings than `cfg`'s is refused (its B rows are not the ones the pairs index)."""
+    if mol["primitives"] != cfg.primitives:
+        raise ValueError(f"the entry's B was built with {mol['primitives']}, the model reads {cfg.primitives}: load the corpus with "
+                         "the model's settings (`load_corpus(..., settings=tensor_config(record).primitives)`)")
     t = to_torch(m)
     t["Bp"] = torch.as_tensor(np.linalg.pinv(mol["B"]), dtype=torch.float32)
     t["cls"] = entry_classes(m)
@@ -720,6 +724,12 @@ PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference", "sign
 RECORDED_KEY_SETS = tuple(set(PRIMITIVE_KEYS[:n]) for n in (0, 2, 3, 4))
 
 
+def primitive_record(primitives: IC.PrimitiveSettings) -> dict:
+    """The primitive settings as a saved record's top-level keys: none for the carried ones (as records before the switches), every
+    one of PRIMITIVE_KEYS otherwise."""
+    return {k: getattr(primitives, k) for k in PRIMITIVE_KEYS} if primitives != IC.CARRIED else {}
+
+
 def cache_pattern(cfg) -> str:
     """The target cache's pattern name: the pattern, the angle choice where it is not geomeTRIC's and the linear reference where it is
     not the lab's (each changes B, so the targets)."""
@@ -741,7 +751,7 @@ def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, 
                 "aux_class_scale": None if loss.class_scale is None else loss.class_scale.clone(),
                 "kring_weight": float(loss.kring_weight), "kdiag_weight": float(loss.kdiag_weight), "kdiag_mode": loss.kdiag_mode,
                 "pattern": args["pattern"], "aux_target": args["aux_target"], "ls_lam": args["ls_lam"], "head": args["head"],
-                **({k: getattr(primitives, k) for k in PRIMITIVE_KEYS} if primitives != IC.CARRIED else {}),
+                **primitive_record(primitives),
                 "n": n, "seed": seed, "args": args, "provenance": provenance(),
                 "train_ids": None if train_ids is None else list(train_ids)}, path)
 
@@ -784,6 +794,15 @@ def record_primitives(record: dict) -> IC.PrimitiveSettings:
     if keys not in RECORDED_KEY_SETS:
         raise ValueError(f"the model record names {sorted(keys)} without the other primitive settings")
     return IC.PrimitiveSettings(**{k: record[k] for k in keys})
+
+
+def shared_primitives(records: list[dict]) -> IC.PrimitiveSettings:
+    """The primitive settings all of these saved models were built with (their `load_hybrid_model` records): one corpus load serves
+    them all, so models built two ways are refused."""
+    found = {record_primitives(r) for r in records}
+    if len(found) != 1:
+        raise ValueError(f"the models build their primitives in {len(found)} ways; one corpus load serves one")
+    return found.pop()
 
 
 def tensor_config(record: dict) -> TensorSettings:
@@ -1008,7 +1027,7 @@ def new_record(cfg: TrainConfig, corpus: Corpus, target_residuals: dict) -> dict
                 curve={}, zero_rule={h: zero_rule(corpus.mols, ids, corpus.pool) for h, ids in t.items() if ids},
                 **({"family_scale": cfg.family_scale} if cfg.family_scale else {}),
                 **({"sign_carrier": True} if cfg.sign_carrier else {}),
-                **({k: getattr(cfg.primitives, k) for k in PRIMITIVE_KEYS} if cfg.primitives != IC.CARRIED else {}),
+                **primitive_record(cfg.primitives),
                 **({"distortion_file": cfg.distortion_file} if cfg.distortion_file else {}),
                 **({"selection_split": cfg.selection_split, "holdout_sel": t["sel"]} if "sel" in t else {}))
 

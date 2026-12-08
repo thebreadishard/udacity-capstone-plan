@@ -26,8 +26,8 @@ LOW_HESSIAN = "hessian_b3lyp_analytic.npz"
 
 def low_level(d: Path, settings: IC.PrimitiveSettings = IC.CARRIED) -> tuple[dict, dict]:
     """(m, mol) of one folder, as the trainer's loader builds them under --use-analytic: the Cartesian inputs, and the internal-coordinate
-    entry — Wilson B and its primitive types, the low level's internal force constants F_low, the masses, its normal modes (w, freq, V)
-    and the charge index."""
+    entry — Wilson B and its primitive types, the low level's internal force constants F_low, the masses, its normal modes (w, freq, V),
+    the charge index and the primitive settings B was built under."""
     path = d / LOW_HESSIAN
     if not path.exists():
         raise FileNotFoundError(f"{d.name}: no {LOW_HESSIAN} (corpus/analytic_hessians.py writes it)")
@@ -37,7 +37,8 @@ def low_level(d: Path, settings: IC.PrimitiveSettings = IC.CARRIED) -> tuple[dic
     B, types = T2.internals(m["symbols"], m["pos"], settings)
     F_low, _ = T2.to_internal(lo, B)
     w, freq, V, _ = normal_modes(lo, m["masses"])
-    return m, {"B": B, "types": types, "F_low": F_low, "masses": m["masses"], "w": w, "freq": freq, "V": V, "qidx": m["qidx"]}
+    return m, {"B": B, "types": types, "F_low": F_low, "masses": m["masses"], "w": w, "freq": freq, "V": V, "qidx": m["qidx"],
+               "primitives": settings}
 
 
 def input_tensors_of(d: Path, cfg: TensorSettings) -> dict:

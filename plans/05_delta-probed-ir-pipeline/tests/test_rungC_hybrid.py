@@ -380,6 +380,11 @@ def test_head_low_inputs_unsigns_only_the_sign_pairs_under_the_carrier():
     np.testing.assert_array_equal(x[:, 0].numpy(), [-1.0, 4.0, 6.0, 2.0, -5.0])
 
 
+def test_sign_rows_are_read_from_the_diagonal_classes():
+    t = {"F_int": torch.eye(4), "pairs": torch.tensor([[0, 0], [1, 1], [2, 2], [3, 3], [0, 1]]), "pcls": torch.tensor([0, 1, 2, 3, 5])}
+    np.testing.assert_array_equal(RH.sign_rows(t).numpy(), [False, False, True, True])   # bond, angle, dihedral, other
+
+
 def test_sign_pairs_refuses_a_pattern_without_every_diagonal():
     t = {"F_int": torch.eye(3), "pairs": torch.tensor([[0, 0], [1, 1], [0, 2]]), "pcls": torch.tensor([2, 0, 5])}
     with pytest.raises(ValueError, match="every row's diagonal"):

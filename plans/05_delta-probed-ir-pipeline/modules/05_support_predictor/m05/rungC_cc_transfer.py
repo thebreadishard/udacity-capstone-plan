@@ -425,7 +425,7 @@ class Anchors:
 
 def prepare_anchors(mdir: Path, anchors: dict[str, str], apt_args: list[str], cfg, cache_dir: Path) -> Anchors:
     """The corpus with each anchor's CC Hessian substituted (the loader's K and family on the analytic low level first, as the trainer does)."""
-    mols = T2.load(mdir)
+    mols = T2.load(mdir, settings=cfg.primitives)
     tensors, low_files = {}, {}
     for i, cc in anchors.items():
         d = mdir / i

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -47,7 +48,7 @@ def synthetic(rng: np.random.Generator, unsigned: bool) -> dict:
     """A stored molecule's tensors: odd primitives with distinct B rows, one pair per primitive pair (i ≤ j), symmetric pair features."""
     pairs = np.array([(i, j) for i in range(N_PRIM) for j in range(i, N_PRIM)])
     F = symmetric(rng, N_PRIM)
-    return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": F, "podd": np.ones(N_PRIM),
+    return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": F, "podd": np.ones(N_PRIM), "carried": np.ones(N_PRIM),
             "psin": rng.normal(size=N_PRIM), "pat_cls": rng.integers(0, 4, (N_PRIM, N_PRIM)).astype(float),
             "prim_pool": rng.random((N_PRIM, N_ATOMS)), "pairs": pairs.astype(float), "pcls": rng.integers(0, 3, len(pairs)).astype(float),
             "pfeat": rng.normal(size=(len(pairs), 3)), "x_low": low_triple(F, pairs, unsigned)}
@@ -60,6 +61,7 @@ def presented(ref: dict, pres: G.Presentation, order: np.ndarray, signs: np.ndar
     F = (np.outer(signs, signs) * ref["F_int"])[np.ix_(order, order)]
     pairs = np.array([sorted((inv[i], inv[j])) for i, j in ref["pairs"].astype(int)])
     return {"B": (signs[:, None] * G.stored_columns(ref["B"], pres))[order], "F_int": F, "podd": ref["podd"][order],
+            "carried": ref["carried"][order],
             "psin": (signs * ref["psin"])[order], "pat_cls": ref["pat_cls"][np.ix_(order, order)],
             "prim_pool": ref["prim_pool"][order][:, pres.perm], "pairs": pairs.astype(float), "pcls": ref["pcls"].copy(),
             "pfeat": ref["pfeat"].copy(), "x_low": low_triple(F, pairs, unsigned)}
@@ -199,13 +201,41 @@ def test_head_low_inputs_unsigns_only_mixed_pairs() -> None:
     np.testing.assert_array_equal(unsigned[:, 1:].numpy(), signed[:, 1:].numpy())
 
 
-def test_an_even_primitive_whose_row_turns_fails() -> None:
+def test_a_turned_row_the_head_does_not_carry_fails() -> None:
     rng = np.random.default_rng(7)
     ref, pres = synthetic(rng, True), presentation(rng)
-    ref["podd"] = np.array([1.0, 0.0, 1.0, 1.0, 1.0])     # primitive 1 is even, and SIGNS turns its row
+    ref["carried"] = np.array([1.0, 0.0, 1.0, 1.0, 1.0])  # the head does not carry primitive 1's sign, and SIGNS turns its row
     gaps = G.primitive_gaps(ref, presented(ref, pres, np.arange(N_PRIM), SIGNS, True), pres)
-    assert gaps["even_rows_flipped"] == 1
-    assert G.failing_inputs(gaps) == ["even_rows_flipped"]
+    assert gaps["uncarried_rows_flipped"] == 1
+    assert G.failing_inputs(gaps) == ["uncarried_rows_flipped"]
+
+
+def test_carried_rows_that_differ_between_presentations_fail() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    cur = presented(ref, pres, np.arange(N_PRIM), np.ones(N_PRIM), True)
+    cur["carried"] = np.array([1.0, 1.0, 0.0, 1.0, 1.0])
+    assert G.failing_inputs(G.primitive_gaps(ref, cur, pres)) == ["carried"]
+
+
+def _three_rows() -> dict:
+    """Row 0 a dihedral (diagonal class 2), row 1 a bond (0), row 2 an out-of-plane (3); only row 1 odd."""
+    return {"F_int": torch.eye(3), "pairs": torch.tensor([[0, 0], [1, 1], [2, 2], [0, 1]]), "pcls": torch.tensor([2, 0, 3, 5]),
+            "podd": torch.tensor([False, True, False])}
+
+
+@pytest.mark.parametrize(("parity_odd", "sign_carrier", "carried"),
+                         [(False, True, [1.0, 0.0, 1.0]), (True, False, [0.0, 1.0, 0.0]), (False, False, [0.0, 1.0, 0.0])])
+def test_the_head_names_the_rows_it_carries(parity_odd: bool, sign_carrier: bool, carried: list[float]) -> None:
+    """The carrier allows the sign rows to turn; without it the odd rows (a signed head's odd turn is judged in its signed inputs)."""
+    np.testing.assert_array_equal(G.Head(parity_odd, sign_carrier).carried_rows(_three_rows()), carried)
+
+
+def test_networks_whose_heads_differ_are_refused() -> None:
+    carrier, signed = SimpleNamespace(parity_odd=False, sign_carrier=True), SimpleNamespace(parity_odd=False, sign_carrier=False)
+    assert G.shared_head([carrier, carrier]) == G.Head(False, True)
+    with pytest.raises(ValueError, match="2 ways"):
+        G.shared_head([carrier, signed])
 
 
 def test_tie_swaps_swap_two_equivalent_atoms() -> None:
