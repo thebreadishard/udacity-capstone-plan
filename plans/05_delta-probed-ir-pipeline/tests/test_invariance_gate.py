@@ -272,9 +272,12 @@ def test_named_models_are_judged_when_they_are_of_the_kind_named(tmp_path, monke
         G.checked_models(G.P.NK.RELEASE, (tmp_path / "absent.pt",))
 
 
-def test_models_named_for_a_kind_not_judged_are_refused(tmp_path) -> None:
+@pytest.mark.parametrize("kinds", [["measurement"], ["measurement", "release"]])
+def test_named_models_must_cover_exactly_the_kinds_judged(tmp_path, kinds) -> None:
+    """Release models named while measurement is judged; measurement named while release falls back to the carried version."""
+    named = ["--release-models"] if kinds == ["measurement"] else ["--measurement-models"]
     with pytest.raises(SystemExit):
-        G.parse_args(["--kinds", G.P.NK.MEASUREMENT, "--release-models", str(tmp_path / "r.pt"), "--out", str(tmp_path / "g.json")])
+        G.parse_args(["--kinds", *kinds, *named, str(tmp_path / "r.pt"), "--out", str(tmp_path / "g.json")])
 
 
 def test_networks_whose_heads_differ_are_refused() -> None:

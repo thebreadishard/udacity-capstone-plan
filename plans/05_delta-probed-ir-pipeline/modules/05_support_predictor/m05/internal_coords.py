@@ -41,9 +41,10 @@ AXIS_GAP = 1e-2
 # sign follows the noise and a new optimisation can turn both bends' rows, a sign gauge the head must be covariant under (TASKS 349 step 2)
 SIGN_TIE = 1e-9
 # B's singular values, as a share of the largest (TASKS 236; aromir `network.primitives`, the same three limits): value 3N - 6 must lie
-# above SMALLEST_REAL (corpus 1.0e-2 at the least; residue is 1e-15); value 3N - 5 at or below LARGEST_NULL (corpus below 4e-15 but
+# above SMALLEST_REAL (9.4e-3 at the least over the 1,362 corpus molecules, pin of 8 Dec 2026; residue is 1e-15); value 3N - 5 at or
+# below LARGEST_NULL (corpus below 4e-15 but
 # diphenylacetylene's 3.5e-8, a rotation that a bent linear angle's rows let in) and at or below LARGEST_NULL_OF_REAL of value 3N - 6
-# (the error of dropping that rotation follows the ratio: 0.064 at most up to 60 atoms)
+# (the error of dropping that rotation follows the ratio: 0.064 at most up to 60 atoms, 1,2-bis(phenylethynyl)benzene in aromir's scan)
 SMALLEST_REAL = 1e-6
 LARGEST_NULL = 1e-3
 LARGEST_NULL_OF_REAL = 0.1
@@ -86,7 +87,7 @@ def pseudo_inverse(B: np.ndarray) -> np.ndarray:
         raise ValueError(f"{n_primitives} primitives on {n_cartesian} Cartesian coordinates span fewer than 3N − 6 = {n_internal} directions")
     if not np.isfinite(B).all() or not B.any():
         raise ValueError("the Wilson B matrix is zero or not finite")
-    left, values, right = np.linalg.svd(B, full_matrices=False)
+    left, values, right_t = np.linalg.svd(B, full_matrices=False)
     if values[n_internal - 1] <= SMALLEST_REAL * values[0]:
         raise ValueError(f"the primitives span fewer than 3N − 6 = {n_internal} directions: singular value {n_internal} of B is "
                          f"{values[n_internal - 1]:.1e}, the largest {values[0]:.1e}")
@@ -100,7 +101,7 @@ def pseudo_inverse(B: np.ndarray) -> np.ndarray:
                              "too close to tell the last internal direction from a rotation that bent linear groups let in")
     inverse = np.zeros_like(values)
     inverse[:n_internal] = 1.0 / values[:n_internal]
-    return right.T @ (inverse[:, np.newaxis] * left.T)
+    return right_t.T @ (inverse[:, np.newaxis] * left.T)
 
 
 def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:

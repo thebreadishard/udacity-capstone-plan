@@ -41,8 +41,20 @@ def evals(pattern: str, root: Path) -> list[Path]:
     return paths
 
 
+def same_molecules(paths: list[Path]) -> None:
+    """Refuse records that read a hold-out on different molecules: the arms would compare different sets."""
+    sets = set()
+    for p in paths:
+        rec = json.loads(p.read_text(encoding="utf-8"))
+        sets.add(tuple(tuple(sorted(rec[h]["diag_rms"]["per_molecule"])) for h in HOLDOUTS))
+    if len(sets) != 1:
+        raise SystemExit(f"the {len(paths)} records read {', '.join(HOLDOUTS)} on {len(sets)} different sets of molecules")
+
+
 def main(root: Path = M05, record_path: Path | None = None) -> dict:
-    new, old = (P.load_eval_arm(evals(p, root), holdouts=HOLDOUTS) for p in (NEW, OLD))
+    paths = {p: evals(p, root) for p in (NEW, OLD)}
+    same_molecules(paths[NEW] + paths[OLD])
+    new, old = (P.load_eval_arm(paths[p], holdouts=HOLDOUTS) for p in (NEW, OLD))
     verdict = CS.judged("v1.6", new, "v1.5", old)
     promotion = P.amended_promotion(new, old)
     print(CS.line(verdict))

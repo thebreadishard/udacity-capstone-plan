@@ -28,8 +28,9 @@ from pathlib import Path
 import numpy as np
 import scipy.linalg
 
-# one definition of each, beside the label route that writes the Hessians (TASKS 221, 14 Nov 2026)
 import internal_coords as IC
+
+# one definition of each, beside the label route that writes the Hessians (TASKS 221, 14 Nov 2026)
 from units import AMU2AU, HARTREE2CM
 LAM_REL = 1e-3          # default ridge, relative to the mean diagonal of the normal matrix (λ scan of 1 Oct 2026, registered)
 ROW_CHUNK = 1500
@@ -124,6 +125,7 @@ def target_key(dH: np.ndarray, B: np.ndarray, mask: np.ndarray, lam_rel: float, 
                 *(np.ascontiguousarray(e, dtype=np.float64) for e in extra)):
         h.update(arr.tobytes())
     h.update(repr(float(lam_rel)).encode())
+    h.update(b"B+ by count")      # a target cached under the cutoff rcond=1e-10 (diphenylacetylene kept 3N - 5 values) is not reloaded
     return h.hexdigest()[:24]
 
 

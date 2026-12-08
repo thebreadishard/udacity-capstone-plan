@@ -328,7 +328,7 @@ class Networks:
     def __init__(self, kinds: tuple[str, ...], named: dict[str, tuple[Path, ...]] | None = None) -> None:
         models = {k: checked_models(k, (named or {}).get(k, ())) for k in kinds}
         self.by_kind = {k: P.load_networks(paths) for k, paths in models.items()}
-        self.names = {k: [p.name for p in paths] for k, paths in models.items()}
+        self.names = {k: [str(p) for p in paths] for k, paths in models.items()}
         self.head = shared_head([m for nets in self.by_kind.values() for m, _cfg in nets])
 
     def corrections(self, d: Path) -> dict:
@@ -408,9 +408,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a = ap.parse_args(argv)
     if a.rotations < 1 or a.listings < 2 or a.ties < 0:
         ap.error("--rotations ≥ 1, --listings ≥ 2 (one random and one SMILES-like), --ties ≥ 0")
-    unasked = [k for k, named in ((P.NK.MEASUREMENT, a.measurement_models), (P.NK.RELEASE, a.release_models)) if named and k not in a.kinds]
-    if unasked:
-        ap.error(f"models named for {unasked}, which --kinds does not judge")
+    named = {k for k, paths in ((P.NK.MEASUREMENT, a.measurement_models), (P.NK.RELEASE, a.release_models)) if paths}
+    if named and named != set(a.kinds):
+        ap.error(f"models named for {sorted(named)} and --kinds {a.kinds}: name the models of every kind judged, so one record judges one "
+                 "version")
     missing = [str(p.parent) for p in (a.out, a.table) if p is not None and not p.parent.is_dir()]
     if missing:
         ap.error(f"no folder {missing} for the record")
