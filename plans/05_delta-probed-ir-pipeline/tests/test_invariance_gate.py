@@ -49,6 +49,7 @@ def synthetic(rng: np.random.Generator, unsigned: bool) -> dict:
     pairs = np.array([(i, j) for i in range(N_PRIM) for j in range(i, N_PRIM)])
     F = symmetric(rng, N_PRIM)
     return {"B": rng.normal(size=(N_PRIM, 3 * N_ATOMS)), "F_int": F, "podd": np.ones(N_PRIM), "carried": np.ones(N_PRIM),
+            "sign_carrier": False,
             "psin": rng.normal(size=N_PRIM), "pat_cls": rng.integers(0, 4, (N_PRIM, N_PRIM)).astype(float),
             "prim_pool": rng.random((N_PRIM, N_ATOMS)), "pairs": pairs.astype(float), "pcls": rng.integers(0, 3, len(pairs)).astype(float),
             "pfeat": rng.normal(size=(len(pairs), 3)), "x_low": low_triple(F, pairs, unsigned)}
@@ -61,7 +62,7 @@ def presented(ref: dict, pres: G.Presentation, order: np.ndarray, signs: np.ndar
     F = (np.outer(signs, signs) * ref["F_int"])[np.ix_(order, order)]
     pairs = np.array([sorted((inv[i], inv[j])) for i, j in ref["pairs"].astype(int)])
     return {"B": (signs[:, None] * G.stored_columns(ref["B"], pres))[order], "F_int": F, "podd": ref["podd"][order],
-            "carried": ref["carried"][order],
+            "carried": ref["carried"][order], "sign_carrier": ref["sign_carrier"],
             "psin": (signs * ref["psin"])[order], "pat_cls": ref["pat_cls"][np.ix_(order, order)],
             "prim_pool": ref["prim_pool"][order][:, pres.perm], "pairs": pairs.astype(float), "pcls": ref["pcls"].copy(),
             "pfeat": ref["pfeat"].copy(), "x_low": low_triple(F, pairs, unsigned)}
@@ -229,6 +230,29 @@ def _three_rows() -> dict:
 def test_the_head_names_the_rows_it_carries(parity_odd: bool, sign_carrier: bool, carried: list[float]) -> None:
     """The carrier allows the sign rows to turn; without it the odd rows (a signed head's odd turn is judged in its signed inputs)."""
     np.testing.assert_array_equal(G.Head(parity_odd, sign_carrier).carried_rows(_three_rows()), carried)
+
+
+def test_a_carrier_head_reports_the_sines_without_judging_them() -> None:
+    rng = np.random.default_rng(7)
+    ref, pres = synthetic(rng, True), presentation(rng)
+    cur = presented(ref, pres, np.arange(N_PRIM), SIGNS, True)
+    cur["psin"] = -cur["psin"]                               # sines that ignore the turned rows: read by parity_odd only
+    assert "psin_gauge" in G.failing_inputs(G.primitive_gaps(ref, cur, pres))
+    ref["sign_carrier"] = cur["sign_carrier"] = True
+    gaps = G.primitive_gaps(ref, cur, pres)
+    assert gaps["psin_gauge_unread"] > G.INPUT_RTOL and G.failing_inputs(gaps) == []
+
+
+def test_the_networks_build_the_carrier_head_s_inputs(monkeypatch) -> None:
+    """`Networks.tensors` reads the triple as the carrier head does and names the rows it carries."""
+    t = _three_rows() | {"F_int": torch.tensor([[1.0, -2.0, 0.0], [-2.0, 3.0, 0.0], [0.0, 0.0, 4.0]])}
+    monkeypatch.setattr(G.P.RI, "input_tensors_of", lambda d, cfg: t)
+    nets = G.Networks.__new__(G.Networks)
+    nets.by_kind, nets.head = {"release": [(SimpleNamespace(), "cfg")]}, G.Head(False, True)
+    out = nets.tensors(Path("unused"))
+    np.testing.assert_array_equal(out["x_low"][:, 0], [1.0, 3.0, 4.0, 2.0])   # the dihedral–bond pair read as |F_pq|
+    np.testing.assert_array_equal(out["carried"], [1.0, 0.0, 1.0])
+    assert out["sign_carrier"] is True
 
 
 def test_networks_whose_heads_differ_are_refused() -> None:

@@ -44,6 +44,7 @@ def test_the_substitution_takes_the_flag_from_the_analytic_frequencies(tmp_path)
     import e7_t2_sqm as T2
     shutil.copytree(FD_ONLY, tmp_path / FD_ONLY.name)
     m = T2.load(tmp_path)[FD_ONLY.name]
+    assert m["primitives"] == T2.IC.CARRIED                               # the settings B was built under, for input_tensors' check
     assert m["imaginary"]                                                 # the FD counts flag it
     assert not RR.substitute(m, tmp_path / FD_ONLY.name)["imaginary"]     # real on both analytic Hessians
     _with_lowest_b3lyp(tmp_path / FD_ONLY.name, -4.6)

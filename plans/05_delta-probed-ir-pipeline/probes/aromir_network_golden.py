@@ -40,7 +40,7 @@ MOLECULES = {"benzene": "c1ccccc1", "phenanthrene": "c1ccc2c(c1)ccc1ccccc12", "t
              "fluoropyridine": "Fc1ccncc1"}
 SMALL = dict(n_s=16, n_v=16, n_blocks=2, hidden=24, tensor_input=False)   # the body's update needs n_s == n_v
 WEIGHT_SPREAD = 0.1                  # small enough that a sum-pooled random body stays within float32's reach
-SIDE_MOLECULES = ("benzene", "toluene", "benzonitrile", "biphenyl")   # the two side configurations pin these four
+SIDE_MOLECULES = ("benzene", "toluene", "benzonitrile", "biphenyl")   # the side configurations pin these four
 N_PAIR_FEATURES = 66                 # rung B's pair vector under the raw and cos encodings (2 × 29 + 8)
 CONFIGS = {
     "carried_shape": dict(molecules=tuple(MOLECULES), ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False),

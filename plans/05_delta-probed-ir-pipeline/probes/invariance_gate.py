@@ -9,14 +9,16 @@ and compared with the stored presentation's, and the carried networks' corrected
 the primitives and by one sign per primitive (B row p → s_p B_p, F_pq → s_p s_q F_pq, psin_p → s_p psin_p): they carry the projection.
 A row may turn only where the head carries its sign back onto its output (`rungC_hybrid`): under `sign_carrier` a sign row's (dihedral,
 out-of-plane, linear, other: `sign_rows`) pairs take F_low,pq's sign, under `parity_odd` an odd row's sine does; any other turned row
-fails (`Head.carried_rows`; for a head that reads F_pq signed an odd row's turn shows in the signed inputs). Every other tensor the
-head reads — the pair list and its features, the low-level triple (F_pq, F_pp, F_qq) in the orientation the head reads it
-(`head_low_inputs`: |F_pq| on a sign pair under `sign_carrier`, on a mixed pair under `parity_odd`), the pair and pattern classes, the
-parities, the carried rows, the pooling — must be equal after the atom map and the primitive map, within INPUT_RTOL: a head that reads
-a signed F_pq fails when a B row turns, as it must, since its output would then need s_p s_q. The inputs are compared over the
-primitives matched on both sides, so an unmatched one does not hide the others. The Cartesian inputs must transform with the frame.
-Every printed band, per seed and for the seed mean, must stay within BAND_TOL_CM. A presentation passes only when all of this holds; the gate passes
-only when every presentation of every molecule passes, and it exits 1 otherwise.
+fails (`Head.carried_rows`; for a head that reads F_pq signed an odd row's turn shows only in its signed inputs, and where those vanish
+by symmetry — the mirror image of a planar molecule — only the bands judge). Under the carrier the parities and sines are reported, not
+judged: that head reads neither. Every other tensor the head reads — the pair list and its features, the low-level triple (F_pq, F_pp,
+F_qq) in the orientation the head reads it (`head_low_inputs`: |F_pq| on a sign pair under `sign_carrier`, on a mixed pair under
+`parity_odd`), the pair and pattern classes, the parities, the carried rows, the pooling — must be equal after the atom map and the
+primitive map, within INPUT_RTOL: a head that reads a signed F_pq fails when a B row turns, as it must, since its output would then
+need s_p s_q. The inputs are compared over the primitives matched on both sides, so an unmatched one does not hide the others. The
+Cartesian inputs must transform with the frame. Every printed band, per seed and for the seed mean, must stay within BAND_TOL_CM. A
+presentation passes only when all of this holds; the gate passes only when every presentation of every molecule passes, and it exits 1
+otherwise.
 
     python probes/invariance_gate.py [--molecules <id> ...] [--rotations 8] [--listings 12] [--ties 4] [--seed 0]
                                      [--kinds release measurement] --out <record.json> [--table <table.md>]
@@ -214,11 +216,11 @@ def primitive_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
             "B_gauge": relative_gap(sm[:, None] * B_ref[m], cur["B"][c]),
             "F_int_gauge": relative_gap(np.outer(sm, sm) * ref["F_int"][np.ix_(m, m)], cur["F_int"][np.ix_(c, c)]),
             "F_int_raw": relative_gap(ref["F_int"][np.ix_(m, m)], cur["F_int"][np.ix_(c, c)]),
-            "psin_gauge": relative_gap(sm * ref["psin"][m], cur["psin"][c]),
-            "podd": relative_gap(ref["podd"][m], cur["podd"][c]),
             "carried": relative_gap(ref["carried"][m], cur["carried"][c]),
             "pat_cls": relative_gap(ref["pat_cls"][np.ix_(m, m)], cur["pat_cls"][np.ix_(c, c)]),
             "prim_pool": relative_gap(ref["prim_pool"][m][:, pres.perm], cur["prim_pool"][c])}
+    parity = {"psin_gauge": relative_gap(sm * ref["psin"][m], cur["psin"][c]), "podd": relative_gap(ref["podd"][m], cur["podd"][c])}
+    gaps.update({f"{k}_unread": v for k, v in parity.items()} if ref["sign_carrier"] else parity)
     gaps.update(pair_gaps(ref, cur, pi))
     return gaps
 
@@ -242,7 +244,9 @@ def pair_gaps(ref: dict, cur: dict, pi: np.ndarray) -> dict:
     return out
 
 
-GAUGE_FREE = ("F_int_raw", "B_rows_flipped", "pairs_reversed", "primitives_stored", "primitives_presented")   # reported, not judged
+# reported, not judged; a carrier head reads no parity and no sine
+GAUGE_FREE = ("F_int_raw", "B_rows_flipped", "pairs_reversed", "primitives_stored", "primitives_presented", "psin_gauge_unread",
+              "podd_unread")
 # judged as counts; a turned row the head does not carry has nothing to put its sign back onto the output
 COUNTED = ("primitives_unmatched", "primitives_ambiguous", "pairs_one_side", "uncarried_rows_flipped")
 
@@ -289,7 +293,7 @@ class Head:
     def carried_rows(self, t: dict) -> np.ndarray:
         """(K,) 1 where a turned row is allowed: the sign rows under the carrier (their pairs take F_low,pq's sign), the odd rows
         otherwise — under parity_odd their sine carries the sign; a head that reads F_pq signed shows an odd row's turn in its signed
-        inputs, judged there, so only an even row's turn is counted for it, as before the carrier."""
+        inputs where they do not vanish, so only an even row's turn is counted for it, as before the carrier."""
         if self.sign_carrier:
             return sign_rows(t).numpy().astype(float)
         return t["podd"].numpy().astype(float)
@@ -322,7 +326,8 @@ class Networks:
         _model, cfg = next(iter(self.by_kind.values()))[0]
         t = P.RI.input_tensors_of(d, cfg)
         x_low = head_low_inputs(t, self.head.parity_odd, self.head.sign_carrier)
-        return {**numpy_of(t), "x_low": x_low.numpy().astype(float), "carried": self.head.carried_rows(t)}
+        return {**numpy_of(t), "x_low": x_low.numpy().astype(float), "carried": self.head.carried_rows(t),
+                "sign_carrier": self.head.sign_carrier}
 
 
 def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng: np.random.Generator) -> dict:
