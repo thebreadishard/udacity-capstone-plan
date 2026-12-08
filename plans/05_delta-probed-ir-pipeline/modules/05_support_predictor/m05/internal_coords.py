@@ -40,6 +40,14 @@ AXIS_GAP = 1e-2
 # above rotation rounding (1e-15); the corpus's smallest relative third moment, 9e-7, is a near-symmetry's optimiser noise: there the
 # sign follows the noise and a new optimisation can turn both bends' rows, a sign gauge the head must be covariant under (TASKS 349 step 2)
 SIGN_TIE = 1e-9
+# B's singular values, as a share of the largest (TASKS 236; aromir `network.primitives`, the same three limits): value 3N - 6 must lie
+# above SMALLEST_REAL (corpus 1.0e-2 at the least; residue is 1e-15); value 3N - 5 at or below LARGEST_NULL (corpus below 4e-15 but
+# diphenylacetylene's 3.5e-8, a rotation that a bent linear angle's rows let in) and at or below LARGEST_NULL_OF_REAL of value 3N - 6
+# (the error of dropping that rotation follows the ratio: 0.064 at most up to 60 atoms)
+SMALLEST_REAL = 1e-6
+LARGEST_NULL = 1e-3
+LARGEST_NULL_OF_REAL = 0.1
+N_RIGID_MOTIONS = 6
 
 
 @dataclass(frozen=True)
@@ -63,6 +71,36 @@ class PrimitiveSettings:
 
 
 CARRIED = PrimitiveSettings()   # v1.3's construction and encoding
+
+
+def pseudo_inverse(B: np.ndarray) -> np.ndarray:
+    """B⁺ (3N, K) of a non-linear molecule's Wilson B (K, 3N) from exactly its 3N − 6 largest singular values.
+
+    numpy's default cutoff (1e-15 of the largest value) lies inside the rounding residue of B's six null values: one LAPACK build returns
+    9e-16 and drops it, another 7e-15 and keeps it, and B⁺ reaches 1e13 (TASKS 236). The count is known, so the count decides, and the
+    values on either side of it are checked against where they belong. The arithmetic is numpy's own pinv with the cut placed by the
+    count, so B⁺ is bit-identical to `np.linalg.pinv(B)` wherever that keeps 3N − 6 values; aromir's port agrees to rounding."""
+    n_primitives, n_cartesian = B.shape
+    n_internal = n_cartesian - N_RIGID_MOTIONS
+    if n_internal < 1 or n_primitives < n_internal:
+        raise ValueError(f"{n_primitives} primitives on {n_cartesian} Cartesian coordinates span fewer than 3N − 6 = {n_internal} directions")
+    if not np.isfinite(B).all() or not B.any():
+        raise ValueError("the Wilson B matrix is zero or not finite")
+    left, values, right = np.linalg.svd(B, full_matrices=False)
+    if values[n_internal - 1] <= SMALLEST_REAL * values[0]:
+        raise ValueError(f"the primitives span fewer than 3N − 6 = {n_internal} directions: singular value {n_internal} of B is "
+                         f"{values[n_internal - 1]:.1e}, the largest {values[0]:.1e}")
+    if len(values) > n_internal:
+        null = values[n_internal]
+        if null > LARGEST_NULL * values[0]:
+            raise ValueError(f"the primitives span more than 3N − 6 = {n_internal} directions: singular value {n_internal + 1} of B is "
+                             f"{null:.1e}, the largest {values[0]:.1e}; a linear molecule, or a linear group bent by more than about 6°")
+        if null > LARGEST_NULL_OF_REAL * values[n_internal - 1]:
+            raise ValueError(f"singular values {n_internal} and {n_internal + 1} of B, {values[n_internal - 1]:.1e} and {null:.1e}, are "
+                             "too close to tell the last internal direction from a rotation that bent linear groups let in")
+    inverse = np.zeros_like(values)
+    inverse[:n_internal] = 1.0 / values[:n_internal]
+    return right.T @ (inverse[:, np.newaxis] * left.T)
 
 
 def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:

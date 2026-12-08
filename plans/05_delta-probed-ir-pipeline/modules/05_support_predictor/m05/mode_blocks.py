@@ -21,6 +21,7 @@ two-dimensional space (`probes/results_m1/cc_apt_field_2026-10-12/mode_shape_dia
 
 Both need a planar molecule (every vibration in or out of the plane by σ_h); `plane_split` refuses one that is not.
 """
+import internal_coords as IC
 import numpy as np
 from learning_curve_layerA import AMU2AU, HARTREE2CM
 from rungC_intensities import match_modes, mode_intensities
@@ -182,5 +183,5 @@ def oop_couplings_from_low_internal(dF: np.ndarray, B: np.ndarray, H_low: np.nda
 
 def internal(dF: np.ndarray, B: np.ndarray, arm) -> np.ndarray:
     """Any Cartesian arm (dH → dH) on a prediction in the pair model's internal coordinates: Bᵀ ΔF B, the arm, and B⁺ᵀ · B⁺ back."""
-    Bp = np.linalg.pinv(B)
+    Bp = IC.pseudo_inverse(B)
     return Bp.T @ arm(B.T @ dF @ B) @ Bp

@@ -307,12 +307,28 @@ def shared_head(models: list) -> Head:
     return heads.pop()
 
 
-class Networks:
-    """The carried networks of each kind asked for, loaded once."""
+def checked_models(kind: str, named: tuple[Path, ...]) -> tuple[Path, ...]:
+    """The checkpoints judged for one kind: those named, each refused unless it exists and was trained as that kind, or else the carried
+    version's (a version is judged before it is carried, TASKS 349)."""
+    if not named:
+        return P.carried_models(kind)
+    missing = [str(p) for p in named if not p.is_file()]
+    if missing:
+        raise SystemExit(f"no checkpoint {', '.join(missing)}")
+    for p in named:
+        stated = P.NK.kind_of_checkpoint(P.RT.load_hybrid_model(p)[1], p.name)
+        if stated != kind:
+            raise SystemExit(f"{p.name} was trained as a {stated} network, named as {kind}")
+    return named
 
-    def __init__(self, kinds: tuple[str, ...]) -> None:
-        self.by_kind = {k: P.load_networks(P.carried_models(k)) for k in kinds}
-        self.names = {k: [p.name for p in P.carried_models(k)] for k in kinds}
+
+class Networks:
+    """The networks of each kind asked for — named ones, or else the carried ones — loaded once."""
+
+    def __init__(self, kinds: tuple[str, ...], named: dict[str, tuple[Path, ...]] | None = None) -> None:
+        models = {k: checked_models(k, (named or {}).get(k, ())) for k in kinds}
+        self.by_kind = {k: P.load_networks(paths) for k, paths in models.items()}
+        self.names = {k: [p.name for p in paths] for k, paths in models.items()}
         self.head = shared_head([m for nets in self.by_kind.values() for m, _cfg in nets])
 
     def corrections(self, d: Path) -> dict:
@@ -385,11 +401,16 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--ties", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--kinds", nargs="+", choices=(P.NK.RELEASE, P.NK.MEASUREMENT), default=[P.NK.RELEASE, P.NK.MEASUREMENT])
+    ap.add_argument("--measurement-models", nargs="+", type=Path, default=[], help="judge these instead of the carried measurement networks")
+    ap.add_argument("--release-models", nargs="+", type=Path, default=[], help="judge these instead of the carried release networks")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--table", type=Path)
     a = ap.parse_args(argv)
     if a.rotations < 1 or a.listings < 2 or a.ties < 0:
         ap.error("--rotations ≥ 1, --listings ≥ 2 (one random and one SMILES-like), --ties ≥ 0")
+    unasked = [k for k, named in ((P.NK.MEASUREMENT, a.measurement_models), (P.NK.RELEASE, a.release_models)) if named and k not in a.kinds]
+    if unasked:
+        ap.error(f"models named for {unasked}, which --kinds does not judge")
     missing = [str(p.parent) for p in (a.out, a.table) if p is not None and not p.parent.is_dir()]
     if missing:
         ap.error(f"no folder {missing} for the record")
@@ -401,7 +422,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     a = parse_args(argv)
-    nets = Networks(tuple(a.kinds))
+    nets = Networks(tuple(a.kinds), {P.NK.MEASUREMENT: tuple(a.measurement_models), P.NK.RELEASE: tuple(a.release_models)})
     counts = PresentationCounts(a.rotations, a.listings, a.ties)
     rng = np.random.default_rng(a.seed)
     molecules = []

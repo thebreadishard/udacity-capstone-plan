@@ -656,7 +656,7 @@ def input_tensors(m: dict, mol: dict, mol_dir: Path, cfg) -> dict:
         raise ValueError(f"the entry's B was built with {mol['primitives']}, the model reads {cfg.primitives}: load the corpus with "
                          "the model's settings (`load_corpus(..., settings=tensor_config(record).primitives)`)")
     t = to_torch(m)
-    t["Bp"] = torch.as_tensor(np.linalg.pinv(mol["B"]), dtype=torch.float32)
+    t["Bp"] = torch.as_tensor(IC.pseudo_inverse(mol["B"]), dtype=torch.float32)
     t["cls"] = entry_classes(m)
     t["qidx"] = torch.tensor(int(mol.get("qidx", 0)), dtype=torch.long)       # charge state of the row (pool 3)
     t["hidx"] = torch.as_tensor(m["hidx"] if "hidx" in m else hinge_classes(m["symbols"], m["pos"]), dtype=torch.long)
@@ -832,7 +832,7 @@ def predictor(model: torch.nn.Module, tensors: dict, mols: dict):
             model.eval()
             with torch.no_grad():
                 dH = model(t["Z"], t["pos"], t["H_low"], t).numpy().astype(float)
-            Bp = np.linalg.pinv(mols[i]["B"])
+            Bp = IC.pseudo_inverse(mols[i]["B"])
             cache[i] = Bp.T @ dH @ Bp
         return cache[i]
     return dF_of

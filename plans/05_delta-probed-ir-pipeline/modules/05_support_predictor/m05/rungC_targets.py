@@ -29,17 +29,17 @@ import numpy as np
 import scipy.linalg
 
 # one definition of each, beside the label route that writes the Hessians (TASKS 221, 14 Nov 2026)
+import internal_coords as IC
 from units import AMU2AU, HARTREE2CM
 LAM_REL = 1e-3          # default ridge, relative to the mean diagonal of the normal matrix (λ scan of 1 Oct 2026, registered)
 ROW_CHUNK = 1500
-PINV_RCOND = 1e-10      # singular values of B below this × the largest are null directions (redundant internals); numpy's default cutoff let a 2.7e-16
-                        # value through on one machine and not on another (12:2x) — an explicit cutoff makes the prior the same everywhere
+PINV_RCOND = 1e-10      # the least-squares cutoff of the pattern fits (`probes/hybrid_form_floor.py`); B⁺ itself is `IC.pseudo_inverse`
 SCALE_LIMIT = 20.0      # a target whose entries exceed this multiple of the prior's is refused (the blow-ups of 11:4x and 12:2x)
 
 
 def projected_target(dH: np.ndarray, B: np.ndarray) -> np.ndarray:
-    """B⁺ᵀ ΔH B⁺ — the pair model's projected truth (full K × K), with the explicit pseudo-inverse cutoff PINV_RCOND."""
-    Bp = np.linalg.pinv(B, rcond=PINV_RCOND)
+    """B⁺ᵀ ΔH B⁺ — the pair model's projected truth (full K × K), B⁺ from exactly 3N − 6 singular values."""
+    Bp = IC.pseudo_inverse(B)
     return Bp.T @ dH @ Bp
 
 

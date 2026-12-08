@@ -42,9 +42,19 @@ def _augmented_fit(dH, B, masses, mask, lam_rel):
     return X
 
 
+def _rigid_free(rng, n_atoms):
+    """The projector onto the 3N − 6 Cartesian directions that are no translation or rotation of random positions: an internal
+    coordinate does not change under the rigid motions, so a Wilson B is zero on them (`IC.pseudo_inverse` counts on it)."""
+    pos = rng.normal(size=(n_atoms, 3))
+    axes = np.eye(3)
+    motions = [np.tile(e, n_atoms) for e in axes] + [np.cross(pos, e).ravel() for e in axes]
+    Q, _ = np.linalg.qr(np.stack(motions, axis=1))
+    return np.eye(3 * n_atoms) - Q @ Q.T
+
+
 def _random_system(seed=0, n_atoms=6, K=14):
     rng = np.random.default_rng(seed)
-    B = rng.normal(size=(K, 3 * n_atoms))
+    B = rng.normal(size=(K, 3 * n_atoms)) @ _rigid_free(rng, n_atoms)
     B[-1] = B[0] + 0.3 * B[1]                                       # one redundant internal, as real internal sets have
     masses = rng.uniform(1.0, 16.0, size=n_atoms)
     S = rng.normal(size=(3 * n_atoms, 3 * n_atoms))

@@ -70,7 +70,7 @@ def internals(symbols, coords_bohr, settings: IC.PrimitiveSettings = IC.CARRIED)
 
 
 def to_internal(H, B):
-    Bp = np.linalg.pinv(B)                               # (3N, n_ic)
+    Bp = IC.pseudo_inverse(B)                            # (3N, n_ic)
     F = Bp.T @ H @ Bp
     rec = B.T @ F @ B
     return F, float(np.sqrt(np.mean((rec - H) ** 2)) / (np.sqrt(np.mean(H ** 2)) + 1e-30))

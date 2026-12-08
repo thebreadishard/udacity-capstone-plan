@@ -255,6 +255,28 @@ def test_the_networks_build_the_carrier_head_s_inputs(monkeypatch) -> None:
     assert out["sign_carrier"] is True
 
 
+def test_without_named_models_the_carried_ones_are_judged(monkeypatch) -> None:
+    monkeypatch.setattr(G.P, "carried_models", lambda kind: (Path(f"carried_{kind}.pt"),))
+    assert G.checked_models(G.P.NK.MEASUREMENT, ()) == (Path("carried_measurement.pt"),)
+
+
+def test_named_models_are_judged_when_they_are_of_the_kind_named(tmp_path, monkeypatch) -> None:
+    named = (tmp_path / "v16_seed0.pt", tmp_path / "v16_seed1.pt")
+    for p in named:
+        p.write_bytes(b"")
+    monkeypatch.setattr(G.P.RT, "load_hybrid_model", lambda p: (None, {"args": {"network_kind": G.P.NK.RELEASE}}))
+    assert G.checked_models(G.P.NK.RELEASE, named) == named
+    with pytest.raises(SystemExit, match="trained as a release network, named as measurement"):
+        G.checked_models(G.P.NK.MEASUREMENT, named)
+    with pytest.raises(SystemExit, match="no checkpoint"):
+        G.checked_models(G.P.NK.RELEASE, (tmp_path / "absent.pt",))
+
+
+def test_models_named_for_a_kind_not_judged_are_refused(tmp_path) -> None:
+    with pytest.raises(SystemExit):
+        G.parse_args(["--kinds", G.P.NK.MEASUREMENT, "--release-models", str(tmp_path / "r.pt"), "--out", str(tmp_path / "g.json")])
+
+
 def test_networks_whose_heads_differ_are_refused() -> None:
     carrier, signed = SimpleNamespace(parity_odd=False, sign_carrier=True), SimpleNamespace(parity_odd=False, sign_carrier=False)
     assert G.shared_head([carrier, carrier]) == G.Head(False, True)
