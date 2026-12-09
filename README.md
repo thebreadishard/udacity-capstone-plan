@@ -1,84 +1,50 @@
 # Udacity AI Mastery — Capstone Project Plan
 
-This repository is the planning and coordination record of one research project: a pipeline that turns any
-individual aromatic molecule into an infrared spectrum with a coupled-cluster-anchored correction, scored
-against laboratory data and against the best existing predictions, and built across the eight modules of the
-Udacity AI Master capstone sequence (Modules 02–09) so that every module both advances the science and
-satisfies the school's rubric. It contains **no pipeline results**: no rung of the plan has run and been scored. What
-has run are *probes* (measurements about the data and about the method, each committed with its raw evidence), the
-first versions of four course modules, a corpus of cheap-level Hessians, and a sibling idea plan. A public, lay-level lab notebook in English
-lives at <https://thebreadishard.github.io/> (separate repository, same evidence rules).
+This repository is the working record of one research project: a pipeline that turns an individual aromatic molecule into
+an infrared spectrum, with a learned correction that carries a cheap quantum-chemical calculation towards coupled-cluster
+quality, scored against held-out molecules, against laboratory data and against the best existing predictions. It is built
+across the course modules of the Udacity AI Master capstone sequence (Modules 02–09), so that every module both advances the
+science and satisfies the school's rubric. Plan, probes, corpus, networks, run records and decisions are all here, each number
+traceable to the script and log that produced it. A public, lay-level lab notebook in English lives at
+<https://thebreadishard.github.io/> (separate repository, same evidence rules).
 
 ## Use of artificial intelligence
 
-This repository — the plan, the probes, the corpus pipeline, the course modules, the analyses and the drafts of our papers — was written with Claude Code (Anthropic), model Claude Fable 5.1 (earlier sessions used earlier Claude models), between September and October 2026, under the direction of the author, who specified every experiment, took every design decision (numbered in the plan README), pre-registered the read-outs before the runs and reviewed every change. Every commit carries the model as co-author in its trailer (`Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`), so the provenance of each change is on record; each course module has its own `PROVENANCE.md`. Every number in a document traces to a run log or a source and is checked by scripts, never typed. The author verifies the work and is responsible for it; the model is not an author, because it cannot be held accountable. Papers that come out of this work state the same in their Methods, as Nature Portfolio and ACS policies ask.
+This repository — the plan, the probes, the corpus pipeline, the networks, the course modules, the analyses and the drafts of our papers — was written with Claude Code (Anthropic) between September and December 2026: Claude Fable 5.1 and 5.2, then Claude Opus 5 and 5.5 (earlier sessions used earlier Claude models), under the direction of the author, who specified every experiment, took every design decision (numbered in the plan README), pre-registered the read-outs before the runs and reviewed every change. Every commit names the model that wrote it as co-author in its trailer (`Co-Authored-By: Claude … <noreply@anthropic.com>`), so the share of the work is visible in `git log`. Since 14 November 2026 code and tests are also read by an independent reviewer before they join the main branch (`plans/05_delta-probed-ir-pipeline/tools/review_gate.py`). Every number in a document comes from a file in the repository, and the authors remain responsible for every claim.
 
-## Where things stand (25 September 2026)
+## Where things stand (9 December 2026)
 
-- **Plan 05 is the current plan**, created 3 September 2026; its text has been frozen since 4 September and changes only
-  by dated notes that name a measurement or a decision. Fifty numbered decisions have been taken under that rule. The
-  conversation with the academic supervisor is on **28 September** (decision 44); the desk package (cover note, reading
-  copy, plan 06 annex) is in `plans/05_delta-probed-ir-pipeline/GoalGathering/`.
-- **The anchor run finished on 24 September** (21:02, after eight days on the laptop): probe M3's coupled-cluster-anchored decks for
-  naphthalene at cc-pVTZ, read family by family against pre-registered criteria. Family 1 (out-of-plane, mode 12) lost — that
-  family stays on the expensive basis; family 2 (in-plane C–H bend, mode 22) won on 23 September; family 3 (C–C stretch, mode 31)
-  came out between the win and lose lines on 24 September (4.1 cm⁻¹ off the transferred benzene value) and stays on the expensive
-  basis too. The R0 diagonal deck was read on 22 September (in-plane frequencies improve against CCSD(T), out-of-plane do not,
-  C–H stretches need the geometry term). Since 24 September 21:24 the laptop runs the four densification points of decision 45
-  (mode 12, for the error budget's σ), expected to finish around 26 September; nothing else runs locally until then.
-- **The proof that the network learns is now a pre-registered learning curve, running.** On the proxy corpus the correction turned out local
-  and additive: a substituted molecule's correction is its parent core's block plus a probed neighbourhood (E9, 24 September), that block
-  transplants between hosts for rigid substituents (E10), and a model trained on ≤ 26 atoms carries to 27–34 (25 September). With the corrected
-  benzene target the pair model learns the couplings of bare parents and of unseen scaffolds alike (ratio 0.43 / 0.47 to the zero rule at 175
-  molecules); the morning's reading that its predictions ignore molecular symmetry (E11.2) was withdrawn the same day — the class key was too
-  coarse and the target showed the same spread; with true pair orbits the pair model is as symmetric as its target, because its features are
-  invariant scalars (symmetry built in, not learned). The equivariant model stays the next model for its design reasons (a Cartesian ΔH is a
-  tensor), not on E11 evidence. The decisive
-  curve — layer B of the corpus, 100 → 1,200 small molecules on three hold-outs with the reading rule fixed beforehand — started 25 September on
-  rented machines (`plans/05_delta-probed-ir-pipeline/GoalGathering/notes/PreRegistration_2026-09-25_Proof_of_Learning_Layer_B.md`).
-- **25 September, evening (19:1x).** Two rules were added to how the curve is read: a consistency statistic counts only beside the same statistic on the
-  target, and no negative conclusion about the model before a pre-registered search over optimiser, loss and hyperparameters — that search ran on the 175
-  molecules (stages 1 and 2): it lowers the whole curve (0.41 / 0.44 and 4.1 / 4.5 cm⁻¹ at 175) but does not steepen it (1.08× per decade); stage 3, a loss
-  in the read-out's own metric, is running. Route 2 — the second, analytic-Hessian route at the level of Mackie et al. 2015 — reproduces naphthalene's three
-  rotationally resolved band origins to 1.2 cm⁻¹ RMS with clean quartics (`probes/results_m1/route2/ROUTE2_NAPHTHALENE_VS_LAB_2026-09-25.md`). The cation
-  rows of obstacle 9 are computed (benzene⁺, naphthalene⁺, no imaginary modes) and the first coupled-cluster price of a cation is measured (benzene⁺: 59 min
-  per energy at cc-pVDZ tight on 16 shared vCPU). Module 07 (agentic workflows) was designed and built the same evening: a bounded LangGraph agent whose
-  rule table is the project's own incident list, replayed on eight scenarios from the day's real logs (`plans/05_delta-probed-ir-pipeline/modules/07_agentic_workflows/`).
-  One hard price: an LNO-CCSD(T)/cc-pVDZ energy of a 25-atom molecule at the anchor's thresholds costs more than nine hours; a cheaper
-  correlation tier is being licensed on benzene before it labels anything. The two-horizon framing (a growing asset versus the 2027 mandate)
-  is in `Note_2026-09-25_Growing_Asset_and_Proof_of_Learning.md`.
-- **A corpus exists** (module 05's factory, run on rented Hetzner servers): deck v1 — B3LYP and ωB97X 6-31G* geometries and
-  Hessians — for 244 molecules (layers A and A2 of a 11,321-row manifest), frozen as releases on 22 and 23 September. Its
-  quality is guarded by a second route: benzene's finite-difference Hessian was found wrong by 133 cm⁻¹ (psi4's default
-  grid with a 0.005 bohr step), replaced by an analytic Hessian, and the guard is now policy (decision 50); the twenty
-  molecules with an imaginary mode are on the same second route tonight.
-- **Module 05 has run in full three times** and its two pre-registered experiments changed the design: E6 (a learning curve
-  at 45, 100 and 175 molecules) showed that no mode-basis model learns the couplings of the correction matrix; E7 traced
-  it to the target and showed that the same molecules teach the couplings once the target is written as pairwise local
-  terms in primitive internal coordinates (ring coupling ratio 0.43 / 0.47 on two hold-outs, corrected frequencies within
-  4.7 / 5.1 cm⁻¹ against 23 without correction). Decision 49: the couplings are learned in local coordinates. E8 — does the
-  coupled-cluster correction live in the same local pattern — is running (benzene CCSD(T)/cc-pVDZ Hessian, read-out 24
-  September; naphthalene pre-authorised on a win).
-- **Course modules in rubric form** (`modules/`): 02 the opponent atlas (runs from the repository alone since 22 September),
-  03 the laboratory scoreboard (report rebuilt with the 31-column dataset; a pre-registered matrix–gas test; shape-score
-  columns against PAHdb), 04 the calibrated-harmonic baseline (unchanged since 12 September; no model beats the library),
-  05 the support predictor (executed notebook and report, with the E6/E7 outcome as follow-up cells so the reviewer sees
-  what was learned).
-- **Own software and its policy**: `src/dpir` (quartic force fields and VPT2 from analytic Hessians, provenance) with tests
-  and CI, promoted from probes under a two-tier quality policy with a mechanical gate (decision 47, `QUALITY_POLICY.md`);
-  the noise principle of 21 September — every derived quantity gets a second route or a symmetry check — after the
-  finite-difference quartics turned out to be noise.
-- **Plan 06** stays an idea plan beside plan 05: experiments X1–X22 on plan 05's sealed data (X19, an IP-tuned functional,
-  lost; X22 measured that the gradient count grows linearly at every symmetry of the layer-A molecules), theorems T1a–T1c
-  proved in Lean 4 / Mathlib (no `sorry`). Anything it finds enters plan 05 only through plan 05's own dated notes.
-- **Public face**: eleven lay-level posts on the blog; a public website ("Spectrum Atlas", a status ladder per molecule with
-  provenance on every number) designed on 23 September in `website/`, nothing built.
-- **Mandate (13 September)**: an affordable plan — a desktop plus a small Snellius allocation must suffice to train the
-  network by 2027 — with the standing instruction to keep solving obstacles autonomously; the obstacle ledger is in
-  `GoalGathering/notes/`.
+- **The pipeline runs end to end.** One molecule goes in as a SMILES string or an xyz file; out comes its infrared spectrum
+  with a certificate that states how well each band is known (`plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/`,
+  versions in [`modules/PIPELINE.md`](plans/05_delta-probed-ir-pipeline/modules/PIPELINE.md)). The same networks are published
+  as an installable package, [aromir](https://github.com/thebreadishard/aromir).
+- **The network.** The ΔH-network (an equivariant network that predicts the correction to a DFT Hessian in local coordinates) is
+  at version 1.5, carried since 6 December 2026: three seeds, trained on 1,203 molecules. On the two held-out sets its corrected
+  band positions are within 3 cm⁻¹ of the target in all four mode families (ring in-plane, C–H stretch, C–H out-of-plane, other;
+  largest error 2.33 cm⁻¹), the licence rule of decision 65. That target is the DFT proxy task; a licence against coupled cluster is
+  not claimed yet. Versions and their records: [`modules/MODELS.md`](plans/05_delta-probed-ir-pipeline/modules/MODELS.md).
+- **The data.** A corpus of 1,368 molecules with B3LYP and ωB97X Hessians (module 05's factory, run on rented servers and the
+  laptop), and coupled-cluster anchors for 32 molecules — CCSD(T)/cc-pVDZ Hessians with an MP2 basis-set step to triple zeta,
+  each with its checks ([`modules/ANCHORS.md`](plans/05_delta-probed-ir-pipeline/modules/ANCHORS.md)). Measured gas-phase
+  fundamentals of the reference molecules are in `probes/data/`, each value with its source and status.
+- **Course modules 02–08** are in rubric form in `plans/05_delta-probed-ir-pipeline/modules/`: the opponent atlas, the laboratory
+  scoreboard, the calibrated-harmonic baseline, the support predictor (the ΔH-network), generative candidates, an agentic run
+  steward and the industry synthesis (the pipeline).
+- **Upstream.** Fixes found along the way went back to the libraries we use; PySCF merged pull requests 3469, 3470 and 3477 (coupled-cluster
+  gradients and dipoles).
+- **Public face.** The [Spectrum Atlas](https://thebreadishard.github.io/spectrum-atlas) is live (a status ladder per molecule with
+  provenance on every number; source in `website/`), beside the lay-level blog.
+- **Plan and decisions.** Plan 05 is the current plan; its text is frozen and changes only through dated notes that name a
+  measurement or a decision (69 numbered decisions so far, in the plan README). Decision 68: the results go into one method paper,
+  its data deposited with a DOI of its own. Decision 69: graduation (the Udacity modules) and the coupled-cluster anchors run side
+  by side; the submission target is June 2027.
+- **How the work is kept.** Open work is on one task board ([`TASKS.md`](plans/05_delta-probed-ir-pipeline/TASKS.md)), outcomes
+  in the obstacle ledger (`GoalGathering/notes/`). Every run is launched through a run spec that names the log lines proving
+  progress (`tools/runspec.py`); a watch flags a run that goes quiet. CI runs the fast test suite (about 3,900 tests) on every
+  push; pre-commit hooks check the touched lines with ruff.
 
-Nothing above is a spectrum, an accuracy claim or a "beat". The plan's own rule: not claimed are absolute
-"chemical precision", JWST species identification, and any rung that has not run and been scored.
+What is not claimed: coupled-cluster accuracy for molecules beyond the anchors, JWST species identification, and any rung of the
+plan that has not run and been scored.
 
 ## Plan versions
 
@@ -92,7 +58,7 @@ in git history only: `git show 57a7910:<path>` retrieves one.
 | **02** | [Coupled-Cluster-Anharmonic-IR](plans/02_coupled-cluster-anharmonic-ir/) | Superseded 2026-08-29; read-only record. |
 | **03** | [Presence-Update-Rule](plans/03_presence-update-rule/) | Superseded by 04 (2026-09-02); read-only record. Draft; never complete as a plan; never executed. |
 | **04** | [CC-Anchored-IR-Pipeline](plans/04_cc-anchored-ir-pipeline/) | Superseded by 05 (2026-09-03); read-only record. Round-6 reviews run and addressed; never executed. |
-| **05** | [Δ-Probed-IR-Pipeline](plans/05_delta-probed-ir-pipeline/) | **Current.** Created 2026-09-03; review rounds 7–10 addressed; text frozen 2026-09-04; decisions 1–50; the anchor running, a 244-molecule corpus, four modules, own software under a quality policy — as listed above. |
+| **05** | [Δ-Probed-IR-Pipeline](plans/05_delta-probed-ir-pipeline/) | **Current.** Created 2026-09-03; review rounds 7–10 addressed; text frozen 2026-09-04, changed since by dated notes; decisions 1–69; the pipeline, the ΔH-network v1.5, a 1,368-molecule corpus, 32 coupled-cluster anchors, modules 02–08 — as listed above. |
 | **06** | [Equivalent-Faster-Mathematics](plans/06_equivalent-faster-mathematics/) | **Idea plan beside 05** (opened 2026-09-12): experiments X1–X22 on plan 05's sealed data, theorems T1a–T1c in Lean; no rungs, no modules; feeds plan 05 by dated notes only. |
 
 [`plans/README.md`](plans/README.md) explains why the earlier plans were dropped and what plan 05 inherits.
@@ -128,35 +94,40 @@ CapstonePlan/
 │   ├── 02_coupled-cluster-anharmonic-ir/    superseded, read-only
 │   ├── 03_presence-update-rule/             superseded, read-only
 │   ├── 04_cc-anchored-ir-pipeline/          superseded, read-only (its NIST gas-coverage probe is evidence still used)
-│   ├── 05_delta-probed-ir-pipeline/         CURRENT — created 2026-09-03, text frozen 2026-09-04
-│   │   ├── README.md                        status, reading order, review record, decisions 1–50, dated notes, what is owed
+│   ├── 05_delta-probed-ir-pipeline/         CURRENT — created 2026-09-03, text frozen 2026-09-04, dated notes since
+│   │   ├── README.md                        status, reading order, review record, decisions 1–69, dated notes
+│   │   ├── TASKS.md  TASKS_closed.md        the task board: every open task with its reason and next check; closed rows
 │   │   ├── QUALITY_POLICY.md                two-tier code policy with its mechanical gate (decision 47)
+│   │   ├── REPRODUCE.md                     how to rebuild the results from the repository
 │   │   ├── GoalGathering/                   goal, ladder, budget, gates, bibliography, the supervisor proposal;
-│   │   │   ├── notes/                       research notes, decision memos, pre-registrations, the obstacle and software ledgers
+│   │   │   ├── notes/                       research notes, literature notes, pre-registrations, the obstacle ledger
 │   │   │   ├── architecture/                the architecture sheets (mermaid) and ARCHITECTURE.md
 │   │   │   └── reviews/                     review rounds 7–10, cold reads, seam checks
-│   │   ├── modules/                         the course modules in rubric form
-│   │   │   ├── 02_opponent_atlas/           PAHdb as served: the opponents (notebook, report, provenance)
-│   │   │   ├── 03_lab_scoreboard/           laboratory bands with u_band; pre-registered matrix–gas test
-│   │   │   ├── 04_calibrated_harmonic/      the calibrated baseline; recipe committed before training
-│   │   │   └── 05_support_predictor/        the support predictor: corpus factory (244 molecules done), E6/E7 scripts, executed notebook and report
-│   │   ├── probes/                          probe scripts, engine patches, launcher, and the results:
-│   │   │   ├── results_dryrun/              DFT Δ-recovery dry run (benzene; naphthalene geometry)
-│   │   │   ├── results_timing/              anchor single points, canonical gradient, naphthalene timings
-│   │   │   ├── results_m1/                  probe M1 and M3 runs, the sealed truth line, the basis line, the R0 deck read
-│   │   │   ├── results_m2a/ results_m2b/ results_m4/   later probe families
-│   │   │   ├── results_vpt2/                the VPT2 runs and the finite-difference noise demonstration
-│   │   │   └── results_m03/                 R0 scoreboard, Q10 readiness
+│   │   ├── modules/                         the course modules in rubric form, and the registries
+│   │   │   ├── MODELS.md ANCHORS.md PIPELINE.md GLOSSARY.md   generated overviews: networks, CC anchors, pipeline versions, terms
+│   │   │   ├── 02_opponent_atlas/           PAHdb as served: the opponents
+│   │   │   ├── 03_lab_scoreboard/           laboratory bands with their uncertainties
+│   │   │   ├── 04_calibrated_harmonic/      the calibrated baseline
+│   │   │   ├── 05_support_predictor/        the corpus factory, the ΔH-network (m05/), its records (out/)
+│   │   │   ├── 06_generative_candidates/    a SMILES transformer that proposes candidate molecules
+│   │   │   ├── 07_agentic_workflows/        the run steward: a bounded LangGraph agent over the incident rule table
+│   │   │   ├── 08_industry_synthesis/       the pipeline (m08/): molecule in, spectrum and certificate out
+│   │   │   └── standout_pattern_proposer/   a parked idea module, kept with its checkpoints
+│   │   ├── probes/                          the lab notebook: probe scripts, launchers and their results
+│   │   │   ├── runspecs/ runs/              one run spec per launched run; the chains of steps
+│   │   │   ├── data/                        measured reference values, each with its source
+│   │   │   └── results_*/                   raw evidence per probe family (run records stay where they were written)
 │   │   ├── src/dpir/                        own software (QFF, VPT2, provenance) — promoted code only
-│   │   ├── tests/  tools/                   its tests; the stamp, staged-path and architecture-sync tools
-│   │   └── Uitleg/                          Dutch lay explanation of plan 05, 18 chapters (not binding)
+│   │   ├── tests/                           the test suites CI runs
+│   │   ├── tools/                           run specs, the watch, the review gate, the task board, the ruff gate, git hooks
+│   │   └── Uitleg/                          Dutch lay explanation of plan 05 (not binding)
 │   └── 06_equivalent-faster-mathematics/    IDEA PLAN beside 05 (opened 2026-09-12)
 │       ├── GoalGathering/                   orientation, ledger of directions, reading and result notes
 │       ├── experiments/                     X1–X5 on plan 05's sealed data (scripts and printed tables)
 │       ├── lean/                            Lean 4 + Mathlib project: the recovery theorems (no `sorry`)
 │       └── Uitleg/                          Dutch lay explanation of plan 06, 7 chapters
 │
-├── website/                                 the public Spectrum Atlas: design and backlog (nothing built)
+├── website/                                 the public Spectrum Atlas: source of the live site
 ├── Rubrics/                                 Udacity module rubrics 01–09 and the APA template, treated as fixed
 ├── docs/                                    repository-level records (the PDF inventory and history rewrite of 6 September)
 ├── Papers/                                  local only, git-ignored: the working copies of the literature
