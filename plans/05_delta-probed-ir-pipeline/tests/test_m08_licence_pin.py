@@ -3,8 +3,9 @@ family's value on both hold-outs under both quantities, the licensed families an
 quantity the licence reads, of a record or of the wording shows here first. The records are read as JSON; no model file is loaded.
 
 Pinned on version 1.5, carried since 6 Dec 2026 (chain v14_final's winner c07, three seeds; the registry says which version is carried),
-read on the product's error as decision 65 has since its amendment of 16 Nov 2026; hold-out (a) is its eight clean molecules, hold-out
-(b) holds 40. Its clean (a) reads are byte copies of its evaluation records, which hold the set a8 (as v1.4's did)."""
+read on the product's error as decision 65 has since its amendment of 16 Nov 2026; hold-out (a) is read on the eight molecules of
+out/holdout_a_clean_2026-10-30.txt (the set a8), hold-out (b) holds 40. Its clean (a) reads are byte copies of its evaluation records,
+which hold the set a8 (as v1.4's did)."""
 from __future__ import annotations
 
 import json
