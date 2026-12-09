@@ -1,0 +1,447 @@
+{
+ "molecule": "indene",
+ "quantity": "experimental vibrational fundamentals, cm-1",
+ "source": "T.D. Klots, 'Vibrational spectra of indene. Part 4. Calibration, assignment, and ideal-gas thermodynamic functions', Spectrochim. Acta A 51 (1995) 2307-2324, doi:10.1016/0584-8539(95)01431-4",
+ "read": "2026-12-09, from the PDF page images of Tables 4 and 5 (p. 2316) and Table 6 (pp. 2317-2320), by a reader agent; not yet spot-checked",
+ "labels": "Cs: A' in-plane nu1-nu30, A\" out-of-plane nu31-nu45, each block numbered in descending wavenumber",
+ "phase": "'vapour' is the Obs. column of Tables 4/5 (vapour phase; IR Q-branch or band centre, Raman vapour where IR is missing; three A\" values from overtones/combinations; two Fermi-deperturbed estimates). 'liquid' is from Table 6: the Raman liquid shift (calibrated, quoted to 0.1 cm-1) where given, else the IR liquid value. No vapour value in Tables 4/5 is derived from the condensed phase.",
+ "fundamentals": {
+  "A'": [
+   3151,
+   3121,
+   3080.6,
+   3075,
+   3064,
+   3052,
+   2905,
+   1615,
+   1592,
+   1558,
+   1468.5,
+   1461.9,
+   1404.2,
+   1364.2,
+   1315.5,
+   1289.2,
+   1227.9,
+   1206.0,
+   1167.9,
+   1154.1,
+   1111,
+   1069.3,
+   1019.9,
+   947.1,
+   862.0,
+   834,
+   730.8,
+   591.8,
+   534,
+   379.6
+  ],
+  "A\"": [
+   2918.6,
+   1125.2,
+   971.5,
+   943,
+   926.4,
+   917.4,
+   854,
+   765.7,
+   717.9,
+   690.3,
+   548.7,
+   414.5,
+   387.6,
+   206.2,
+   188.7
+  ]
+ },
+ "modes": [
+  {
+   "nu": "nu1",
+   "irrep": "A'",
+   "vapour": 3151,
+   "liquid": 3139,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "IR vapour band centre 3151 ctr; liquid IR and Raman 3139"
+  },
+  {
+   "nu": "nu2",
+   "irrep": "A'",
+   "vapour": 3121,
+   "liquid": 3111,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "Table 4 prints 2132, a misprint: its Calc I/II differences (-17, -7) imply 3121, and Table 6 row 103 gives IR vapour Q 3121"
+  },
+  {
+   "nu": "nu3",
+   "irrep": "A'",
+   "vapour": 3080.6,
+   "liquid": 3070,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu4",
+   "irrep": "A'",
+   "vapour": 3075,
+   "liquid": 3054,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "Table 4 vapour 3075 matches Table 6 row 100 (Raman vapour 3075, unassigned); Table 6 itself labels nu4 as 3066 sh IR / 3062 Raman vapour. Liquid is Table 6's nu4 row; the nu4-nu6 vapour/liquid pairing is uncertain"
+  },
+  {
+   "nu": "nu5",
+   "irrep": "A'",
+   "vapour": 3064,
+   "liquid": 3045,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "Table 6 labels 3066 sh/3062 as nu4 and 3051 sh (Raman) as nu5; Table 4's 3064 fits the former; pairing uncertain"
+  },
+  {
+   "nu": "nu6",
+   "irrep": "A'",
+   "vapour": 3052,
+   "liquid": 3025,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "Table 6 labels nu6 as the B band 3030 P/3040 R; Table 4's 3052 fits Table 6's nu5 shoulder (3051 sh); liquid 3025 carries an unexplained dagger; pairing uncertain"
+  },
+  {
+   "nu": "nu7",
+   "irrep": "A'",
+   "vapour": 2905,
+   "liquid": 2891.5,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu8",
+   "irrep": "A'",
+   "vapour": 1615,
+   "liquid": 1609.3,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "IR vapour Q-branches 1614.2 and 1616.5; Table 4's Calc II entry 2893.6 is a misprint"
+  },
+  {
+   "nu": "nu9",
+   "irrep": "A'",
+   "vapour": 1592,
+   "liquid": 1587.9,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "no IR vapour band; only Raman vapour 1591 br"
+  },
+  {
+   "nu": "nu10",
+   "irrep": "A'",
+   "vapour": 1558,
+   "liquid": 1553.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "Table 4 1558, Table 6 IR vapour Q 1558.4; liquid is a doublet 1550.5/1553.0 (dp, p); the polarized 1553.0 is taken for this A' mode"
+  },
+  {
+   "nu": "nu11",
+   "irrep": "A'",
+   "vapour": 1468.5,
+   "liquid": 1466,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "Table 6 IR vapour Q 1467.4, Raman vapour 1467; liquid shoulder"
+  },
+  {
+   "nu": "nu12",
+   "irrep": "A'",
+   "vapour": 1461.9,
+   "liquid": 1457.1,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "IR vapour Q-branches 1460.3 and 1463.7"
+  },
+  {
+   "nu": "nu13",
+   "irrep": "A'",
+   "vapour": 1404.2,
+   "liquid": 1393.3,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "CH2 scissor; large vapour-liquid red shift (about 11 cm-1)"
+  },
+  {
+   "nu": "nu14",
+   "irrep": "A'",
+   "vapour": 1364.2,
+   "liquid": 1361.2,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "B band, P/R only (1360/1368)"
+  },
+  {
+   "nu": "nu15",
+   "irrep": "A'",
+   "vapour": 1315.5,
+   "liquid": 1312.4,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu16",
+   "irrep": "A'",
+   "vapour": 1289.2,
+   "liquid": 1287.8,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu17",
+   "irrep": "A'",
+   "vapour": 1227.9,
+   "liquid": 1226.3,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu18",
+   "irrep": "A'",
+   "vapour": 1206.0,
+   "liquid": 1205.1,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "B band, P/R only (1201.9/1210.0)"
+  },
+  {
+   "nu": "nu19",
+   "irrep": "A'",
+   "vapour": 1167.9,
+   "liquid": 1165,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu20",
+   "irrep": "A'",
+   "vapour": 1154.1,
+   "liquid": 1153.6,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu21",
+   "irrep": "A'",
+   "vapour": 1111,
+   "liquid": null,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "probable Fermi resonance (Table 6 footnote d); Table 4 holds the paper's estimate of the unperturbed value (interacting levels nu21 and nu27+nu30); vapour doublet 1106/1114* (Raman), IR Q 1113.8; liquid doublet 1107*/1114 (Raman), IR 1106, so no single liquid value"
+  },
+  {
+   "nu": "nu22",
+   "irrep": "A'",
+   "vapour": 1069.3,
+   "liquid": 1067.8,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "B band, P/R only (1064.8/1073.0)"
+  },
+  {
+   "nu": "nu23",
+   "irrep": "A'",
+   "vapour": 1019.9,
+   "liquid": 1018.9,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu24",
+   "irrep": "A'",
+   "vapour": 947.1,
+   "liquid": 947.6,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu25",
+   "irrep": "A'",
+   "vapour": 862.0,
+   "liquid": 861.5,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu26",
+   "irrep": "A'",
+   "vapour": 834,
+   "liquid": 830.7,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "probable Fermi resonance (Table 6 footnote d); Table 4 holds the paper's estimate of the unperturbed value with 2nu42 (text p. 2320; the footnote prints the pair as 2nu42 and nu37, apparently a misprint); vapour A/B bands at 825.9 and 837.4"
+  },
+  {
+   "nu": "nu27",
+   "irrep": "A'",
+   "vapour": 730.8,
+   "liquid": 730.6,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu28",
+   "irrep": "A'",
+   "vapour": 591.8,
+   "liquid": 592,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu29",
+   "irrep": "A'",
+   "vapour": 534,
+   "liquid": 534.4,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316",
+   "note": "IR vapour shoulder 534 sh, Raman vapour 534"
+  },
+  {
+   "nu": "nu30",
+   "irrep": "A'",
+   "vapour": 379.6,
+   "liquid": 381.9,
+   "status": "vapour observed",
+   "table": "Table 4, p. 2316"
+  },
+  {
+   "nu": "nu31",
+   "irrep": "A\"",
+   "vapour": 2918.6,
+   "liquid": 2906,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316"
+  },
+  {
+   "nu": "nu32",
+   "irrep": "A\"",
+   "vapour": 1125.2,
+   "liquid": 1127,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316",
+   "note": "liquid Raman 1127 carries an unexplained dagger; IR liquid 1122.5"
+  },
+  {
+   "nu": "nu33",
+   "irrep": "A\"",
+   "vapour": 971.5,
+   "liquid": null,
+   "status": "vapour from overtone/combination",
+   "table": "Table 5, p. 2316",
+   "note": "from the IR overtone 2nu33 at 1941.1 and combinations (text p. 2321); no liquid fundamental listed (2nu33 liquid 1943)"
+  },
+  {
+   "nu": "nu34",
+   "irrep": "A\"",
+   "vapour": 943,
+   "liquid": 943,
+   "status": "vapour from overtone/combination",
+   "table": "Table 5, p. 2316",
+   "note": "from 2nu34 (1885) and nu33+nu34 (1913.3); Table 6 also lists an IR vapour Q at 935.3 for nu34; liquid Raman 943 carries a dagger, IR liquid 942"
+  },
+  {
+   "nu": "nu35",
+   "irrep": "A\"",
+   "vapour": 926.4,
+   "liquid": 927.2,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316"
+  },
+  {
+   "nu": "nu36",
+   "irrep": "A\"",
+   "vapour": 917.4,
+   "liquid": 915.5,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316"
+  },
+  {
+   "nu": "nu37",
+   "irrep": "A\"",
+   "vapour": 854,
+   "liquid": 854,
+   "status": "vapour from overtone/combination",
+   "table": "Table 5, p. 2316",
+   "note": "'suggested' from IR combination bands at 1770, 1795.5, 1823.9; liquid only a depolarized Raman shoulder 854 (footnote c)"
+  },
+  {
+   "nu": "nu38",
+   "irrep": "A\"",
+   "vapour": 765.7,
+   "liquid": 768.4,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316"
+  },
+  {
+   "nu": "nu39",
+   "irrep": "A\"",
+   "vapour": 717.9,
+   "liquid": 720,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316",
+   "note": "liquid Raman shoulder seen only in the depolarized spectrum"
+  },
+  {
+   "nu": "nu40",
+   "irrep": "A\"",
+   "vapour": 690.3,
+   "liquid": 695,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316"
+  },
+  {
+   "nu": "nu41",
+   "irrep": "A\"",
+   "vapour": 548.7,
+   "liquid": 551.5,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316"
+  },
+  {
+   "nu": "nu42",
+   "irrep": "A\"",
+   "vapour": 414.5,
+   "liquid": 420.5,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316",
+   "note": "Table 6 IR vapour Q* 414.6; several Q-branches 411.6-417.1"
+  },
+  {
+   "nu": "nu43",
+   "irrep": "A\"",
+   "vapour": 387.6,
+   "liquid": 393.2,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316",
+   "note": "Table 6 IR vapour Q 387.8"
+  },
+  {
+   "nu": "nu44",
+   "irrep": "A\"",
+   "vapour": 206.2,
+   "liquid": 221,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316",
+   "note": "local-mode character (butterfly vs twist) disputed in the literature"
+  },
+  {
+   "nu": "nu45",
+   "irrep": "A\"",
+   "vapour": 188.7,
+   "liquid": 204.5,
+   "status": "vapour observed",
+   "table": "Table 5, p. 2316",
+   "note": "Table 6 IR vapour Q* 188.8; local-mode character disputed"
+  }
+ ]
+}

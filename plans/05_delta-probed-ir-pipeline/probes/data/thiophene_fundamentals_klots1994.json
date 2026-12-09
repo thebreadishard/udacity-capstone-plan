@@ -1,0 +1,218 @@
+{
+ "molecule": "thiophene",
+ "quantity": "experimental vibrational fundamentals, cm-1",
+ "source": "T. D. Klots, R. D. Chirico and W. V. Steele, 'Complete vapor phase assignment for the fundamental vibrations of furan, pyrrole and thiophene', Spectrochim. Acta 50A (4), 765-795 (1994), doi:10.1016/0584-8539(94)80014-6. (The PDF's running page numbers start at 765; the file name's '785' does not match the printed pages.)",
+ "read": "2026-12-09, from the PDF page images of Table 6, p. 789, by a reader agent; not yet spot-checked",
+ "labels": "C2v, numbering of the paper's Tables 2/4/6 (Rico et al. convention, as used by Volka et al. for furan): modes numbered within irreps in the order A1, A2, B1, B2, descending frequency in each. B1 modes are symmetric with respect to the molecular plane (in-plane), B2 symmetric to the perpendicular vertical plane (out-of-plane), A2 out-of-plane. With z along C2 this places the molecule in the xz plane, so y is normal to the plane (the paper names the planes, not the axes).",
+ "phase": "'vapour' = the paper's gas-phase value: IR Q-branch / Raman vapour Q-branch or band-contour central minimum, A1 values averaged over IR and Raman where both seen; some values derived from difference bands, overtones or combination bands (see status), and Fermi-perturbed levels given as the estimated unperturbed value. 'liquid' = Raman liquid (values to 0.1 cm-1) or liquid IR from Rico et al., or an average; these are not used to make any vapour value here. Values marked '~' in the paper are approximate.",
+ "fundamentals": {
+  "A1": [
+   3125.6,
+   3097.0,
+   1409.7,
+   1364,
+   1081.9,
+   1036.4,
+   839.5,
+   608.8
+  ],
+  "A2": [
+   900,
+   683.5,
+   564.4
+  ],
+  "B1": [
+   3087,
+   1510,
+   1255.8,
+   1085,
+   872.8,
+   753.5
+  ],
+  "B2": [
+   866,
+   711.7,
+   452.3
+  ]
+ },
+ "modes": [
+  {
+   "nu": "nu1",
+   "irrep": "A1",
+   "vapour": 3125.6,
+   "liquid": 3110.5,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu2",
+   "irrep": "A1",
+   "vapour": 3097.0,
+   "liquid": 3085,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu3",
+   "irrep": "A1",
+   "vapour": 1409.7,
+   "liquid": 1407.6,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu4",
+   "irrep": "A1",
+   "vapour": 1364,
+   "liquid": 1360.0,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789",
+   "note": "'~1364'; paper's footnote: fundamental in Fermi resonance; value is the estimated unperturbed level, not an observed band position (pair with 2 x nu10: 1358.5/1372.4)"
+  },
+  {
+   "nu": "nu5",
+   "irrep": "A1",
+   "vapour": 1081.9,
+   "liquid": 1080.8,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu6",
+   "irrep": "A1",
+   "vapour": 1036.4,
+   "liquid": 1034.4,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu7",
+   "irrep": "A1",
+   "vapour": 839.5,
+   "liquid": 834.2,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu8",
+   "irrep": "A1",
+   "vapour": 608.8,
+   "liquid": 606.6,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu9",
+   "irrep": "A2",
+   "vapour": 900,
+   "liquid": 903,
+   "status": "vapour from overtone/combination",
+   "table": "Table 6, p. 789",
+   "note": "from Raman vapour Q-branches of overtones/combinations; not directly observed"
+  },
+  {
+   "nu": "nu10",
+   "irrep": "A2",
+   "vapour": 683.5,
+   "liquid": 689.0,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789",
+   "note": "weak Raman vapour central minimum ~683.5"
+  },
+  {
+   "nu": "nu11",
+   "irrep": "A2",
+   "vapour": 564.4,
+   "liquid": 566.4,
+   "status": "vapour from overtone/combination",
+   "table": "Table 6, p. 789",
+   "note": "from Raman vapour overtone/combination Q-branches; text reports only nu10 directly seen"
+  },
+  {
+   "nu": "nu12",
+   "irrep": "B1",
+   "vapour": null,
+   "liquid": null,
+   "status": "no vapour value",
+   "table": "Table 6, p. 789",
+   "note": "unobserved; text estimates it 2-4 cm-1 below nu1 (Rico et al. used 3125)"
+  },
+  {
+   "nu": "nu13",
+   "irrep": "B1",
+   "vapour": 3087,
+   "liquid": 3073,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789",
+   "note": "IR vapour band"
+  },
+  {
+   "nu": "nu14",
+   "irrep": "B1",
+   "vapour": 1510,
+   "liquid": 1505,
+   "status": "vapour from overtone/combination",
+   "table": "Table 6, p. 789",
+   "note": "'~1510'; placed from the vapour-liquid shift of its first overtone"
+  },
+  {
+   "nu": "nu15",
+   "irrep": "B1",
+   "vapour": 1255.8,
+   "liquid": 1250,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu16",
+   "irrep": "B1",
+   "vapour": 1085,
+   "liquid": null,
+   "status": "vapour from overtone/combination",
+   "table": "Table 6, p. 789",
+   "note": "'~1085'; obscured by nu5; from three combination bands (T57, T64, T68)"
+  },
+  {
+   "nu": "nu17",
+   "irrep": "B1",
+   "vapour": 872.8,
+   "liquid": 870,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu18",
+   "irrep": "B1",
+   "vapour": 753.5,
+   "liquid": 750.0,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789",
+   "note": "Raman vapour central minimum"
+  },
+  {
+   "nu": "nu19",
+   "irrep": "B2",
+   "vapour": 866,
+   "liquid": 870,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789",
+   "note": "weak possible IR Q-branch features at 866/867, supported by overtone and combination bands; liquid 870 may be nu17 or nu19"
+  },
+  {
+   "nu": "nu20",
+   "irrep": "B2",
+   "vapour": 711.7,
+   "liquid": 716,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  },
+  {
+   "nu": "nu21",
+   "irrep": "B2",
+   "vapour": 452.3,
+   "liquid": 453.2,
+   "status": "vapour observed",
+   "table": "Table 6, p. 789"
+  }
+ ]
+}

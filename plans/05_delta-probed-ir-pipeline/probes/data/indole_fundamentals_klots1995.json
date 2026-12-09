@@ -1,0 +1,404 @@
+{
+ "molecule": "indole",
+ "quantity": "experimental vibrational fundamentals, cm-1",
+ "source": "T.D. Klots, W.B. Collier, 'Heteroatom derivatives of indene and indole, Part 3: vibrational spectra of benzoxazole, benzofuran, and indole', Spectrochim. Acta A 51 (1995) 1291-1316, doi:10.1016/0584-8539(94)00220-7",
+ "read": "2026-12-09, from the PDF page images of Table 4, p. 1312, by a reader agent; every vapour value and footnote mark checked by the assistant against the page image of Table 4 (9 Dec)",
+ "labels": "Cs point group: A' = planar (in-plane) vibrations, A'' = out-of-plane vibrations; modes numbered consecutively, A' first (nu1 upward in descending wavenumber), then A''; numbering per molecule as in Table 4",
+ "phase": "vapour (gas phase, IR preferred, else Raman vapour); values corrected for Fermi resonance where identified. Where no vapour band was observed, the vapour value was estimated by applying a correction (expected vapour-liquid shift) to the observed liquid band (footnote a); some A'' vapour values come from assigned combination bands with other hydrogenic wags (footnote c). Liquid values are the average of liquid IR and Raman unless one is clearly superior.",
+ "fundamentals": {
+  "A'": [
+   3524.0,
+   3140.0,
+   3119.0,
+   3071.5,
+   3058.0,
+   3051.0,
+   1625.0,
+   1580.0,
+   1519.0,
+   1486.0,
+   1457.8,
+   1410.5,
+   1347.0,
+   1332.8,
+   1276.0,
+   1244.5,
+   1204.5,
+   1150.0,
+   1121.0,
+   1093.0,
+   1066.6,
+   1014.0,
+   899.2,
+   877.0,
+   758.0,
+   607.0,
+   542.5,
+   397.0
+  ],
+  "A''": [
+   960.5,
+   924.6,
+   850.1,
+   839.8,
+   763.8,
+   738.2,
+   714.5,
+   601.3,
+   570.4,
+   419.3,
+   387.3,
+   241.0,
+   207.0
+  ]
+ },
+ "modes": [
+  {
+   "nu": "nu1",
+   "irrep": "A'",
+   "vapour": 3524.0,
+   "liquid": 3420.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "N-H stretch; vapour-liquid shift -104 cm-1 (H-bonding in liquid)"
+  },
+  {
+   "nu": "nu2",
+   "irrep": "A'",
+   "vapour": 3140.0,
+   "liquid": 3128.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu3",
+   "irrep": "A'",
+   "vapour": 3119.0,
+   "liquid": 3106.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu4",
+   "irrep": "A'",
+   "vapour": null,
+   "liquid": 3085.0,
+   "status": "no vapour value",
+   "table": "Table 4, p. 1312",
+   "note": "no vapour value in Table 4; liquid only"
+  },
+  {
+   "nu": "nu5",
+   "irrep": "A'",
+   "vapour": 3071.5,
+   "liquid": 3059.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu6",
+   "irrep": "A'",
+   "vapour": 3058.0,
+   "liquid": 3051.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu7",
+   "irrep": "A'",
+   "vapour": 3051.0,
+   "liquid": 3041.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu8",
+   "irrep": "A'",
+   "vapour": 1625.0,
+   "liquid": 1616.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu9",
+   "irrep": "A'",
+   "vapour": 1580.0,
+   "liquid": 1578.0,
+   "status": "vapour estimated from condensed phase",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu10",
+   "irrep": "A'",
+   "vapour": 1519.0,
+   "liquid": 1510.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu11",
+   "irrep": "A'",
+   "vapour": 1486.0,
+   "liquid": 1488.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "footnote b: involved in Fermi resonance; value corrected for the resonance (see text/Table of spectral frequencies)"
+  },
+  {
+   "nu": "nu12",
+   "irrep": "A'",
+   "vapour": 1457.8,
+   "liquid": 1455.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu13",
+   "irrep": "A'",
+   "vapour": 1410.5,
+   "liquid": 1412.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "footnote b: involved in Fermi resonance; value corrected for the resonance (see text/Table of spectral frequencies)"
+  },
+  {
+   "nu": "nu14",
+   "irrep": "A'",
+   "vapour": 1347.0,
+   "liquid": 1352.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "footnote b: involved in Fermi resonance; value corrected for the resonance (see text/Table of spectral frequencies)"
+  },
+  {
+   "nu": "nu15",
+   "irrep": "A'",
+   "vapour": 1332.8,
+   "liquid": 1334.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "footnote b: involved in Fermi resonance; value corrected for the resonance (see text/Table of spectral frequencies)"
+  },
+  {
+   "nu": "nu16",
+   "irrep": "A'",
+   "vapour": 1276.0,
+   "liquid": 1277.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu17",
+   "irrep": "A'",
+   "vapour": 1244.5,
+   "liquid": 1246.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu18",
+   "irrep": "A'",
+   "vapour": 1204.5,
+   "liquid": 1205.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu19",
+   "irrep": "A'",
+   "vapour": 1150.0,
+   "liquid": 1149.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu20",
+   "irrep": "A'",
+   "vapour": 1121.0,
+   "liquid": 1121.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu21",
+   "irrep": "A'",
+   "vapour": 1093.0,
+   "liquid": 1093.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "footnote b: involved in Fermi resonance; value corrected for the resonance (see text/Table of spectral frequencies)"
+  },
+  {
+   "nu": "nu22",
+   "irrep": "A'",
+   "vapour": 1066.6,
+   "liquid": 1064.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu23",
+   "irrep": "A'",
+   "vapour": 1014.0,
+   "liquid": 1011.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu24",
+   "irrep": "A'",
+   "vapour": 899.2,
+   "liquid": 895.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu25",
+   "irrep": "A'",
+   "vapour": 877.0,
+   "liquid": 878.0,
+   "status": "vapour estimated from condensed phase",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu26",
+   "irrep": "A'",
+   "vapour": 758.0,
+   "liquid": 760.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu27",
+   "irrep": "A'",
+   "vapour": 607.0,
+   "liquid": 609.0,
+   "status": "vapour estimated from condensed phase",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu28",
+   "irrep": "A'",
+   "vapour": 542.5,
+   "liquid": 544.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu29",
+   "irrep": "A'",
+   "vapour": 397.0,
+   "liquid": 398.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu30",
+   "irrep": "A''",
+   "vapour": 960.5,
+   "liquid": 965.0,
+   "status": "vapour from overtone/combination",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu31",
+   "irrep": "A''",
+   "vapour": 924.6,
+   "liquid": 930.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu32",
+   "irrep": "A''",
+   "vapour": 850.1,
+   "liquid": 860.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "liquid value given as approximate in the table"
+  },
+  {
+   "nu": "nu33",
+   "irrep": "A''",
+   "vapour": 839.8,
+   "liquid": 848.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "liquid value given as approximate in the table"
+  },
+  {
+   "nu": "nu34",
+   "irrep": "A''",
+   "vapour": 763.8,
+   "liquid": 766.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu35",
+   "irrep": "A''",
+   "vapour": 738.2,
+   "liquid": 741.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu36",
+   "irrep": "A''",
+   "vapour": 714.5,
+   "liquid": 723.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu37",
+   "irrep": "A''",
+   "vapour": 601.3,
+   "liquid": 606.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu38",
+   "irrep": "A''",
+   "vapour": 570.4,
+   "liquid": 575.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu39",
+   "irrep": "A''",
+   "vapour": 419.3,
+   "liquid": 424.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  },
+  {
+   "nu": "nu40",
+   "irrep": "A''",
+   "vapour": 387.3,
+   "liquid": 485.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "footnote d: band displays considerable anharmonic character (see text and Table 3); N-H out-of-plane wag; vapour-liquid shift +100 cm-1 (H-bonding in liquid)"
+  },
+  {
+   "nu": "nu41",
+   "irrep": "A''",
+   "vapour": 241.0,
+   "liquid": 256.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312",
+   "note": "vapour value given as approximate in the table; too weak in far-VIR; ~241 from the Raman vapour spectrum (text p. 1311)"
+  },
+  {
+   "nu": "nu42",
+   "irrep": "A''",
+   "vapour": 207.0,
+   "liquid": 227.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 1312"
+  }
+ ]
+}

@@ -1,0 +1,246 @@
+{
+ "molecule": "pyrrole",
+ "quantity": "experimental vibrational fundamentals, cm-1",
+ "source": "T. D. Klots, R. D. Chirico and W. V. Steele, 'Complete vapor phase assignment for the fundamental vibrations of furan, pyrrole and thiophene', Spectrochim. Acta 50A (4), 765-795 (1994), doi:10.1016/0584-8539(94)80014-6. (The PDF's running page numbers start at 765; the file name's '785' does not match the printed pages.)",
+ "read": "2026-12-09, from the PDF page images of Table 4, p. 781, by a reader agent; 21 of 24 values within 3 cm-1 of VIBFREQ1295's pyrrole rows (sorted pairing; the other three are different assignments in the dataset's later sources)",
+ "labels": "C2v, numbering of the paper's Tables 2/4/6 (Rico et al. convention, as used by Volka et al. for furan): modes numbered within irreps in the order A1, A2, B1, B2, descending frequency in each. B1 modes are symmetric with respect to the molecular plane (in-plane), B2 symmetric to the perpendicular vertical plane (out-of-plane), A2 out-of-plane. With z along C2 this places the molecule in the xz plane, so y is normal to the plane (the paper names the planes, not the axes).",
+ "phase": "'vapour' = the paper's gas-phase value: IR Q-branch / Raman vapour Q-branch or band-contour central minimum, A1 values averaged over IR and Raman where both seen; some values derived from difference bands, overtones or combination bands (see status), and Fermi-perturbed levels given as the estimated unperturbed value. 'liquid' = Raman liquid (values to 0.1 cm-1) or liquid IR from Rico et al., or an average; these are not used to make any vapour value here. Values marked '~' in the paper are approximate.",
+ "fundamentals": {
+  "A1": [
+   3530.6,
+   3149.7,
+   3127.7,
+   1476,
+   1390,
+   1148.1,
+   1074.5,
+   1017.1,
+   881.5
+  ],
+  "A2": [
+   864.1,
+   692.2,
+   613.6
+  ],
+  "B1": [
+   3143.0,
+   3118.4,
+   1540,
+   1424.2,
+   1288.4,
+   1134.1,
+   1049.2,
+   865.6
+  ],
+  "B2": [
+   826.7,
+   722.0,
+   623.5,
+   474.5
+  ]
+ },
+ "modes": [
+  {
+   "nu": "nu1",
+   "irrep": "A1",
+   "vapour": 3530.6,
+   "liquid": 3408.0,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781",
+   "note": "N-H stretch"
+  },
+  {
+   "nu": "nu2",
+   "irrep": "A1",
+   "vapour": 3149.7,
+   "liquid": 3135.5,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu3",
+   "irrep": "A1",
+   "vapour": 3127.7,
+   "liquid": 3114,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu4",
+   "irrep": "A1",
+   "vapour": 1476,
+   "liquid": 1469,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781",
+   "note": "'~1476'; paper's footnote: fundamental in Fermi resonance; value is the estimated unperturbed level, not an observed band position (pair with nu10+nu12 at 1471.8/1480.6)"
+  },
+  {
+   "nu": "nu5",
+   "irrep": "A1",
+   "vapour": 1390,
+   "liquid": 1381.5,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781",
+   "note": "'~1390'; paper's footnote: fundamental in Fermi resonance; value is the estimated unperturbed level, not an observed band position (pair at 1400.8/1380.5)"
+  },
+  {
+   "nu": "nu6",
+   "irrep": "A1",
+   "vapour": 1148.1,
+   "liquid": 1145.4,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu7",
+   "irrep": "A1",
+   "vapour": 1074.5,
+   "liquid": 1077,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu8",
+   "irrep": "A1",
+   "vapour": 1017.1,
+   "liquid": 1016,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu9",
+   "irrep": "A1",
+   "vapour": 881.5,
+   "liquid": 882,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu10",
+   "irrep": "A2",
+   "vapour": 864.1,
+   "liquid": 869,
+   "status": "vapour from overtone/combination",
+   "table": "Table 4, p. 781",
+   "note": "paper's footnote: value determined from a difference band"
+  },
+  {
+   "nu": "nu11",
+   "irrep": "A2",
+   "vapour": 692.2,
+   "liquid": 713,
+   "status": "vapour from overtone/combination",
+   "table": "Table 4, p. 781",
+   "note": "paper's footnote: value determined from a difference band"
+  },
+  {
+   "nu": "nu12",
+   "irrep": "A2",
+   "vapour": 613.6,
+   "liquid": 621,
+   "status": "vapour from overtone/combination",
+   "table": "Table 4, p. 781",
+   "note": "paper's footnote: value determined from a difference band"
+  },
+  {
+   "nu": "nu13",
+   "irrep": "B1",
+   "vapour": 3143.0,
+   "liquid": 3128,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu14",
+   "irrep": "B1",
+   "vapour": 3118.4,
+   "liquid": 3102,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu15",
+   "irrep": "B1",
+   "vapour": 1540,
+   "liquid": 1530,
+   "status": "vapour from overtone/combination",
+   "table": "Table 4, p. 781",
+   "note": "'~1540'; placed from its first overtone (Raman vapour/liquid); weak IR vapour band at 1542 'might be' nu15"
+  },
+  {
+   "nu": "nu16",
+   "irrep": "B1",
+   "vapour": 1424.2,
+   "liquid": 1418,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu17",
+   "irrep": "B1",
+   "vapour": 1288.4,
+   "liquid": 1284,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu18",
+   "irrep": "B1",
+   "vapour": 1134.1,
+   "liquid": null,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781",
+   "note": "no liquid value in the table"
+  },
+  {
+   "nu": "nu19",
+   "irrep": "B1",
+   "vapour": 1049.2,
+   "liquid": 1049,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu20",
+   "irrep": "B1",
+   "vapour": 865.6,
+   "liquid": 867,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu21",
+   "irrep": "B2",
+   "vapour": 826.7,
+   "liquid": 840,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu22",
+   "irrep": "B2",
+   "vapour": 722.0,
+   "liquid": 735,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781",
+   "note": "text: liquid value less reliable"
+  },
+  {
+   "nu": "nu23",
+   "irrep": "B2",
+   "vapour": 623.5,
+   "liquid": 649,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781"
+  },
+  {
+   "nu": "nu24",
+   "irrep": "B2",
+   "vapour": 474.5,
+   "liquid": 565,
+   "status": "vapour observed",
+   "table": "Table 4, p. 781",
+   "note": "N-H out-of-plane wag; paper's footnote: considerable negative anharmonicity (many hot-band Q-branches; ~90 cm-1 vapour-liquid shift)"
+  }
+ ]
+}
