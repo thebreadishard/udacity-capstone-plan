@@ -1,0 +1,13 @@
+{"name": "sign_carrier_scan",
+ "purpose": "TASKS 349 step 2 (the sign-free head): for every off-diagonal pattern-f pair of the corpus, the label dF and two candidate sign carriers that turn with the rows' sign conventions, F_low,pq and the Wilson G_pq; the label's share where a carrier is small and the multiplier |dF/F_low| a head would need. Decides whether a head of the form dF = carrier * h(sign-free inputs) can reach the labels. Read-only, Windows python, carried primitives.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/sign_carrier_2026-12-06",
+ "command": "PYTHONUNBUFFERED=1 PYTHONUTF8=1 OMP_NUM_THREADS=2 python carrier_scan.py ../../../modules/05_support_predictor/m05 ../../../modules/05_support_predictor/corpus carrier_scan.tsv",
+ "sources": [{"local": "probes/results_m1/sign_carrier_2026-12-06/carrier_scan.py"}],
+ "progress": {"regex": "^carrier: [0-9]+ of [0-9]+ read", "max_gap_minutes": 10},
+ "marker_regex": "^carrier done: |Traceback",
+ "end_regex": "^carrier done: |Traceback",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.3, "basis": "the input pin built the same pairs for 1,362 molecules in 8 min; two Hessian files more per molecule"},
+ "memory": {"peak_gb": 2.0, "basis": "one molecule at a time; the rows (about a million pairs of five numbers) stay in memory, well under 1 GB"}}

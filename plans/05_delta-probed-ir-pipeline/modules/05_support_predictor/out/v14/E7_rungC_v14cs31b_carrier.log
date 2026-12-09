@@ -1,0 +1,47 @@
+analytic second-route Hessians substituted for 1276 molecules
+atomic polar tensors found for 879 molecules: intensity read-outs on (lever 5, registered 2 Oct 2026 06:5x)
+hold-out twins: 2 pool molecules are hold-out molecules under another id and leave the pool (B_3100da3761, B_07cadc7923)
+selection set: 199 molecules of 18 scaffold cores (seed, fraction (31, 0.15)); pool 1002
+1303 molecules; pool 1002; hold-out (a) 10, (b) 70 (['fluoranthene', 'fluorene']); sizes [1002]; seeds [1]; epochs 300; threads 8; model 224,866 parameters, sum aggregation
+  rung B's 66 pair features added to the hybrid head (standardised on the fit molecules)
+  hybrid head: 617,812 parameters; F_low input scales 0.0327, 0.281, 0.123; SQM α per class on
+  fresh sum body pre-flight: worst |output| 30.3 on the training molecules
+    seed 1 epoch 1/300: loss main 1.089e-06 aux 0.3847 val 0.3485 val_main 9.819e-07 (82 s)
+    seed 1 epoch 10/300: loss main 2.169e-07 aux 0.09677 val 0.1359 val_main 3.511e-07 (742 s)
+    seed 1 epoch 20/300: loss main 1.488e-07 aux 0.05589 val 0.09656 val_main 2.545e-07 (1450 s)
+    seed 1 epoch 30/300: loss main 1.132e-07 aux 0.03939 val 0.08463 val_main 2.279e-07 (2157 s)
+    seed 1 epoch 40/300: loss main 8.596e-08 aux 0.02792 val 0.07705 val_main 2.277e-07 (2866 s)
+    seed 1 epoch 50/300: loss main 8.149e-08 aux 0.02652 val 0.08334 val_main 2.2e-07 (3576 s)
+    seed 1 epoch 60/300: loss main 6.196e-08 aux 0.01966 val 0.07211 val_main 2.051e-07 (4283 s)
+    seed 1 epoch 70/300: loss main 4.864e-08 aux 0.01397 val 0.07007 val_main 2.042e-07 (4992 s)
+    seed 1 epoch 80/300: loss main 5.339e-08 aux 0.01465 val 0.07513 val_main 2.204e-07 (5703 s)
+    seed 1 epoch 90/300: loss main 4.329e-08 aux 0.01234 val 0.07158 val_main 2.05e-07 (6412 s)
+    seed 1 epoch 100/300: loss main 3.896e-08 aux 0.01057 val 0.06978 val_main 2.03e-07 (7123 s)
+    seed 1 epoch 110/300: loss main 3.514e-08 aux 0.00934 val 0.07275 val_main 2.46e-07 (7835 s)
+    seed 1 epoch 120/300: loss main 3.167e-08 aux 0.008245 val 0.0656 val_main 1.856e-07 (8550 s)
+    seed 1 epoch 130/300: loss main 2.855e-08 aux 0.006939 val 0.06645 val_main 1.891e-07 (9265 s)
+    seed 1 epoch 140/300: loss main 2.57e-08 aux 0.006217 val 0.064 val_main 1.839e-07 (9974 s)
+    seed 1 epoch 150/300: loss main 2.399e-08 aux 0.00577 val 0.06448 val_main 1.863e-07 (10683 s)
+    seed 1 epoch 160/300: loss main 2.261e-08 aux 0.00515 val 0.06481 val_main 1.91e-07 (11393 s)
+    seed 1 epoch 170/300: loss main 2.039e-08 aux 0.00454 val 0.06531 val_main 1.873e-07 (12103 s)
+    seed 1 epoch 180/300: loss main 1.899e-08 aux 0.004144 val 0.06427 val_main 1.859e-07 (12812 s)
+    seed 1 epoch 190/300: loss main 1.824e-08 aux 0.003804 val 0.06558 val_main 1.858e-07 (13523 s)
+    seed 1 epoch 200/300: loss main 1.688e-08 aux 0.003466 val 0.06501 val_main 1.849e-07 (14232 s)
+    seed 1 epoch 210/300: loss main 1.592e-08 aux 0.003158 val 0.06478 val_main 1.855e-07 (14941 s)
+    seed 1 epoch 220/300: loss main 1.532e-08 aux 0.002966 val 0.06511 val_main 1.865e-07 (15654 s)
+    seed 1 epoch 230/300: loss main 1.473e-08 aux 0.002779 val 0.06591 val_main 1.878e-07 (16363 s)
+    seed 1 epoch 240/300: loss main 1.415e-08 aux 0.002619 val 0.06589 val_main 1.871e-07 (17074 s)
+    seed 1 epoch 250/300: loss main 1.376e-08 aux 0.002498 val 0.06641 val_main 1.886e-07 (17784 s)
+    seed 1 epoch 260/300: loss main 1.345e-08 aux 0.00241 val 0.06651 val_main 1.888e-07 (18495 s)
+    seed 1 epoch 270/300: loss main 1.323e-08 aux 0.002346 val 0.06662 val_main 1.89e-07 (19205 s)
+    seed 1 epoch 280/300: loss main 1.309e-08 aux 0.002304 val 0.06676 val_main 1.891e-07 (19916 s)
+    seed 1 epoch 290/300: loss main 1.3e-08 aux 0.002278 val 0.06689 val_main 1.893e-07 (20626 s)
+    seed 1 epoch 300/300: loss main 1.294e-08 aux 0.002264 val 0.06694 val_main 1.893e-07 (21339 s)
+  model saved: out\v14\E7_rungC_v14cs31b_carrier_model_n1002_seed1.pt
+  n=1002 seed 1: inner validation internal term 0.06175, main term 1.88e-07 on 150 molecules (fit on 852)
+  n=1002 seed 1 (a): ring couplings 0.41 vs zero 3.73 (ratio 0.11) | corrected ω 2.16 (zero 23.37) | ΔH residual ratio 0.107
+  n=1002 seed 1 (b): 1 molecules without an intensity read-out (a mode crossed the threshold)
+  n=1002 seed 1 (b): ring couplings 0.74 vs zero 3.87 (ratio 0.19) | corrected ω 1.99 (zero 22.93) | ΔH residual ratio 0.163
+  n=1002 seed 1 (sel): 2 molecules without an intensity read-out (a mode crossed the threshold)
+  n=1002 seed 1 (sel): ring couplings 1.54 vs zero 4.19 (ratio 0.37) | corrected ω 2.84 (zero 23.55) | ΔH residual ratio 0.204
+wrote out/v14/E7_rungC_v14cs31b_carrier.json/.md in 21837 s
