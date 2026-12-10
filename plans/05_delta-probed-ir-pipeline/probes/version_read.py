@@ -82,6 +82,7 @@ def read(spec: VersionRead, root: Path = M05, record_path: Path | None = None) -
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the registered read named on the command line."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("read", choices=sorted(READS), help="the registered read")
     read(READS[ap.parse_args(argv).read])
