@@ -184,10 +184,14 @@ def test_the_probe_sums_the_heartbeat_files(tmp_path):
 # ---------------------------------------------------------------- launch and check against a stand-in shell
 
 class FakeShell:
-    def __init__(self, hosts=None, probe_out="", rc=0, sha=None, tracked=()):
+    def __init__(self, hosts=None, probe_out="", rc=0, sha=None, tracked=(), order=()):
         self.hosts, self.probe_out, self.rc, self.sha = hosts or {}, probe_out, rc, sha or {}
         self.tracked_paths = set(tracked)
+        self.order = list(order)
         self.launched = []
+
+    def order_problems(self, spec):
+        return list(self.order)
 
     def host_row(self, host):
         return self.hosts.get(host)
@@ -732,6 +736,29 @@ def _wait_for(predicate, seconds=60):
             return True
         R.time.sleep(0.5)
     return False
+
+
+def test_launch_refuses_a_training_whose_inputs_follow_the_writing(tmp_path: Path) -> None:
+    """TASKS 387: the input check's verdict refuses the launch, and nothing is started."""
+    sh = FakeShell(order=["v16_retrain.json: the training recipe builds other inputs for another writing of a molecule"])
+    path = write_spec(tmp_path / "specs", spec())
+    with pytest.raises(R.LaunchRefused, match="another writing"):
+        R.launch(path, sh, T0, tmp_path / "state")
+    assert sh.launched == []
+
+
+def test_resume_does_not_ask_the_input_check() -> None:
+    """The check is in launch, not in the preflight that resume shares: a run judged at its launch is not stranded half way."""
+    assert not any("refused" in p for p in R.preflight(spec(), FakeShell(order=["refused"])))
+
+
+def test_chains_of_names_the_chain_files_of_the_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    (tmp_path / "probes" / "runs").mkdir(parents=True)
+    chain = tmp_path / "probes" / "runs" / "c.json"
+    chain.write_text("{}", encoding="utf-8")
+    assert R.chains_of(spec(command="python ../chain_runner.py probes/runs/c.json --out x.json")) == [chain]
+    assert R.Shell().order_problems(spec(command="python x.py")) == []
 
 
 class _NoGitShell(R.Shell):

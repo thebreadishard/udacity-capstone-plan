@@ -366,6 +366,18 @@ class Shell:
         return subprocess.run(args, cwd=cwd or ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace",
                               timeout=timeout, check=False)
 
+    def order_problems(self, spec: RunSpec) -> list[str]:
+        """Why a training the run's chains start would build other inputs for another writing of a molecule (`probes/input_invariance.py`,
+        TASKS 387: v1.6 trained 23 h on inputs that moved with the atom listing); empty when they train nothing. Imported here: it loads
+        the trainer and torch."""
+        chains = chains_of(spec)
+        if not chains:
+            return []
+        sys.path.insert(0, str(TOOLS.parent / "probes"))
+        import input_invariance
+
+        return [p for chain in chains for p in input_invariance.chain_problems(chain)]
+
     def host_row(self, host: str) -> tuple[str, str] | None:
         """(ip, machine-id) from tools/hosts.tsv, None when the name is not there."""
         table = Path(os.environ.get("HOSTS_FILE", TOOLS / "hosts.tsv"))
@@ -494,6 +506,11 @@ def _server_problems(spec: RunSpec, shell: Shell) -> list[str]:
     return problems
 
 
+def chains_of(spec: RunSpec) -> list[Path]:
+    """The chain files a run's command names (`chain_runner.py probes/runs/<name>.json`, a path from the plan folder)."""
+    return [ROOT / t for t in shlex.split(spec.command) if t.endswith(".json") and (ROOT / t).is_file()]
+
+
 def preflight(spec: RunSpec, shell: Shell) -> list[str]:
     """Every reason not to launch, empty when there is none. Local sources compile; a server is the pinned machine and has the same copies."""
     problems = _source_problems(spec, shell)
@@ -609,7 +626,8 @@ def launch(spec_path: Path, shell: Shell, now: datetime, state_dir: Path = STATE
         raise LaunchRefused(f"run {spec.name} is already running (launched {old.started_at:%d %b %H:%M})")
     if old is not None and old.status == "stopping":
         raise LaunchRefused(f"a stop of {spec.name} began {old.stopped_at:%d %b %H:%M} and did not finish: run `runspec.py stop` again first")
-    problems = preflight(spec, shell) + memory_problems(spec, spec_path.parent, state_dir)
+    # the input check holds a new training, not a resumed one: a run judged at its launch is not stranded half way
+    problems = preflight(spec, shell) + shell.order_problems(spec) + memory_problems(spec, spec_path.parent, state_dir)
     if problems:
         raise LaunchRefused("; ".join(problems))
     if spec.host == LAPTOP:
@@ -874,7 +892,7 @@ def _cmd_validate(a: argparse.Namespace, shell: Shell) -> int:
     except ValidationError as e:
         print(e)
         return 1
-    problems = preflight(spec, shell)
+    problems = preflight(spec, shell) + shell.order_problems(spec)
     print("\n".join(problems) or f"{spec.name}: valid, sources compile" + ("" if spec.host == LAPTOP else ", server copies match"))
     return 1 if problems else 0
 

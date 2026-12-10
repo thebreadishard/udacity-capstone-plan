@@ -20,6 +20,13 @@ Cartesian inputs must transform with the frame. Every printed band, per seed and
 presentation passes only when all of this holds; the gate passes only when every presentation of every molecule passes, and it exits 1
 otherwise.
 
+**Symmetry images.** A presentation may give the inputs of the stored molecule with its atoms mapped by one of the molecule's own
+symmetries: what an exactly symmetric atom gets is then what its partner got, and the network, built to follow atoms and frames, prints
+the same bands. Such a presentation is called an image and passes: when the inputs differ under the listing's own atom map, they are
+judged again under every symmetry of the stored geometry (`symmetry_images`: a permutation of like atoms that keeps every distance to
+IMAGE_TOL_BOHR, with the orthogonal map that carries the molecule onto it), at the same INPUT_RTOL. Only a presentation whose inputs
+differ under every one of them differs (the verdict `same`, `image` or `differs`).
+
     python probes/invariance_gate.py [--molecules <id> ...] [--rotations 8] [--listings 12] [--ties 4] [--seed 0]
                                      [--kinds release measurement] --out <record.json> [--table <table.md>]
 """
@@ -48,6 +55,9 @@ BAND_TOL_CM = 0.01     # the printed precision (the design note's 'every printed
 ROW_MATCH = 1e-5       # |cos| of two B rows above 1 - ROW_MATCH and their lengths within ROW_MATCH: the same primitive
 MIRROR = np.diag([1.0, 1.0, -1.0])
 RIGID_MOTIONS = 6       # translations and rotations of a non-linear molecule
+IMAGE_TOL_BOHR = 1e-2   # candidate symmetries: every distance kept to this; the inputs then decide at INPUT_RTOL, so a near-symmetry
+                        # above about 1e-4 bohr still differs
+MAX_IMAGES = 1024       # a molecule with more symmetries than this is refused rather than searched without end
 
 # The registered set (TASKS 349): a linear group, out-of-plane coordinates, symmetric molecules, ties, and one control without graph ties.
 MOLECULES = {
@@ -264,6 +274,75 @@ def input_verdict(gaps: dict) -> bool:
     return not failing_inputs(gaps)
 
 
+def distance_symmetries(symbols: list[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> list[np.ndarray]:
+    """Every permutation s of like atoms with |D[i, k] - D[s[i], s[k]]| <= tol for all atom pairs, the identity included (depth-first,
+    each atom's candidates narrowed to like atoms whose sorted distances agree to tol)."""
+    x = np.asarray(coords, float)
+    n = len(x)
+    D = np.linalg.norm(x[:, None] - x[None], axis=-1)
+    rows = np.sort(D, axis=1)
+    kinds = np.asarray([s.upper() for s in symbols])
+    candidates = [np.flatnonzero((kinds == kinds[i]) & (np.abs(rows - rows[i]).max(axis=1) <= tol)) for i in range(n)]
+    found: list[np.ndarray] = []
+    perm, used = np.full(n, -1), np.zeros(n, dtype=bool)
+
+    def extend(i: int) -> None:
+        if i == n:
+            if len(found) >= MAX_IMAGES:
+                raise ValueError(f"more than {MAX_IMAGES} symmetries within {tol} bohr: the image search is refused")
+            found.append(perm.copy())
+            return
+        for j in candidates[i]:
+            if used[j] or (i and np.abs(D[i, :i] - D[j, perm[:i]]).max() > tol):
+                continue
+            perm[i], used[j] = j, True
+            extend(i + 1)
+            used[j] = False
+        perm[i] = -1
+
+    extend(0)
+    return found
+
+
+def symmetry_images(symbols: list[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> list[tuple[np.ndarray, np.ndarray]]:
+    """(s, R) for every symmetry but the identity: x[s] = x Rᵀ to `tol` (centred coordinates, R orthogonal, proper or improper; the
+    least-squares R of the permuted geometry onto the stored one)."""
+    x = np.asarray(coords, float) - np.mean(coords, axis=0)
+    out = []
+    for s in distance_symmetries(symbols, x, tol):
+        if np.array_equal(s, np.arange(len(s))):
+            continue
+        U, _sv, Vt = np.linalg.svd(x.T @ x[s])
+        R = (U @ Vt).T
+        if np.abs(x @ R.T - x[s]).max() > 10 * tol:
+            raise ValueError("a distance-keeping permutation without an orthogonal map onto it: the geometry is not rigid")
+        out.append((s, R))
+    return out
+
+
+def image_presentation(pres: Presentation, s: np.ndarray, R: np.ndarray) -> Presentation:
+    """The same listed molecule read as the image of the stored one under (s, R): listed atom i is stored atom s[perm[i]], turned by M Rᵀ
+    (x[perm] = x[s][perm] R, since x[s] = x Rᵀ)."""
+    return Presentation(pres.kind, s[pres.perm], pres.M @ R.T)
+
+
+def input_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
+    return {**atom_gaps(ref, cur, pres), **primitive_gaps(ref, cur, pres)}
+
+
+def judged_inputs(ref: dict, cur: dict, pres: Presentation, images: list[tuple[np.ndarray, np.ndarray]]) -> tuple[str, dict, list[int] | None]:
+    """(`same`, `image` or `differs`; the gaps judged — the image's when one agrees; the image's atom map): the listing's own atom map
+    first, then every symmetry of the stored molecule."""
+    gaps = input_gaps(ref, cur, pres)
+    if input_verdict(gaps):
+        return "same", gaps, None
+    for s, R in images:
+        image = input_gaps(ref, cur, image_presentation(pres, s, R))
+        if input_verdict(image):
+            return "image", image, s.tolist()
+    return "differs", gaps, None
+
+
 def bands(H_low: np.ndarray, masses: np.ndarray, dH: np.ndarray) -> np.ndarray:
     """The 3N - 6 sorted signed wavenumbers (cm⁻¹) of the corrected Hessian left after the six of smallest size, the rigid motions
     (every molecule of the set is non-linear): a fixed count, so a soft mode crossing the printed 20 cm⁻¹ cut is a change of value,
@@ -340,10 +419,15 @@ class Networks:
         if len(settings) != 1:
             raise ValueError(f"the carried networks build their inputs in {len(settings)} ways; the gate compares one")
         _model, cfg = next(iter(self.by_kind.values()))[0]
-        t = P.RI.input_tensors_of(d, cfg)
-        x_low = head_low_inputs(t, self.head.parity_odd, self.head.sign_carrier)
-        return {**numpy_of(t), "x_low": x_low.numpy().astype(float), "carried": self.head.carried_rows(t),
-                "sign_carrier": self.head.sign_carrier}
+        return head_inputs(d, cfg, self.head)
+
+
+def head_inputs(d: Path, cfg: object, head: Head) -> dict:
+    """The input tensors of one folder under tensor settings `cfg` (a TensorSettings or a TrainConfig), with the low-level triple as `head`
+    reads it and the rows whose turn it carries."""
+    t = P.RI.input_tensors_of(d, cfg)
+    x_low = head_low_inputs(t, head.parity_odd, head.sign_carrier)
+    return {**numpy_of(t), "x_low": x_low.numpy().astype(float), "carried": head.carried_rows(t), "sign_carrier": head.sign_carrier}
 
 
 def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng: np.random.Generator) -> dict:
@@ -356,18 +440,19 @@ def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng:
     ref_t = nets.tensors(src)
     ref_dH = nets.corrections(src)
     ref_bands = {k: {"seeds": [bands(H_low, masses, d) for d in v], "mean": bands(H_low, masses, np.mean(v, axis=0))} for k, v in ref_dH.items()}
+    images = symmetry_images(symbols, coords)
     rows = []
     for pres in presentations(symbols, coords, counts, rng):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp) / "presented"
             write_presented(src, d, pres)
-            inputs = {**atom_gaps(ref_t, cur := nets.tensors(d), pres), **primitive_gaps(ref_t, cur, pres)}
+            verdict, inputs, image = judged_inputs(ref_t, nets.tensors(d), pres, images)
             out = band_gaps(ref_bands, H_low, masses, nets.corrections(d), pres)
-        passed = input_verdict(inputs) and all(v["seed_max_cm"] <= BAND_TOL_CM and v["seed_mean_cm"] <= BAND_TOL_CM for v in out.values())
-        rows.append({"kind": pres.kind, "perm": pres.perm.tolist(), "det": round(float(np.linalg.det(pres.M))), "inputs": inputs,
-                     "bands": out, "passed": passed})
-    return {"id": mol_id, "name": MOLECULES.get(mol_id, ""), "atoms": len(symbols), "passed": all(r["passed"] for r in rows),
-            "presentations": rows}
+        passed = verdict != "differs" and all(v["seed_max_cm"] <= BAND_TOL_CM and v["seed_mean_cm"] <= BAND_TOL_CM for v in out.values())
+        rows.append({"kind": pres.kind, "perm": pres.perm.tolist(), "det": round(float(np.linalg.det(pres.M))), "input_verdict": verdict,
+                     "image": image, "inputs": inputs, "bands": out, "passed": passed})
+    return {"id": mol_id, "name": MOLECULES.get(mol_id, ""), "atoms": len(symbols), "symmetries": len(images) + 1,
+            "passed": all(r["passed"] for r in rows), "presentations": rows}
 
 
 def summary_rows(record: dict) -> list[str]:
@@ -381,9 +466,10 @@ def summary_rows(record: dict) -> list[str]:
                 continue
             mean = max(r["bands"].get(P.NK.RELEASE, {}).get("seed_mean_cm", float("nan")) for r in rows)
             seed = max(v["seed_max_cm"] for r in rows for v in r["bands"].values())
-            bad = sorted({k for r in rows for k in failing_inputs(r["inputs"])})
-            lines.append(f"| {m['name']} ({m['id']}) | {kind} | {sum(r['passed'] for r in rows)}/{len(rows)} | {mean:.3f} | {seed:.3f} | "
-                         f"{', '.join(bad) or '—'} |")
+            bad = sorted({k for r in rows if r["input_verdict"] == "differs" for k in failing_inputs(r["inputs"])})
+            images = sum(r["input_verdict"] == "image" for r in rows)
+            passed = f"{sum(r['passed'] for r in rows)}/{len(rows)}" + (f" ({images} as image)" if images else "")
+            lines.append(f"| {m['name']} ({m['id']}) | {kind} | {passed} | {mean:.3f} | {seed:.3f} | {', '.join(bad) or '—'} |")
     return lines
 
 
@@ -430,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
     for mol_id in a.molecules:
         molecules.append(check_molecule(mol_id, nets, counts, rng))
         print(f"{mol_id} {MOLECULES.get(mol_id, '')}: {'PASS' if molecules[-1]['passed'] else 'FAIL'}", flush=True)
-    record = {"passed": all(m["passed"] for m in molecules), "input_rtol": INPUT_RTOL, "band_tol_cm": BAND_TOL_CM,
+    record = {"passed": all(m["passed"] for m in molecules), "input_rtol": INPUT_RTOL, "band_tol_cm": BAND_TOL_CM, "image_tol_bohr": IMAGE_TOL_BOHR,
               "counts": vars(counts), "seed": a.seed, "networks": nets.names, "molecules": molecules, "provenance": provenance()}
     write_atomic(a.out, json.dumps(record, indent=1, default=str))
     table = "\n".join(summary_rows(record)) + "\n"

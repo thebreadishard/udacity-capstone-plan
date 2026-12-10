@@ -38,6 +38,10 @@ writing before the assertions pass — that emptied a probe script on 14 Septemb
 - Compile-check and dry-run every script a queued job will run. Smoke-test on water before the real run.
 - Since 15 October 2026 every run is launched through `tools/runspec.py launch probes/runspecs/<name>.json`: the spec names the log lines
   that prove progress and how long they may stay away, whatever the run's expected length (the #2702 repro ran 37 h without one).
+- Since 10 December 2026 (TASKS 387; v1.6 trained 23 h on inputs that moved with the atom listing) launch refuses a chain whose training recipe builds other
+  network inputs for another writing of a molecule (`probes/input_invariance.py`: rotated, mirrored, relisted, ties swapped; a symmetry image
+  passes). Resume does not ask: a run judged at its launch is not stranded. CI and pre-commit hold every chain that declares an order-invariant
+  angle choice to the same check.
 - Since 19 October 2026 (the user: we want to see whether something is stuck, without hours of uncertainty): a library's own log is
   on (pyscf through `probes/library_log.py`, level 5, into a `pyscf.log` beside the outputs); every own log line is flushed and every
   run's Python is unbuffered (runspec sets PYTHONUNBUFFERED); a laptop run states its peak memory, and launch and resume refuse it past
