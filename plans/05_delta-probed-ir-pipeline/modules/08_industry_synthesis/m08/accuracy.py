@@ -17,7 +17,7 @@ from .spectrum import shape_accuracy
 # probes/, on the path through m08.pipeline
 import network_kind as NK
 from chain35_read import T1_FAMILY_LINE, T1_RATIO_LINE
-from promotion_read import FAMILIES, QUANTITIES, RATIO, Arm, load_eval_arm, reported
+from promotion_read import FAMILIES, QUANTITIES, RATIO, Arm, digits, load_eval_arm, reported
 from rungC_settings_added import SETTINGS_ADDED  # module 05's code, on the path through m08.pipeline
 
 OUT_DIR = "out"                        # module 05's checkpoint folder; a model's key is its path under it (the registry's keys)
@@ -207,6 +207,12 @@ def product_error_record(models: tuple[str, ...], sha16: dict[str, str] | None =
     return path
 
 
+def beside_line(value: float, quantity: str, line: float) -> float:
+    """A value as reported, with the extra digits it needs to stay on its own side of `line` (decision 65 judges the unrounded error,
+    the user on 10 Dec 2026): a comparison of the shown value with the line then gives the unrounded value's verdict."""
+    return float(OS.stated(value, line, digits(quantity)))
+
+
 def _product_row(p: dict, family: str) -> dict:
     """One family's product error as reported: the rms, what it rests on — its bands, the hold-out's molecules and how many of them
     have such bands — the molecule-level bootstrap's 95 % interval and whether that interval reaches above the line, judged on the
@@ -218,10 +224,10 @@ def _product_row(p: dict, family: str) -> dict:
     if len(values) != 3 or not all(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0 for v in values):
         raise ValueError(f"the product-error record's {family} rms and interval must be three finite numbers ≥ 0, not {values}; "
                          f"make it again with `{PRODUCT_COMMAND}`")
-    rms, interval = reported(p["rms"], family), [float(OS.stated(x, LICENCE_LINE_CM)) for x in p["interval"]]
+    rms, interval = beside_line(p["rms"], family, LICENCE_LINE_CM), [beside_line(x, family, LICENCE_LINE_CM) for x in p["interval"]]
     return dict(rms=rms, n_modes=p["n_modes"], n_molecules=p["n_molecules"], n_molecules_with_modes=p["n_molecules_with_modes"],
                 interval=interval,
-                share_below_line=round(p["share_below_line"], 2), target=LICENCE_LINE_CM, within_target=rms <= LICENCE_LINE_CM,
+                share_below_line=round(p["share_below_line"], 2), target=LICENCE_LINE_CM, within_target=p["rms"] <= LICENCE_LINE_CM,
                 interval_crosses_line=p["interval"][1] > LICENCE_LINE_CM)
 
 
@@ -243,8 +249,9 @@ def _product_rows(product: Path, sets: dict[str, tuple[str, int]]) -> dict[str, 
 def _readout_rows(arm: Arm, key: str) -> dict[str, dict]:
     rows = {}
     for q in QUANTITIES:
-        mean = reported(arm.mean(key, q), q)
-        rows[q] = dict(mean=mean, seeds=[reported(x, q) for x in arm.values[key][q]], target=TARGETS[q], within_target=mean <= TARGETS[q])
+        mean = arm.mean(key, q)
+        rows[q] = dict(mean=beside_line(mean, q, TARGETS[q]), seeds=[reported(x, q) for x in arm.values[key][q]], target=TARGETS[q],
+                       within_target=mean <= TARGETS[q])
     return rows
 
 

@@ -82,6 +82,25 @@ def test_a_family_on_the_line_is_licensed_and_one_above_it_is_not(tmp_path):
     assert licence.state(accuracy_with(product_record(tmp_path, rms)))["licensed_families"] == ["ring-ip", "CH-stretch", "other"]
 
 
+def test_the_line_judges_the_unrounded_error_and_the_error_is_shown_on_its_side(tmp_path):
+    """Decision 65 judges the unrounded error (the user, 10 Dec 2026): 3.004 is not within 3 and is printed as 3.004, not 3.0; 2.996
+    is within it and printed as 3.0, as it rounds."""
+    rms = {"a": {**FLAT["a"], "CH-oop": 3.004}, "b": {**FLAT["b"], "other": 2.996}}
+    acc = accuracy_with(product_record(tmp_path, rms))
+    oop, other = acc["holdouts"]["a"][A.PRODUCT]["CH-oop"], acc["holdouts"]["b"][A.PRODUCT]["other"]
+    assert (oop["rms"], oop["within_target"]) == (3.004, False) and (other["rms"], other["within_target"]) == (3.0, True)
+    s = licence.state(acc)
+    assert s["licensed_families"] == ["ring-ip", "CH-stretch", "other"] and "not licensed: CH-oop (3.004 / 2.0)" in s["statement"]
+
+
+def test_a_first_order_mean_is_shown_on_the_side_of_its_target():
+    """The read-outs' targets judge the unrounded seed mean as well: a mean of 3.004 against 3 reads 3.004 and is not within it."""
+    arm = A.Arm(values={"a": {q: (3.004, 3.004, 3.004) if q == "other" else (1.0, 1.0, 1.0) for q in A.QUANTITIES}}, substituted=frozenset())
+    rows = A._readout_rows(arm, "a")
+    assert (rows["other"]["mean"], rows["other"]["within_target"]) == (3.004, False)
+    assert (rows["ring-ip"]["mean"], rows["ring-ip"]["within_target"]) == (1.0, True)
+
+
 def test_an_interval_that_crosses_the_line_is_stated_for_a_licensed_family_only(tmp_path):
     """ring-ip is licensed on an interval that reaches above the line on (b); CH-oop's interval ends on the line; 'other' crosses it
     but is not licensed, so its error already says what the reader needs."""
