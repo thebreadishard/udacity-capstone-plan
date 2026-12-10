@@ -1,0 +1,69 @@
+{
+ "name": "v17_retrain",
+ "purpose": "TASKS 382: v1.7 measurement networks (v1.6's recipe with canonical_spatial) and their hold-out read against v1.6 by the same evaluator; the invariance gate follows by hand",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/v17_retrain.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/version_read.py"
+  },
+  {
+   "local": "probes/carrier_screen_read.py"
+  },
+  {
+   "local": "probes/promotion_read.py"
+  },
+  {
+   "local": "probes/rungC_eval_saved.py"
+  },
+  {
+   "local": "probes/product_error_read.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/internal_coords.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_config.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_targets.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_t2_sqm.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/model_registry.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(V17\\) progress: |^\\(V17\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(V17\\) starting: "
+ },
+ "marker_regex": "^=== \\(V17\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(V17\\) run done",
+ "fail_regex": "^=== \\(V17\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 9.5,
+  "basis": "chain 41's trainer peak 7.7 GB at n = 972-978 (19 Oct 2026), scaled to the pool of 1,203; one training at a time"
+ },
+ "estimate": {
+  "hours": 24.5,
+  "basis": "v1.6's chain: training 82,132 s on 1,196 molecules plus six evaluations and the reads; canonical_spatial adds a target cache rebuild (measured on the smoke)"
+ }
+}
