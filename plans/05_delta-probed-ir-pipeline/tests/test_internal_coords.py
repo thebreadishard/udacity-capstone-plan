@@ -183,6 +183,34 @@ def test_a_rotation_and_a_reflection_leave_the_spatial_order_as_it_is(mol_id: st
         np.testing.assert_array_equal(IC.spatial_order(symbols, (coords - coords.mean(0)) @ M.T + 3.0), ref)
 
 
+def exactly_d2_biphenyl() -> tuple[list[str], np.ndarray]:
+    """The pin corpus's twisted biphenyl made exactly D2: centred on its principal axes, each atom averaged with its images under the
+    three twofold axes (found by nearest atom), so that symmetric distances differ only by rounding."""
+    g = json.loads((PIN_CORPUS / "molecules" / "A_fdc27f1bd1" / "geometry.json").read_text(encoding="utf-8"))
+    symbols, x = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+    x = x - x.mean(axis=0)
+    _w, axes = np.linalg.eigh(x.T @ x)
+    x = x @ axes
+    ops = [np.diag(d) for d in ((1.0, 1.0, 1.0), (1.0, -1.0, -1.0), (-1.0, 1.0, -1.0), (-1.0, -1.0, 1.0))]
+    images = [np.argmin(np.linalg.norm((x @ op)[:, None] - x[None], axis=-1), axis=1) for op in ops]
+    if any(sorted(im.tolist()) != list(range(len(x))) for im in images):
+        raise RuntimeError("biphenyl is not D2 to within an atom; the test geometry would not be symmetric")
+    return symbols, np.mean([x[im] @ op for op, im in zip(ops, images, strict=True)], axis=0)
+
+
+def test_an_exactly_symmetric_geometry_keeps_its_spatial_order_under_rotation_and_reflection() -> None:
+    """Noise-free symmetry leaves distances of different parts equal but for rounding, which a rotation changes (review, 10 Dec)."""
+    symbols, coords = exactly_d2_biphenyl()
+    D = np.linalg.norm(coords[:, None] - coords[None], axis=-1)
+    ref = IC.spatial_order(symbols, coords)
+    rng = np.random.default_rng(4)
+    for k in range(2 * ORDERS):
+        q, _r = np.linalg.qr(rng.normal(size=(3, 3)))
+        M = q if k % 2 else q @ np.diag([1.0, 1.0, -1.0])
+        o = IC.spatial_order(symbols, coords @ M.T + 1.5)
+        np.testing.assert_allclose(D[np.ix_(o, o)], D[np.ix_(ref, ref)], atol=1e-9)
+
+
 def test_a_chain_of_near_equal_atoms_is_split_alike_in_every_writing() -> None:
     """Three atoms of one class at 1, 1 + 0.6 tol and 1 + 1.2 tol from a fourth: the ends differ by more than the tolerance, the
     neighbours by less. A tolerance compared pairwise splits them by the writing; the components keep them together in every one."""

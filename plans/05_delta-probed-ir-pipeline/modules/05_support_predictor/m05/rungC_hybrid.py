@@ -54,9 +54,8 @@ def primitive_pool_matrix(prim_atoms: list[set[int]], n_atoms: int, dtype=torch.
 def primitive_parity(symbols: list, coords_bohr, settings: IC.PrimitiveSettings = IC.CARRIED) -> tuple:
     """(odd (K,) bool, s (K,) float): which primitives are parity-odd, and sin(value) of each — in the pattern builder's primitive order under
     the same `settings` (an order-based choice, `internal_coords.build_order`, builds on the atoms in its order, so the parities follow
-    its rows). Decided numerically,
-    not by type: the B row at the geometry reflected through z = 0 is compared with the reflected B row (−1 → odd), so linear-angle
-    components are classified too. s is the pseudo-scalar the odd member of a mixed pair carries (0 when planar)."""
+    its rows). Decided numerically, not by type: the B row at the geometry reflected through z = 0 is compared with the reflected B row
+    (−1 → odd), so linear-angle components are classified too. s is the pseudo-scalar the odd member of a mixed pair carries (0 when planar)."""
     import numpy as np
     order = IC.build_order(symbols, coords_bohr, settings)
     if order is not None:

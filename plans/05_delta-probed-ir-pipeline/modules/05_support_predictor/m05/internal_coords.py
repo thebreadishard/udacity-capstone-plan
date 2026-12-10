@@ -196,10 +196,12 @@ def distance_signatures(classes: np.ndarray, distances: np.ndarray) -> np.ndarra
 def split_by_distances(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
     """One refinement step: each class split into the connected components of 'signatures agree to `TIE_DISTANCE_BOHR`', a relation
     made transitive so that no writing can decide where a chain of near-equal atoms breaks; the parts of a class are ordered by their
-    smallest signature (distances are the same numbers in every writing, so the order is too)."""
+    smallest signature on a grid of a tenth of the tolerance: two parts differ beyond the tolerance in some entry, so the grid keeps
+    them apart, and an exactly symmetric geometry's entries, equal but for the rounding a rotation changes, fall on one grid point."""
     from scipy.sparse.csgraph import connected_components
 
     signatures = distance_signatures(classes, distances)
+    gridded = np.rint(signatures / (TIE_DISTANCE_BOHR / 10)).astype(np.int64)
     parts = []
     for c in np.unique(classes):
         members = np.flatnonzero(classes == c)
@@ -208,7 +210,7 @@ def split_by_distances(classes: np.ndarray, distances: np.ndarray) -> np.ndarray
         _n, component = connected_components(close, directed=False)
         for k in np.unique(component):
             atoms = members[component == k]
-            parts.append((int(c), min(tuple(signatures[a]) for a in atoms), atoms))
+            parts.append((int(c), min(tuple(gridded[a]) for a in atoms), atoms))
     out = np.empty(len(classes), dtype=int)
     for label, (_c, _key, atoms) in enumerate(sorted(parts, key=lambda part: part[:2])):
         out[atoms] = label
