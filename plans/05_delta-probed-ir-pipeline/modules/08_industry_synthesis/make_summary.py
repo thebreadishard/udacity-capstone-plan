@@ -25,6 +25,7 @@ from typing import Any
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
+from m08 import own_spread as OS  # the one side-preserving formatter (decision 65 as amended on 10 Dec 2026)
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
@@ -92,7 +93,7 @@ def licence_sentence(licence: dict[str, Any], version: str) -> str:
 def anharmonic_sentence(step: dict[str, Any], line_cm: float) -> str:
     """The anharmonic step's measured error bars, what they rest on, and what follows for a claim on ν — from the stored run's record."""
     bars = step["bars_cm"]
-    listed = ", ".join(f"{bars[f]:.2f} ({f})" for f in sorted(bars, key=lambda f: bars[f]))
+    listed = ", ".join(f"{OS.stated(bars[f], line_cm)} ({f})" for f in sorted(bars, key=lambda f: bars[f]))
     rows = sum(step["target_rows"].values())
     within = [f for f in bars if bars[f] <= line_cm]
     verdict = (f"None is within {line_cm:g} cm⁻¹, so no anharmonic position is claimed to that line" if not within else

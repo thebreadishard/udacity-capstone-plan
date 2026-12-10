@@ -17,7 +17,7 @@ from .spectrum import shape_accuracy
 # probes/, on the path through m08.pipeline
 import network_kind as NK
 from chain35_read import T1_FAMILY_LINE, T1_RATIO_LINE
-from promotion_read import FAMILIES, QUANTITIES, RATIO, Arm, digits, load_eval_arm, reported
+from promotion_read import FAMILIES, QUANTITIES, RATIO, Arm, digits, load_eval_arm
 from rungC_settings_added import SETTINGS_ADDED  # module 05's code, on the path through m08.pipeline
 
 OUT_DIR = "out"                        # module 05's checkpoint folder; a model's key is its path under it (the registry's keys)
@@ -250,7 +250,7 @@ def _readout_rows(arm: Arm, key: str) -> dict[str, dict]:
     rows = {}
     for q in QUANTITIES:
         mean = arm.mean(key, q)
-        rows[q] = dict(mean=beside_line(mean, q, TARGETS[q]), seeds=[reported(x, q) for x in arm.values[key][q]], target=TARGETS[q],
+        rows[q] = dict(mean=beside_line(mean, q, TARGETS[q]), seeds=[beside_line(x, q, TARGETS[q]) for x in arm.values[key][q]], target=TARGETS[q],
                        within_target=mean <= TARGETS[q])
     return rows
 

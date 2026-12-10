@@ -21,7 +21,7 @@ sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 sys.path.insert(0, str(PLAN / "probes"))
 import product_error_read as PE
 from m08 import accuracy as A
-from m08 import licence
+from m08 import demo_page, licence
 
 V13 = tuple(f"E7_rungC_chain35_analytic_model_n750_seed{s}.pt" for s in range(3))
 FAMILIES = ("ring-ip", "CH-stretch", "CH-oop", "other")
@@ -93,12 +93,29 @@ def test_the_line_judges_the_unrounded_error_and_the_error_is_shown_on_its_side(
     assert s["licensed_families"] == ["ring-ip", "CH-stretch", "other"] and "not licensed: CH-oop (3.004 / 2.0)" in s["statement"]
 
 
+def test_the_demo_page_prints_an_error_beyond_the_line_on_its_side(tmp_path):
+    """The reader-facing table shows 3.004, not 3.00, beside the family's 'not licensed' chip, and 1.0 as 1.00."""
+    acc = accuracy_with(product_record(tmp_path, {"a": {**FLAT["a"], "CH-oop": 3.004}, "b": dict(FLAT["b"])}))
+    cert = {"accuracy": acc, "licence": licence.state(acc), "network": {"name": "ΔH network", "version": "test", "predicts": "ΔH"}}
+    page = demo_page.licence_section(cert)
+    assert "<td>CH-oop</td><td class=num>3.004</td><td class=num>2.00</td>" in page and "3.00<" not in page
+
+
 def test_a_first_order_mean_is_shown_on_the_side_of_its_target():
     """The read-outs' targets judge the unrounded seed mean as well: a mean of 3.004 against 3 reads 3.004 and is not within it."""
     arm = A.Arm(values={"a": {q: (3.004, 3.004, 3.004) if q == "other" else (1.0, 1.0, 1.0) for q in A.QUANTITIES}}, substituted=frozenset())
     rows = A._readout_rows(arm, "a")
     assert (rows["other"]["mean"], rows["other"]["within_target"]) == (3.004, False)
     assert (rows["ring-ip"]["mean"], rows["ring-ip"]["within_target"]) == (1.0, True)
+    assert rows["other"]["seeds"] == [3.004, 3.004, 3.004]
+
+
+@pytest.mark.parametrize(("ratio", "shown", "within"), [(0.2504, 0.2504, False), (0.2496, 0.25, True)])
+def test_the_coupling_ratio_is_shown_on_the_side_of_its_target(ratio: float, shown: float, within: bool):
+    """The ratio's precision is three decimals and its target 0.25: 0.2504 reads 0.2504, beyond it; 0.2496 rounds to 0.25 and is within."""
+    arm = A.Arm(values={"a": {q: (ratio,) * 3 if q == A.RATIO else (1.0,) * 3 for q in A.QUANTITIES}}, substituted=frozenset())
+    row = A._readout_rows(arm, "a")[A.RATIO]
+    assert (row["mean"], row["within_target"]) == (shown, within)
 
 
 def test_an_interval_that_crosses_the_line_is_stated_for_a_licensed_family_only(tmp_path):

@@ -74,8 +74,8 @@ def state(accuracy: dict | None = None) -> dict:
         raise ValueError(f"this accuracy was stored before the amendment of {AMENDED} and holds the {QUANTITY_NAMES[quantity]} only; "
                          f"the licence is read on the {QUANTITY_NAMES[LICENCE_QUANTITY]}")
     first_order = {f: {h: acc["holdouts"][h]["readouts"][f]["mean"] for h in HOLDOUTS} for f in FAMILIES}
-    # the errors are shown on their own side of the line (`accuracy.beside_line`), so this judges the unrounded error (decision 65)
-    licensed = [f for f in FAMILIES if all(v <= LICENCE_LINE_CM for v in errors[f].values())]
+    # the flags were judged on the unrounded error (decision 65 as amended on 10 Dec 2026, `accuracy._product_row`)
+    licensed = [f for f in FAMILIES if all(acc["holdouts"][h][quantity][f]["within_target"] for h in HOLDOUTS)]
     notes = caveats(acc, licensed)
     statement = ("licensed at the DFT proxy: " + (", ".join(_errors(f, errors) for f in licensed) or "no family")
                  + "; not licensed: " + (", ".join(_errors(f, errors) for f in FAMILIES if f not in licensed) or "none")
