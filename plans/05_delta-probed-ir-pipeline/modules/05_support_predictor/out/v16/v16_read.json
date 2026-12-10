@@ -1,0 +1,145 @@
+{
+ "rule": "v1.6 not worse than v1.5: composite difference <= 2 combined SE and no read-out worse beyond two SE, on hold-outs a8, b",
+ "decision": {
+  "new": "v1.6",
+  "old": "v1.5",
+  "composites_new": [
+   0.49942628778826786,
+   0.5861292284907601,
+   0.6242505306784355
+  ],
+  "composites_old": [
+   0.5775900800925569,
+   0.6315973494485838,
+   0.5852564263866137
+  ],
+  "difference": -0.02821260299009698,
+  "combined_se": 0.04060293118802974,
+  "comparisons": [
+   {
+    "hold": "a8",
+    "quantity": "ring-ip",
+    "new": 1.1000783664993437,
+    "carried": 1.308246882104972,
+    "difference": -0.20816851560562832,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "CH-stretch",
+    "new": 0.8755392345857992,
+    "carried": 1.1878616116114795,
+    "difference": -0.31232237702568033,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "CH-oop",
+    "new": 1.1180337748154014,
+    "carried": 1.4972529680231645,
+    "difference": -0.3792191932077631,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "other",
+    "new": 4.013280073096438,
+    "carried": 3.2983037158065494,
+    "difference": 0.7149763572898888,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "coupling_ratio",
+    "new": 0.0958824312125578,
+    "carried": 0.13569444322117144,
+    "difference": -0.039812012008613645,
+    "beyond_two_se": true
+   },
+   {
+    "hold": "b",
+    "quantity": "ring-ip",
+    "new": 1.4443020378951823,
+    "carried": 1.520179595766239,
+    "difference": -0.07587755787105666,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "CH-stretch",
+    "new": 1.6873262932540776,
+    "carried": 1.777694942169626,
+    "difference": -0.09036864891554841,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "CH-oop",
+    "new": 1.244455985755217,
+    "carried": 1.3460200762235524,
+    "difference": -0.10156409046833526,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "other",
+    "new": 2.686209095831676,
+    "carried": 2.523210447004286,
+    "difference": 0.16299864882739,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "coupling_ratio",
+    "new": 0.14818720277423378,
+    "carried": 0.15477791682613493,
+    "difference": -0.0065907140519011476,
+    "beyond_two_se": false
+   }
+  ],
+  "worse_beyond_two_se": [],
+  "not_worse": true
+ },
+ "promotion_for_information": {
+  "promoted": false,
+  "composite_new": 0.5699353489858211,
+  "composite_carried": 0.5981479519759181,
+  "composite_difference": -0.02821260299009698,
+  "combined_se": 0.04060293118802974,
+  "df": 2.799827680975617,
+  "t_critical": 3.315116785805695,
+  "threshold": 0.13460345873435095,
+  "worse_beyond_two_se": [],
+  "old_rule": {
+   "promoted": false,
+   "worse": [
+    "(a8) other",
+    "(b) other"
+   ],
+   "better": [
+    "(a8) ring-ip",
+    "(a8) CH-stretch",
+    "(a8) CH-oop",
+    "(a8) coupling_ratio",
+    "(b) ring-ip",
+    "(b) CH-stretch",
+    "(b) CH-oop",
+    "(b) coupling_ratio"
+   ]
+  }
+ },
+ "table": [
+  "| hold-out | quantity | v1.6 | v1.5 | difference | beyond 2 SE |",
+  "|---|---|---|---|---|---|",
+  "| (a8) | ring-ip | 1.10 (0.86–1.32) | 1.31 (1.19–1.40) | -0.21 | no |",
+  "| (a8) | CH-stretch | 0.88 (0.70–1.14) | 1.19 (0.89–1.75) | -0.31 | no |",
+  "| (a8) | CH-oop | 1.12 (1.10–1.14) | 1.50 (1.08–2.06) | -0.38 | no |",
+  "| (a8) | other | 4.01 (3.03–4.51) | 3.30 (3.02–3.77) | +0.71 | no |",
+  "| (a8) | coupling_ratio | 0.096 (0.095–0.097) | 0.136 (0.132–0.142) | -0.040 | yes |",
+  "| (b) | ring-ip | 1.44 (1.11–1.61) | 1.52 (1.47–1.61) | -0.08 | no |",
+  "| (b) | CH-stretch | 1.69 (1.34–2.07) | 1.78 (1.55–2.09) | -0.09 | no |",
+  "| (b) | CH-oop | 1.24 (1.08–1.37) | 1.35 (1.23–1.44) | -0.10 | no |",
+  "| (b) | other | 2.69 (2.59–2.76) | 2.52 (2.44–2.69) | +0.16 | no |",
+  "| (b) | coupling_ratio | 0.148 (0.139–0.155) | 0.155 (0.152–0.157) | -0.007 | no |"
+ ]
+}

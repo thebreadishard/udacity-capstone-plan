@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "C:\Users\thebr\Documents\CapstonePlan\plans\05_delta-probed-ir-pipeline\probes\v16_read.py", line 72, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\thebr\Documents\CapstonePlan\plans\05_delta-probed-ir-pipeline\probes\v16_read.py", line 56, in main
+    same_molecules(paths[NEW] + paths[OLD])
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\thebr\Documents\CapstonePlan\plans\05_delta-probed-ir-pipeline\probes\v16_read.py", line 49, in same_molecules
+    sets.add(tuple(tuple(sorted(rec[h]["diag_rms"]["per_molecule"])) for h in HOLDOUTS))
+             ^^^^^
+  File "C:\Users\thebr\Documents\CapstonePlan\plans\05_delta-probed-ir-pipeline\probes\v16_read.py", line 49, in <genexpr>
+    sets.add(tuple(tuple(sorted(rec[h]["diag_rms"]["per_molecule"])) for h in HOLDOUTS))
+                                ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+KeyError: 'per_molecule'
+v1.6 against v1.5: composite 0.5699 vs 0.5981, difference -0.0282 (two SE 0.0812); read-outs worse beyond two SE: none → NOT WORSE
+for information, decision 57's promotion: - Composite (each read-out over its line, mean over hold-outs × read-outs, per seed): 0.570 against 0.598, difference -0.028; the line is −0.135 (t 3.315 at 2.8 degrees of freedom × combined SE 0.0406): **not below it**.; - Guard (no read-out worse beyond two SE): none.; - Beside them, deciding nothing — the rule of 26 Oct (none worse at the reported precision, one better): not promoted, worse on (a8) other, (b) other, better on 8.
+decision: v1.6's hold-out error is NOT WORSE than v1.5's (TASKS 349)
