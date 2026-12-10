@@ -27,15 +27,16 @@ N_MOLECULES = {"a": 8, "b": 40}
 PRODUCT_RECORD = "E7_rungC_v16_c07_product_error.json"
 WITH_BANDS = {"a": {"ring-ip": 8, "CH-stretch": 8, "CH-oop": 5, "other": 8}, "b": {"ring-ip": 40, "CH-stretch": 40, "CH-oop": 8, "other": 40}}
 PRODUCT = {"a": {"ring-ip": (0.78, [0.5, 1.08], 199), "CH-stretch": (0.65, [0.47, 0.85], 73), "CH-oop": (0.92, [0.66, 1.22], 46),
-                 "other": (2.06, [1.06, 3.0], 156)},
+                 "other": (2.06, [1.06, 3.002], 156)},
            "b": {"ring-ip": (1.04, [0.91, 1.16], 1194), "CH-stretch": (1.43, [1.06, 1.79], 410), "CH-oop": (0.89, [0.71, 1.06], 84),
                  "other": (1.84, [1.6, 2.08], 1258)}}
-CROSSING = []
+CROSSING = [("a", "other")]
 STATEMENT = ('licensed at the DFT proxy: ring-ip (0.78 / 1.04), CH-stretch (0.65 / 1.43), CH-oop (0.92 / 0.89), other (2.06 / 1.84); not '
              'licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 '
-             "(decision 65 as amended on 16 Nov 2026); the first-order diagonal error of each seed's correction, averaged over the seeds, "
-             'which the licence read until then: ring-ip (1.1 / 1.44), CH-stretch (0.88 / 1.69), CH-oop (1.12 / 1.24), other (4.01 / 2.69); no '
-             'coupled-cluster licence')
+             '(decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over '
+             'molecules is 1.06–3.002 cm⁻¹ and crosses the line (97 % of the resamples lie under it); the first-order diagonal error of each '
+             "seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.1 / 1.44), CH-stretch (0.88 / 1.69), "
+             'CH-oop (1.12 / 1.24), other (4.01 / 2.69); no coupled-cluster licence')
 
 
 def test_the_carried_versions_read_outs_per_seed_and_their_means():

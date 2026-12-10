@@ -94,6 +94,20 @@ def test_an_interval_that_crosses_the_line_is_stated_for_a_licensed_family_only(
     assert licence.state(accuracy_with(product_record(tmp_path, FLAT)))["caveats"] == []
 
 
+def test_a_bound_just_above_the_line_crosses_it_and_is_shown_above_it(tmp_path):
+    """v1.6's 'other' on hold-out (a): the bootstrap's 97.5th percentile is 3.00217 cm⁻¹. Rounded first it read 3.0 and the caveat was
+    dropped; it crosses the line, is shown as 3.002, and a bound exactly on the line still does not cross."""
+    rms = {"a": dict(FLAT["a"]), "b": dict(FLAT["b"])}
+    interval = {("b", "ring-ip"): [1.5, 3.00217], ("b", "CH-oop"): [1.2, 3.0], ("b", "other"): [1.0, 2.99996]}
+    acc = accuracy_with(product_record(tmp_path, rms, interval))
+    rows = acc["holdouts"]["b"][A.PRODUCT]
+    assert (rows["ring-ip"]["interval"], rows["ring-ip"]["interval_crosses_line"]) == ([1.5, 3.002], True)
+    assert (rows["CH-oop"]["interval"], rows["CH-oop"]["interval_crosses_line"]) == ([1.2, 3.0], False)
+    assert (rows["other"]["interval"], rows["other"]["interval_crosses_line"]) == ([1.0, 3.0], False)
+    assert licence.state(acc)["caveats"] == ["ring-ip on hold-out (b) rests on 39 molecules: the 95 % interval of a bootstrap over "
+                                             "molecules is 1.5–3.002 cm⁻¹ and crosses the line (80 % of the resamples lie under it)"]
+
+
 def test_a_version_without_a_product_error_record_is_refused_with_the_command(tmp_path, monkeypatch):
     with pytest.raises(A.NoProductError, match=r"python tools/runspec\.py launch probes/runspecs/product_error_read\.json"):
         A.product_error_record(("E7_rungC_nochain_model_n750_seed0.pt",))
