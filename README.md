@@ -17,11 +17,12 @@ This repository — the plan, the probes, the corpus pipeline, the networks, the
 - **The pipeline runs end to end.** One molecule goes in as a SMILES string or an xyz file; out comes its infrared spectrum
   with a certificate that states how well each band is known (`plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/`,
   versions in [`modules/PIPELINE.md`](plans/05_delta-probed-ir-pipeline/modules/PIPELINE.md)). The same networks are published
-  as an installable package, [aromir](https://github.com/thebreadishard/aromir).
+  as an installable package, [aromir](https://github.com/thebreadishard/aromir) (it bundles version 1.5; 1.6 follows once aromir builds its repaired inputs).
 - **The network.** The ΔH-network (an equivariant network that predicts the correction to a DFT Hessian in local coordinates) is
-  at version 1.5, carried since 6 December 2026: three seeds, trained on 1,203 molecules. On the two held-out sets its corrected
-  band positions are within 3 cm⁻¹ of the target in all four mode families (ring in-plane, C–H stretch, C–H out-of-plane, other;
-  largest error 2.33 cm⁻¹), the licence rule of decision 65. That target is the DFT proxy task; a licence against coupled cluster is
+  at version 1.6, carried since 10 December 2026: three seeds, trained on 1,196 molecules, with inputs that no longer depend on
+  how the molecule is turned or mirrored. On the two held-out sets its corrected band positions are within 3 cm⁻¹ of the target
+  in all four mode families (ring in-plane, C–H stretch, C–H out-of-plane, other; largest error 2.06 cm⁻¹), the licence rule of
+  decision 65. That target is the DFT proxy task; a licence against coupled cluster is
   not claimed yet. Versions and their records: [`modules/MODELS.md`](plans/05_delta-probed-ir-pipeline/modules/MODELS.md).
 - **The data.** A corpus of 1,368 molecules with B3LYP and ωB97X Hessians (module 05's factory, run on rented servers and the
   laptop), and coupled-cluster anchors for 32 molecules — CCSD(T)/cc-pVDZ Hessians with an MP2 basis-set step to triple zeta,
@@ -58,7 +59,7 @@ in git history only: `git show 57a7910:<path>` retrieves one.
 | **02** | [Coupled-Cluster-Anharmonic-IR](plans/02_coupled-cluster-anharmonic-ir/) | Superseded 2026-08-29; read-only record. |
 | **03** | [Presence-Update-Rule](plans/03_presence-update-rule/) | Superseded by 04 (2026-09-02); read-only record. Draft; never complete as a plan; never executed. |
 | **04** | [CC-Anchored-IR-Pipeline](plans/04_cc-anchored-ir-pipeline/) | Superseded by 05 (2026-09-03); read-only record. Round-6 reviews run and addressed; never executed. |
-| **05** | [Δ-Probed-IR-Pipeline](plans/05_delta-probed-ir-pipeline/) | **Current.** Created 2026-09-03; review rounds 7–10 addressed; text frozen 2026-09-04, changed since by dated notes; decisions 1–69; the pipeline, the ΔH-network v1.5, a 1,368-molecule corpus, 32 coupled-cluster anchors, modules 02–08 — as listed above. |
+| **05** | [Δ-Probed-IR-Pipeline](plans/05_delta-probed-ir-pipeline/) | **Current.** Created 2026-09-03; review rounds 7–10 addressed; text frozen 2026-09-04, changed since by dated notes; decisions 1–69; the pipeline, the ΔH-network v1.6, a 1,368-molecule corpus, 32 coupled-cluster anchors, modules 02–08 — as listed above. |
 | **06** | [Equivalent-Faster-Mathematics](plans/06_equivalent-faster-mathematics/) | **Idea plan beside 05** (opened 2026-09-12): experiments X1–X22 on plan 05's sealed data, theorems T1a–T1c in Lean; no rungs, no modules; feeds plan 05 by dated notes only. |
 
 [`plans/README.md`](plans/README.md) explains why the earlier plans were dropped and what plan 05 inherits.
