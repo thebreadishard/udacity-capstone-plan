@@ -772,6 +772,9 @@ def test_chains_of_names_the_chain_files_of_the_command(tmp_path: Path, monkeypa
     (tmp_path / "sets.json").write_text("[]", encoding="utf-8")
     assert R.chains_of(spec(command="python ../chain_runner.py probes/runs/c.json --out sets.json")) == [chain]
     assert R.chains_of(spec(command="python read.py sets.json")) == []
+    assert R.chains_of(spec(command="python ../chain_runner.py --fresh probes/runs/c.json")) == [chain]
+    missing = R.Shell().order_problems(spec(command="python ../chain_runner.py probes/runs/no_such_chain.json"))
+    assert len(missing) == 1 and "cannot be read" in missing[0]
     assert R.Shell().order_problems(spec(command="python x.py")) == []
 
 

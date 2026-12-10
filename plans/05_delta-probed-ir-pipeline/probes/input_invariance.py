@@ -142,7 +142,7 @@ def chain_problems(chain: Path, molecules: list[Path] | None = None) -> list[str
     """Why the trainings of a chain would see a molecule differently by how it is written; empty when every recipe passes."""
     try:
         recipes = chain_recipes(chain)
-    except (ValueError, SystemExit) as e:            # pydantic's ValidationError is a ValueError; argparse exits
+    except (OSError, ValueError, SystemExit) as e:   # a missing chain; pydantic's ValidationError is a ValueError; argparse exits
         return [f"{chain.name}: its training recipe cannot be read for the input check ({str(e).splitlines()[0] if str(e) else e!r}) "
                 "(probes/input_invariance.py, TASKS 387)"]
     problems = []

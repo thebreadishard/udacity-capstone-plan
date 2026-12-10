@@ -44,7 +44,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import itertools
 import json
 import os
 import re
@@ -511,7 +510,10 @@ def chains_of(spec: RunSpec) -> list[Path]:
     """The chain a run's command hands to the chain runner (`chain_runner.py probes/runs/<name>.json`, a path from the plan folder, as
     the runner resolves it); other JSON arguments are not chains."""
     tokens = shlex.split(spec.command)
-    return [ROOT / nxt for tok, nxt in itertools.pairwise(tokens) if Path(tok).name == "chain_runner.py"]
+    chains = []
+    for at in (i for i, tok in enumerate(tokens) if Path(tok).name == "chain_runner.py"):
+        chains += [ROOT / tok for tok in tokens[at + 1:] if not tok.startswith("-")][:1]       # the runner's flags come before or after it
+    return chains
 
 
 def preflight(spec: RunSpec, shell: Shell) -> list[str]:
