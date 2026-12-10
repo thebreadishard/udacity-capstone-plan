@@ -9,6 +9,12 @@ copied with the three files the inputs are built from into `tests/data/order_inv
 relisted and with graph-equivalent atoms swapped. A presentation whose inputs differ under every symmetry of the molecule
 (`invariance_gate.judged_inputs`) fails the recipe.
 
+Not presented: the same molecule written with other decimals. Every presentation here is an exact transform of one geometry, and
+`canonical_spatial` breaks a tie by the geometry's own noise, so a symmetric molecule written at 4-6 decimals (Å) can get another
+primitive set: v1.6's seed-0 network on such inputs moved benzene's bands by 0.45 cm⁻¹, benzonitrile's by 0.20 and diphenylacetylene's
+by 0.17 (`probes/results_m1/x_low_2026-12-10/noise_band_gate.json`; TASKS 388). A recipe that passes here is independent of the listing
+and the frame, not yet of the decimals.
+
 Used by `tools/runspec.py` before a launch (a training whose recipe fails is not started), by CI and pre-commit on the declared
 order-invariant angle choices, and by hand:
 
