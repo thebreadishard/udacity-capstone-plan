@@ -46,7 +46,7 @@ def same_molecules(paths: list[Path]) -> None:
     sets = set()
     for p in paths:
         rec = json.loads(p.read_text(encoding="utf-8"))
-        sets.add(tuple(tuple(sorted(rec[h]["diag_rms"]["per_molecule"])) for h in HOLDOUTS))
+        sets.add(tuple(tuple(sorted(rec[h]["per_molecule"])) for h in HOLDOUTS))
     if len(sets) != 1:
         raise SystemExit(f"the {len(paths)} records read {', '.join(HOLDOUTS)} on {len(sets)} different sets of molecules")
 

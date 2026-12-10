@@ -23,11 +23,11 @@ SIGNS = {"same": dict.fromkeys(BASE, 1.0), "cancelling": dict(zip(BASE, (1.0, -1
 
 def record(seed: int, shift: dict[str, float], kind: str | None = None, noise: str = "same",
            molecules: tuple[str, ...] = ("m1", "m2")) -> dict:
-    """One seed's evaluator record: every family's rms and the ratio on both hold-outs, the seed's noise and a shift per read-out."""
+    """One seed's evaluator record: every family's rms and the ratio on both hold-outs, the seed's noise and a shift per read-out;
+    the molecules beside the family rms, where `rungC_eval_saved.py` writes them."""
     def holdout() -> dict:
         rms = {f: v + SIGNS[noise][f] * NOISE[seed] + shift.get(f, 0.0) for f, v in BASE.items()}
-        rms["per_molecule"] = dict.fromkeys(molecules, 1.0)
-        return {"diag_rms": rms, P.RATIO: 0.5 + NOISE[seed] / 100 + shift.get(P.RATIO, 0.0)}
+        return {"diag_rms": rms, "per_molecule": dict.fromkeys(molecules, 1.0), P.RATIO: 0.5 + NOISE[seed] / 100 + shift.get(P.RATIO, 0.0)}
     rec = {"holdout_b_file": f"corpus/{P.FROZEN_B}", "a8": holdout(), "b": holdout()}
     if kind is not None:
         rec["network_kind"] = kind
@@ -96,3 +96,16 @@ def test_a_release_network_s_record_is_refused(tmp_path: Path) -> None:
     write(tmp_path, {}, kind="release")
     with pytest.raises(ValueError, match="release"):
         R.main(tmp_path, tmp_path / "read.json")
+
+
+def test_the_molecule_guard_reads_the_evaluators_shape(tmp_path: Path) -> None:
+    """A hold-out block as the evaluator writes it (v1.6's eval of 10 Dec): diag_rms holds the four families only."""
+    block = {"diag_rms": dict(BASE), "per_molecule": {"m1": 1.0, "m2": 2.0}, "dropped": 0}
+    paths = []
+    for i, molecules in enumerate((("m1", "m2"), ("m1", "m2"), ("m1", "m3"))):
+        rec = {h: {**block, "per_molecule": dict.fromkeys(molecules, 1.0)} for h in R.HOLDOUTS}
+        paths.append(tmp_path / f"r{i}.json")
+        paths[-1].write_text(json.dumps(rec), encoding="utf-8")
+    R.same_molecules(paths[:2])
+    with pytest.raises(SystemExit, match="different sets of molecules"):
+        R.same_molecules(paths)
