@@ -254,8 +254,8 @@ def molecule_pairs(symbols_raw, coords_bohr, F_low, return_atoms=False, pattern=
     magnitude."""
     if pattern not in PATTERN_REACH:
         raise ValueError(f"pattern must be one of {sorted(PATTERN_REACH)}, got {pattern!r}")
-    if settings.angle_choice == "canonical":
-        order = IC.canonical_order(symbols_raw, coords_bohr)
+    order = IC.build_order(symbols_raw, coords_bohr, settings)
+    if order is not None:
         geometric = replace(settings, angle_choice="geometric")
         pairs, pfeat, pcls, B, atoms = molecule_pairs([symbols_raw[k] for k in order], np.asarray(coords_bohr, float)[order], F_low,
                                                       return_atoms=True, pattern=pattern, settings=geometric)

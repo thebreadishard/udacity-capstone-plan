@@ -35,10 +35,10 @@ BOHR2ANG = 0.529177210903
 
 # ------------------------------------------------------------------------------------------------------- internal coordinates
 def internals(symbols, coords_bohr, settings: IC.PrimitiveSettings = IC.CARRIED):
-    """(Wilson B, primitive types) of geomeTRIC's redundant primitives; `settings.angle_choice` as in `internal_coords` (`canonical`:
-    built on the atoms in canonical order, B's columns back in the input order). The encoding does not enter B."""
-    if settings.angle_choice == "canonical":
-        order = IC.canonical_order(symbols, coords_bohr)
+    """(Wilson B, primitive types) of geomeTRIC's redundant primitives; `settings.angle_choice` as in `internal_coords` (`canonical`,
+    `canonical_spatial`: built on the atoms in that order, B's columns back in the input order). The encoding does not enter B."""
+    order = IC.build_order(symbols, coords_bohr, settings)
+    if order is not None:
         B, types = internals([symbols[k] for k in order], np.asarray(coords_bohr, float)[order], replace(settings, angle_choice="geometric"))
         return IC.to_input_order_B(B, order), types
     from geometric.internal import Angle, Dihedral, Distance, LinearAngle, OutOfPlane, PrimitiveInternalCoordinates

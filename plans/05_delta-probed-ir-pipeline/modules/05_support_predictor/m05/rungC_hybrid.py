@@ -57,8 +57,8 @@ def primitive_parity(symbols: list, coords_bohr, settings: IC.PrimitiveSettings 
     not by type: the B row at the geometry reflected through z = 0 is compared with the reflected B row (−1 → odd), so linear-angle
     components are classified too. s is the pseudo-scalar the odd member of a mixed pair carries (0 when planar)."""
     import numpy as np
-    if settings.angle_choice == "canonical":
-        order = IC.canonical_order(symbols, coords_bohr)
+    order = IC.build_order(symbols, coords_bohr, settings)
+    if order is not None:
         return primitive_parity([symbols[k] for k in order], np.asarray(coords_bohr, float)[order], replace(settings, angle_choice="geometric"))
     from geometric.internal import PrimitiveInternalCoordinates
     from geometric.molecule import Molecule

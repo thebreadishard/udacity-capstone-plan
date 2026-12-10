@@ -103,6 +103,61 @@ def test_with_symmetry_canonical_and_cos_give_the_same_feature_set_in_every_orde
         np.testing.assert_allclose(np.sort(feat2, axis=0), np.sort(feat, axis=0), atol=1e-6)   # the geometry is C2v to ~1e-7 bohr
 
 
+def twisted_diphenyl_ether() -> tuple[list[str], np.ndarray]:
+    """Diphenyl ether embedded by RDKit without symmetry: each ring's two ortho carbons are equivalent in the graph, not in space."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    mol = Chem.AddHs(Chem.MolFromSmiles("c1ccc(Oc2ccccc2)cc1"))
+    if AllChem.EmbedMolecule(mol, randomSeed=7) != 0:
+        raise RuntimeError("RDKit could not embed diphenyl ether")
+    coords = mol.GetConformer().GetPositions() / 0.529177210903
+    return [a.GetSymbol().upper() for a in mol.GetAtoms()], coords
+
+
+def test_the_spatial_order_lands_on_the_same_atoms_in_every_writing_where_the_canonical_one_does_not() -> None:
+    symbols, coords = twisted_diphenyl_ether()
+    spatial, canonical = IC.spatial_order(symbols, coords), IC.canonical_order(symbols, coords)
+    rng = np.random.default_rng(0)
+    canonical_moves = False
+    for _ in range(3 * ORDERS):
+        perm = rng.permutation(len(symbols))                   # written atom i is atom perm[i]
+        s2, c2 = [symbols[k] for k in perm], coords[perm]
+        np.testing.assert_array_equal(perm[IC.spatial_order(s2, c2)], spatial)
+        canonical_moves |= not np.array_equal(perm[IC.canonical_order(s2, c2)], canonical)
+    assert canonical_moves, "the canonical order should depend on the writing here; the test would prove nothing"
+
+
+def test_the_spatial_choice_builds_the_same_b_in_every_writing() -> None:
+    symbols, coords = twisted_diphenyl_ether()
+    spatial = IC.PrimitiveSettings(angle_choice="canonical_spatial")
+    B, _ = T2.internals(symbols, coords, spatial)
+    dx = np.random.default_rng(1).normal(size=coords.size)
+    for seed in range(ORDERS):
+        order = np.random.default_rng(10 + seed).permutation(len(symbols))
+        B2, _ = T2.internals([symbols[k] for k in order], coords[order], spatial)
+        np.testing.assert_allclose(B2 @ dx[IC.cartesian_columns(order)], B @ dx, atol=1e-10)
+
+
+def test_without_ties_the_spatial_order_is_the_canonical_one(asymmetric) -> None:
+    symbols, coords, _H = asymmetric
+    np.testing.assert_array_equal(IC.spatial_order(symbols, coords), IC.canonical_order(symbols, coords))
+
+
+def test_the_canonical_choice_is_built_as_before() -> None:
+    symbols, coords = twisted_diphenyl_ether()
+    np.testing.assert_array_equal(IC.build_order(symbols, coords, CANONICAL), IC.canonical_order(symbols, coords))
+    assert IC.build_order(symbols, coords, IC.CARRIED) is None
+
+
+def test_ties_within_the_distance_tolerance_stay_tied() -> None:
+    classes = np.array([0, 0, 1])
+    distances = np.array([[0.0, 2.0, 1.0], [2.0, 0.0, 1.0 + IC.TIE_DISTANCE_BOHR / 2], [1.0, 1.0 + IC.TIE_DISTANCE_BOHR / 2, 0.0]])
+    np.testing.assert_array_equal(IC.refined_classes(classes, distances), [0, 0, 1])
+    distances[1, 2] = distances[2, 1] = 1.0 + 2 * IC.TIE_DISTANCE_BOHR
+    np.testing.assert_array_equal(IC.refined_classes(classes, distances), [0, 1, 2])
+
+
 @pytest.mark.parametrize("folder", [ASYMMETRIC, PHENANTHRENE], ids=["asymmetric", "phenanthrene"])
 def test_the_loader_and_the_pair_builder_agree_under_the_canonical_choice(folder: Path) -> None:
     symbols, coords, H = load(folder, "hessian_b3lyp_analytic.npz" if folder == PHENANTHRENE else "hessian_b3lyp.npz")
