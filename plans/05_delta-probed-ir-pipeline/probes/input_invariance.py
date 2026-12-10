@@ -30,10 +30,14 @@ sys.path[:0] = [str(PLAN / "probes"), str(PLAN / "modules" / "05_support_predict
 import chain_runner  # noqa: E402
 import invariance_gate as G  # noqa: E402
 import rungC_config as RC  # noqa: E402
+import torch  # noqa: E402
+
+TensorSettings = G.P.RT.TensorSettings
 
 ORDER_CORPUS = PLAN / "tests" / "data" / "order_invariance_corpus" / "molecules"
 COUNTS = G.PresentationCounts(rotations=2, listings=6, ties=4)
 SEED = 0
+THREADS = 2          # it runs beside the laptop's trainings (a launch, a commit): two cores, not all of them
 TRAINER = "rungC_train.py"
 # the angle choices declared independent of the writing: every chain whose training uses one is checked in CI and pre-commit
 ORDER_INVARIANT = ("canonical_spatial",)
@@ -58,9 +62,14 @@ def chain_recipes(chain: Path) -> list[RC.TrainConfig]:
     for argv, cwd in training_steps(chain):
         with contextlib.chdir(cwd):
             cfg = RC.config_from_argv(argv)
-        recipes.setdefault(repr((cfg.primitives, cfg.parity_odd_mixed, cfg.sign_carrier, cfg.aux, cfg.head, cfg.pattern,
-                                 cfg.aux_target, cfg.ls_lam)), cfg)
+        recipes.setdefault(recipe_key(cfg), cfg)
     return list(recipes.values())
+
+
+def recipe_key(cfg: RC.TrainConfig) -> str:
+    """What the inputs depend on: the tensor settings (`rungC_train.TensorSettings`, read field by field) and the head's reading."""
+    tensor = tuple((f, getattr(cfg, f)) for f in TensorSettings.__dataclass_fields__)
+    return repr((tensor, head_of(cfg), cfg.use_analytic))
 
 
 def head_of(cfg: RC.TrainConfig) -> G.Head:
@@ -89,7 +98,12 @@ def check_molecule(src: Path, cfg: RC.TrainConfig, rng: np.random.Generator) -> 
 def check_recipe(cfg: RC.TrainConfig, molecules: list[Path]) -> dict:
     """One recipe over the molecules: passed when no presentation of any molecule differs."""
     rng = np.random.default_rng(SEED)
-    results = [check_molecule(m, cfg, rng) for m in molecules]
+    threads = torch.get_num_threads()
+    torch.set_num_threads(THREADS)
+    try:
+        results = [check_molecule(m, cfg, rng) for m in molecules]
+    finally:
+        torch.set_num_threads(threads)
     return {"primitives": repr(cfg.primitives), "head": repr(head_of(cfg)), "passed": all(m["passed"] for m in results),
             "molecules": results}
 
@@ -120,8 +134,17 @@ def failures(record: dict) -> list[str]:
 
 def chain_problems(chain: Path, molecules: list[Path] | None = None) -> list[str]:
     """Why the trainings of a chain would see a molecule differently by how it is written; empty when every recipe passes."""
+    try:
+        recipes = chain_recipes(chain)
+    except (ValueError, SystemExit) as e:            # pydantic's ValidationError is a ValueError; argparse exits
+        return [f"{chain.name}: its training recipe cannot be read for the input check ({str(e).splitlines()[0] if str(e) else e!r}) "
+                "(probes/input_invariance.py, TASKS 387)"]
     problems = []
-    for cfg in chain_recipes(chain):
+    for cfg in recipes:
+        if not cfg.use_analytic:
+            problems.append(f"{chain.name}: a training without --use-analytic; the input check builds the analytic path's inputs and "
+                            "cannot judge it (probes/input_invariance.py, TASKS 387)")
+            continue
         record = check_recipe(cfg, molecules or order_corpus())
         if not record["passed"]:
             problems.append(f"{chain.name}: the training recipe with {cfg.primitives} builds other inputs for another writing of a "
@@ -157,13 +180,18 @@ def main(argv: list[str] | None = None) -> int:
     a = parse_args(argv)
     chains = guarded_chains() if a.guarded else a.chain
     molecules = order_corpus(a.molecules)
-    records = {}
+    records, seen = {}, {}
     for chain in chains:
         recipes = chain_recipes(chain)
         if not recipes:
             raise SystemExit(f"{chain}: no step runs {TRAINER}")
-        records[chain.name] = [check_recipe(cfg, molecules) for cfg in recipes]
-        for rec in records[chain.name]:
+        records[chain.name] = []
+        for cfg in recipes:
+            key = recipe_key(cfg)
+            if key not in seen:                      # one recipe in several chains (a retrain and its release) is checked once
+                seen[key] = check_recipe(cfg, molecules)
+            rec = seen[key]
+            records[chain.name].append(rec)
             print(f"{chain.name} {rec['primitives']}: {'PASS' if rec['passed'] else 'FAIL'}", flush=True)
             for line in failures(rec):
                 print(f"  {line}", flush=True)

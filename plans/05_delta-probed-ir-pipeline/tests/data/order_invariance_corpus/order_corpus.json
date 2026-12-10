@@ -1,0 +1,94 @@
+{
+ "source": "modules/05_support_predictor/corpus/molecules (main checkout, 10 Dec 2026)",
+ "why": "the invariance gate's molecules (probes/invariance_gate.py MOLECULES): graph ties that are not ties in space, and a control",
+ "molecules": {
+  "A_3100da3761": {
+   "name": "benzonitrile",
+   "files": {
+    "geometry.json": "eff837348e16165fab68eb812118bf8c01918f95928d96ca25bb06ea2ee6ba6c",
+    "result.json": "ec3d4811b94d5819b1f3fa70a0b2353191288f041eb91783a71b07ec27ba35d5",
+    "hessian_b3lyp_analytic.npz": "e0dec47df12a5c8d2cf3b24f2ae5deb2cc209bd2298b4aad6793567a5303be3a"
+   }
+  },
+  "A_014f8519af": {
+   "name": "diphenylacetylene",
+   "files": {
+    "geometry.json": "a5e9d5737f36e1ea52805255d90b50531282fc58ad9a11c75b41f17908eb12e5",
+    "result.json": "e8fb566772adea413374d729ce359d9aea4669b43f9d903c5b69d36bea30b1b8",
+    "hessian_b3lyp_analytic.npz": "01b163806d640a562f9dd3864756eb2b70e1b643b5cc72eb30acc93d34ac3bc1"
+   }
+  },
+  "A_78896cfe24": {
+   "name": "9-methylanthracene",
+   "files": {
+    "geometry.json": "af049465f7d54dee50638054acbbecc52609af968bf652ba5e5cf73caad9110d",
+    "result.json": "cfdc3bd26ca9034dfeaabf576cc702d47e2e7d48f988b891af194369f75ccebe",
+    "hessian_b3lyp_analytic.npz": "5bf00502b709d02bda0ef49bdde4d7aed6cc272e26facd1a2f67a90cc63be387"
+   }
+  },
+  "A_5a75c6c39e": {
+   "name": "diphenyl ether",
+   "files": {
+    "geometry.json": "78bddad55b8e1ee458dca6519db778fc8f560ab9b4167dbf0fb12f30839725dc",
+    "result.json": "a4324e6d2d4a32c54956bc910f7de11227b98c6b134d33499704cf7cd9f85e69",
+    "hessian_b3lyp_analytic.npz": "79d3edd12ee2cd1f74d7ebc60e91d58930350dfef4028739a974e44513c9ad78"
+   }
+  },
+  "B_00d49961e3": {
+   "name": "2-F-benzotrifluoride",
+   "files": {
+    "geometry.json": "1e2398abeec013216e37d08c01c60e42fdd83deea3876fa5a697f52089e51ae2",
+    "result.json": "b892b141577751709644d53f9eaba5742a8432f2f703e917010cf9c37627df47",
+    "hessian_b3lyp_analytic.npz": "ebabde956801e232f7552d2e7b632728707894b7863c043475f105169bbaf3a7"
+   }
+  },
+  "A_fdc27f1bd1": {
+   "name": "biphenyl",
+   "files": {
+    "geometry.json": "6f20ff3568c002f6aa24a594774ef758b68d0233c7bf105ee2e3916e35cdec88",
+    "result.json": "4812ce720466c9aa33bb62212e6068ae4207220edb41e9ff4bc3f773f41152e4",
+    "hessian_b3lyp_analytic.npz": "c6dc7dd54b51e89aead9de6a7f5270aecd4838328330d2da938cec6567e9f515"
+   }
+  },
+  "A2_19eaf39036": {
+   "name": "nitrophenanthrene",
+   "files": {
+    "geometry.json": "496f3e3e37da68a85aca72e63a223bd943a6a4b53068a7baf58ae2b062796979",
+    "result.json": "b9f74955ab0678caff467909a614195f4c34cd65013b654a215c85f5e9f9c18b",
+    "hessian_b3lyp_analytic.npz": "801a62c007e73cb086883e5d6cef96ce2b76dc3ec56a626b4d6a82c8bf63d5a4"
+   }
+  },
+  "A_69789470db": {
+   "name": "2-methylnaphthalene",
+   "files": {
+    "geometry.json": "daabbcee6b8a7642be3e6178595694440feb1d31d0e2de59bb420997b7b7c109",
+    "result.json": "8a2ba2f9d84c35e726b2633e86d84ebed94220279645963ae732d9453d9bc1ef",
+    "hessian_b3lyp_analytic.npz": "8eaf552aa16cca0abe2142ea89b04cd262d0cdf6cc8bec255b53ad1e40edce47"
+   }
+  },
+  "A_ea73419366": {
+   "name": "1-methylnaphthalene",
+   "files": {
+    "geometry.json": "a14d1f7542eca6a35d77f58dd05ce336ce7cc39ef9f24ba1861310e3643c5a4c",
+    "result.json": "4e92a7973a673e78b0c9168f0f9b3a3194a3e6a8acbe443c0aba30b8427975af",
+    "hessian_b3lyp_analytic.npz": "fe5c78a612ad7582de93d7c7a881336107444852f1c02928db5927eb2ae72b9b"
+   }
+  },
+  "A_8448043181": {
+   "name": "benzene",
+   "files": {
+    "geometry.json": "faf8c13ff08019c5ec6b01b94cc2c975c2c406fcfc89de230ab39f1eb6eb18c7",
+    "result.json": "a4de28089d5e402e4ef01309e33bd68af76486766ac6e2d9033ac329d70f43ef",
+    "hessian_b3lyp_analytic.npz": "3a78b6f3711fa3488840cb5a5a19b36a790a8fc937f86a50f153619e4fcc1b2c"
+   }
+  },
+  "B_0774d4b03f": {
+   "name": "thiazole-5-carbaldehyde (control, no graph ties)",
+   "files": {
+    "geometry.json": "b4e3ab71f20dfd5ce1565be558c6e276bfb0d7bb0df5bf9c91f8f97178611f73",
+    "result.json": "ae5bd4ad052ff8be16d6857b3006f84736f8734d222fe24382404a82b9bfa05b",
+    "hessian_b3lyp_analytic.npz": "8447a4c7f4dbe19bf4e687b109c7bc29e734422210a57ad6e1ff938fa2f41bd9"
+   }
+  }
+ }
+}

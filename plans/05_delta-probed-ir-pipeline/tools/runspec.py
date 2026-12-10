@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -507,8 +508,10 @@ def _server_problems(spec: RunSpec, shell: Shell) -> list[str]:
 
 
 def chains_of(spec: RunSpec) -> list[Path]:
-    """The chain files a run's command names (`chain_runner.py probes/runs/<name>.json`, a path from the plan folder)."""
-    return [ROOT / t for t in shlex.split(spec.command) if t.endswith(".json") and (ROOT / t).is_file()]
+    """The chain a run's command hands to the chain runner (`chain_runner.py probes/runs/<name>.json`, a path from the plan folder, as
+    the runner resolves it); other JSON arguments are not chains."""
+    tokens = shlex.split(spec.command)
+    return [ROOT / nxt for tok, nxt in itertools.pairwise(tokens) if Path(tok).name == "chain_runner.py"]
 
 
 def preflight(spec: RunSpec, shell: Shell) -> list[str]:
@@ -626,8 +629,10 @@ def launch(spec_path: Path, shell: Shell, now: datetime, state_dir: Path = STATE
         raise LaunchRefused(f"run {spec.name} is already running (launched {old.started_at:%d %b %H:%M})")
     if old is not None and old.status == "stopping":
         raise LaunchRefused(f"a stop of {spec.name} began {old.stopped_at:%d %b %H:%M} and did not finish: run `runspec.py stop` again first")
-    # the input check holds a new training, not a resumed one: a run judged at its launch is not stranded half way
-    problems = preflight(spec, shell) + shell.order_problems(spec) + memory_problems(spec, spec_path.parent, state_dir)
+    # the input check holds a new training, not a resumed one: a run judged at its launch is not stranded half way; it costs about a
+    # minute per chain, so it runs only once the cheap checks pass
+    problems = preflight(spec, shell) + memory_problems(spec, spec_path.parent, state_dir)
+    problems = problems or shell.order_problems(spec)
     if problems:
         raise LaunchRefused("; ".join(problems))
     if spec.host == LAPTOP:

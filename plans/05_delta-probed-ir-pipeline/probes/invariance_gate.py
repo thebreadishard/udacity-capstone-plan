@@ -306,7 +306,8 @@ def distance_symmetries(symbols: list[str], coords: np.ndarray, tol: float = IMA
 
 def symmetry_images(symbols: list[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> list[tuple[np.ndarray, np.ndarray]]:
     """(s, R) for every symmetry but the identity: x[s] = x Rᵀ to `tol` (centred coordinates, R orthogonal, proper or improper; the
-    least-squares R of the permuted geometry onto the stored one)."""
+    least-squares R of the permuted geometry onto the stored one). A planar molecule's s has two maps, R and its reflection through the
+    plane; one is tried, so an image that needs the other is reported as a difference — an error on the safe side."""
     x = np.asarray(coords, float) - np.mean(coords, axis=0)
     out = []
     for s in distance_symmetries(symbols, x, tol):

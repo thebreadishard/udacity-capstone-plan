@@ -103,6 +103,17 @@ def test_a_chain_lists_each_recipe_once(tmp_path: Path) -> None:
     assert len(II.chain_recipes(chain)) == 1
 
 
+def test_an_unreadable_recipe_and_a_non_analytic_one_are_refused_as_problems(tmp_path: Path) -> None:
+    train = json.loads((RUNS / "v17_retrain.json").read_text(encoding="utf-8"))["steps"][0]
+    bad = dict(train, argv=[*train["argv"], "--distortion-file", "no_such_distortion.json"])
+    chain = tmp_path / "bad.json"
+    chain.write_text(json.dumps({"steps": [bad]}), encoding="utf-8")
+    assert "cannot be read" in II.chain_problems(chain)[0]
+    plain = dict(train, argv=[a for a in train["argv"] if a != "--use-analytic"])
+    chain.write_text(json.dumps({"steps": [plain]}), encoding="utf-8")
+    assert "without --use-analytic" in II.chain_problems(chain)[0]
+
+
 def test_the_command_line_refuses_an_unknown_molecule_and_a_chain_without_training(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="not in"):
         II.order_corpus(["no_such_molecule"])
