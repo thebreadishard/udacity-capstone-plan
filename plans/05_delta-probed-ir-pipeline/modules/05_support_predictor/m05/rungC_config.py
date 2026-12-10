@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal
 
-from internal_coords import PrimitiveSettings
+from internal_coords import ANGLE_CHOICES, PrimitiveSettings
 from learning_curve_layerA import FAMILIES
 from network_kind import MEASUREMENT, RELEASE
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -101,7 +101,7 @@ class TrainConfig(BaseModel):
     sign_carrier: bool = False                                          # TASKS 349: on sign pairs |F_pq| in, ΔF_pq = F_low,pq · h out
     hybrid_hidden: int = Field(HYBRID_HIDDEN, ge=1)
     pattern: Literal["c", "d", "e", "f"] = "c"
-    angle_choice: Literal["geometric", "canonical"] = "geometric"      # TASKS 149: v1.5's candidate is canonical with dihedral cos
+    angle_choice: str = "geometric"                                     # TASKS 149, 382: one of ANGLE_CHOICES
     dihedral_encoding: Literal["raw", "cos", "cossin"] = "raw"
     linear_reference: Literal["lab", "molecule"] = "lab"               # TASKS 349: "molecule" turns linear bends with the molecule
     aux_target: Literal["projected", "ls", "kfit"] = "projected"
@@ -150,6 +150,13 @@ class TrainConfig(BaseModel):
         bad = [s for s in v.split(",") if s not in NAMED_SIZES and not (s.isdigit() and int(s) > 0)]
         if bad:
             raise ValueError(f"sizes {v!r}: positive integers or {NAMED_SIZES}, not {bad}")
+        return v
+
+    @field_validator("angle_choice")
+    @classmethod
+    def _known_angle_choice(cls, v: str) -> str:
+        if v not in ANGLE_CHOICES:
+            raise ValueError(f"angle_choice must be one of {ANGLE_CHOICES}, got {v!r}")
         return v
 
     @field_validator("seeds")
@@ -394,9 +401,10 @@ def _holdout_arguments(ap: argparse.ArgumentParser) -> None:
 
 def _add_primitive_options(ap: argparse.ArgumentParser) -> None:
     """How the primitives are built and encoded (`internal_coords.PrimitiveSettings`)."""
-    ap.add_argument("--angle-choice", default="geometric", choices=["geometric", "canonical"],
-                    help="TASKS 149: 'canonical' builds the primitives on the atoms in canonical order, so the answer does not depend on how the "
-                         "molecule was written; 'geometric' = geomeTRIC's own choice (the carried models)")
+    ap.add_argument("--angle-choice", default="geometric", choices=list(ANGLE_CHOICES),
+                    help="TASKS 149: 'canonical' builds the primitives on the atoms in canonical order (v1.5, v1.6); 'canonical_spatial' "
+                         "breaks that order's graph ties by interatomic distances, so twisted rings no longer depend on the writing (TASKS "
+                         "382); 'geometric' = geomeTRIC's own choice (the carried models)")
     ap.add_argument("--dihedral-encoding", default="raw", choices=["raw", "cos", "cossin"],
                     help="TASKS 149: a dihedral's value in rung B's pair features — 'cos' = cos φ, continuous across ±π and reflection-even "
                          "(v1.5's candidate, with --angle-choice canonical); 'cossin' adds sin φ; 'raw' = φ (the carried models)")

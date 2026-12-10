@@ -21,17 +21,33 @@ parallel to a–c. Their B rows, and every F_low entry with them, therefore turn
 diphenylacetylene's bands moved 11.20 cm⁻¹ under rotation). The `molecule` linear reference takes the vector from the atoms around
 the centre instead (`linear_reference`); a molecule without a linear centre is built exactly as before.
 
-The defaults (`geometric`, `raw`, `lab`) are the carried recipe (v1.3); `canonical` with `cos` is v1.5's candidate.
+Canonical ranks see only the bond graph, and graph-equivalent atoms need not be equivalent in space: the two ortho carbons of a
+twisted phenyl ring, one of them nearer the other ring. Under `canonical` the tie-break between them follows the input order, so
+another writing builds other angles (TASKS 382, the invariance gate of 10 Dec 2026: diphenyl ether 2.4 cm⁻¹, diphenylacetylene 1.6).
+`canonical_spatial` splits each graph class by its atoms' interatomic distances first (`spatial_order`); what still ties is
+equivalent in space as well, and the tie-break then picks a symmetry image.
+
+The defaults (`geometric`, `raw`, `lab`) are the carried recipe (v1.3); `canonical` with `cos` is v1.5's and v1.6's recipe.
 """
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 from learning_curve_layerA_v2_descriptors import bond_graph
 
-ANGLE_CHOICES: tuple[str, ...] = ("geometric", "canonical")
+if TYPE_CHECKING:   # rdkit is imported where it is used
+    from rdkit import Chem
+
+ANGLE_CHOICES: tuple[str, ...] = ("geometric", "canonical", "canonical_spatial")
+# graph-equivalent atoms whose distance signatures agree this closely, directly or through a chain of such atoms, count as
+# equivalent in space. It absorbs only the rounding of a distance between presentations (a rotation changes one by ~1e-14 bohr):
+# a geometry's symmetry noise (pin corpus, 10 Dec 2026: 1.8e-6 to 3.4e-3 bohr) is split by the geometry itself, the same numbers
+# in every writing. A looser tolerance merges atoms that differ for real once one atom is set apart, and the tie-break then
+# follows the writing again (1e-4 to 1e-2 failed the symmetry-image tests on biphenyl, A_a848c04a21 and B_410ac0fb2f)
+TIE_DISTANCE_BOHR = 1e-8
 DIHEDRAL_ENCODINGS: tuple[str, ...] = ("raw", "cos", "cossin")
 LINEAR_REFERENCES: tuple[str, ...] = ("lab", "molecule")
 # a distortion turns the axis by about its size over the gap: below 1e-2 (an allene's 4e-4) the axis would jump between near-identical
@@ -104,11 +120,8 @@ def pseudo_inverse(B: np.ndarray) -> np.ndarray:
     return right_t.T @ (inverse[:, np.newaxis] * left.T)
 
 
-def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:
-    """The input's atom indices in canonical order: RDKit's canonical ranks, ties broken, on the element-labelled bond graph that the
-    descriptors use. Position q of the result holds the input index of the atom ranked q. Atoms that the ranks cannot tell apart are
-    symmetry-equivalent, so a different tie-break changes the primitive set only by a symmetry of the molecule (its features are the
-    same under the `cos` encoding)."""
+def graph_molecule(symbols: Sequence[str], coords_bohr: np.ndarray) -> Chem.RWMol:
+    """The element-labelled bond graph that the descriptors use, as an RDKit molecule (single bonds, rings found)."""
     from rdkit import Chem
 
     adj = bond_graph(symbols, coords_bohr)
@@ -121,8 +134,96 @@ def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarr
                 mol.AddBond(i, j, Chem.BondType.SINGLE)
     mol.UpdatePropertyCache(strict=False)
     Chem.FastFindRings(mol)
-    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=True))
+    return mol
+
+
+def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:
+    """The input's atom indices in canonical order: RDKit's canonical ranks on the bond graph, ties broken by RDKit, which follows the
+    input order. Position q of the result holds the input index of the atom ranked q. Graph-equivalent atoms that differ in space
+    therefore get an order that depends on the writing (module docstring; `spatial_order` does not)."""
+    from rdkit import Chem
+
+    ranks = list(Chem.CanonicalRankAtoms(graph_molecule(symbols, coords_bohr), breakTies=True))
     return np.argsort(ranks, kind="stable")
+
+
+def spatial_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:
+    """The input's atom indices in canonical order with graph ties broken in space: RDKit's graph classes, split by the atoms' distances
+    to every class until no class splits further (`refined_classes`). A class that still ties is taken as equivalent in space; its
+    atom first in RDKit's order is set apart and the classes are refined again, until every atom stands alone. Rotation, reflection
+    and the writing leave every distance as it is, so the order they give differs at most by a symmetry of the molecule — one atom set
+    apart at a time, so that the later choices follow the first (breaking all ties at once can pair an ortho atom with the other meta
+    atom). This rests on the refined classes being the molecule's symmetry orbits; distance refinement can in principle leave two
+    inequivalent atoms tied, which none of the pin corpus's 27 molecules does (`tests/test_internal_coords.py`)."""
+    from rdkit import Chem
+
+    mol = graph_molecule(symbols, coords_bohr)
+    classes = np.asarray(list(Chem.CanonicalRankAtoms(mol, breakTies=False)))
+    tie_break = np.asarray(list(Chem.CanonicalRankAtoms(mol, breakTies=True)))
+    x = np.asarray(coords_bohr, float)
+    distances = np.linalg.norm(x[:, None, :] - x[None, :, :], axis=-1)
+    classes = refined_classes(classes, distances)
+    while len(np.unique(classes)) < len(classes):
+        labels, counts = np.unique(classes, return_counts=True)
+        tied = np.flatnonzero(classes == labels[np.argmax(counts > 1)])
+        first = tied[np.argmin(tie_break[tied])]
+        apart = 2 * classes + 1
+        apart[first] -= 1
+        classes = refined_classes(np.unique(apart, return_inverse=True)[1], distances)
+    return np.argsort(classes, kind="stable")
+
+
+def refined_classes(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
+    """Dense class labels, each a part of one input class, refined until stable (`split_by_distances`). A split keeps the input
+    classes' order."""
+    n_classes = 0
+    while len(np.unique(classes)) != n_classes:
+        n_classes = len(np.unique(classes))
+        classes = split_by_distances(classes, distances)
+    return classes
+
+
+def distance_signatures(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
+    """(n, n − 1) each atom's distances to the other atoms, by class and sorted within the class: atoms of one class get aligned
+    blocks of equal length."""
+    rows = []
+    for i in range(len(classes)):
+        by_class = np.lexsort((distances[i], classes))
+        rows.append(distances[i][by_class[by_class != i]])
+    return np.asarray(rows)
+
+
+def split_by_distances(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
+    """One refinement step: each class split into the connected components of 'signatures agree to `TIE_DISTANCE_BOHR`', a relation
+    made transitive so that no writing can decide where a chain of near-equal atoms breaks; the parts of a class are ordered by their
+    smallest signature on a grid of a tenth of the tolerance: two parts differ beyond the tolerance in some entry, so the grid keeps
+    them apart, and an exactly symmetric geometry's entries, equal but for the rounding a rotation changes, fall on one grid point."""
+    from scipy.sparse.csgraph import connected_components
+
+    signatures = distance_signatures(classes, distances)
+    gridded = np.rint(signatures / (TIE_DISTANCE_BOHR / 10)).astype(np.int64)
+    parts = []
+    for c in np.unique(classes):
+        members = np.flatnonzero(classes == c)
+        sig = signatures[members]
+        close = np.max(np.abs(sig[:, None, :] - sig[None, :, :]), axis=-1) <= TIE_DISTANCE_BOHR
+        _n, component = connected_components(close, directed=False)
+        for k in np.unique(component):
+            atoms = members[component == k]
+            parts.append((int(c), min(tuple(gridded[a]) for a in atoms), atoms))
+    out = np.empty(len(classes), dtype=int)
+    for label, (_c, _key, atoms) in enumerate(sorted(parts, key=lambda part: part[:2])):
+        out[atoms] = label
+    return out
+
+
+def build_order(symbols: Sequence[str], coords_bohr: np.ndarray, settings: PrimitiveSettings) -> np.ndarray | None:
+    """The atom order the primitives are built in under `settings.angle_choice`; None for geomeTRIC's own, the input order."""
+    if settings.angle_choice == "canonical":
+        return canonical_order(symbols, coords_bohr)
+    if settings.angle_choice == "canonical_spatial":
+        return spatial_order(symbols, coords_bohr)
+    return None
 
 
 def cartesian_columns(order: np.ndarray) -> np.ndarray:
