@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 
+from . import own_spread as OS
 from . import pipeline as P
 from .spectrum import shape_accuracy
 
@@ -206,19 +207,10 @@ def product_error_record(models: tuple[str, ...], sha16: dict[str, str] | None =
     return path
 
 
-def _bound_beside_line(value: float, family: str) -> float:
-    """A bound as reported, with as many more digits as it needs to lie on the same side of the licence line as the unrounded value:
-    3.00217 is shown as 3.002, not as 3.0, which would read as an interval that does not cross the line."""
-    shown, digits = reported(value, family), 3
-    while (shown > LICENCE_LINE_CM) != (value > LICENCE_LINE_CM):
-        shown, digits = round(value, digits), digits + 1
-    return shown
-
-
 def _product_row(p: dict, family: str) -> dict:
     """One family's product error as reported: the rms, what it rests on — its bands, the hold-out's molecules and how many of them
     have such bands — the molecule-level bootstrap's 95 % interval and whether that interval reaches above the line, judged on the
-    unrounded bound (`_bound_beside_line` shows it on its own side of the line). A value that is
+    unrounded bound, which `own_spread.stated` shows on its own side of the line (3.00217 as 3.002, not 3.0). A value that is
     not a finite, non-negative number is refused: a negative rms would pass the line and a NaN bound would hide a crossing interval."""
     if p["rms"] is None:
         raise ValueError(f"the product-error record has no {family} band on a hold-out, so the family has no error there")
@@ -226,7 +218,7 @@ def _product_row(p: dict, family: str) -> dict:
     if len(values) != 3 or not all(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0 for v in values):
         raise ValueError(f"the product-error record's {family} rms and interval must be three finite numbers ≥ 0, not {values}; "
                          f"make it again with `{PRODUCT_COMMAND}`")
-    rms, interval = reported(p["rms"], family), [_bound_beside_line(x, family) for x in p["interval"]]
+    rms, interval = reported(p["rms"], family), [float(OS.stated(x, LICENCE_LINE_CM)) for x in p["interval"]]
     return dict(rms=rms, n_modes=p["n_modes"], n_molecules=p["n_molecules"], n_molecules_with_modes=p["n_molecules_with_modes"],
                 interval=interval,
                 share_below_line=round(p["share_below_line"], 2), target=LICENCE_LINE_CM, within_target=rms <= LICENCE_LINE_CM,
