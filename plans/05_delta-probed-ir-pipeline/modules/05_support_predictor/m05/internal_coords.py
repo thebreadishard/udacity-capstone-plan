@@ -146,8 +146,10 @@ def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarr
 
 def spatial_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:
     """The input's atom indices in canonical order with graph ties broken in space: RDKit's graph classes, split by the atoms' distances
-    to every class until no class splits further (`refined_classes`), the remaining ties broken by RDKit. Rotation, reflection and the
-    writing leave every distance as it is, so they leave the order as it is up to a symmetry of the molecule."""
+    to every class until no class splits further (`refined_classes`). A class that still ties is equivalent in space; its atom first
+    in RDKit's order is set apart and the classes are refined again, until every atom stands alone. Rotation, reflection and the
+    writing leave every distance as it is, so the order they give differs at most by a symmetry of the molecule — one atom set apart
+    at a time, so that the later choices follow the first (breaking all ties at once can pair an ortho atom with the other meta atom)."""
     from rdkit import Chem
 
     mol = graph_molecule(symbols, coords_bohr)
@@ -155,7 +157,15 @@ def spatial_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray
     tie_break = np.asarray(list(Chem.CanonicalRankAtoms(mol, breakTies=True)))
     x = np.asarray(coords_bohr, float)
     distances = np.linalg.norm(x[:, None, :] - x[None, :, :], axis=-1)
-    return np.lexsort((tie_break, refined_classes(classes, distances)))
+    classes = refined_classes(classes, distances)
+    while len(np.unique(classes)) < len(classes):
+        labels, counts = np.unique(classes, return_counts=True)
+        tied = np.flatnonzero(classes == labels[np.argmax(counts > 1)])
+        first = tied[np.argmin(tie_break[tied])]
+        apart = 2 * classes + 1
+        apart[first] -= 1
+        classes = refined_classes(np.unique(apart, return_inverse=True)[1], distances)
+    return np.argsort(classes, kind="stable")
 
 
 def refined_classes(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:

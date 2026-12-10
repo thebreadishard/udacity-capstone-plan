@@ -150,6 +150,18 @@ def test_the_canonical_choice_is_built_as_before() -> None:
     assert IC.build_order(symbols, coords, IC.CARRIED) is None
 
 
+def test_with_symmetry_spatial_and_cos_give_the_same_feature_set_in_every_order(phenanthrene) -> None:
+    """Phenanthrene is C2v: another writing may give the symmetry image of the primitive set, whose features are the same set."""
+    symbols, coords, H = phenanthrene
+    spatial_cos = IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos")
+    feat = pair_build(symbols, coords, H, spatial_cos)[1]
+    rng = np.random.default_rng(3)
+    for _ in range(ORDERS):
+        feat2 = pair_build(*renumbered(symbols, coords, H, rng.permutation(len(symbols))), spatial_cos)[1]
+        assert feat2.shape == feat.shape
+        np.testing.assert_allclose(np.sort(feat2, axis=0), np.sort(feat, axis=0), atol=1e-6)
+
+
 def test_ties_within_the_distance_tolerance_stay_tied() -> None:
     classes = np.array([0, 0, 1])
     distances = np.array([[0.0, 2.0, 1.0], [2.0, 0.0, 1.0 + IC.TIE_DISTANCE_BOHR / 2], [1.0, 1.0 + IC.TIE_DISTANCE_BOHR / 2, 0.0]])
