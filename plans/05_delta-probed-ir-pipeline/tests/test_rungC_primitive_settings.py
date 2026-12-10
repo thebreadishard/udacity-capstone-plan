@@ -49,8 +49,15 @@ def test_a_dihedral_encoding_without_pair_features_is_refused() -> None:
         TrainConfig(molecules="m", out_prefix="o", head="hybrid", aux="pattern", dihedral_encoding="cos")
 
 
-def test_the_angle_choice_combines_with_every_head() -> None:
-    assert TrainConfig(molecules="m", out_prefix="o", angle_choice="canonical").primitives.angle_choice == "canonical"
+@pytest.mark.parametrize("choice", IC.ANGLE_CHOICES)
+def test_the_angle_choice_combines_with_every_head(choice: str) -> None:
+    assert TrainConfig(molecules="m", out_prefix="o", angle_choice=choice).primitives.angle_choice == choice
+
+
+def test_the_spatial_choice_is_accepted_on_the_command_line_and_an_unknown_one_refused() -> None:
+    assert config_from_argv(["m", "o", "--angle-choice", "canonical_spatial"]).angle_choice == "canonical_spatial"
+    with pytest.raises(ValueError, match="angle_choice"):
+        TrainConfig(molecules="m", out_prefix="o", angle_choice="alphabetical")
 
 
 @pytest.mark.parametrize("record, expected", [
@@ -58,6 +65,8 @@ def test_the_angle_choice_combines_with_every_head() -> None:
     ({"angle_choice": "canonical", "dihedral_encoding": "cos"}, V15),      # saved before the linear reference: the lab's
     ({"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}, REPAIRED),   # saved on 6 Dec: signed
     ({"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule", "sign_free": True}, SIGN_FREE),
+    ({"angle_choice": "canonical_spatial", "dihedral_encoding": "cos", "linear_reference": "molecule", "sign_free": True},
+     IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos", linear_reference="molecule", sign_free=True)),
 ])
 def test_record_primitives(record: dict, expected: IC.PrimitiveSettings) -> None:
     assert RT.record_primitives(record) == expected
@@ -76,7 +85,8 @@ def test_the_saved_model_carries_its_settings_only_when_they_are_not_the_carried
     loss = RT.LossSettings(mode="pattern", kring_weight=0.3, kdiag_weight=0.0, kdiag_mode="all", class_scale=torch.ones(RH.N_PAIR_CLASSES))
     base = dict(aggregation="sum", tensor_input=False, sqm_scale=False, pattern="f", aux_target="projected", ls_lam=1e-3, head="hybrid")
     repaired = {**base, "angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule"}
-    for args, expected in ((base, IC.CARRIED), (repaired, REPAIRED)):
+    spatial = IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos", linear_reference="molecule")
+    for args, expected in ((base, IC.CARRIED), (repaired, REPAIRED), ({**repaired, "angle_choice": "canonical_spatial"}, spatial)):
         path = tmp_path / f"{expected.angle_choice}.pt"
         RT.save_hybrid_model(model, loss, path, args, n=1, seed=0, primitives=expected)
         _m, ck = RT.load_hybrid_model(path)
@@ -89,6 +99,8 @@ def test_the_target_cache_keeps_the_angle_choices_apart() -> None:
     assert RT.cache_pattern(TrainConfig(molecules="m", out_prefix="o", pattern="f", angle_choice="canonical")) == "f-canonical"
     molecule = TrainConfig(molecules="m", out_prefix="o", pattern="f", angle_choice="canonical", linear_reference="molecule")
     assert RT.cache_pattern(molecule) == "f-canonical-molecule-reference"
+    spatial = TrainConfig(molecules="m", out_prefix="o", pattern="f", angle_choice="canonical_spatial", linear_reference="molecule")
+    assert RT.cache_pattern(spatial) == "f-canonical_spatial-molecule-reference"
 
 
 @pytest.fixture(scope="module")

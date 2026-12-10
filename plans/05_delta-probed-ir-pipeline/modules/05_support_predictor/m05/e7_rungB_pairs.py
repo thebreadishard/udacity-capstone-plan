@@ -248,10 +248,10 @@ def molecule_pairs(symbols_raw, coords_bohr, F_low, return_atoms=False, pattern=
     registered pattern (diagonal, shared-atom pairs, same-ring bond–bond pairs); "d" = (c) plus pairs whose atom sets are disjoint but joined by one
     bond (the between-branch's 'two bonds apart'), pair class 6; "e" / "f" (12:1x) = (d) plus disjoint pairs whose atom sets are two / up to three bonds
     apart (classes 7 / 8). PATTERN_REACH holds the rule. `settings` (TASKS 149; the default is the carried recipe) as in `internal_coords`:
-    the `canonical` angle choice builds everything on the atoms in canonical order and returns B's columns and the atom sets in the input
-    order; a `cos` or `cossin` encoding changes a dihedral's value slot, `cossin` adding a sine slot at the end; the `molecule` linear
-    reference turns a linear centre's two bends with the molecule; `sign_free` gives every value whose sign is a convention as its
-    magnitude."""
+    an order-based angle choice (`internal_coords.build_order`) builds everything on the atoms in that order and returns B's
+    columns and the atom sets in the input order; a `cos` or `cossin` encoding changes a dihedral's value slot, `cossin` adding a
+    sine slot at the end; the `molecule` linear reference turns a linear centre's two bends with the molecule; `sign_free` gives
+    every value whose sign is a convention as its magnitude."""
     if pattern not in PATTERN_REACH:
         raise ValueError(f"pattern must be one of {sorted(PATTERN_REACH)}, got {pattern!r}")
     order = IC.build_order(symbols_raw, coords_bohr, settings)

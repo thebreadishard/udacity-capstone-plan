@@ -1,7 +1,7 @@
 """Do v1.5's switches make the network's input independent of the atom order? Feature level only, no network (TASKS 149).
 
 A corpus folder's geometry and low-level Hessian are renumbered (random orders and SMILES-like orders, fixed by --seed). For each
-combination of `angle_choice` (geometric | canonical) and `dihedral_encoding` (raw | cos | cossin), the primitives and the pair features are
+combination of `angle_choice` (`internal_coords.ANGLE_CHOICES`) and `dihedral_encoding` (raw | cos | cossin), the primitives and the pair features are
 built for every order and compared with the input order's: primitives by their atoms in the input's numbering, pair features pair by pair
 and as a multiset, each column's values sorted (for a symmetric molecule the canonical tie-break can pick a symmetry image, with other
 labels but the same features; equal multisets give equal sorted columns). A primitive set that differs means another basis for ΔF;
@@ -40,8 +40,8 @@ def primitive_keys(symbols: list[str], coords: np.ndarray, angle_choice: str) ->
     """Each primitive as (class, its atoms in an orientation-free form), in the builder's primitive order and the input's numbering."""
     from geometric.internal import Angle, Dihedral, Distance, OutOfPlane
 
-    if angle_choice == "canonical":
-        order = IC.canonical_order(symbols, coords)
+    order = IC.build_order(symbols, coords, IC.PrimitiveSettings(angle_choice=angle_choice))
+    if order is not None:
         keys = primitive_keys([symbols[k] for k in order], coords[order], "geometric")
         return [(cls, remap(atoms, order)) for cls, atoms in keys]
     prims = _geometric_primitives(symbols, coords)

@@ -42,9 +42,12 @@ if TYPE_CHECKING:   # rdkit is imported where it is used
     from rdkit import Chem
 
 ANGLE_CHOICES: tuple[str, ...] = ("geometric", "canonical", "canonical_spatial")
-# distance signatures of graph-equivalent atoms that agree this closely count as equivalent in space: well above the
-# geometries' symmetry noise (phenanthrene is C2v to ~1e-7 bohr), well below a real difference (twisted rings: ~1 bohr)
-TIE_DISTANCE_BOHR = 1e-3
+# graph-equivalent atoms whose distance signatures agree this closely, directly or through a chain of such atoms, count as
+# equivalent in space. It absorbs only the rounding of a distance between presentations (a rotation changes one by ~1e-14 bohr):
+# a geometry's symmetry noise (pin corpus, 10 Dec 2026: 1.8e-6 to 3.4e-3 bohr) is split by the geometry itself, the same numbers
+# in every writing. A looser tolerance merges atoms that differ for real once one atom is set apart, and the tie-break then
+# follows the writing again (1e-4 to 1e-2 failed the symmetry-image tests on biphenyl, A_a848c04a21 and B_410ac0fb2f)
+TIE_DISTANCE_BOHR = 1e-8
 DIHEDRAL_ENCODINGS: tuple[str, ...] = ("raw", "cos", "cossin")
 LINEAR_REFERENCES: tuple[str, ...] = ("lab", "molecule")
 # a distortion turns the axis by about its size over the gap: below 1e-2 (an allene's 4e-4) the axis would jump between near-identical
@@ -146,10 +149,12 @@ def canonical_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarr
 
 def spatial_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray:
     """The input's atom indices in canonical order with graph ties broken in space: RDKit's graph classes, split by the atoms' distances
-    to every class until no class splits further (`refined_classes`). A class that still ties is equivalent in space; its atom first
-    in RDKit's order is set apart and the classes are refined again, until every atom stands alone. Rotation, reflection and the
-    writing leave every distance as it is, so the order they give differs at most by a symmetry of the molecule — one atom set apart
-    at a time, so that the later choices follow the first (breaking all ties at once can pair an ortho atom with the other meta atom)."""
+    to every class until no class splits further (`refined_classes`). A class that still ties is taken as equivalent in space; its
+    atom first in RDKit's order is set apart and the classes are refined again, until every atom stands alone. Rotation, reflection
+    and the writing leave every distance as it is, so the order they give differs at most by a symmetry of the molecule — one atom set
+    apart at a time, so that the later choices follow the first (breaking all ties at once can pair an ortho atom with the other meta
+    atom). This rests on the refined classes being the molecule's symmetry orbits; distance refinement can in principle leave two
+    inequivalent atoms tied, which none of the pin corpus's 27 molecules does (`tests/test_internal_coords.py`)."""
     from rdkit import Chem
 
     mol = graph_molecule(symbols, coords_bohr)
@@ -169,8 +174,8 @@ def spatial_order(symbols: Sequence[str], coords_bohr: np.ndarray) -> np.ndarray
 
 
 def refined_classes(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
-    """Dense class labels, each a part of one input class, refined until stable: two atoms stay together while their distances to
-    every class, sorted within the class, agree to `TIE_DISTANCE_BOHR`. A split keeps the input classes' order."""
+    """Dense class labels, each a part of one input class, refined until stable (`split_by_distances`). A split keeps the input
+    classes' order."""
     n_classes = 0
     while len(np.unique(classes)) != n_classes:
         n_classes = len(np.unique(classes))
@@ -178,30 +183,35 @@ def refined_classes(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
     return classes
 
 
-def split_by_distances(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
-    """One refinement step: atoms ordered by (class, distance signature) and numbered anew wherever two neighbours differ."""
-    from functools import cmp_to_key
-
-    n = len(classes)
-    signatures = []
-    for i in range(n):
+def distance_signatures(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
+    """(n, n − 1) each atom's distances to the other atoms, by class and sorted within the class: atoms of one class get aligned
+    blocks of equal length."""
+    rows = []
+    for i in range(len(classes)):
         by_class = np.lexsort((distances[i], classes))
-        signatures.append(distances[i][by_class[by_class != i]])
+        rows.append(distances[i][by_class[by_class != i]])
+    return np.asarray(rows)
 
-    def compare(i: int, j: int) -> int:
-        if classes[i] != classes[j]:
-            return -1 if classes[i] < classes[j] else 1
-        gap = signatures[i] - signatures[j]
-        beyond = np.flatnonzero(np.abs(gap) > TIE_DISTANCE_BOHR)
-        return 0 if beyond.size == 0 else (-1 if gap[beyond[0]] < 0 else 1)
 
-    ordered = sorted(range(n), key=cmp_to_key(compare))
-    out = np.empty(n, dtype=int)
-    label = 0
-    for k, atom in enumerate(ordered):
-        if k and compare(ordered[k - 1], atom) != 0:
-            label += 1
-        out[atom] = label
+def split_by_distances(classes: np.ndarray, distances: np.ndarray) -> np.ndarray:
+    """One refinement step: each class split into the connected components of 'signatures agree to `TIE_DISTANCE_BOHR`', a relation
+    made transitive so that no writing can decide where a chain of near-equal atoms breaks; the parts of a class are ordered by their
+    smallest signature (distances are the same numbers in every writing, so the order is too)."""
+    from scipy.sparse.csgraph import connected_components
+
+    signatures = distance_signatures(classes, distances)
+    parts = []
+    for c in np.unique(classes):
+        members = np.flatnonzero(classes == c)
+        sig = signatures[members]
+        close = np.max(np.abs(sig[:, None, :] - sig[None, :, :]), axis=-1) <= TIE_DISTANCE_BOHR
+        _n, component = connected_components(close, directed=False)
+        for k in np.unique(component):
+            atoms = members[component == k]
+            parts.append((int(c), min(tuple(signatures[a]) for a in atoms), atoms))
+    out = np.empty(len(classes), dtype=int)
+    for label, (_c, _key, atoms) in enumerate(sorted(parts, key=lambda part: part[:2])):
+        out[atoms] = label
     return out
 
 

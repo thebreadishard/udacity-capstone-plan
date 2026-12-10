@@ -101,7 +101,7 @@ class TrainConfig(BaseModel):
     sign_carrier: bool = False                                          # TASKS 349: on sign pairs |F_pq| in, ΔF_pq = F_low,pq · h out
     hybrid_hidden: int = Field(HYBRID_HIDDEN, ge=1)
     pattern: Literal["c", "d", "e", "f"] = "c"
-    angle_choice: Literal["geometric", "canonical", "canonical_spatial"] = "geometric"   # TASKS 149, 382
+    angle_choice: str = "geometric"                                     # TASKS 149, 382: one of ANGLE_CHOICES
     dihedral_encoding: Literal["raw", "cos", "cossin"] = "raw"
     linear_reference: Literal["lab", "molecule"] = "lab"               # TASKS 349: "molecule" turns linear bends with the molecule
     aux_target: Literal["projected", "ls", "kfit"] = "projected"
@@ -150,6 +150,13 @@ class TrainConfig(BaseModel):
         bad = [s for s in v.split(",") if s not in NAMED_SIZES and not (s.isdigit() and int(s) > 0)]
         if bad:
             raise ValueError(f"sizes {v!r}: positive integers or {NAMED_SIZES}, not {bad}")
+        return v
+
+    @field_validator("angle_choice")
+    @classmethod
+    def _known_angle_choice(cls, v: str) -> str:
+        if v not in ANGLE_CHOICES:
+            raise ValueError(f"angle_choice must be one of {ANGLE_CHOICES}, got {v!r}")
         return v
 
     @field_validator("seeds")
