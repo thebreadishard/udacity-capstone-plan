@@ -1089,5 +1089,54 @@
   "chain": "release_v15",
   "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
   "network_kind": "release"
+ },
+ "v14/E7_rungC_v14cs31a_inputs_model_n1002_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14cs31b_inputs_model_n1002_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14cs31a_carrier_model_n1002_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14cs31b_carrier_model_n1002_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v16/E7_rungC_v16_c07_model_n1196_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v16",
+  "note": "chain v16_retrain - v1.6, c07 with the presentation repairs and the sign carrier (TASKS 349, read by probes/v16_read.py); registered 10 Dec 2026 after the chain's first eval refused them; candidate until its read"
+ },
+ "v16/E7_rungC_v16_c07_model_n1196_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v16",
+  "note": "chain v16_retrain - v1.6, c07 with the presentation repairs and the sign carrier (TASKS 349, read by probes/v16_read.py); registered 10 Dec 2026 after the chain's first eval refused them; candidate until its read"
+ },
+ "v16/E7_rungC_v16_c07_model_n1196_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v16",
+  "note": "chain v16_retrain - v1.6, c07 with the presentation repairs and the sign carrier (TASKS 349, read by probes/v16_read.py); registered 10 Dec 2026 after the chain's first eval refused them; candidate until its read"
  }
 }
