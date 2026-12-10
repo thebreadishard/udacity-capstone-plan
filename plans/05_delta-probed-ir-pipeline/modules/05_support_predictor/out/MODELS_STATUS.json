@@ -983,25 +983,25 @@
   "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
  },
  "v14/E7_rungC_v14s3win_c07_model_n1203_seed0.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.5",
   "chain": "v14 search (c07)",
-  "note": "carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
  },
  "v14/E7_rungC_v14s3win_c07_model_n1203_seed1.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.5",
   "chain": "v14 search (c07)",
-  "note": "carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
  },
  "v14/E7_rungC_v14s3win_c07_model_n1203_seed2.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.5",
   "chain": "v14 search (c07)",
-  "note": "carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
  },
  "v14/E7_rungC_v14s3other_c07_model_n1009_seed0.pt": {
   "status": "candidate",
@@ -1067,27 +1067,27 @@
   "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
  },
  "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed0.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.5",
   "chain": "release_v15",
-  "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
   "network_kind": "release"
  },
  "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed1.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.5",
   "chain": "release_v15",
-  "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
   "network_kind": "release"
  },
  "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed2.pt": {
-  "status": "carried",
+  "status": "superseded",
   "network": "ΔH-network",
   "version": "1.5",
   "chain": "release_v15",
-  "note": "carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
   "network_kind": "release"
  },
  "v14/E7_rungC_v14cs31a_inputs_model_n1002_seed0.pt": {
@@ -1119,24 +1119,30 @@
   "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
  },
  "v16/E7_rungC_v16_c07_model_n1196_seed0.pt": {
-  "status": "candidate",
+  "status": "carried",
   "network": "ΔH-network",
-  "version": "",
+  "version": "1.6",
   "chain": "v16",
-  "note": "chain v16_retrain - v1.6, c07 with the presentation repairs and the sign carrier (TASKS 349, read by probes/v16_read.py); registered 10 Dec 2026 after the chain's first eval refused them; candidate until its read"
+  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). No release networks yet: the product ships these measurement networks until v1.6's release networks pass their checks (TASKS 349)."
  },
  "v16/E7_rungC_v16_c07_model_n1196_seed1.pt": {
-  "status": "candidate",
+  "status": "carried",
   "network": "ΔH-network",
-  "version": "",
+  "version": "1.6",
   "chain": "v16",
-  "note": "chain v16_retrain - v1.6, c07 with the presentation repairs and the sign carrier (TASKS 349, read by probes/v16_read.py); registered 10 Dec 2026 after the chain's first eval refused them; candidate until its read"
+  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). No release networks yet: the product ships these measurement networks until v1.6's release networks pass their checks (TASKS 349)."
  },
  "v16/E7_rungC_v16_c07_model_n1196_seed2.pt": {
-  "status": "candidate",
+  "status": "carried",
   "network": "ΔH-network",
-  "version": "",
+  "version": "1.6",
   "chain": "v16",
-  "note": "chain v16_retrain - v1.6, c07 with the presentation repairs and the sign carrier (TASKS 349, read by probes/v16_read.py); registered 10 Dec 2026 after the chain's first eval refused them; candidate until its read"
+  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). No release networks yet: the product ships these measurement networks until v1.6's release networks pass their checks (TASKS 349)."
+ },
+ "v16/smoke_v16_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "v16_retrain smoke",
+  "note": "the smoke of chain v16_retrain's training command on 5 molecules (8 Dec 21:07, out/v16/smoke_gate.json); not a model"
  }
 }

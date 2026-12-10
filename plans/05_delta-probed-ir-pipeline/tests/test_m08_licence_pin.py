@@ -2,10 +2,10 @@
 family's value on both hold-outs under both quantities, the licensed families and the statement as certificates print it. A change of the
 quantity the licence reads, of a record or of the wording shows here first. The records are read as JSON; no model file is loaded.
 
-Pinned on version 1.5, carried since 6 Dec 2026 (chain v14_final's winner c07, three seeds; the registry says which version is carried),
-read on the product's error as decision 65 has since its amendment of 16 Nov 2026; hold-out (a) is read on the eight molecules of
+Pinned on version 1.6, carried since 10 Dec 2026 (chain v16_retrain, three seeds; the registry says which version is carried), read
+on the product's error as decision 65 has since its amendment of 16 Nov 2026; hold-out (a) is read on the eight molecules of
 out/holdout_a_clean_2026-10-30.txt (the set a8), hold-out (b) holds 40. Its clean (a) reads are byte copies of its evaluation records,
-which hold the set a8 (as v1.4's did)."""
+which hold the set a8 (as v1.4's and v1.5's did)."""
 from __future__ import annotations
 
 import json
@@ -17,26 +17,25 @@ sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 from m08 import accuracy as A
 from m08 import licence
 
-VERSION = "1.5"
-RECORDS = [f"E7_rungC_v14s3win_c07_{kind}_seed{s}.json" for kind in ("eval_winner", "a8read") for s in range(3)]
-FIRST_ORDER = {"a": {"ring-ip": (1.31, [1.19, 1.34, 1.4]), "CH-stretch": (1.19, [0.92, 1.75, 0.89]), "CH-oop": (1.5, [1.36, 2.06, 1.08]),
-                     "other": (3.3, [3.1, 3.02, 3.77]), "coupling_ratio": (0.136, [0.133, 0.132, 0.142])},
-               "b": {"ring-ip": (1.52, [1.61, 1.49, 1.47]), "CH-stretch": (1.78, [1.55, 2.09, 1.7]), "CH-oop": (1.35, [1.44, 1.37, 1.23]),
-                     "other": (2.52, [2.69, 2.44, 2.44]), "coupling_ratio": (0.155, [0.155, 0.152, 0.157])}}
+VERSION = "1.6"
+RECORDS = [f"E7_rungC_v16_c07_{kind}_seed{s}.json" for kind in ("eval_v16", "a8read") for s in range(3)]
+FIRST_ORDER = {"a": {"ring-ip": (1.1, [0.86, 1.12, 1.32]), "CH-stretch": (0.88, [0.7, 0.78, 1.14]), "CH-oop": (1.12, [1.14, 1.1, 1.12]),
+                     "other": (4.01, [3.03, 4.5, 4.51]), "coupling_ratio": (0.096, [0.095, 0.097, 0.095])},
+               "b": {"ring-ip": (1.44, [1.11, 1.61, 1.61]), "CH-stretch": (1.69, [1.34, 1.65, 2.07]), "CH-oop": (1.24, [1.28, 1.08, 1.37]),
+                     "other": (2.69, [2.71, 2.76, 2.59]), "coupling_ratio": (0.148, [0.139, 0.151, 0.155])}}
 N_MOLECULES = {"a": 8, "b": 40}
-PRODUCT_RECORD = "E7_rungC_v14s3win_c07_product_error.json"
+PRODUCT_RECORD = "E7_rungC_v16_c07_product_error.json"
 WITH_BANDS = {"a": {"ring-ip": 8, "CH-stretch": 8, "CH-oop": 5, "other": 8}, "b": {"ring-ip": 40, "CH-stretch": 40, "CH-oop": 8, "other": 40}}
-PRODUCT = {"a": {"ring-ip": (1.11, [0.74, 1.52], 199), "CH-stretch": (0.84, [0.37, 1.33], 73), "CH-oop": (1.17, [0.63, 1.91], 46),
-                 "other": (2.33, [1.22, 3.26], 156)},
-           "b": {"ring-ip": (1.36, [1.17, 1.52], 1194), "CH-stretch": (1.6, [1.3, 1.86], 410), "CH-oop": (1.0, [0.73, 1.26], 84),
-                 "other": (1.74, [1.57, 1.91], 1258)}}
-CROSSING = [("a", "other")]
-STATEMENT = ("licensed at the DFT proxy: ring-ip (1.11 / 1.36), CH-stretch (0.84 / 1.6), CH-oop (1.17 / 1.0), other (2.33 / 1.74); not "
-             "licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 "
-             "(decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over "
-             "molecules is 1.22–3.26 cm⁻¹ and crosses the line (92 % of the resamples lie under it); the first-order diagonal error of each "
-             "seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.31 / 1.52), CH-stretch (1.19 / 1.78), "
-             "CH-oop (1.5 / 1.35), other (3.3 / 2.52); no coupled-cluster licence")
+PRODUCT = {"a": {"ring-ip": (0.78, [0.5, 1.08], 199), "CH-stretch": (0.65, [0.47, 0.85], 73), "CH-oop": (0.92, [0.66, 1.22], 46),
+                 "other": (2.06, [1.06, 3.0], 156)},
+           "b": {"ring-ip": (1.04, [0.91, 1.16], 1194), "CH-stretch": (1.43, [1.06, 1.79], 410), "CH-oop": (0.89, [0.71, 1.06], 84),
+                 "other": (1.84, [1.6, 2.08], 1258)}}
+CROSSING = []
+STATEMENT = ('licensed at the DFT proxy: ring-ip (0.78 / 1.04), CH-stretch (0.65 / 1.43), CH-oop (0.92 / 0.89), other (2.06 / 1.84); not '
+             'licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 '
+             "(decision 65 as amended on 16 Nov 2026); the first-order diagonal error of each seed's correction, averaged over the seeds, "
+             'which the licence read until then: ring-ip (1.1 / 1.44), CH-stretch (0.88 / 1.69), CH-oop (1.12 / 1.24), other (4.01 / 2.69); no '
+             'coupled-cluster licence')
 
 
 def test_the_carried_versions_read_outs_per_seed_and_their_means():
@@ -85,11 +84,8 @@ def test_the_carried_record_names_what_it_was_read_on():
     assert rec["checks"]["first_order_reproduces_evaluation_records"]["largest_difference_cm"] < 0.005
 
 
-def test_the_carried_record_agrees_with_the_package():
-    """The second route: aromir's own code on the stored Hessians with v1.5's measurement networks, in the corpus atom order
-    (probes/results_m1/aromir_v15_release_2026-12-06/product_error.py, 6 Dec 2026), agrees with the carried read (run
-    product_error_read_v15_package, 9 Dec 2026)."""
-    rec = carried_record()
-    package = rec["checks"]["agrees_with_package"]
-    assert package["source"] == "probes/results_m1/aromir_v15_release_2026-12-06/product_error.json"
-    assert package["largest_difference_cm"] < 0.01
+def test_the_carried_record_has_no_package_route_yet():
+    """The second route — aromir's own code on the stored Hessians, compared with the carried read — needs aromir to build v1.6's repaired
+    inputs, which it does not yet (TASKS 380). Until then the record holds no package check; when it does, this test is replaced by the
+    agreement test v1.5 had (largest difference under 0.01 cm⁻¹)."""
+    assert "agrees_with_package" not in carried_record()["checks"]
