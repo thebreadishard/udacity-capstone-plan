@@ -100,7 +100,7 @@ def test_a_release_network_s_record_is_refused(tmp_path: Path) -> None:
 
 def test_the_molecule_guard_reads_the_evaluators_shape(tmp_path: Path) -> None:
     """A hold-out block as the evaluator writes it (v1.6's eval of 10 Dec): diag_rms holds the four families only."""
-    block = {"diag_rms": dict(BASE), "per_molecule": {"m1": 1.0, "m2": 2.0}, "dropped": 0}
+    block = {"diag_rms": dict(BASE), "per_molecule": {"m1": 1.0, "m2": 2.0}, "dropped": []}
     paths = []
     for i, molecules in enumerate((("m1", "m2"), ("m1", "m2"), ("m1", "m3"))):
         rec = {h: {**block, "per_molecule": dict.fromkeys(molecules, 1.0)} for h in R.HOLDOUTS}
