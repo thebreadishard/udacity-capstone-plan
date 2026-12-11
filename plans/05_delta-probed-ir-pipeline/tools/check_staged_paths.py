@@ -11,6 +11,7 @@ FORBIDDEN = [
     (re.compile(r"(^|/)psi4\.out$"), "psi4 scratch output"),
     (re.compile(r"\.out$"), "electronic-structure output file (75 MB benzene .out, 20 Sep 2026)"),
     (re.compile(r"(^|/)corpus/molecules/"), "live per-molecule run directory of the corpus factory"),
+    (re.compile(r"(^|/)corpus/molecules_symmetrized/"), "the symmetrized corpus: derived data (m05/symmetrize_corpus.py)"),
     (re.compile(r"(^|/)psi\.\d+\.clean$"), "psi4 scratch marker"),
     (re.compile(r"(^|/)timer\.dat$"), "psi4 timer file"),
     (re.compile(r"(^|/)corpus\.lock$"), "runner lock"),

@@ -79,6 +79,9 @@ plans/*/**/*.cmd.sh
 # every .out and every corpus/molecules/ folder, as tools/check_staged_paths.py refuses them
 plans/*/**/*.out
 plans/*/**/corpus/molecules/
+# the symmetrized corpus and its record (m05/symmetrize_corpus.py, TASKS 388): derived from corpus/molecules in under a minute
+plans/*/**/corpus/molecules_symmetrized/
+plans/*/**/corpus/molecules_symmetrized_record.json
 plans/*/**/*.psi4.log
 plans/*/**/worker_stdout.txt
 # a laptop run's live log (TASKS 195, 10 Nov 2026): a commit's pre-commit stash rewrote chain42.log and chain44.log under their runners;
