@@ -21,6 +21,7 @@ are the computation's and are copied as they are, so a symmetrized corpus drops 
 """
 from __future__ import annotations
 
+import filecmp
 import json
 import os
 import shutil
@@ -191,9 +192,16 @@ def tolerance_fault(d: Path) -> str | None:
 
 
 def is_symmetrized(d: Path) -> bool:
-    """Whether the folder's geometry is a symmetrized one (`symmetrized_folder` wrote it)."""
-    geometry = json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
-    return isinstance(geometry, dict) and MARK in geometry
+    """Whether the folder's geometry is a symmetrized one (`symmetrized_folder` wrote it). A folder whose computed files are set
+    aside while its geometry is not marked is neither: a symmetrization in place stopped half-way, and it is refused."""
+    d = Path(d)
+    geometry = json.loads((d / "geometry.json").read_text(encoding="utf-8"))
+    marked = isinstance(geometry, dict) and MARK in geometry
+    if not marked and (d / AS_COMPUTED).exists():
+        raise ValueError(f"{d} holds {AS_COMPUTED} and its geometry is not marked symmetrized: a symmetrization in place stopped "
+                         f"half-way, so some of its files may be averaged; copy the files of {AS_COMPUTED} back over the folder's "
+                         "and remove it")
+    return marked
 
 
 def _check_masses(masses: np.ndarray, maps: list[Map]) -> None:
@@ -246,6 +254,23 @@ def symmetrized_folder(src: Path, dst: Path) -> dict:
     return record
 
 
+def _put_back(d: Path, kept: Path, files: list[str]) -> list[str]:
+    """Undo a replacement that stopped: every file of `d` that is no longer its computed one in `kept` is moved back by rename
+    (nothing is written onto a file a reader holds, and such a file was not changed). What is moved back is decided by content,
+    not by a list of the replacements made: an interrupt can arrive after a rename and before it is noted. `kept` is removed
+    once every file is back; the files that could not be put back are returned, and `kept` then stays with their computed ones."""
+    left = []
+    for f in files:
+        try:
+            if not filecmp.cmp(d / f, kept / f, shallow=False):
+                os.replace(kept / f, d / f)
+        except OSError:
+            left.append(f)
+    if not left:
+        shutil.rmtree(kept)
+    return left
+
+
 def symmetrize_in_place(d: Path) -> dict:
     """Make the molecule folder `d` symmetric where it is (the m08 pipeline, before the network and the spectrum read it): its
     geometry, Hessians and polar tensors are replaced by the averaged ones, each computed file first copied into d/AS_COMPUTED.
@@ -266,15 +291,13 @@ def symmetrize_in_place(d: Path) -> dict:
         for f in files:
             shutil.copy2(d / f, aside / f)
         os.replace(aside, kept)       # whole: AS_COMPUTED never holds a partly copied file; a call running beside this one fails here
-        replaced = []
         try:
             for f in files:           # the mark last: a marked folder holds only averaged arrays
                 os.replace(work / "copy" / f, d / f)
-                replaced.append(f)
-        except BaseException:         # a file held open by a reader: what was replaced goes back, by rename — nothing can be
-            for f in replaced:        # written onto the held file, and it was not changed
-                os.replace(kept / f, d / f)
-            shutil.rmtree(kept)
+        except BaseException as fault:      # a file held open by a reader, or an interrupt
+            if left := _put_back(d, kept, files):
+                raise RuntimeError(f"{d}: the symmetrization stopped ({fault!r}) and {left} could not be put back; their computed "
+                                   f"files are in {kept}: copy them back over the folder's and remove it") from fault
             raise
     finally:
         shutil.rmtree(work, ignore_errors=True)

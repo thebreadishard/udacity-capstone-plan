@@ -471,8 +471,76 @@ def test_a_replace_that_fails_puts_the_computed_files_back(tmp_path: Path, monke
 
     monkeypatch.setattr(MS.os, "replace", no_move_onto_held)
     monkeypatch.setattr(MS.shutil, "copy2", no_write_onto_held)
-    with pytest.raises(PermissionError):
+    with pytest.raises(PermissionError, match="a reader holds the file open"):
         MS.symmetrize_in_place(d)
     assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))
     monkeypatch.setattr(MS.os, "replace", replace)
     assert MS.symmetrize_in_place(d)["maps"] == 24
+
+
+def three_hessians(tmp_path: Path) -> tuple[Path, dict[str, bytes]]:
+    """Benzene with its Hessian under three names, so a replacement has a first, a middle and a last file before the geometry."""
+    d = tmp_path / "run"
+    shutil.copytree(stored(BENZENE), d)
+    for name in sorted(set(MS.HESSIAN_FILES) - {RI.LOW_HESSIAN})[:2]:
+        shutil.copy2(d / RI.LOW_HESSIAN, d / name)
+    return d, {p.name: p.read_bytes() for p in d.iterdir()}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows refuses a rename onto a file another handle holds open")
+@pytest.mark.parametrize("position", [0, 1, 2, 3])
+def test_a_file_held_by_a_real_handle_leaves_the_folder_as_computed(tmp_path: Path, position: int) -> None:
+    d, before = three_hessians(tmp_path)
+    held = [*sorted(n for n in before if n in MS.HESSIAN_FILES), "geometry.json"][position]
+    with open(d / held, "rb"), pytest.raises(PermissionError):
+        MS.symmetrize_in_place(d)
+    assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))
+    assert MS.symmetrize_in_place(d)["maps"] == 24
+
+
+@pytest.mark.parametrize("position", [0, 3])
+def test_an_interrupt_right_after_a_rename_is_undone_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, position: int) -> None:
+    """The rename has happened and nothing has noted it: the way back finds the replaced file by its content."""
+    d, before = three_hessians(tmp_path)
+    hit = [*sorted(n for n in before if n in MS.HESSIAN_FILES), "geometry.json"][position]
+    replace = os.replace
+
+    def interrupted_after(src: str | Path, dst: str | Path) -> None:
+        replace(src, dst)
+        if Path(dst) == d / hit and Path(src).parent.name == "copy":
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(MS.os, "replace", interrupted_after)
+    with pytest.raises(KeyboardInterrupt):
+        MS.symmetrize_in_place(d)
+    assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))
+
+
+def test_a_way_back_that_fails_says_so_and_the_folder_is_refused_until_repaired(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The geometry cannot be replaced and one replaced Hessian cannot be moved back: the other files do go back, the computed
+    files stay set aside, the error names both faults, and no reader takes the folder for a computed or a symmetrized one."""
+    d, before = three_hessians(tmp_path)
+    stuck = sorted(n for n in before if n in MS.HESSIAN_FILES)[0]
+    replace = os.replace
+
+    def held(src: str | Path, dst: str | Path) -> None:
+        back = Path(src).parent.name == MS.AS_COMPUTED
+        if Path(dst) == d / "geometry.json" or (back and Path(dst) == d / stuck):
+            raise PermissionError("a reader holds the file open")
+        replace(src, dst)
+
+    monkeypatch.setattr(MS.os, "replace", held)
+    with pytest.raises(RuntimeError, match=rf"stopped \(PermissionError.*\['{stuck}'\] could not be put back") as caught:
+        MS.symmetrize_in_place(d)
+    assert isinstance(caught.value.__cause__, PermissionError)
+    now = {p.name: p.read_bytes() for p in d.iterdir() if p.is_file()}
+    assert [n for n in before if now[n] != before[n]] == [stuck] and not list(tmp_path.glob(".*"))
+    assert {p.name: p.read_bytes() for p in (d / MS.AS_COMPUTED).iterdir()}[stuck] == before[stuck]
+    monkeypatch.setattr(MS.os, "replace", replace)
+    with pytest.raises(ValueError, match="stopped half-way"):
+        MS.is_symmetrized(d)
+    for symmetrize in (False, True):
+        with pytest.raises(ValueError, match="stopped half-way"), RI.molecule_as_read(d, symmetrize):
+            pass
+    with pytest.raises(FileExistsError, match="copy its files back"):
+        MS.symmetrize_in_place(d)
