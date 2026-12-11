@@ -271,7 +271,7 @@ def test_the_corpus_tool_refuses_a_stale_copy(tmp_path: Path, monkeypatch: pytes
     with pytest.raises(ValueError, match="its source has gained"):
         SC.main([str(src), str(dst)])
     (src / BENZENE / "hessian_wb97x_analytic.npz").unlink()
-    monkeypatch.setattr(MS, "IMAGE_TOL_BOHR", 3e-3)
+    monkeypatch.setattr(MS, "SYMMETRIZE_TOL_BOHR", 1e-3)
     with pytest.raises(ValueError, match="today's tolerance"):
         SC.main([str(src), str(dst)])
 
@@ -341,3 +341,15 @@ def test_the_corpus_tool_refuses_its_source_as_output_and_leaves_foreign_dot_fol
 def test_no_networks_named_is_said_so() -> None:
     with pytest.raises(ValueError, match="no networks named"):
         PIPE.reads_symmetrized(())
+
+
+def test_the_symmetrization_has_its_own_tolerance_and_the_image_search_keeps_the_gates() -> None:
+    """3e-3 bohr averages what the stored precision explains; a near-symmetry between 3e-3 and 1e-2 is still a candidate image for the
+    gate, but the molecule is not averaged over it."""
+    assert (MS.SYMMETRIZE_TOL_BOHR, MS.IMAGE_TOL_BOHR) == (3e-3, 1e-2)
+    symbols, x = ["O", "H", "H"], np.array([[0.0, 0.0, 0.0], [1.8, 0.0, 0.0], [-0.45, 1.745, 0.0]])
+    x[2] *= 1 + 0.006 / np.linalg.norm(x[2])                   # one O-H bond 6e-3 bohr longer than the other
+    assert len(MS.distance_symmetries(symbols, x)) == 2 and len(MS.distance_symmetries(symbols, x, MS.SYMMETRIZE_TOL_BOHR)) == 1
+    y, maps = MS.symmetrized_geometry(symbols, x)
+    assert len(maps) == 2 and np.abs(y - x).max() < 1e-12      # the identity and the plane's reflection: the bonds stay unequal
+    assert len(MS.symmetrized_geometry(symbols, x, MS.IMAGE_TOL_BOHR)[1]) == 4

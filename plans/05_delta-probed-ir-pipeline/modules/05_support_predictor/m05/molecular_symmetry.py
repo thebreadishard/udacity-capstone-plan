@@ -7,8 +7,13 @@ exact ties, so any writing of it gives the same inputs or a symmetry image of th
 'Decimals').
 
 A symmetry here is a permutation s of like atoms with an orthogonal map R, x[s] = x Rᵀ (centred coordinates), that keeps every
-interatomic distance to IMAGE_TOL_BOHR. A planar molecule has two maps per permutation, R and R σ with σ the reflection through its
+interatomic distance to a tolerance. A planar molecule has two maps per permutation, R and R σ with σ the reflection through its
 plane, so both are taken: the set is then a group, which an average needs to be exactly invariant.
+
+Two tolerances. A molecule is averaged over the symmetries within SYMMETRIZE_TOL_BOHR, three times the precision the geometries
+are stored to: over the corpus 1e-2 averaged the finite-difference noise of the Hessians no better, and moved 87 more molecules
+by over 1e-3 bohr (TASKS 389; the same record, 'Labels and tolerance'). The invariance gate's search for candidate images keeps
+the wider IMAGE_TOL_BOHR, where the inputs then decide.
 
 `symmetrized_folder` writes a corpus folder's symmetric copy: the geometry, every Cartesian Hessian (raw and projected) and every atomic
 polar tensor averaged over the same maps. The other arrays — energies, the stored frequencies that flag imaginary modes, intensities —
@@ -25,7 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
-IMAGE_TOL_BOHR = 1e-2   # candidate symmetries: every distance kept to this
+IMAGE_TOL_BOHR = 1e-2   # the gate's candidate images: every distance kept to this
+SYMMETRIZE_TOL_BOHR = 3e-3   # the symmetries a molecule is averaged over (1e-3 loses a mirror of one of the gate's eleven molecules)
 MAX_IMAGES = 1024       # a molecule with more symmetries than this is refused rather than searched without end
 CONVERGED_BOHR = 1e-12  # the averaging is repeated, the maps refitted each time, until no atom moves by more than this
 MAX_SWEEPS = 500
@@ -94,7 +100,7 @@ def symmetry_images(symbols: Sequence[str], coords: np.ndarray, tol: float = IMA
     return out
 
 
-def plane_reflection(x: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> np.ndarray | None:
+def plane_reflection(x: np.ndarray, tol: float = SYMMETRIZE_TOL_BOHR) -> np.ndarray | None:
     """The reflection through the plane of a centred planar geometry (every atom within `tol` of it); None if it is not planar. A
     linear geometry is refused: its maps form a continuous group, which an average over a list cannot represent."""
     _U, sv, Vt = np.linalg.svd(x, full_matrices=True)
@@ -106,7 +112,7 @@ def plane_reflection(x: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> np.ndarray |
     return np.eye(3) - 2.0 * np.outer(Vt[2], Vt[2])
 
 
-def group_maps(x: np.ndarray, perms: list[np.ndarray], tol: float = IMAGE_TOL_BOHR) -> list[Map]:
+def group_maps(x: np.ndarray, perms: list[np.ndarray], tol: float = SYMMETRIZE_TOL_BOHR) -> list[Map]:
     """Every (s, R) of the permutations on the centred geometry x, both maps of each when x is planar."""
     sigma = plane_reflection(x, tol)
     maps = []
@@ -118,7 +124,7 @@ def group_maps(x: np.ndarray, perms: list[np.ndarray], tol: float = IMAGE_TOL_BO
     return maps
 
 
-def symmetrized_geometry(symbols: Sequence[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> tuple[np.ndarray, list[Map]]:
+def symmetrized_geometry(symbols: Sequence[str], coords: np.ndarray, tol: float = SYMMETRIZE_TOL_BOHR) -> tuple[np.ndarray, list[Map]]:
     """(the geometry averaged over its symmetries, centroid kept; the maps on it). The permutations are found once, on the given
     geometry; the average is repeated with their orthogonal maps refitted on each result until it no longer moves, since maps fitted
     on a noisy geometry are not quite a group; the final maps must carry the result onto itself to EXACT_BOHR."""
@@ -207,7 +213,7 @@ def symmetrized_folder(src: Path, dst: Path) -> dict:
     x = np.asarray(g["coords_bohr"], float)
     y, maps = symmetrized_geometry(g["symbols"], x)
     _check_masses(np.asarray(g["masses_amu"], float), maps)
-    record = {"maps": len(maps), "planar": plane_reflection(y - y.mean(axis=0)) is not None, "tol_bohr": IMAGE_TOL_BOHR,
+    record = {"maps": len(maps), "planar": plane_reflection(y - y.mean(axis=0)) is not None, "tol_bohr": SYMMETRIZE_TOL_BOHR,
               "moved_bohr": float(np.abs(y - x).max()), "averaged": {}, "not_carried": []}
     tmp = Path(tempfile.mkdtemp(prefix=f".{dst.name}.", dir=dst.parent))
     try:

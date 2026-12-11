@@ -38,8 +38,8 @@ def stale_reason(src: Path, copy: Path) -> str | None:
     mark = json.loads((copy / "geometry.json").read_text(encoding="utf-8")).get(MS.MARK)
     if mark is None:
         return "its geometry.json carries no symmetry record"
-    if mark["tol_bohr"] != MS.IMAGE_TOL_BOHR:
-        return f"made at {mark['tol_bohr']} bohr, today's tolerance is {MS.IMAGE_TOL_BOHR}"
+    if mark["tol_bohr"] != MS.SYMMETRIZE_TOL_BOHR:
+        return f"made at {mark['tol_bohr']} bohr, today's tolerance is {MS.SYMMETRIZE_TOL_BOHR}"
     missing = [f for f in MS.carried_files(src) if not (copy / f).is_file()]
     return f"its source has gained {missing}" if missing else None
 
@@ -83,7 +83,7 @@ def symmetrize_all(src: Path, dst: Path) -> dict:
                   f"refused {len(refused)}, {time.time() - t0:.0f} s", flush=True)
     return {"source": str(src), "output": str(dst), "folders": len(folders), "written": written, "kept_from_before": kept,
             "skipped_no_geometry": skipped, "refused": refused, "staging_folders_removed": leftovers,
-            "maps_written": dict(sorted(maps.items())), "largest_move_bohr_written": moved, "tol_bohr": MS.IMAGE_TOL_BOHR}
+            "maps_written": dict(sorted(maps.items())), "largest_move_bohr_written": moved, "tol_bohr": MS.SYMMETRIZE_TOL_BOHR}
 
 
 def write_record(path: Path, record: dict) -> None:
