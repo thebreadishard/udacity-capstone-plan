@@ -31,6 +31,7 @@ import e7_t2_posthoc as PH
 import e7_t2_sqm as T2
 import holdout_twins as HT
 import internal_coords as IC
+import molecular_symmetry as MS
 import network_kind as NK
 import rungC_history as RH
 import rungC_intensities as RI
@@ -612,11 +613,17 @@ def record_paths(prefix) -> tuple[Path, Path]:
     return Path(f"{prefix}.json"), Path(f"{prefix}.md")
 
 
-def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.PrimitiveSettings = IC.CARRIED) -> tuple:
+def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.PrimitiveSettings = IC.CARRIED,
+                symmetrized: bool = False) -> tuple:
     """The corpus as the trainer sees it: the rung-B loader's entries, E6's splits, the analytic second-route Hessians substituted where both exist
     (`--use-analytic`), molecules with an imaginary mode dropped, and the atomic polar tensors attached where a passed file exists (CPHF route first).
-    Returns (mols, test_a, test_b, cores, pool, substituted). `settings` builds each entry's B (the model's, for a saved model's read)."""
+    Returns (mols, test_a, test_b, cores, pool, substituted). `settings` builds each entry's B (the model's, for a saved model's read).
+    `symmetrized` says whether the folders must be symmetrized ones (TASKS 388); a folder of the other kind is refused."""
     mols = T2.load(molecules, analytic_only_ok=use_analytic, settings=settings)   # analytic-only folders only under --use-analytic (TASKS 49)
+    if wrong := [i for i in mols if MS.is_symmetrized(Path(molecules) / i) != symmetrized]:
+        kind = "not symmetrized" if symmetrized else "symmetrized"
+        hint = "--symmetrize reads the output of m05/symmetrize_corpus.py" if symmetrized else "a symmetrized corpus needs --symmetrize"
+        raise ValueError(f"{len(wrong)} of {len(mols)} folders in {molecules} are {kind} (first {wrong[0]}): {hint}")
     test_a, test_b, cores, pool = E6.splits(mols)
     substituted = []
     if use_analytic:
@@ -732,16 +739,18 @@ def primitive_record(primitives: IC.PrimitiveSettings) -> dict:
 
 def cache_pattern(cfg) -> str:
     """The target cache's pattern name: the pattern, the angle choice where it is not geomeTRIC's and the linear reference where it is
-    not the lab's (each changes B, so the targets)."""
+    not the lab's (each changes B, so the targets), and the symmetrized molecules' (TASKS 388: another geometry and other labels)."""
     name = cfg.pattern if cfg.primitives.angle_choice == "geometric" else f"{cfg.pattern}-{cfg.primitives.angle_choice}"
-    return name if cfg.primitives.linear_reference == "lab" else f"{name}-molecule-reference"
+    name = name if cfg.primitives.linear_reference == "lab" else f"{name}-molecule-reference"
+    return f"{name}-symmetrized" if cfg.symmetrize else name
 
 
 def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, args: dict, n: int, seed: int,   # noqa: PLR0913  the record's fields
-                      train_ids: list | None = None, primitives: IC.PrimitiveSettings = IC.CARRIED) -> None:
+                      train_ids: list | None = None, primitives: IC.PrimitiveSettings = IC.CARRIED, symmetrize: bool = False) -> None:
     """The trained hybrid model with everything needed to rebuild it — state (buffers included), the loss settings, constructor arguments, the
     run's arguments and provenance (decision 55), and the pool it was trained on (inner validation included), so a later read does not
-    re-derive it from a grown corpus. The primitive settings are top-level keys only when they are not the carried ones; they come from
+    re-derive it from a grown corpus. The primitive settings, and `symmetrize` (TASKS 388), are top-level keys only when they are not the
+    carried ones; the primitive settings come from
     `primitives`, not from `args`, because `sign_free` is derived, and `args` must rebuild a TrainConfig (the release chain)."""
     ctor = dict(aggregation=args["aggregation"], tensor_input=bool(args["tensor_input"]), sqm_scale=bool(args["sqm_scale"]),
                 n_pair_features=int(model.n_pair_features), hidden=int(model.head[0].out_features), n_s=int(model.body.blocks[0].n_s),
@@ -751,7 +760,7 @@ def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, 
                 "aux_class_scale": None if loss.class_scale is None else loss.class_scale.clone(),
                 "kring_weight": float(loss.kring_weight), "kdiag_weight": float(loss.kdiag_weight), "kdiag_mode": loss.kdiag_mode,
                 "pattern": args["pattern"], "aux_target": args["aux_target"], "ls_lam": args["ls_lam"], "head": args["head"],
-                **primitive_record(primitives),
+                **primitive_record(primitives), **({"symmetrize": True} if symmetrize else {}),
                 "n": n, "seed": seed, "args": args, "provenance": provenance(),
                 "train_ids": None if train_ids is None else list(train_ids)}, path)
 
@@ -782,6 +791,7 @@ class TensorSettings:
     ls_lam: float | None
     zero_hlow: bool = False
     primitives: IC.PrimitiveSettings = IC.CARRIED
+    symmetrize: bool = False
 
 
 def record_primitives(record: dict) -> IC.PrimitiveSettings:
@@ -808,7 +818,15 @@ def shared_primitives(records: list[dict]) -> IC.PrimitiveSettings:
 def tensor_config(record: dict) -> TensorSettings:
     """The tensor settings of a saved model (`load_hybrid_model`'s record), with the low level as it is."""
     return TensorSettings(aux=record["aux_mode"], head=record["head"], pattern=record["pattern"], aux_target=record["aux_target"],
-                          ls_lam=record["ls_lam"], primitives=record_primitives(record))
+                          ls_lam=record["ls_lam"], primitives=record_primitives(record), symmetrize=record_symmetrize(record))
+
+
+def record_symmetrize(record: dict) -> bool:
+    """Whether a saved model reads symmetrized molecules: the key is written only when it does (`save_hybrid_model`), so a record
+    without it — every one before TASKS 388 — reads them as they are."""
+    if "symmetrize" in record and record["symmetrize"] is not True:
+        raise ValueError(f"the model record's symmetrize is {record['symmetrize']!r}: only True is ever written")
+    return "symmetrize" in record
 
 
 def freeze_for_transfer(model: HybridDeltaFModel) -> list:
@@ -857,7 +875,7 @@ class Corpus:
 
 def select_corpus(cfg: TrainConfig, log) -> Corpus:
     """The corpus, its pool and hold-outs under the run's split, ablations and modes (--smoke, --overfit-one)."""
-    mols, test_a, test_b, cores, pool, substituted = load_corpus(cfg.molecules, cfg.use_analytic, log, cfg.primitives)
+    mols, test_a, test_b, cores, pool, substituted = load_corpus(cfg.molecules, cfg.use_analytic, log, cfg.primitives, cfg.symmetrize)
     nat = {i: len(m["masses"]) for i, m in mols.items()}
     if cfg.split == "e6" and cfg.pool_layers:
         keep = set(cfg.pool_layers.split(","))
@@ -1109,7 +1127,8 @@ def train_and_read(cfg: TrainConfig, corpus: Corpus, tensors: dict, n: int, seed
         unused |= set() if cfg.sign_carrier else {"sign_carrier"}
         unused.add("event_log")                                          # where the curves go says nothing about the model
         unused |= set(PRIMITIVE_KEYS) if cfg.primitives == IC.CARRIED else set()
-        save_hybrid_model(model, trained.loss, path, cfg.model_dump(exclude=unused), n, seed, train_ids=tr, primitives=cfg.primitives)
+        save_hybrid_model(model, trained.loss, path, cfg.model_dump(exclude=unused), n, seed, train_ids=tr, primitives=cfg.primitives,
+                          symmetrize=cfg.symmetrize)
         log(f"  model saved: {path}")
     out = {"seed": seed, "train_history": trained.history, "output_scale": trained.output_scale, "class_scale": trained.class_scale,
            "aux_class_scale": None if trained.loss.class_scale is None else trained.loss.class_scale.tolist(),

@@ -74,6 +74,7 @@ M05 = PLAN / "modules" / "05_support_predictor"
 for _p in (M05 / "m05", M05 / "corpus", PLAN / "probes", PLAN / "src"):
     sys.path.insert(0, str(_p))
 import model_registry as MR  # noqa: E402  (module 05's code is not a package)
+import molecular_symmetry as MS  # noqa: E402
 import network_kind as NK  # noqa: E402
 import run_corpus as RC  # noqa: E402
 import rungC_infer as RI  # noqa: E402
@@ -600,6 +601,22 @@ def load_networks(models: tuple[Path, ...]) -> list[tuple[Any, Any]]:
     return loaded
 
 
+def symmetrized_input(models: tuple[Path, ...], d: Path) -> dict | None:
+    """Between the low level and the network (TASKS 388): under networks that read symmetrized molecules, the folder's molecule is made
+    exactly symmetric where it is — geometry, Hessian and APT averaged over its symmetries, the computed files kept in its
+    `as_computed` folder — so that the network, the spectrum and the licence's own spread read one molecule. Returns geometry.json's
+    symmetry record, or None under networks that read molecules as they are."""
+    return MS.symmetrize_in_place(d) if reads_symmetrized(models) else None
+
+
+def reads_symmetrized(models: tuple[Path, ...]) -> bool:
+    """Whether these networks read symmetrized molecules (TASKS 388); networks of both kinds are refused."""
+    kinds = {RT.record_symmetrize(RT.load_hybrid_model(p)[1]) for p in models}
+    if len(kinds) != 1:
+        raise ValueError("the networks read molecules two ways (symmetrized and as they are): one molecule cannot serve both")
+    return kinds.pop()
+
+
 def seed_corrections(networks: list[tuple[Any, Any]], d: Path) -> list[np.ndarray]:
     """Each seed's ΔH (Cartesian, hartree/bohr², the low level's frame) for the molecule of folder `d`: its geometry.json and its
     low-level Hessian, as `rungC_infer` reads them."""
@@ -806,6 +823,7 @@ def _steps(cfg: PipelineConfig, deliver: Deliver | None, started: list[Progress]
     psi4, check, reused = low_level_files(cfg, seconds, progress)
     t = time.time()
     progress.start("network")
+    symmetry = symmetrized_input(cfg.models, d)
     dH, dH_seeds = correction(cfg.models, d)
     save_correction(d, dH, dH_seeds, cfg.models)
     progress.done("network")
@@ -818,7 +836,7 @@ def _steps(cfg: PipelineConfig, deliver: Deliver | None, started: list[Progress]
            "input": {"smiles": cfg.smiles, "xyz": cfg.xyz, "xyz_atom_order": xyz_order(cfg) if cfg.xyz is not None else None},
            "settings": cfg.model_dump(mode="json"), "admission": adm.record(),
            "deck": {"file": str(RC.DECK), "sha16": sha16(RC.DECK)}, "optimisation": {k: psi4.get(k) for k in ("e_opt", "timings_s", "opt_options")},
-           "low_level": check, "reuse": reused, "seconds": seconds, "spectra": out, "provenance": launched, "deliveries": []}
+           "low_level": check, "reuse": reused, "symmetry": symmetry, "seconds": seconds, "spectra": out, "provenance": launched, "deliveries": []}
     ctx = Delivering(d, t0, deliver, progress)
     if not cfg.anharmonic:
         _deliver(rec, ONLY_DELIVERY, ctx)

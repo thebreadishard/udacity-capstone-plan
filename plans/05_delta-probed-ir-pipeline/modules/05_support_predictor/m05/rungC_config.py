@@ -102,6 +102,7 @@ class TrainConfig(BaseModel):
     hybrid_hidden: int = Field(HYBRID_HIDDEN, ge=1)
     pattern: Literal["c", "d", "e", "f"] = "c"
     angle_choice: str = "geometric"                                     # TASKS 149, 382: one of ANGLE_CHOICES
+    symmetrize: bool = False                                            # TASKS 388: train on a symmetrized corpus, read symmetrized
     dihedral_encoding: Literal["raw", "cos", "cossin"] = "raw"
     linear_reference: Literal["lab", "molecule"] = "lab"               # TASKS 349: "molecule" turns linear bends with the molecule
     aux_target: Literal["projected", "ls", "kfit"] = "projected"
@@ -411,6 +412,10 @@ def _add_primitive_options(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--linear-reference", default="lab", choices=["lab", "molecule"],
                     help="TASKS 349: the reference vector of a linear centre's two bends — 'molecule' = from the atoms around it, so the "
                          "bends turn with the molecule; 'lab' = geomeTRIC's lab axis (the carried models)")
+    ap.add_argument("--symmetrize", action="store_true",
+                    help="TASKS 388: the molecules are averaged over their symmetries before their inputs are built — the corpus "
+                         "must be a symmetrized one (m05/symmetrize_corpus.py; refused otherwise) and a saved model symmetrizes "
+                         "what it reads, so the inputs no longer depend on the decimals of a symmetric molecule")
 
 
 def build_parser(description: str) -> argparse.ArgumentParser:

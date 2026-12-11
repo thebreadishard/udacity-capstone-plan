@@ -43,5 +43,5 @@ repos:
         name: network inputs independent of how a molecule is written
         entry: python plans/05_delta-probed-ir-pipeline/probes/input_invariance.py --guarded
         language: system
-        files: ^plans/05_delta-probed-ir-pipeline/(modules/05_support_predictor/m05/(internal_coords|e7_t2_sqm|e7_t2_posthoc|e7_rungB_pairs|rungC_hybrid|rungC_train|rungC_infer|rungC_config|rungC_equivariant|rungC_targets)\.py|probes/(invariance_gate|input_invariance|chain_runner|network_invariance_check)\.py|probes/runs/.*\.json|tests/data/order_invariance_corpus/.*)$
+        files: ^plans/05_delta-probed-ir-pipeline/(modules/05_support_predictor/m05/(internal_coords|e7_t2_sqm|e7_t2_posthoc|e7_rungB_pairs|rungC_hybrid|rungC_train|rungC_infer|rungC_config|rungC_equivariant|rungC_targets|molecular_symmetry)\.py|probes/(invariance_gate|input_invariance|chain_runner|network_invariance_check)\.py|probes/runs/.*\.json|tests/data/order_invariance_corpus/.*)$
         pass_filenames: false

@@ -299,11 +299,13 @@ def check_package(holdouts: dict, package: Path) -> dict:
 def read_holdouts(cfg: Config, models: tuple[Path, ...], sets: dict[str, tuple[str, list[str]]]) -> dict:
     """Every hold-out molecule read once, then per hold-out and family the summary."""
     total, done, out = sum(len(ids) for _, ids in sets.values()), 0, {}
+    symmetrized = P.reads_symmetrized(models)     # TASKS 388: such networks are read on the symmetrized molecule, as the product reads it
     for h, (key, ids) in sets.items():
         reads, hashes = [], {}
         for i in ids:
             folder = cfg.m05 / "corpus" / "molecules" / i
-            reads.append(molecule_read(folder, models))
+            with P.RI.molecule_as_read(folder, symmetrized) as read_folder:
+                reads.append(molecule_read(read_folder, models))
             hashes[i] = {name: P.sha16(folder / name) for name in LABELS}
             done += 1
             print(f"product-error {done}/{total} ({h}) {i}", flush=True)

@@ -41,6 +41,7 @@ class VersionRead:
 READS = {
     "v16": VersionRead("v1.6", "v1.5", "out/v16/eval_v16_seed{}.json", "out/v16/eval_v15_seed{}.json", "out/v16/v16_read.json", "TASKS 349"),
     "v17": VersionRead("v1.7", "v1.6", "out/v17/eval_v17_seed{}.json", "out/v17/eval_v16_seed{}.json", "out/v17/v17_read.json", "TASKS 382"),
+    "v18": VersionRead("v1.8", "v1.7", "out/v18/eval_v18_seed{}.json", "out/v17/eval_v17_seed{}.json", "out/v18/v18_read.json", "TASKS 388"),
 }
 
 

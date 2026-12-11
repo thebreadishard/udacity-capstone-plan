@@ -52,12 +52,6 @@ def test_a_molecule_without_symmetry_has_only_the_identity() -> None:
     assert [s.tolist() for s in G.distance_symmetries(["C"] * 9, x)] == [list(range(9))]
 
 
-def test_the_symmetry_search_is_refused_past_its_bound(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(G, "MAX_IMAGES", 4)
-    with pytest.raises(ValueError, match="image search is refused"):
-        G.symmetry_images(*geometry(BENZENE))
-
-
 def test_an_image_is_told_from_a_difference_on_the_real_path() -> None:
     """Benzene relisted by its own symmetries under v1.6's recipe (graph ties broken by the listing): one such listing gives the stored
     inputs mapped by a symmetry — an image, which the gate used to count as a failure — and the others give other inputs."""

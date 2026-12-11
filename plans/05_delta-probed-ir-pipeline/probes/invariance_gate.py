@@ -43,7 +43,9 @@ import numpy as np
 
 PLAN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLAN / "modules" / "08_industry_synthesis"), str(PLAN / "probes"), str(PLAN / "src")]
+import molecular_symmetry as MS  # noqa: E402  (m05, on the path through m08.pipeline)
 from m08 import pipeline as P  # noqa: E402
+from molecular_symmetry import IMAGE_TOL_BOHR, distance_symmetries, symmetry_images  # noqa: E402,F401  (m05; the gate's names)
 from network_invariance_check import random_rotation, smiles_like_order, transformed  # noqa: E402
 from rungC_hybrid import head_low_inputs, sign_rows  # noqa: E402  (on the path through m08.pipeline)
 from rungC_intensities import mode_intensities  # noqa: E402  (on the path through m08.pipeline)
@@ -55,9 +57,8 @@ BAND_TOL_CM = 0.01     # the printed precision (the design note's 'every printed
 ROW_MATCH = 1e-5       # |cos| of two B rows above 1 - ROW_MATCH and their lengths within ROW_MATCH: the same primitive
 MIRROR = np.diag([1.0, 1.0, -1.0])
 RIGID_MOTIONS = 6       # translations and rotations of a non-linear molecule
-IMAGE_TOL_BOHR = 1e-2   # candidate symmetries: every distance kept to this; the inputs then decide at INPUT_RTOL, so a near-symmetry
-                        # above about 1e-4 bohr still differs
-MAX_IMAGES = 1024       # a molecule with more symmetries than this is refused rather than searched without end
+# The candidate symmetries keep every distance to IMAGE_TOL_BOHR; the inputs then decide at INPUT_RTOL, so a near-symmetry above
+# about 1e-4 bohr still differs.
 
 # The registered set (TASKS 349): a linear group, out-of-plane coordinates, symmetric molecules, ties, and one control without graph ties.
 MOLECULES = {
@@ -159,15 +160,15 @@ def stored_columns(B: np.ndarray, pres: Presentation) -> np.ndarray:
     return rows.reshape(k, 3 * n)
 
 
-def match_primitives(B_ref: np.ndarray, B_cur: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+def match_primitives(B_ref: np.ndarray, B_cur: np.ndarray, row_match: float = ROW_MATCH) -> tuple[np.ndarray, np.ndarray, int]:
     """(index of the presented primitive for each stored one or -1, its sign s_p, how many stored primitives share their presented row
-    with another and are left unmatched): rows equal up to sign — direction and length — are the same primitive."""
+    with another and are left unmatched): rows equal up to sign — direction and length, to `row_match` — are the same primitive."""
     norm_ref, norm_cur = np.linalg.norm(B_ref, axis=1), np.linalg.norm(B_cur, axis=1)
     a, b = B_ref / norm_ref[:, None], B_cur / norm_cur[:, None]
     cos = a @ b.T
     best = np.argmax(np.abs(cos), axis=1)
     value = cos[np.arange(len(best)), best]
-    found = (np.abs(value) > 1 - ROW_MATCH) & (np.abs(norm_cur[best] / norm_ref - 1.0) < ROW_MATCH)
+    found = (np.abs(value) > 1 - row_match) & (np.abs(norm_cur[best] / norm_ref - 1.0) < row_match)
     rows, counts = np.unique(best[found], return_counts=True)
     shared = found & np.isin(best, rows[counts > 1])
     found &= ~shared
@@ -213,11 +214,11 @@ def pair_rows(t: dict, to_ref: np.ndarray | None) -> dict:
     return rows
 
 
-def primitive_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
+def primitive_gaps(ref: dict, cur: dict, pres: Presentation, row_match: float = ROW_MATCH) -> dict:
     """The primitive tensors under the declared gauge, over the primitives matched on both sides: B, F_int and psin up to order and
     sign, every other head input up to order only."""
     B_ref = stored_columns(ref["B"], pres)
-    pi, s, shared = match_primitives(B_ref, cur["B"])
+    pi, s, shared = match_primitives(B_ref, cur["B"], row_match)
     m = np.flatnonzero(pi >= 0)
     c, sm = pi[m], s[m]
     gaps = {"primitives_stored": len(pi), "primitives_presented": len(cur["B"]), "primitives_unmatched": int((pi < 0).sum()) - shared,
@@ -261,64 +262,17 @@ GAUGE_FREE = ("F_int_raw", "B_rows_flipped", "pairs_reversed", "primitives_store
 COUNTED = ("primitives_unmatched", "primitives_ambiguous", "pairs_one_side", "uncarried_rows_flipped")
 
 
-def failing_inputs(gaps: dict) -> list[str]:
-    """The judged inputs of one presentation that break the gauge."""
+def failing_inputs(gaps: dict, rtol: float = INPUT_RTOL) -> list[str]:
+    """The judged inputs of one presentation that break the gauge: a count above zero, a gap above `rtol`."""
     bad = [k for k in COUNTED if gaps.get(k, 0)]
     if gaps["primitives_stored"] != gaps["primitives_presented"]:
         bad.append("primitive_count")
-    return bad + [k for k, v in gaps.items() if k not in GAUGE_FREE and k not in COUNTED and v > INPUT_RTOL]
+    return bad + [k for k, v in gaps.items() if k not in GAUGE_FREE and k not in COUNTED and v > rtol]
 
 
-def input_verdict(gaps: dict) -> bool:
-    """True when every judged input agrees: no primitive or pair on one side only, none ambiguous, every gap within INPUT_RTOL."""
-    return not failing_inputs(gaps)
-
-
-def distance_symmetries(symbols: list[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> list[np.ndarray]:
-    """Every permutation s of like atoms with |D[i, k] - D[s[i], s[k]]| <= tol for all atom pairs, the identity included (depth-first,
-    each atom's candidates narrowed to like atoms whose sorted distances agree to tol)."""
-    x = np.asarray(coords, float)
-    n = len(x)
-    D = np.linalg.norm(x[:, None] - x[None], axis=-1)
-    rows = np.sort(D, axis=1)
-    kinds = np.asarray([s.upper() for s in symbols])
-    candidates = [np.flatnonzero((kinds == kinds[i]) & (np.abs(rows - rows[i]).max(axis=1) <= tol)) for i in range(n)]
-    found: list[np.ndarray] = []
-    perm, used = np.full(n, -1), np.zeros(n, dtype=bool)
-
-    def extend(i: int) -> None:
-        if i == n:
-            if len(found) >= MAX_IMAGES:
-                raise ValueError(f"more than {MAX_IMAGES} symmetries within {tol} bohr: the image search is refused")
-            found.append(perm.copy())
-            return
-        for j in candidates[i]:
-            if used[j] or (i and np.abs(D[i, :i] - D[j, perm[:i]]).max() > tol):
-                continue
-            perm[i], used[j] = j, True
-            extend(i + 1)
-            used[j] = False
-        perm[i] = -1
-
-    extend(0)
-    return found
-
-
-def symmetry_images(symbols: list[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> list[tuple[np.ndarray, np.ndarray]]:
-    """(s, R) for every symmetry but the identity: x[s] = x Rᵀ to `tol` (centred coordinates, R orthogonal, proper or improper; the
-    least-squares R of the permuted geometry onto the stored one). A planar molecule's s has two maps, R and its reflection through the
-    plane; one is tried, so an image that needs the other is reported as a difference — an error on the safe side."""
-    x = np.asarray(coords, float) - np.mean(coords, axis=0)
-    out = []
-    for s in distance_symmetries(symbols, x, tol):
-        if np.array_equal(s, np.arange(len(s))):
-            continue
-        U, _sv, Vt = np.linalg.svd(x.T @ x[s])
-        R = (U @ Vt).T
-        if np.abs(x @ R.T - x[s]).max() > 10 * tol:
-            raise ValueError("a distance-keeping permutation without an orthogonal map onto it: the geometry is not rigid")
-        out.append((s, R))
-    return out
+def input_verdict(gaps: dict, rtol: float = INPUT_RTOL) -> bool:
+    """True when every judged input agrees: no primitive or pair on one side only, none ambiguous, every gap within `rtol`."""
+    return not failing_inputs(gaps, rtol)
 
 
 def image_presentation(pres: Presentation, s: np.ndarray, R: np.ndarray) -> Presentation:
@@ -327,19 +281,20 @@ def image_presentation(pres: Presentation, s: np.ndarray, R: np.ndarray) -> Pres
     return Presentation(pres.kind, s[pres.perm], pres.M @ R.T)
 
 
-def input_gaps(ref: dict, cur: dict, pres: Presentation) -> dict:
-    return {**atom_gaps(ref, cur, pres), **primitive_gaps(ref, cur, pres)}
+def input_gaps(ref: dict, cur: dict, pres: Presentation, row_match: float = ROW_MATCH) -> dict:
+    return {**atom_gaps(ref, cur, pres), **primitive_gaps(ref, cur, pres, row_match)}
 
 
-def judged_inputs(ref: dict, cur: dict, pres: Presentation, images: list[tuple[np.ndarray, np.ndarray]]) -> tuple[str, dict, list[int] | None]:
+def judged_inputs(ref: dict, cur: dict, pres: Presentation, images: list[tuple[np.ndarray, np.ndarray]],
+                  rtol: float = INPUT_RTOL, row_match: float = ROW_MATCH) -> tuple[str, dict, list[int] | None]:
     """(`same`, `image` or `differs`; the gaps judged — the image's when one agrees; the image's atom map): the listing's own atom map
     first, then every symmetry of the stored molecule."""
-    gaps = input_gaps(ref, cur, pres)
-    if input_verdict(gaps):
+    gaps = input_gaps(ref, cur, pres, row_match)
+    if input_verdict(gaps, rtol):
         return "same", gaps, None
     for s, R in images:
-        image = input_gaps(ref, cur, image_presentation(pres, s, R))
-        if input_verdict(image):
+        image = input_gaps(ref, cur, image_presentation(pres, s, R), row_match)
+        if input_verdict(image, rtol):
             return "image", image, s.tolist()
     return "differs", gaps, None
 
@@ -414,6 +369,14 @@ class Networks:
     def corrections(self, d: Path) -> dict:
         return {k: P.seed_corrections(nets, d) for k, nets in self.by_kind.items()}
 
+    @property
+    def symmetrize(self) -> bool:
+        """Whether the networks read symmetrized molecules (TASKS 388); networks of both kinds are refused."""
+        kinds = {cfg.symmetrize for nets in self.by_kind.values() for _m, cfg in nets}
+        if len(kinds) != 1:
+            raise ValueError("the networks read molecules two ways (symmetrized and as they are); the gate compares one")
+        return kinds.pop()
+
     def tensors(self, d: Path) -> dict:
         """One kind's first seed's input tensors (every carried seed of a version shares its tensor settings; checked at load)."""
         settings = {repr(cfg) for nets in self.by_kind.values() for _m, cfg in nets}
@@ -431,8 +394,32 @@ def head_inputs(d: Path, cfg: object, head: Head) -> dict:
     return {**numpy_of(t), "x_low": x_low.numpy().astype(float), "carried": head.carried_rows(t), "sign_carrier": head.sign_carrier}
 
 
+def molecule_as_judged(src: Path, symmetrize: bool, tmp: Path) -> Path:
+    """The folder a check presents: `src`, or under networks that read symmetrized molecules (TASKS 388) its symmetric copy in `tmp` —
+    the molecule those networks read, whose presentations stay exactly symmetric (geometry.json keeps the mark)."""
+    if not symmetrize:
+        return src
+    MS.symmetrized_folder(src, tmp / src.name)
+    return tmp / src.name
+
+
+def judging_images(symbols: list[str], coords: np.ndarray, symmetrized: bool) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The symmetries a presentation's inputs may be an image under: those of the stored geometry, or for a symmetrized molecule every
+    map of its group but the identity (both maps of a planar one, the plane's reflection alone included), which carry it onto itself
+    exactly."""
+    if not symmetrized:
+        return symmetry_images(symbols, coords)
+    _y, maps = MS.symmetrized_geometry(symbols, coords)
+    n = len(symbols)
+    return [(s, R) for s, R in maps if not (np.array_equal(s, np.arange(n)) and np.allclose(R, np.eye(3), atol=MS.EXACT_BOHR))]
+
+
 def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng: np.random.Generator) -> dict:
-    src = P.CORPUS / mol_id
+    with tempfile.TemporaryDirectory() as tmp:
+        return judged_molecule(mol_id, molecule_as_judged(P.CORPUS / mol_id, nets.symmetrize, Path(tmp)), nets, counts, rng)
+
+
+def judged_molecule(mol_id: str, src: Path, nets: Networks, counts: PresentationCounts, rng: np.random.Generator) -> dict:
     g = json.loads((src / "geometry.json").read_text(encoding="utf-8"))
     symbols, coords = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
     masses = np.asarray(g["masses_amu"], float)
@@ -441,7 +428,7 @@ def check_molecule(mol_id: str, nets: Networks, counts: PresentationCounts, rng:
     ref_t = nets.tensors(src)
     ref_dH = nets.corrections(src)
     ref_bands = {k: {"seeds": [bands(H_low, masses, d) for d in v], "mean": bands(H_low, masses, np.mean(v, axis=0))} for k, v in ref_dH.items()}
-    images = symmetry_images(symbols, coords)
+    images = judging_images(symbols, coords, nets.symmetrize)
     rows = []
     for pres in presentations(symbols, coords, counts, rng):
         with tempfile.TemporaryDirectory() as tmp:
