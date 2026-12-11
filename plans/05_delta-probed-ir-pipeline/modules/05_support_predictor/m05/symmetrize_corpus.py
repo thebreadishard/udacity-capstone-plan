@@ -73,7 +73,7 @@ def symmetrize_all(src: Path, dst: Path) -> dict:
         else:
             try:
                 rec = MS.symmetrized_folder(d, copy)
-            except ValueError as e:              # this folder cannot be symmetrized (linear, unequal masses, unreadable): named, exit 1
+            except ValueError as e:              # this folder cannot be symmetrized (linear, unequal masses, unreadable, left half-way): named, exit 1
                 refused[d.name] = str(e)
             else:
                 written += 1

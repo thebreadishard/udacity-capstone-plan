@@ -282,15 +282,6 @@ def _put_back(d: Path, kept: Path, files: list[str]) -> list[str]:
     return left
 
 
-def _replaced_to_the_mark(d: Path) -> bool:
-    """Whether a replacement that stopped had put the marked geometry in, its last file: the folder is then complete. A geometry
-    that cannot be read is held by another process, so it was not replaced either."""
-    try:
-        return _has_mark(d)
-    except (OSError, ValueError):
-        return False
-
-
 def symmetrize_in_place(d: Path) -> dict:
     """Make the molecule folder `d` symmetric where it is (the m08 pipeline, before the network and the spectrum read it): its
     geometry, Hessians and polar tensors are replaced by the averaged ones, each computed file first copied into d/AS_COMPUTED.
@@ -315,8 +306,8 @@ def symmetrize_in_place(d: Path) -> dict:
             for f in files:           # the mark last: a marked folder holds only averaged arrays
                 os.replace(work / "copy" / f, d / f)
         except BaseException as fault:      # a file held open by a reader, or an interrupt
-            if _replaced_to_the_mark(d):    # the interrupt came after the last rename: nothing to undo
-                raise
+            if not (work / "copy" / files[-1]).exists():    # the marked geometry was moved in, the last rename: the folder is
+                raise                                       # complete. Asked of the staged file: the target may be unreadable
             if left := _put_back(d, kept, files[:-1]):
                 state = (f"{d}: the symmetrization stopped ({fault!r}) and {left} could not be put back or removed; the computed "
                          f"files are in {kept}: copy them back over the folder's and remove it")

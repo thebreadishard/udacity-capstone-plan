@@ -520,12 +520,25 @@ def interrupt_after(monkeypatch: pytest.MonkeyPatch, d: Path, hit: str) -> None:
     monkeypatch.setattr(MS.os, "replace", interrupted_after)
 
 
-def test_an_interrupt_after_the_last_rename_leaves_the_folder_symmetrized(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The mark is in, so every file is the averaged one: nothing goes back, and the computed files stay set aside."""
+@pytest.mark.parametrize("readable", [True, False])
+def test_an_interrupt_after_the_last_rename_leaves_the_folder_symmetrized(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                          readable: bool) -> None:
+    """The mark is in, so every file is the averaged one: nothing goes back, and the computed files stay set aside — also when
+    another process holds the new geometry without sharing, so that it cannot be read at that moment."""
     d, before = three_hessians(tmp_path)
     interrupt_after(monkeypatch, d, "geometry.json")
+    has_mark = MS._has_mark
+
+    def held_once_replaced(folder: Path) -> bool:
+        if (d / MS.AS_COMPUTED).exists():
+            raise PermissionError("held without sharing")
+        return has_mark(folder)
+
+    if not readable:
+        monkeypatch.setattr(MS, "_has_mark", held_once_replaced)
     with pytest.raises(KeyboardInterrupt):
         MS.symmetrize_in_place(d)
+    monkeypatch.setattr(MS, "_has_mark", has_mark)
     assert MS.is_symmetrized(d) and MS.tolerance_fault(d) is None and not list(tmp_path.glob(".*"))
     replaced = [*sorted(n for n in before if n in MS.HESSIAN_FILES), "geometry.json"]
     assert {p.name: p.read_bytes() for p in (d / MS.AS_COMPUTED).iterdir()} == {n: before[n] for n in replaced}
