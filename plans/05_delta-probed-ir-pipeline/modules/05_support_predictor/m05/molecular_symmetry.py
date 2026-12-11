@@ -175,7 +175,8 @@ def carried_files(src: Path) -> list[str]:
 
 def is_symmetrized(d: Path) -> bool:
     """Whether the folder's geometry is a symmetrized one (`symmetrized_folder` wrote it)."""
-    return MARK in json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
+    geometry = json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
+    return isinstance(geometry, dict) and MARK in geometry
 
 
 def _check_masses(masses: np.ndarray, maps: list[Map]) -> None:
@@ -234,8 +235,11 @@ def symmetrize_in_place(d: Path) -> dict:
     d = Path(d)
     kept = d / AS_COMPUTED
     if kept.exists():
-        raise FileExistsError(f"{kept} exists: the folder was symmetrized before")
+        raise FileExistsError(f"{kept} exists: the folder was symmetrized before, or a symmetrization was interrupted; to redo it, "
+                              "copy its files back over the folder's and remove it")
     stage = d.parent / f".{d.name}.symmetrized"
+    if stage.exists():                                     # an interrupted call's stage: only this function writes that name
+        shutil.rmtree(stage)
     record = symmetrized_folder(d, stage)
     try:
         kept.mkdir()

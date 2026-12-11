@@ -3,6 +3,7 @@ folder it is written to, and the switch that makes the trainer, the inference pa
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -254,11 +255,11 @@ def corpus_of(tmp_path: Path) -> tuple[Path, Path]:
 def test_the_corpus_tool_writes_resumes_and_skips_a_folder_without_geometry(tmp_path: Path) -> None:
     src, dst = corpus_of(tmp_path)
     dst.mkdir()
-    (dst / ".left.over").mkdir()                               # a killed run's staging folder
+    (dst / f".{BENZENE}.over").mkdir()                            # a killed run's staging folder
     assert SC.main([str(src), str(dst)]) == 0
     record = json.loads(SC.record_path(dst).read_text(encoding="utf-8"))
     assert (record["written"], record["skipped_no_geometry"], record["refused"], record["staging_folders_removed"]) == (1, ["no_geometry"], {}, 1)
-    assert MS.is_symmetrized(dst / BENZENE) and not (dst / ".left.over").exists()
+    assert MS.is_symmetrized(dst / BENZENE) and not (dst / f".{BENZENE}.over").exists()
     assert SC.main([str(src), str(dst)]) == 0
     assert json.loads(SC.record_path(dst).read_text(encoding="utf-8"))["kept_from_before"] == 1
 
@@ -285,3 +286,58 @@ def test_the_corpus_tool_fails_on_a_molecule_it_cannot_symmetrize_and_must_sit_b
     assert "different mass" in record["refused"][BENZENE] and not (dst / BENZENE).exists()
     with pytest.raises(SystemExit):
         SC.main([str(src), str(tmp_path / "elsewhere" / "out")])
+
+
+def test_the_training_record_and_the_checkpoint_name_the_switch_one_way() -> None:
+    assert RT.symmetrize_record(False) == {} and RT.symmetrize_record(True) == {"symmetrize": True}
+    assert RT.record_symmetrize(RT.symmetrize_record(True)) and not RT.record_symmetrize(RT.symmetrize_record(False))
+    plain, symmetric = {"lr": 1.0}, {"lr": 1.0} | RT.symmetrize_record(True)
+    assert setting_differences(plain, symmetric)[0] == {"symmetrize": (False, True)}
+
+
+def test_a_geometry_file_that_is_no_object_is_not_symmetrized(tmp_path: Path) -> None:
+    for text in ("null", "3", "true", '"symmetrized"', "[]"):
+        (tmp_path / "geometry.json").write_text(text, encoding="utf-8")
+        assert not MS.is_symmetrized(tmp_path)
+
+
+def test_the_mark_is_the_last_file_the_in_place_step_replaces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    d = tmp_path / "run"
+    shutil.copytree(stored(BENZENE), d)
+    replaced, replace = [], os.replace
+
+    def recording(src: str | Path, dst: str | Path) -> None:
+        replaced.append(Path(dst).name)
+        replace(src, dst)
+
+    monkeypatch.setattr(MS.os, "replace", recording)
+    MS.symmetrize_in_place(d)
+    assert replaced[-1] == "geometry.json" and RI.LOW_HESSIAN in replaced[:-1]
+
+
+def test_an_interrupted_in_place_step_is_refused_with_the_way_back_and_its_stale_stage_is_cleared(tmp_path: Path) -> None:
+    d = tmp_path / "run"
+    shutil.copytree(stored(BENZENE), d)
+    (tmp_path / ".run.symmetrized").mkdir()                    # a killed step's stage beside the folder
+    MS.symmetrize_in_place(d)
+    assert not (tmp_path / ".run.symmetrized").exists()
+    with pytest.raises(FileExistsError, match=r"or a symmetrization was interrupted.*copy its files back"):
+        MS.symmetrize_in_place(d)
+
+
+def test_the_corpus_tool_refuses_its_source_as_output_and_leaves_foreign_dot_folders(tmp_path: Path) -> None:
+    src, dst = corpus_of(tmp_path)
+    (src / ".keep").mkdir()
+    with pytest.raises(SystemExit):
+        SC.main([str(src), str(src)])
+    assert (src / ".keep").is_dir()
+    dst.mkdir()
+    (dst / ".notes").mkdir()                                   # not a staging folder of a source molecule
+    (dst / f".{BENZENE}.abc123").mkdir()
+    assert SC.main([str(src), str(dst)]) == 0
+    assert (dst / ".notes").is_dir() and not (dst / f".{BENZENE}.abc123").exists()
+
+
+def test_no_networks_named_is_said_so() -> None:
+    with pytest.raises(ValueError, match="no networks named"):
+        PIPE.reads_symmetrized(())

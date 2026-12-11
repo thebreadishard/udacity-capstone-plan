@@ -89,4 +89,4 @@ def test_the_settings_filled_from_the_table_are_named(tmp_path):
     r = run(old, new)
     assert r.returncode == 0, r.stdout + r.stderr
     assert ("settings absent from a record, read from m05/rungC_settings_added.py: old holdout_twins, lr_schedule, network_kind, "
-            "weight_decay; new lr_schedule, network_kind") in r.stdout
+            "symmetrize, weight_decay; new lr_schedule, network_kind, symmetrize") in r.stdout

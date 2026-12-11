@@ -775,7 +775,7 @@ def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, 
                 "aux_class_scale": None if loss.class_scale is None else loss.class_scale.clone(),
                 "kring_weight": float(loss.kring_weight), "kdiag_weight": float(loss.kdiag_weight), "kdiag_mode": loss.kdiag_mode,
                 "pattern": args["pattern"], "aux_target": args["aux_target"], "ls_lam": args["ls_lam"], "head": args["head"],
-                **primitive_record(primitives), **({"symmetrize": True} if symmetrize else {}),
+                **primitive_record(primitives), **symmetrize_record(symmetrize),
                 "n": n, "seed": seed, "args": args, "provenance": provenance(),
                 "train_ids": None if train_ids is None else list(train_ids)}, path)
 
@@ -836,8 +836,13 @@ def tensor_config(record: dict) -> TensorSettings:
                           ls_lam=record["ls_lam"], primitives=record_primitives(record), symmetrize=record_symmetrize(record))
 
 
+def symmetrize_record(symmetrize: bool) -> dict:
+    """What a checkpoint and a training record hold of the switch: the key only when it is on, so records without it stay as they were."""
+    return {"symmetrize": True} if symmetrize else {}
+
+
 def record_symmetrize(record: dict) -> bool:
-    """Whether a saved model reads symmetrized molecules: the key is written only when it does (`save_hybrid_model`), so a record
+    """Whether a saved model reads symmetrized molecules: the key is written only when it does (`symmetrize_record`), so a record
     without it — every one before TASKS 388 — reads them as they are."""
     if "symmetrize" in record and record["symmetrize"] is not True:
         raise ValueError(f"the model record's symmetrize is {record['symmetrize']!r}: only True is ever written")
@@ -1060,6 +1065,7 @@ def new_record(cfg: TrainConfig, corpus: Corpus, target_residuals: dict) -> dict
                 curve={}, zero_rule={h: zero_rule(corpus.mols, ids, corpus.pool) for h, ids in t.items() if ids},
                 **({"family_scale": cfg.family_scale} if cfg.family_scale else {}),
                 **({"sign_carrier": True} if cfg.sign_carrier else {}),
+                **symmetrize_record(cfg.symmetrize),
                 **primitive_record(cfg.primitives),
                 **({"distortion_file": cfg.distortion_file} if cfg.distortion_file else {}),
                 **({"selection_split": cfg.selection_split, "holdout_sel": t["sel"]} if "sel" in t else {}))
