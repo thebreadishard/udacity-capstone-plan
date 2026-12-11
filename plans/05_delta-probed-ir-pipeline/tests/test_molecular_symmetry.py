@@ -451,18 +451,26 @@ def test_a_model_trained_at_another_tolerance_is_refused_when_it_is_loaded(monke
     assert not RT.record_symmetrize({})
 
 
-def test_a_replace_that_fails_puts_the_computed_files_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("held", ["geometry.json", RI.LOW_HESSIAN])     # the last file replaced, and the first
+def test_a_replace_that_fails_puts_the_computed_files_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, held: str) -> None:
+    """A reader holds one file open, so nothing can be moved or written onto it: the files already replaced go back by rename."""
     d = tmp_path / "run"
     shutil.copytree(stored(BENZENE), d)
     before = {p.name: p.read_bytes() for p in d.iterdir()}
-    replace = os.replace
+    replace, copy2 = os.replace, shutil.copy2
 
-    def held_open(src: str | Path, dst: str | Path) -> None:
-        if Path(dst) == d / "geometry.json":
+    def no_move_onto_held(src: str | Path, dst: str | Path) -> None:
+        if Path(dst) == d / held:
             raise PermissionError("a reader holds the file open")
         replace(src, dst)
 
-    monkeypatch.setattr(MS.os, "replace", held_open)
+    def no_write_onto_held(src: str | Path, dst: str | Path) -> None:
+        if Path(dst) == d / held:
+            raise PermissionError("a reader holds the file open")
+        copy2(src, dst)
+
+    monkeypatch.setattr(MS.os, "replace", no_move_onto_held)
+    monkeypatch.setattr(MS.shutil, "copy2", no_write_onto_held)
     with pytest.raises(PermissionError):
         MS.symmetrize_in_place(d)
     assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))

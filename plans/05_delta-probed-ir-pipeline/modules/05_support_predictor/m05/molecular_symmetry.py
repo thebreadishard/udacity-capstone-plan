@@ -266,12 +266,14 @@ def symmetrize_in_place(d: Path) -> dict:
         for f in files:
             shutil.copy2(d / f, aside / f)
         os.replace(aside, kept)       # whole: AS_COMPUTED never holds a partly copied file; a call running beside this one fails here
+        replaced = []
         try:
             for f in files:           # the mark last: a marked folder holds only averaged arrays
                 os.replace(work / "copy" / f, d / f)
-        except BaseException:         # a file held open by a reader: the folder goes back to what was computed
-            for f in files:
-                shutil.copy2(kept / f, d / f)
+                replaced.append(f)
+        except BaseException:         # a file held open by a reader: what was replaced goes back, by rename — nothing can be
+            for f in replaced:        # written onto the held file, and it was not changed
+                os.replace(kept / f, d / f)
             shutil.rmtree(kept)
             raise
     finally:
