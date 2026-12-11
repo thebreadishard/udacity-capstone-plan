@@ -21,7 +21,6 @@ are the computation's and are copied as they are, so a symmetrized corpus drops 
 """
 from __future__ import annotations
 
-import filecmp
 import json
 import os
 import shutil
@@ -191,16 +190,24 @@ def tolerance_fault(d: Path) -> str | None:
     return None if made == SYMMETRIZE_TOL_BOHR else f"made at {made} bohr, today's tolerance is {SYMMETRIZE_TOL_BOHR}"
 
 
+class HalfSymmetrized(ValueError):
+    """A folder that a symmetrization in place left half-way: neither as computed nor symmetrized."""
+
+
+def _has_mark(d: Path) -> bool:
+    geometry = json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
+    return isinstance(geometry, dict) and MARK in geometry
+
+
 def is_symmetrized(d: Path) -> bool:
     """Whether the folder's geometry is a symmetrized one (`symmetrized_folder` wrote it). A folder whose computed files are set
     aside while its geometry is not marked is neither: a symmetrization in place stopped half-way, and it is refused."""
     d = Path(d)
-    geometry = json.loads((d / "geometry.json").read_text(encoding="utf-8"))
-    marked = isinstance(geometry, dict) and MARK in geometry
+    marked = _has_mark(d)
     if not marked and (d / AS_COMPUTED).exists():
-        raise ValueError(f"{d} holds {AS_COMPUTED} and its geometry is not marked symmetrized: a symmetrization in place stopped "
-                         f"half-way, so some of its files may be averaged; copy the files of {AS_COMPUTED} back over the folder's "
-                         "and remove it")
+        raise HalfSymmetrized(f"{d} holds {AS_COMPUTED} and its geometry is not marked symmetrized: a symmetrization in place "
+                              f"stopped half-way, so some of its files may be averaged; copy the files of {AS_COMPUTED} back over "
+                              "the folder's and remove it")
     return marked
 
 
@@ -226,9 +233,9 @@ def symmetrized_folder(src: Path, dst: Path) -> dict:
     src, dst = Path(src), Path(dst)
     if dst.exists():
         raise FileExistsError(f"{dst} exists: a symmetrized folder is written once")
-    g = json.loads((src / "geometry.json").read_text(encoding="utf-8"))
-    if MARK in g:
+    if is_symmetrized(src):
         raise ValueError(f"{src} is symmetrized already")
+    g = json.loads((src / "geometry.json").read_text(encoding="utf-8"))
     x = np.asarray(g["coords_bohr"], float)
     tol = SYMMETRIZE_TOL_BOHR                              # read once: the tolerance used is the one the record names
     y, maps = symmetrized_geometry(g["symbols"], x, tol)
@@ -255,20 +262,33 @@ def symmetrized_folder(src: Path, dst: Path) -> dict:
 
 
 def _put_back(d: Path, kept: Path, files: list[str]) -> list[str]:
-    """Undo a replacement that stopped: every file of `d` that is no longer its computed one in `kept` is moved back by rename
-    (nothing is written onto a file a reader holds, and such a file was not changed). What is moved back is decided by content,
-    not by a list of the replacements made: an interrupt can arrive after a rename and before it is noted. `kept` is removed
-    once every file is back; the files that could not be put back are returned, and `kept` then stays with their computed ones."""
+    """Undo a replacement that stopped before the mark: every file of `d` that is no longer its computed one in `kept` is moved
+    back by rename (nothing is written onto a file a reader holds, and such a file was not changed). What is moved back is decided
+    by content, not by a list of the replacements made: an interrupt can arrive after a rename and before it is noted. `kept` is
+    removed once every file is back. Returns what could not be put back or removed; `kept` then stays, and with the geometry
+    unmarked `is_symmetrized` refuses the folder."""
     left = []
     for f in files:
         try:
-            if not filecmp.cmp(d / f, kept / f, shallow=False):
+            if (d / f).read_bytes() != (kept / f).read_bytes():
                 os.replace(kept / f, d / f)
         except OSError:
             left.append(f)
     if not left:
-        shutil.rmtree(kept)
+        try:
+            shutil.rmtree(kept)
+        except OSError:
+            left.append(AS_COMPUTED)
     return left
+
+
+def _replaced_to_the_mark(d: Path) -> bool:
+    """Whether a replacement that stopped had put the marked geometry in, its last file: the folder is then complete. A geometry
+    that cannot be read is held by another process, so it was not replaced either."""
+    try:
+        return _has_mark(d)
+    except (OSError, ValueError):
+        return False
 
 
 def symmetrize_in_place(d: Path) -> dict:
@@ -295,9 +315,14 @@ def symmetrize_in_place(d: Path) -> dict:
             for f in files:           # the mark last: a marked folder holds only averaged arrays
                 os.replace(work / "copy" / f, d / f)
         except BaseException as fault:      # a file held open by a reader, or an interrupt
-            if left := _put_back(d, kept, files):
-                raise RuntimeError(f"{d}: the symmetrization stopped ({fault!r}) and {left} could not be put back; their computed "
-                                   f"files are in {kept}: copy them back over the folder's and remove it") from fault
+            if _replaced_to_the_mark(d):    # the interrupt came after the last rename: nothing to undo
+                raise
+            if left := _put_back(d, kept, files[:-1]):
+                state = (f"{d}: the symmetrization stopped ({fault!r}) and {left} could not be put back or removed; the computed "
+                         f"files are in {kept}: copy them back over the folder's and remove it")
+                if isinstance(fault, Exception):
+                    raise RuntimeError(state) from fault
+                fault.add_note(state)       # an interrupt stays an interrupt
             raise
     finally:
         shutil.rmtree(work, ignore_errors=True)

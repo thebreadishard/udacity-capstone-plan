@@ -654,11 +654,14 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
 def check_corpus_kind(molecules: Path, symmetrized: bool) -> None:
     """Refuse a corpus that holds a folder of the other kind (TASKS 388): a symmetrized one under a recipe that reads molecules as
     stored, or the reverse — and a symmetrized one made at another tolerance than today's, which the model's record will name
-    (`symmetrize_record`). A folder whose geometry.json is missing or unreadable is not judged: the loader skips it."""
+    (`symmetrize_record`). A folder whose geometry.json is missing or unreadable is not judged: the loader skips it. A folder that a
+    symmetrization in place left half-way is refused under either recipe."""
     judged, wrong, stale = 0, [], []
     for d in sorted(p for p in molecules.iterdir() if p.is_dir()):
         try:
             marked = MS.is_symmetrized(d)
+        except MS.HalfSymmetrized:
+            raise
         except (OSError, ValueError):
             continue
         judged += 1

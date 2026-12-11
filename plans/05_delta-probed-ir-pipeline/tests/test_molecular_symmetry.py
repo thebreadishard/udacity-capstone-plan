@@ -498,11 +498,18 @@ def test_a_file_held_by_a_real_handle_leaves_the_folder_as_computed(tmp_path: Pa
     assert MS.symmetrize_in_place(d)["maps"] == 24
 
 
-@pytest.mark.parametrize("position", [0, 3])
+@pytest.mark.parametrize("position", [0, 2])
 def test_an_interrupt_right_after_a_rename_is_undone_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, position: int) -> None:
     """The rename has happened and nothing has noted it: the way back finds the replaced file by its content."""
     d, before = three_hessians(tmp_path)
-    hit = [*sorted(n for n in before if n in MS.HESSIAN_FILES), "geometry.json"][position]
+    interrupt_after(monkeypatch, d, sorted(n for n in before if n in MS.HESSIAN_FILES)[position])
+    with pytest.raises(KeyboardInterrupt):
+        MS.symmetrize_in_place(d)
+    assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))
+
+
+def interrupt_after(monkeypatch: pytest.MonkeyPatch, d: Path, hit: str) -> None:
+    """`os.replace` of the averaged `hit` into `d` happens, then a KeyboardInterrupt arrives."""
     replace = os.replace
 
     def interrupted_after(src: str | Path, dst: str | Path) -> None:
@@ -511,9 +518,73 @@ def test_an_interrupt_right_after_a_rename_is_undone_too(tmp_path: Path, monkeyp
             raise KeyboardInterrupt
 
     monkeypatch.setattr(MS.os, "replace", interrupted_after)
+
+
+def test_an_interrupt_after_the_last_rename_leaves_the_folder_symmetrized(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The mark is in, so every file is the averaged one: nothing goes back, and the computed files stay set aside."""
+    d, before = three_hessians(tmp_path)
+    interrupt_after(monkeypatch, d, "geometry.json")
     with pytest.raises(KeyboardInterrupt):
         MS.symmetrize_in_place(d)
-    assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))
+    assert MS.is_symmetrized(d) and MS.tolerance_fault(d) is None and not list(tmp_path.glob(".*"))
+    replaced = [*sorted(n for n in before if n in MS.HESSIAN_FILES), "geometry.json"]
+    assert {p.name: p.read_bytes() for p in (d / MS.AS_COMPUTED).iterdir()} == {n: before[n] for n in replaced}
+    assert all((d / n).read_bytes() != before[n] for n in replaced)
+
+
+def test_a_second_interrupt_on_the_way_back_leaves_a_folder_every_reader_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two Hessians replaced, the way back stopped after its first: computed and averaged files mixed, unmarked, set aside."""
+    d, before = three_hessians(tmp_path)
+    hessians = sorted(n for n in before if n in MS.HESSIAN_FILES)
+    replace = os.replace
+
+    def interrupted_twice(src: str | Path, dst: str | Path) -> None:
+        replace(src, dst)
+        if Path(dst) == d / hessians[1] or Path(src).parent.name == MS.AS_COMPUTED:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(MS.os, "replace", interrupted_twice)
+    with pytest.raises(KeyboardInterrupt):
+        MS.symmetrize_in_place(d)
+    monkeypatch.setattr(MS.os, "replace", replace)
+    now = {p.name: p.read_bytes() for p in d.iterdir() if p.is_file()}
+    assert [n for n in before if now[n] != before[n]] == [hessians[1]]
+    with pytest.raises(MS.HalfSymmetrized):
+        MS.is_symmetrized(d)
+    for symmetrized in (False, True):
+        with pytest.raises(MS.HalfSymmetrized, match="stopped half-way"):
+            RT.check_corpus_kind(tmp_path, symmetrized)
+    with pytest.raises(MS.HalfSymmetrized):
+        MS.symmetrized_folder(d, tmp_path / "copy")
+
+
+@pytest.mark.parametrize("fault", [PermissionError, KeyboardInterrupt])
+def test_set_aside_files_that_cannot_be_removed_are_named(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                           fault: type[BaseException]) -> None:
+    """Every file is back and the set-aside folder is held: an error says so, an interrupt stays an interrupt and carries the note."""
+    d, before = three_hessians(tmp_path)
+    replace, rmtree = os.replace, shutil.rmtree
+
+    def stopped_at_the_geometry(src: str | Path, dst: str | Path) -> None:
+        if Path(dst) == d / "geometry.json":
+            raise fault("stopped")
+        replace(src, dst)
+
+    def held(path: str | Path, **kw: bool) -> None:
+        if Path(path) == d / MS.AS_COMPUTED:
+            raise PermissionError("a reader holds a file in it")
+        rmtree(path, **kw)
+
+    monkeypatch.setattr(MS.os, "replace", stopped_at_the_geometry)
+    monkeypatch.setattr(MS.shutil, "rmtree", held)
+    expected = RuntimeError if fault is PermissionError else KeyboardInterrupt
+    with pytest.raises(expected) as caught:
+        MS.symmetrize_in_place(d)
+    said = str(caught.value) if fault is PermissionError else "".join(caught.value.__notes__)
+    assert f"['{MS.AS_COMPUTED}'] could not be put back or removed" in said
+    assert {p.name: p.read_bytes() for p in d.iterdir() if p.is_file()} == before
+    with pytest.raises(MS.HalfSymmetrized):
+        MS.is_symmetrized(d)
 
 
 def test_a_way_back_that_fails_says_so_and_the_folder_is_refused_until_repaired(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -530,7 +601,7 @@ def test_a_way_back_that_fails_says_so_and_the_folder_is_refused_until_repaired(
         replace(src, dst)
 
     monkeypatch.setattr(MS.os, "replace", held)
-    with pytest.raises(RuntimeError, match=rf"stopped \(PermissionError.*\['{stuck}'\] could not be put back") as caught:
+    with pytest.raises(RuntimeError, match=rf"stopped \(PermissionError.*\['{stuck}'\] could not be put back or removed") as caught:
         MS.symmetrize_in_place(d)
     assert isinstance(caught.value.__cause__, PermissionError)
     now = {p.name: p.read_bytes() for p in d.iterdir() if p.is_file()}
