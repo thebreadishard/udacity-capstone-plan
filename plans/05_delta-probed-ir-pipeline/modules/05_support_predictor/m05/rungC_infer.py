@@ -9,6 +9,9 @@ The inputs are built by the training path's own functions — `rungC_equivariant
 from __future__ import annotations
 
 import sys
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +20,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e7_t2_sqm as T2
 import internal_coords as IC
+import molecular_symmetry as MS
 from learning_curve_layerA import normal_modes
 from rungC_equivariant import low_level_inputs
 from rungC_train import TensorSettings, input_tensors
@@ -42,9 +46,30 @@ def low_level(d: Path, settings: IC.PrimitiveSettings = IC.CARRIED) -> tuple[dic
 
 
 def input_tensors_of(d: Path, cfg: TensorSettings) -> dict:
-    """The network's input tensors for one folder (`rungC_train.input_tensors` on `low_level`)."""
-    m, mol = low_level(d, cfg.primitives)
-    return input_tensors(m, mol, d, cfg)
+    """The network's input tensors for one folder (`rungC_train.input_tensors` on `low_level`), of its symmetrized molecule when the
+    model reads symmetrized ones (`molecule_as_read`)."""
+    with molecule_as_read(d, cfg.symmetrize) as folder:
+        m, mol = low_level(folder, cfg.primitives)
+        return input_tensors(m, mol, folder, cfg)
+
+
+@contextmanager
+def molecule_as_read(d: Path, symmetrize: bool) -> Iterator[Path]:
+    """The folder a model reads: `d`, or for a model trained on symmetrized molecules (TASKS 388) `d`'s symmetric copy in a temporary
+    folder unless `d` is symmetrized already. A symmetrized folder is refused to a model that reads molecules as they are: its geometry
+    is not the one that model was trained on."""
+    marked = MS.is_symmetrized(d)
+    if marked and not symmetrize:
+        raise ValueError(f"{d.name} is symmetrized, and the model reads molecules as they are")
+    if marked and (fault := MS.tolerance_fault(d)):
+        raise ValueError(f"{d.name} was symmetrized at another tolerance ({fault})")
+    if marked or not symmetrize:
+        yield d
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / d.name
+        MS.symmetrized_folder(d, copy)
+        yield copy
 
 
 def delta_H(model: torch.nn.Module, t: dict) -> torch.Tensor:

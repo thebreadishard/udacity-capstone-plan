@@ -267,7 +267,8 @@ def main() -> int:
     model, ck = load_hybrid_model(Path(a.model))
     kind = read_kind(ck, Path(a.model).name, a.insample_read)                      # decision 66: before the corpus is loaded
     cfg = tensor_config(ck)
-    mols, test_a, test_b, _, pool, substituted = load_corpus(a.molecules, a.use_analytic, settings=cfg.primitives)   # B as the model built it
+    mols, test_a, test_b, _, pool, substituted = load_corpus(a.molecules, a.use_analytic, settings=cfg.primitives,   # B as the model built it
+                                                             symmetrized=cfg.symmetrize)
     layers = ck["args"].get("pool_layers")
     if layers:                                                              # the trainer's --pool-layers filter, so `tr` is the training pool of the record
         pool = [i for i in pool if mols[i]["layer"] in set(layers.split(","))]

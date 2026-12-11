@@ -1,0 +1,78 @@
+{
+ "name": "v18_retrain",
+ "purpose": "TASKS 388: v1.8 measurement networks (v1.7's recipe with --symmetrize on the symmetrized corpus) and their hold-out read against v1.7 by the same evaluator; the invariance gate follows by hand",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/v18_retrain.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/version_read.py"
+  },
+  {
+   "local": "probes/carrier_screen_read.py"
+  },
+  {
+   "local": "probes/promotion_read.py"
+  },
+  {
+   "local": "probes/rungC_eval_saved.py"
+  },
+  {
+   "local": "probes/product_error_read.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/internal_coords.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_config.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_targets.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_t2_sqm.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/model_registry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/molecular_symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/symmetrize_corpus.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_infer.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(V18\\) progress: |^\\(V18\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(V18\\) starting: "
+ },
+ "marker_regex": "^=== \\(V18\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(V18\\) run done",
+ "fail_regex": "^=== \\(V18\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 9.5,
+  "basis": "chain 41's trainer peak 7.7 GB at n = 972-978 (19 Oct 2026), scaled to the pool of 1,203; one training at a time"
+ },
+ "estimate": {
+  "hours": 24.6,
+  "basis": "v1.7's estimate (24.5 h) plus the corpus's symmetrization (0.1 s per folder on the gate's molecules, 1,368 folders) and a target cache rebuilt for the symmetrized labels"
+ }
+}

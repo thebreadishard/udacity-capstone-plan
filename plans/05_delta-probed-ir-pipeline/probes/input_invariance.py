@@ -9,11 +9,12 @@ copied with the three files the inputs are built from into `tests/data/order_inv
 relisted and with graph-equivalent atoms swapped. A presentation whose inputs differ under every symmetry of the molecule
 (`invariance_gate.judged_inputs`) fails the recipe.
 
-Not presented: the same molecule written with other decimals. Every presentation here is an exact transform of one geometry, and
-`canonical_spatial` breaks a tie by the geometry's own noise, so a symmetric molecule written at 4-6 decimals (Å) can get another
-primitive set: v1.6's seed-0 network on such inputs moved benzene's bands by 0.45 cm⁻¹, benzonitrile's by 0.20 and diphenylacetylene's
-by 0.17 (`probes/results_m1/x_low_2026-12-10/noise_band_gate.json`; TASKS 388). A recipe that passes here is independent of the listing
-and the frame, not yet of the decimals.
+Other decimals are presented only to a recipe that symmetrizes (`--symmetrize`, TASKS 388). Without it `canonical_spatial` breaks a
+tie by the geometry's own noise, so a symmetric molecule written at 4-6 decimals (Å) can get another primitive set — v1.6's seed-0
+network on such inputs moved benzene's bands by 0.45 cm⁻¹ (`probes/results_m1/x_low_2026-12-10/noise_band_gate.json`) — and such a
+recipe is judged on the listing and the frame alone. A symmetrizing recipe is judged on the molecule it reads, the symmetric copy, and
+on the stored molecule written at DECIMALS_ANGSTROM and with NOISE_BOHR of noise, whose inputs must agree with it to DECIMALS_RTOL:
+the writing moves the geometry a little, another primitive set or a turned pair moves an input by order one.
 
 Used by `tools/runspec.py` before a launch (a training whose recipe fails is not started), by CI and pre-commit on the declared
 order-invariant angle choices, and by hand:
@@ -25,6 +26,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -47,6 +49,11 @@ THREADS = 2          # it runs beside the laptop's trainings (a launch, a commit
 TRAINER = "rungC_train.py"
 # the angle choices declared independent of the writing: every chain whose training uses one is checked in CI and pre-commit
 ORDER_INVARIANT = ("canonical_spatial",)
+DECIMALS_ANGSTROM = (4, 5, 6)   # as a molecule is written in an xyz file or a paper's table
+NOISE_BOHR = 1e-5               # and two draws of noise below that
+NOISE_DRAWS = 2
+DECIMALS_RTOL = 1e-2            # 4 decimals move an atom by up to 1e-4 bohr; another primitive set changes an input by order one
+DECIMALS_ROW_MATCH = 1e-3       # and a B row's length by about as much, so rows are matched to this (the gate's ROW_MATCH: 1e-5)
 
 
 def training_steps(chain: Path) -> list[tuple[list[str], Path]]:
@@ -86,19 +93,48 @@ def head_of(cfg: RC.TrainConfig) -> G.Head:
 def check_molecule(src: Path, cfg: RC.TrainConfig, rng: np.random.Generator) -> dict:
     """Every presentation of one molecule folder judged on its inputs: `same`, `image` or `differs`."""
     head = head_of(cfg)
-    g = json.loads((src / "geometry.json").read_text(encoding="utf-8"))
-    symbols, coords = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
-    images = G.symmetry_images(symbols, coords)
-    ref = G.head_inputs(src, cfg, head)
-    rows = []
-    for pres in G.presentations(symbols, coords, COUNTS, rng):
-        with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp) / "presented"
-            G.write_presented(src, d, pres)
-            verdict, gaps, _image = G.judged_inputs(ref, G.head_inputs(d, cfg, head), pres, images)
-        rows.append({"kind": pres.kind, "verdict": verdict, "failing": G.failing_inputs(gaps) if verdict == "differs" else []})
+    with tempfile.TemporaryDirectory() as tmp:
+        judged = G.molecule_as_judged(src, cfg.symmetrize, Path(tmp))
+        g = json.loads((judged / "geometry.json").read_text(encoding="utf-8"))
+        symbols, coords = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+        images = G.judging_images(symbols, coords, cfg.symmetrize)
+        ref = G.head_inputs(judged, cfg, head)
+        rows = [judged_row(judged, cfg, head, ref, images, pres) for pres in G.presentations(symbols, coords, COUNTS, rng)]
+        if cfg.symmetrize:
+            rows += [written_row(src, cfg, head, ref, images, x) for x in other_writings(src, rng)]
     return {"id": src.name, "name": G.MOLECULES.get(src.name, ""), "symmetries": len(images) + 1,
             "passed": all(r["verdict"] != "differs" for r in rows), "presentations": rows}
+
+
+def judged_row(src: Path, cfg: RC.TrainConfig, head: G.Head, ref: dict, images: list, pres: G.Presentation) -> dict:
+    """One presentation of the folder judged on its inputs."""
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp) / "presented"
+        G.write_presented(src, d, pres)
+        verdict, gaps, _image = G.judged_inputs(ref, G.head_inputs(d, cfg, head), pres, images)
+    return {"kind": pres.kind, "verdict": verdict, "failing": G.failing_inputs(gaps) if verdict == "differs" else []}
+
+
+def other_writings(src: Path, rng: np.random.Generator) -> list[np.ndarray]:
+    """The stored geometry (bohr) as written at DECIMALS_ANGSTROM, and with NOISE_BOHR of noise NOISE_DRAWS times."""
+    x = np.asarray(json.loads((src / "geometry.json").read_text(encoding="utf-8"))["coords_bohr"], float)
+    bohr_to_angstrom = G.P.RI.T2.BOHR2ANG
+    rounded = [np.round(x * bohr_to_angstrom, k) / bohr_to_angstrom for k in DECIMALS_ANGSTROM]
+    return rounded + [x + rng.normal(scale=NOISE_BOHR, size=x.shape) for _ in range(NOISE_DRAWS)]
+
+
+def written_row(src: Path, cfg: RC.TrainConfig, head: G.Head, ref: dict, images: list, coords: np.ndarray) -> dict:
+    """The stored molecule written with `coords` (same listing and frame, its low-level Hessian as stored), judged against the
+    symmetric copy's inputs at DECIMALS_RTOL, rows matched to DECIMALS_ROW_MATCH."""
+    g = json.loads((src / "geometry.json").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp) / "written"
+        d.mkdir()
+        (d / "geometry.json").write_text(json.dumps(dict(g, coords_bohr=coords.tolist())), encoding="utf-8")
+        shutil.copy2(src / G.P.RI.LOW_HESSIAN, d / G.P.RI.LOW_HESSIAN)
+        same = G.Presentation("decimals", np.arange(len(coords)), np.eye(3))
+        verdict, gaps, _image = G.judged_inputs(ref, G.head_inputs(d, cfg, head), same, images, DECIMALS_RTOL, DECIMALS_ROW_MATCH)
+    return {"kind": "decimals", "verdict": verdict, "failing": G.failing_inputs(gaps, DECIMALS_RTOL) if verdict == "differs" else []}
 
 
 def check_recipe(cfg: RC.TrainConfig, molecules: list[Path]) -> dict:

@@ -253,6 +253,7 @@ def test_the_read_stores_the_label_files_hashes_and_can_state_its_peak_memory(tm
     folder = tmp_path / "corpus" / "molecules" / BENZENE
     shutil.copytree(PIN_CORPUS / "molecules" / BENZENE, folder)
     monkeypatch.setattr(PE.P, "correction", lambda models, d: (np.zeros((36, 36)), [np.zeros((36, 36))]))
+    monkeypatch.setattr(PE.P, "reads_symmetrized", lambda models: False)     # no networks in this read: the molecules as stored
     cfg = PE.Config(m05=tmp_path, out=None, package=None, threads=1)
     out = PE.read_holdouts(cfg, (), {"a": ("a8", [BENZENE])})
     assert out["a"]["label_sha16"] == {BENZENE: {name: PE.P.sha16(folder / name) for name in PE.LABELS}}
