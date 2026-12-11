@@ -611,6 +611,8 @@ def symmetrized_input(models: tuple[Path, ...], d: Path) -> dict | None:
 
 def reads_symmetrized(models: tuple[Path, ...]) -> bool:
     """Whether these networks read symmetrized molecules (TASKS 388); networks of both kinds are refused."""
+    if not models:
+        raise ValueError("no networks named: nothing says how the molecule is read")
     kinds = {RT.record_symmetrize(RT.load_hybrid_model(p)[1]) for p in models}
     if len(kinds) != 1:
         raise ValueError("the networks read molecules two ways (symmetrized and as they are): one molecule cannot serve both")

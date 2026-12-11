@@ -20,7 +20,7 @@ import json
 import os
 import shutil
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -119,9 +119,9 @@ def group_maps(x: np.ndarray, perms: list[np.ndarray], tol: float = IMAGE_TOL_BO
 
 
 def symmetrized_geometry(symbols: Sequence[str], coords: np.ndarray, tol: float = IMAGE_TOL_BOHR) -> tuple[np.ndarray, list[Map]]:
-    """(the geometry averaged over its symmetries, centroid kept; the maps on it). The average is repeated with the maps refitted on
-    each result until it no longer moves, since maps fitted on a noisy geometry are not quite a group; the final maps must carry the
-    result onto itself to EXACT_BOHR."""
+    """(the geometry averaged over its symmetries, centroid kept; the maps on it). The permutations are found once, on the given
+    geometry; the average is repeated with their orthogonal maps refitted on each result until it no longer moves, since maps fitted
+    on a noisy geometry are not quite a group; the final maps must carry the result onto itself to EXACT_BOHR."""
     x = np.asarray(coords, float)
     centre = x.mean(axis=0)
     y = x - centre
@@ -167,6 +167,12 @@ def symmetrized_polar(apt: np.ndarray, maps: list[Map]) -> np.ndarray:
     return np.mean(terms, axis=0)
 
 
+def carried_files(src: Path) -> list[str]:
+    """The files of a molecule folder that its symmetric copy holds."""
+    known = {"geometry.json", *HESSIAN_FILES, *POLAR_FILES, *COPIED_FILES}
+    return sorted(p.name for p in Path(src).iterdir() if p.is_file() and p.name in known)
+
+
 def is_symmetrized(d: Path) -> bool:
     """Whether the folder's geometry is a symmetrized one (`symmetrized_folder` wrote it)."""
     return MARK in json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
@@ -178,7 +184,7 @@ def _check_masses(masses: np.ndarray, maps: list[Map]) -> None:
             raise ValueError("a symmetry exchanges atoms of different mass: the molecule is not symmetrized")
 
 
-def _write_npz(src: Path, dst: Path, arrays: tuple[str, ...], average) -> list[str]:
+def _write_npz(src: Path, dst: Path, arrays: tuple[str, ...], average: Callable[[np.ndarray], np.ndarray]) -> list[str]:
     with np.load(src) as z:
         data = {k: z[k] for k in z.files}
     done = [k for k in arrays if k in data]
@@ -233,8 +239,10 @@ def symmetrize_in_place(d: Path) -> dict:
     record = symmetrized_folder(d, stage)
     try:
         kept.mkdir()
-        for f in ["geometry.json", *record["averaged"]]:
+        files = [*record["averaged"], "geometry.json"]     # the mark last: a marked folder holds only averaged arrays
+        for f in files:
             shutil.copy2(d / f, kept / f)
+        for f in files:
             os.replace(stage / f, d / f)
     finally:
         shutil.rmtree(stage, ignore_errors=True)

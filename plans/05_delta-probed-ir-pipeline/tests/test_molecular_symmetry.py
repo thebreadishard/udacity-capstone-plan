@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -17,9 +18,11 @@ import input_invariance as II  # noqa: E402
 import molecular_symmetry as MS  # noqa: E402
 import rungC_infer as RI  # noqa: E402
 import rungC_train as RT  # noqa: E402
+import symmetrize_corpus as SC  # noqa: E402
 from m08 import pipeline as PIPE  # noqa: E402
 from network_invariance_check import random_rotation  # noqa: E402
 from rungC_config import TrainConfig, config_from_argv  # noqa: E402
+from rungC_settings_added import setting_differences  # noqa: E402
 
 BENZENE, DIPHENYL_ETHER = "A_8448043181", "A_5a75c6c39e"
 V17_CHAIN = PLAN / "probes" / "runs" / "v17_retrain.json"
@@ -29,9 +32,13 @@ def stored(mol_id: str) -> Path:
     return II.ORDER_CORPUS / mol_id
 
 
-def geometry(mol_id: str) -> tuple[list[str], np.ndarray]:
-    g = json.loads((stored(mol_id) / "geometry.json").read_text(encoding="utf-8"))
+def json_geometry(folder: Path) -> tuple[list[str], np.ndarray]:
+    g = json.loads((folder / "geometry.json").read_text(encoding="utf-8"))
     return list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+
+
+def geometry(mol_id: str) -> tuple[list[str], np.ndarray]:
+    return json_geometry(stored(mol_id))
 
 
 def spring_hessian(x: np.ndarray, cutoff: float = 3.0) -> np.ndarray:
@@ -143,9 +150,14 @@ def test_a_symmetrized_folder_carries_what_it_averages_and_names_what_it_drops(t
 def test_in_place_symmetrization_keeps_the_computed_files_and_runs_once(tmp_path: Path) -> None:
     d = tmp_path / "run"
     shutil.copytree(stored(BENZENE), d)
-    before = (d / "geometry.json").read_bytes()
-    MS.symmetrize_in_place(d)
-    assert MS.is_symmetrized(d) and (d / MS.AS_COMPUTED / "geometry.json").read_bytes() == before
+    before = {f: (d / f).read_bytes() for f in ("geometry.json", RI.LOW_HESSIAN)}
+    record = MS.symmetrize_in_place(d)
+    assert MS.is_symmetrized(d) and list(record["averaged"]) == [RI.LOW_HESSIAN]
+    for f, stored_bytes in before.items():
+        assert (d / MS.AS_COMPUTED / f).read_bytes() == stored_bytes and (d / f).read_bytes() != stored_bytes
+    with np.load(d / RI.LOW_HESSIAN) as z:
+        _y, maps = MS.symmetrized_geometry(*json_geometry(d))
+        assert relative_change(MS.symmetrized_hessian(z["H_projected"], maps[1:2]), z["H_projected"]) < 1e-12
     assert not list(tmp_path.glob(".*"))                       # the staging folder is gone
     with pytest.raises(FileExistsError):
         MS.symmetrize_in_place(d)
@@ -174,10 +186,15 @@ def test_the_switch_on_the_command_line_the_record_and_the_target_cache() -> Non
         RT.record_symmetrize({"symmetrize": False})
 
 
-def test_the_trainer_refuses_a_corpus_of_the_other_kind(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_trainer_refuses_a_corpus_of_the_other_kind_before_it_loads_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     shutil.copytree(stored(BENZENE), tmp_path / "plain")
     MS.symmetrized_folder(stored(BENZENE), tmp_path / "sym")
-    monkeypatch.setattr(RT.T2, "load", lambda *_a, **_k: {"plain": {}, "sym": {}})
+    (tmp_path / "unreadable").mkdir()                       # no geometry.json: skipped, as the loader skips it
+
+    def loaded(*_a: object, **_k: object) -> dict:
+        raise AssertionError("the corpus was loaded before its kind was checked")
+
+    monkeypatch.setattr(RT.T2, "load", loaded)
     for symmetrized, kind in ((True, "not symmetrized"), (False, "symmetrized")):
         with pytest.raises(ValueError, match=f"1 of 2 folders .* are {kind}"):
             RT.load_corpus(str(tmp_path), True, log=lambda *_: None, symmetrized=symmetrized)
@@ -212,3 +229,59 @@ def test_other_decimals_would_fail_the_recipe_that_does_not_symmetrize() -> None
     images = II.G.symmetry_images(*geometry(BENZENE))
     rows = [II.written_row(src, cfg, head, ref, images, x) for x in II.other_writings(src, np.random.default_rng(0))]
     assert any(r["verdict"] == "differs" and "primitives_unmatched" in r["failing"] for r in rows)
+
+
+def test_the_gate_script_starts_on_its_own() -> None:
+    """Run as a script nothing has put module 05 on the path before the gate's own imports (the tests' imports hide that)."""
+    done = subprocess.run([sys.executable, str(PLAN / "probes" / "invariance_gate.py"), "--help"], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr[-400:]
+
+
+def test_a_checkpoint_from_before_the_switch_has_the_settings_of_one_trained_without_it() -> None:
+    new = TrainConfig(molecules="m", out_prefix="o").model_dump()
+    old = {k: v for k, v in new.items() if k != "symmetrize"}
+    assert setting_differences(old, new)[0] == {}
+    assert setting_differences(old, new | {"symmetrize": True})[0] == {"symmetrize": (False, True)}
+
+
+def corpus_of(tmp_path: Path) -> tuple[Path, Path]:
+    src = tmp_path / "molecules"
+    shutil.copytree(stored(BENZENE), src / BENZENE)
+    (src / "no_geometry").mkdir()
+    return src, tmp_path / "molecules_symmetrized"
+
+
+def test_the_corpus_tool_writes_resumes_and_skips_a_folder_without_geometry(tmp_path: Path) -> None:
+    src, dst = corpus_of(tmp_path)
+    dst.mkdir()
+    (dst / ".left.over").mkdir()                               # a killed run's staging folder
+    assert SC.main([str(src), str(dst)]) == 0
+    record = json.loads(SC.record_path(dst).read_text(encoding="utf-8"))
+    assert (record["written"], record["skipped_no_geometry"], record["refused"], record["staging_folders_removed"]) == (1, ["no_geometry"], {}, 1)
+    assert MS.is_symmetrized(dst / BENZENE) and not (dst / ".left.over").exists()
+    assert SC.main([str(src), str(dst)]) == 0
+    assert json.loads(SC.record_path(dst).read_text(encoding="utf-8"))["kept_from_before"] == 1
+
+
+def test_the_corpus_tool_refuses_a_stale_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    src, dst = corpus_of(tmp_path)
+    assert SC.main([str(src), str(dst)]) == 0
+    shutil.copy2(src / BENZENE / RI.LOW_HESSIAN, src / BENZENE / "hessian_wb97x_analytic.npz")   # the source gains a label
+    with pytest.raises(ValueError, match="its source has gained"):
+        SC.main([str(src), str(dst)])
+    (src / BENZENE / "hessian_wb97x_analytic.npz").unlink()
+    monkeypatch.setattr(MS, "IMAGE_TOL_BOHR", 3e-3)
+    with pytest.raises(ValueError, match="today's tolerance"):
+        SC.main([str(src), str(dst)])
+
+
+def test_the_corpus_tool_fails_on_a_molecule_it_cannot_symmetrize_and_must_sit_beside_its_source(tmp_path: Path) -> None:
+    src, dst = corpus_of(tmp_path)
+    g = json.loads((src / BENZENE / "geometry.json").read_text(encoding="utf-8"))
+    g["masses_amu"][-1] = 2.014                                 # one deuterium among benzene's hydrogens
+    (src / BENZENE / "geometry.json").write_text(json.dumps(g), encoding="utf-8")
+    assert SC.main([str(src), str(dst)]) == 1
+    record = json.loads(SC.record_path(dst).read_text(encoding="utf-8"))
+    assert "different mass" in record["refused"][BENZENE] and not (dst / BENZENE).exists()
+    with pytest.raises(SystemExit):
+        SC.main([str(src), str(tmp_path / "elsewhere" / "out")])

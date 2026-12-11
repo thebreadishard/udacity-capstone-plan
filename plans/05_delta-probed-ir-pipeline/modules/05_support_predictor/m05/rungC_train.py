@@ -619,11 +619,8 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
     (`--use-analytic`), molecules with an imaginary mode dropped, and the atomic polar tensors attached where a passed file exists (CPHF route first).
     Returns (mols, test_a, test_b, cores, pool, substituted). `settings` builds each entry's B (the model's, for a saved model's read).
     `symmetrized` says whether the folders must be symmetrized ones (TASKS 388); a folder of the other kind is refused."""
+    check_corpus_kind(Path(molecules), symmetrized)       # before the load: minutes of work on a corpus of the wrong kind
     mols = T2.load(molecules, analytic_only_ok=use_analytic, settings=settings)   # analytic-only folders only under --use-analytic (TASKS 49)
-    if wrong := [i for i in mols if MS.is_symmetrized(Path(molecules) / i) != symmetrized]:
-        kind = "not symmetrized" if symmetrized else "symmetrized"
-        hint = "--symmetrize reads the output of m05/symmetrize_corpus.py" if symmetrized else "a symmetrized corpus needs --symmetrize"
-        raise ValueError(f"{len(wrong)} of {len(mols)} folders in {molecules} are {kind} (first {wrong[0]}): {hint}")
     test_a, test_b, cores, pool = E6.splits(mols)
     substituted = []
     if use_analytic:
@@ -652,6 +649,24 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
     test_b = [i for i in test_b if i in mols]
     pool = [i for i in pool if i in mols]
     return mols, test_a, test_b, cores, pool, substituted
+
+
+def check_corpus_kind(molecules: Path, symmetrized: bool) -> None:
+    """Refuse a corpus that holds a folder of the other kind (TASKS 388): a symmetrized one under a recipe that reads molecules as
+    stored, or the reverse. A folder whose geometry.json is missing or unreadable is not judged: the loader skips it."""
+    judged, wrong = 0, []
+    for d in sorted(p for p in molecules.iterdir() if p.is_dir()):
+        try:
+            marked = MS.is_symmetrized(d)
+        except (OSError, ValueError):
+            continue
+        judged += 1
+        if marked != symmetrized:
+            wrong.append(d.name)
+    if wrong:
+        kind = "not symmetrized" if symmetrized else "symmetrized"
+        hint = "--symmetrize reads the output of m05/symmetrize_corpus.py" if symmetrized else "a symmetrized corpus needs --symmetrize"
+        raise ValueError(f"{len(wrong)} of {judged} folders in {molecules} are {kind} (first {wrong[0]}): {hint}")
 
 
 def input_tensors(m: dict, mol: dict, mol_dir: Path, cfg) -> dict:

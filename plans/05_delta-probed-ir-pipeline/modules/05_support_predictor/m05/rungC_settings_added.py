@@ -14,6 +14,7 @@ SETTINGS_ADDED: dict[str, object] = {
     "holdout_twins": "keep",          # until be80cea0 (30 Oct 2026, TASKS 157) a hold-out molecule's twin stayed in the pool
     "lr_schedule": "constant",        # until 72352f3f (15 Nov 2026) every epoch trained at --lr
     "network_kind": "measurement",    # decision 66 (17 Nov 2026): every training until then left the hold-outs out
+    "symmetrize": False,              # TASKS 388 (11 Dec 2026): every training until then read the molecules as stored
 }
 
 

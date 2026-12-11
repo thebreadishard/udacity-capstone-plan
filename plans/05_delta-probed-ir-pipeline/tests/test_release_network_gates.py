@@ -77,12 +77,12 @@ def test_the_table_of_settings_added_is_one_and_names_what_it_fills():
     assert RC.setting_differences is setting_differences and V14.setting_differences is setting_differences
     assert RC.RUN_ONLY is RUN_ONLY and RCH.RUN_ONLY is RUN_ONLY and V14.RUN_ONLY is RUN_ONLY
     assert setting_differences({"lr": 1.0, "threads": 8}, {"lr": 2.0, "network_kind": "measurement", "threads": 1}) == (
-        {"lr": (1.0, 2.0)}, {"weight_decay": 1e-4, "holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement"},
-        {"weight_decay": 1e-4, "holdout_twins": "keep", "lr_schedule": "constant"})
-    assert SETTINGS_ADDED == {"weight_decay": 1e-4, "holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement"}
+        {"lr": (1.0, 2.0)}, {"weight_decay": 1e-4, "holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement", "symmetrize": False},
+        {"weight_decay": 1e-4, "holdout_twins": "keep", "lr_schedule": "constant", "symmetrize": False})
+    assert SETTINGS_ADDED == {"weight_decay": 1e-4, "holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement", "symmetrize": False}
     assert with_absent_settings({"lr": 1.0, "weight_decay": 3e-5}) == (
-        {"lr": 1.0, "weight_decay": 3e-5, "holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement"},
-        {"holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement"})
+        {"lr": 1.0, "weight_decay": 3e-5, "holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement", "symmetrize": False},
+        {"holdout_twins": "keep", "lr_schedule": "constant", "network_kind": "measurement", "symmetrize": False})
 
 
 def repeat_run(tmp: Path, name: str, cap: int, rec: dict) -> Path:
@@ -127,12 +127,12 @@ def test_check_1_reads_an_absent_setting_by_the_table_and_says_so():
         nets = tuple(net("V_meas", NK.MEASUREMENT, s, args=extra) for s in (0, 1))
         return tuple(RC.Net(n.path, n.kind, n.seed, n.n, {k: v for k, v in n.args.items() if k not in older}, n.train_ids, n.record) for n in nets)
 
-    today = {"weight_decay": 1e-4, "lr_schedule": "constant", "holdout_twins": "keep"}
+    today = {"weight_decay": 1e-4, "lr_schedule": "constant", "holdout_twins": "keep", "symmetrize": False}
     release = tuple(net("V_rel", NK.RELEASE, s, args=today) for s in (0, 1))
     check = RC.same_recipe(release, measurement({"holdout_twins": "keep"}))
     assert check.passed, check.refusal
     assert check.numbers["absent_settings_read_as"]["V_meas_model_n19_seed0.pt"] == {"weight_decay": 1e-4, "lr_schedule": "constant",
-                                                                                     "network_kind": "measurement"}
+                                                                                     "network_kind": "measurement", "symmetrize": False}
     assert check.numbers["absent_settings_read_as"]["V_rel_model_n21_seed0.pt"] == {}
     dropped = tuple(net("V_rel", NK.RELEASE, s, args=today | {"holdout_twins": "drop"}) for s in (0, 1))
     assert RC.same_recipe(dropped, measurement({})).refusal == "2 setting(s) differ beside the kind: holdout_twins"

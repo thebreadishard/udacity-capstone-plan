@@ -4,14 +4,17 @@
     python m05/symmetrize_corpus.py corpus/molecules corpus/molecules_symmetrized
 
 The output sits beside the input so that the trainer finds the same manifest.csv one level up. A folder already written is kept, so an
-interrupted run resumes. A folder that cannot be symmetrized (no geometry, a linear molecule) is named in the record with its reason and
-not written: the trainer then cannot read it, as it cannot read such a folder in the stored corpus.
+interrupted run resumes — but only a copy made at today's tolerance that holds every file its source has now; any other is named and the
+run stops, since a stale copy would train on other labels than the stored corpus. A folder without geometry.json is skipped, as the
+trainer's loader skips it. A molecule that cannot be symmetrized (a linear one, symmetric atoms of different mass) is named in the
+record and the run exits 1: the trainer would otherwise lose it without a word. Any other error ends the run where it happens.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import shutil
 import sys
 import time
 from collections import Counter
@@ -27,30 +30,55 @@ def record_path(dst: Path) -> Path:
     return dst.parent / f"{dst.name}_record.json"
 
 
+def stale_reason(src: Path, copy: Path) -> str | None:
+    """Why an existing copy cannot stand for `src` as it is now; None when it can."""
+    mark = json.loads((copy / "geometry.json").read_text(encoding="utf-8")).get(MS.MARK)
+    if mark is None:
+        return "its geometry.json carries no symmetry record"
+    if mark["tol_bohr"] != MS.IMAGE_TOL_BOHR:
+        return f"made at {mark['tol_bohr']} bohr, today's tolerance is {MS.IMAGE_TOL_BOHR}"
+    missing = [f for f in MS.carried_files(src) if not (copy / f).is_file()]
+    return f"its source has gained {missing}" if missing else None
+
+
+def remove_leftovers(dst: Path) -> int:
+    """Remove the staging folders a killed run left in the output (`symmetrized_folder` names them .<folder>.<random>)."""
+    left = [p for p in dst.iterdir() if p.is_dir() and p.name.startswith(".")]
+    for p in left:
+        shutil.rmtree(p)
+    return len(left)
+
+
 def symmetrize_all(src: Path, dst: Path) -> dict:
-    """Symmetrize every folder of `src` into `dst`; returns the run's record."""
+    """Symmetrize every folder of `src` into `dst`; returns the run's record. A stale copy raises ValueError."""
     dst.mkdir(exist_ok=True)
+    leftovers = remove_leftovers(dst)
     folders = sorted(p for p in src.iterdir() if p.is_dir())
-    written, kept, refused, maps, moved = 0, 0, {}, Counter(), 0.0
+    written, kept, skipped, refused, maps, moved = 0, 0, [], {}, Counter(), 0.0
     t0 = time.time()
     for k, d in enumerate(folders, 1):
-        if (dst / d.name).exists():
+        copy = dst / d.name
+        if not (d / "geometry.json").is_file():
+            skipped.append(d.name)
+        elif copy.exists():
+            if reason := stale_reason(d, copy):
+                raise ValueError(f"{copy}: {reason}; remove the folder (or the whole output) and run again")
             kept += 1
         else:
             try:
-                rec = MS.symmetrized_folder(d, dst / d.name)
-            except (OSError, ValueError, KeyError) as e:
-                refused[d.name] = f"{type(e).__name__}: {e}"
+                rec = MS.symmetrized_folder(d, copy)
+            except ValueError as e:              # the molecule's own: linear, unequal masses, a geometry that does not settle
+                refused[d.name] = str(e)
             else:
                 written += 1
                 maps[rec["maps"]] += 1
                 moved = max(moved, rec["moved_bohr"])
         if k % PROGRESS_EVERY == 0 or k == len(folders):
-            print(f"=== (SYM) progress {k}/{len(folders)}: written {written}, kept {kept}, refused {len(refused)}, "
-                  f"{time.time() - t0:.0f} s", flush=True)
+            print(f"=== (SYM) progress {k}/{len(folders)}: written {written}, kept {kept}, skipped {len(skipped)}, "
+                  f"refused {len(refused)}, {time.time() - t0:.0f} s", flush=True)
     return {"source": str(src), "output": str(dst), "folders": len(folders), "written": written, "kept_from_before": kept,
-            "refused": refused, "maps_written": dict(sorted(maps.items())), "largest_move_bohr_written": moved,
-            "tol_bohr": MS.IMAGE_TOL_BOHR}
+            "skipped_no_geometry": skipped, "refused": refused, "staging_folders_removed": leftovers,
+            "maps_written": dict(sorted(maps.items())), "largest_move_bohr_written": moved, "tol_bohr": MS.IMAGE_TOL_BOHR}
 
 
 def write_record(path: Path, record: dict) -> None:
@@ -71,8 +99,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"=== (SYM) starting: {a.source} -> {a.output}", flush=True)
     record = symmetrize_all(a.source, a.output)
     write_record(record_path(a.output), record)
-    print(f"=== (SYM) run done: written {record['written']}, kept {record['kept_from_before']}, refused {len(record['refused'])}; "
-          f"record {record_path(a.output).name}", flush=True)
+    summary = (f"written {record['written']}, kept {record['kept_from_before']}, skipped {len(record['skipped_no_geometry'])} without a "
+               f"geometry, refused {len(record['refused'])}; record {record_path(a.output).name}")
+    if record["refused"]:
+        print(f"=== (SYM) RUN FAILED: {summary}; first refused {next(iter(record['refused'].items()))}", flush=True)
+        return 1
+    print(f"=== (SYM) run done: {summary}", flush=True)
     return 0
 
 

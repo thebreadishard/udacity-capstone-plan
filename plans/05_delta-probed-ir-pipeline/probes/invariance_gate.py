@@ -43,9 +43,10 @@ import numpy as np
 
 PLAN = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PLAN / "modules" / "08_industry_synthesis"), str(PLAN / "probes"), str(PLAN / "src")]
-import molecular_symmetry as MS  # noqa: E402  (m05, on the path through m08.pipeline)
 from m08 import pipeline as P  # noqa: E402
 from molecular_symmetry import IMAGE_TOL_BOHR, distance_symmetries, symmetry_images  # noqa: E402,F401  (m05; the gate's names)
+
+MS = P.MS   # module 05's molecular_symmetry, as the pipeline imported it (m05 is on the path only after that import)
 from network_invariance_check import random_rotation, smiles_like_order, transformed  # noqa: E402
 from rungC_hybrid import head_low_inputs, sign_rows  # noqa: E402  (on the path through m08.pipeline)
 from rungC_intensities import mode_intensities  # noqa: E402  (on the path through m08.pipeline)
