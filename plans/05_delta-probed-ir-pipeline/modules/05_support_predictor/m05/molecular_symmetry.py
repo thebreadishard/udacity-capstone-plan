@@ -11,7 +11,7 @@ interatomic distance to a tolerance. A planar molecule has two maps per permutat
 plane, so both are taken: the set is then a group, which an average needs to be exactly invariant.
 
 Two tolerances. A molecule is averaged over the symmetries within SYMMETRIZE_TOL_BOHR: wide enough for the asymmetry a converged
-optimisation leaves (up to 1.5e-3 bohr in the invariance gate's molecules) and no wider, since beyond it a molecule would be
+optimisation leaves (the invariance gate's 2-methylnaphthalene needs just over 1.5e-3 bohr) and no wider, since beyond it a molecule would be
 averaged over a near-symmetry its computation did not have. The gate's search for candidate images keeps the wider
 IMAGE_TOL_BOHR: there the inputs decide whether a candidate is an image.
 
@@ -255,7 +255,8 @@ def symmetrize_in_place(d: Path) -> dict:
     if kept.exists():
         raise FileExistsError(f"{kept} exists: the folder was symmetrized before, or a symmetrization stopped after it had set the "
                               "computed files aside; to redo it, copy its files back over the folder's and remove it")
-    # One staging folder beside d, so every move is a rename on d's volume and a killed call leaves nothing but that folder.
+    # One staging folder beside d, so every move is a rename on d's volume. A call killed before the computed files are set aside
+    # leaves nothing but that folder; one killed after it leaves the state the refusal above names.
     work = Path(tempfile.mkdtemp(prefix=f".{d.name}.symmetrized.", dir=d.parent))
     try:
         record = symmetrized_folder(d, work / "copy")
@@ -265,8 +266,14 @@ def symmetrize_in_place(d: Path) -> dict:
         for f in files:
             shutil.copy2(d / f, aside / f)
         os.replace(aside, kept)       # whole: AS_COMPUTED never holds a partly copied file; a call running beside this one fails here
-        for f in files:               # the mark last: a marked folder holds only averaged arrays
-            os.replace(work / "copy" / f, d / f)
+        try:
+            for f in files:           # the mark last: a marked folder holds only averaged arrays
+                os.replace(work / "copy" / f, d / f)
+        except BaseException:         # a file held open by a reader: the folder goes back to what was computed
+            for f in files:
+                shutil.copy2(kept / f, d / f)
+            shutil.rmtree(kept)
+            raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return record

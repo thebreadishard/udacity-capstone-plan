@@ -183,7 +183,7 @@ def test_the_switch_on_the_command_line_the_record_and_the_target_cache() -> Non
     cfg = config_from_argv(["m", "o", "--head", "hybrid", "--aux", "both", "--symmetrize"])
     assert cfg.symmetrize and RT.cache_pattern(cfg).endswith("-symmetrized")
     assert not RT.cache_pattern(config_from_argv(["m", "o", "--head", "hybrid", "--aux", "both"])).endswith("-symmetrized")
-    assert RT.record_symmetrize({}) is False and RT.record_symmetrize({"symmetrize": True}) is True
+    assert RT.record_symmetrize({}) is False and RT.record_symmetrize(RT.symmetrize_record(True)) is True
     with pytest.raises(ValueError, match="only True"):
         RT.record_symmetrize({"symmetrize": False})
 
@@ -204,7 +204,7 @@ def test_the_trainer_refuses_a_corpus_of_the_other_kind_before_it_loads_it(tmp_p
 
 def test_the_pipeline_symmetrizes_only_under_networks_that_read_symmetrized_molecules(tmp_path: Path,
                                                                                      monkeypatch: pytest.MonkeyPatch) -> None:
-    records = {"plain": {}, "sym": {"symmetrize": True}}
+    records = {"plain": {}, "sym": RT.symmetrize_record(True)}
     monkeypatch.setattr(PIPE.RT, "load_hybrid_model", lambda p: (None, records[Path(p).name]))
     d = tmp_path / "run"
     shutil.copytree(stored(BENZENE), d)
@@ -290,10 +290,10 @@ def test_the_corpus_tool_fails_on_a_molecule_it_cannot_symmetrize_and_must_sit_b
 
 
 def test_the_training_record_and_the_checkpoint_name_the_switch_one_way() -> None:
-    assert RT.symmetrize_record(False) == {} and RT.symmetrize_record(True) == {"symmetrize": True}
+    assert RT.symmetrize_record(False) == {} and RT.symmetrize_record(True)["symmetrize"] is True
     assert RT.record_symmetrize(RT.symmetrize_record(True)) and not RT.record_symmetrize(RT.symmetrize_record(False))
     plain, symmetric = {"lr": 1.0}, {"lr": 1.0} | RT.symmetrize_record(True)
-    assert setting_differences(plain, symmetric)[0] == {"symmetrize": (False, True)}
+    assert setting_differences(plain, symmetric)[0] == {"symmetrize": (False, True), "symmetrize_tol_bohr": (None, MS.SYMMETRIZE_TOL_BOHR)}
 
 
 def test_a_geometry_file_that_is_no_object_is_not_symmetrized(tmp_path: Path) -> None:
@@ -411,8 +411,10 @@ def test_a_folder_symmetrized_at_another_tolerance_is_refused_by_the_trainer_and
 
 
 def test_the_tolerance_used_is_the_tolerance_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """2-methylnaphthalene's mirror holds to about 1.1e-3 bohr: found at 3e-3, lost at 1e-3."""
+    """2-methylnaphthalene's mirror needs a tolerance just over 1.5e-3 bohr, the widest of the gate's molecules: found at 3e-3, lost
+    at 1e-3."""
     src = stored("A_69789470db")
+    assert [len(MS.symmetrized_geometry(*json_geometry(src), tol)[1]) for tol in (1.5e-3, 2e-3)] == [1, 2]
     assert MS.symmetrized_folder(src, tmp_path / "wide")["maps"] == 2
     monkeypatch.setattr(MS, "SYMMETRIZE_TOL_BOHR", 1e-3)
     narrow = MS.symmetrized_folder(src, tmp_path / "narrow")
@@ -434,4 +436,35 @@ def test_the_training_record_holds_the_switch_only_when_it_is_on() -> None:
     plain = RT.new_record(TrainConfig(molecules="m", out_prefix="o"), corpus, {})
     symmetric = RT.new_record(TrainConfig(molecules="m", out_prefix="o", symmetrize=True), corpus, {})
     assert "symmetrize" not in plain and symmetric["symmetrize"] is True
-    assert [k for k in symmetric if k != "symmetrize"] == list(plain)
+    assert symmetric["symmetrize_tol_bohr"] == MS.SYMMETRIZE_TOL_BOHR
+    assert [k for k in symmetric if not k.startswith("symmetrize")] == list(plain)
+
+
+def test_a_model_trained_at_another_tolerance_is_refused_when_it_is_loaded(monkeypatch: pytest.MonkeyPatch) -> None:
+    record = RT.symmetrize_record(True)
+    assert record == {"symmetrize": True, "symmetrize_tol_bohr": MS.SYMMETRIZE_TOL_BOHR} and RT.record_symmetrize(record)
+    monkeypatch.setattr(MS, "SYMMETRIZE_TOL_BOHR", 1e-3)
+    with pytest.raises(ValueError, match=r"trained on molecules symmetrized at 0.003 bohr, today's tolerance is 0.001"):
+        RT.record_symmetrize(record)
+    with pytest.raises(ValueError, match="trained on molecules symmetrized at None bohr"):
+        RT.record_symmetrize({"symmetrize": True})
+    assert not RT.record_symmetrize({})
+
+
+def test_a_replace_that_fails_puts_the_computed_files_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    d = tmp_path / "run"
+    shutil.copytree(stored(BENZENE), d)
+    before = {p.name: p.read_bytes() for p in d.iterdir()}
+    replace = os.replace
+
+    def held_open(src: str | Path, dst: str | Path) -> None:
+        if Path(dst) == d / "geometry.json":
+            raise PermissionError("a reader holds the file open")
+        replace(src, dst)
+
+    monkeypatch.setattr(MS.os, "replace", held_open)
+    with pytest.raises(PermissionError):
+        MS.symmetrize_in_place(d)
+    assert {p.name: p.read_bytes() for p in d.iterdir()} == before and not list(tmp_path.glob(".*"))
+    monkeypatch.setattr(MS.os, "replace", replace)
+    assert MS.symmetrize_in_place(d)["maps"] == 24

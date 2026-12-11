@@ -653,8 +653,8 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
 
 def check_corpus_kind(molecules: Path, symmetrized: bool) -> None:
     """Refuse a corpus that holds a folder of the other kind (TASKS 388): a symmetrized one under a recipe that reads molecules as
-    stored, or the reverse — and a symmetrized one made at another tolerance than a model will symmetrize at when it reads a new
-    molecule. A folder whose geometry.json is missing or unreadable is not judged: the loader skips it."""
+    stored, or the reverse — and a symmetrized one made at another tolerance than today's, which the model's record will name
+    (`symmetrize_record`). A folder whose geometry.json is missing or unreadable is not judged: the loader skips it."""
     judged, wrong, stale = 0, [], []
     for d in sorted(p for p in molecules.iterdir() if p.is_dir()):
         try:
@@ -843,16 +843,22 @@ def tensor_config(record: dict) -> TensorSettings:
 
 
 def symmetrize_record(symmetrize: bool) -> dict:
-    """What a checkpoint and a training record hold of the switch: the key only when it is on, so records without it stay as they were."""
-    return {"symmetrize": True} if symmetrize else {}
+    """What a checkpoint and a training record hold of the switch: nothing when it is off, so records without it stay as they were;
+    when it is on also the tolerance the training molecules were symmetrized at, which a new molecule must be symmetrized at too."""
+    return {"symmetrize": True, "symmetrize_tol_bohr": MS.SYMMETRIZE_TOL_BOHR} if symmetrize else {}
 
 
 def record_symmetrize(record: dict) -> bool:
     """Whether a saved model reads symmetrized molecules: the key is written only when it does (`symmetrize_record`), so a record
     without it — every one before TASKS 388 — reads them as they are."""
-    if "symmetrize" in record and record["symmetrize"] is not True:
+    if "symmetrize" not in record:
+        return False
+    if record["symmetrize"] is not True:
         raise ValueError(f"the model record's symmetrize is {record['symmetrize']!r}: only True is ever written")
-    return "symmetrize" in record
+    if (made := record.get("symmetrize_tol_bohr")) != MS.SYMMETRIZE_TOL_BOHR:
+        raise ValueError(f"the model was trained on molecules symmetrized at {made} bohr, today's tolerance is "
+                         f"{MS.SYMMETRIZE_TOL_BOHR}: a molecule it reads would be averaged over another group")
+    return True
 
 
 def freeze_for_transfer(model: HybridDeltaFModel) -> list:

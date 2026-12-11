@@ -26,7 +26,7 @@ the same bands. Such a presentation is called an image and passes: when the inpu
 judged again under every symmetry of the stored geometry (`symmetry_images`: a permutation of like atoms that keeps every distance to
 IMAGE_TOL_BOHR, with the orthogonal map that carries the molecule onto it), at the same INPUT_RTOL. Only a presentation whose inputs
 differ under every one of them differs (the verdict `same`, `image` or `differs`). Under networks that read symmetrized molecules
-the molecule judged is its symmetric copy and the images are the maps it was averaged over (`judging_images`).
+the molecule judged is its symmetric copy and the images are that copy's symmetries (`judging_images`).
 
     python probes/invariance_gate.py [--molecules <id> ...] [--rotations 8] [--listings 12] [--ties 4] [--seed 0]
                                      [--kinds release measurement] --out <record.json> [--table <table.md>]
@@ -60,7 +60,7 @@ ROW_MATCH = 1e-5       # |cos| of two B rows above 1 - ROW_MATCH and their lengt
 MIRROR = np.diag([1.0, 1.0, -1.0])
 RIGID_MOTIONS = 6       # translations and rotations of a non-linear molecule
 # The candidate symmetries keep every distance to IMAGE_TOL_BOHR; the inputs then decide at INPUT_RTOL, so a near-symmetry above
-# about 1e-4 bohr still differs. A symmetrized molecule's images are exact: the group it was averaged over.
+# about 1e-4 bohr still differs. A symmetrized molecule's images are searched on its symmetric copy, at the symmetrization's tolerance.
 
 # The registered set (TASKS 349): a linear group, out-of-plane coordinates, symmetric molecules, ties, and one control without graph ties.
 MOLECULES = {
