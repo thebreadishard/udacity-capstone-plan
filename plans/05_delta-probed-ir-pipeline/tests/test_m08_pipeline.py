@@ -54,7 +54,8 @@ def test_settings_that_do_not_combine_are_refused_when_built(tmp_path, kw, match
 
 
 def test_the_carried_networks_are_three_seeds_of_one_version_per_kind_the_same_for_both():
-    """Three measurement seeds, and three release seeds of the same version or none (v1.6, carried 10 Dec 2026, has none yet)."""
+    """Three measurement seeds, and three release seeds of the same version or none (a version carried before its release
+    networks are trained has none)."""
     with pytest.raises(ValueError, match="network kind"):
         P.carried_models("both")
     status = P.MR.read_status(P.MR.STATUS_FILE)

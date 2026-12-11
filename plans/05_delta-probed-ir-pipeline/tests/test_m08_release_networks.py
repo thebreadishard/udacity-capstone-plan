@@ -59,15 +59,14 @@ def version(tmp_path, monkeypatch):
     return measurement, release, checks, listed, entered
 
 
-def test_the_product_is_the_carried_measurement_networks_while_the_version_has_no_release_networks():
-    """The committed registry: v1.6, carried on 10 Dec 2026, has no release networks yet (TASKS 349), so step 4 runs its measurement
-    networks, with nothing held back. When its release networks are carried with a passed checks record, this pin becomes v1.5's
-    again: the product is the release networks."""
+def test_the_product_is_the_carried_release_networks_whose_checks_record_passed():
+    """The committed registry and the tracked checks record beside the release checkpoints: step 4 runs the carried release networks.
+    The record is compared by file name everywhere and by hash only where a checkpoint is on this machine (`release_checks_reason`
+    skips an absent file's hash): in CI, which has no checkpoints, this test checks the names and the record's verdict, not the files."""
     product = P.product_networks()
     status = P.MR.read_status(P.MR.STATUS_FILE)
-    assert P.MR.carried_keys(status, P.NETWORK, NK.RELEASE) == []
-    assert (product.kind, product.held_back, len(product.models)) == (NK.MEASUREMENT, None, 3)
-    assert sorted(P.MR.checkpoint_key(p, P.MR.OUT) for p in product.models) == P.MR.carried_keys(status, P.NETWORK, NK.MEASUREMENT)
+    assert (product.kind, product.held_back, len(product.models)) == (NK.RELEASE, None, 3)
+    assert sorted(P.MR.checkpoint_key(p, P.MR.OUT) for p in product.models) == P.MR.carried_keys(status, P.NETWORK, NK.RELEASE)
 
 
 def test_release_networks_are_the_product_only_after_their_checks_passed_for_these_files(version, tmp_path):

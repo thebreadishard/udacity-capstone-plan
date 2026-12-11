@@ -1123,21 +1123,21 @@
   "network": "ΔH-network",
   "version": "1.6",
   "chain": "v16",
-  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). No release networks yet: the product ships these measurement networks until v1.6's release networks pass their checks (TASKS 349)."
+  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). Since 11 Dec 21:1x the product ships v1.6's release networks (chain release_v16, TASKS 381); these measurement networks give the error bars and the licence."
  },
  "v16/E7_rungC_v16_c07_model_n1196_seed1.pt": {
   "status": "carried",
   "network": "ΔH-network",
   "version": "1.6",
   "chain": "v16",
-  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). No release networks yet: the product ships these measurement networks until v1.6's release networks pass their checks (TASKS 349)."
+  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). Since 11 Dec 21:1x the product ships v1.6's release networks (chain release_v16, TASKS 381); these measurement networks give the error bars and the licence."
  },
  "v16/E7_rungC_v16_c07_model_n1196_seed2.pt": {
   "status": "carried",
   "network": "ΔH-network",
   "version": "1.6",
   "chain": "v16",
-  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). No release networks yet: the product ships these measurement networks until v1.6's release networks pass their checks (TASKS 349)."
+  "note": "carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). Since 11 Dec 21:1x the product ships v1.6's release networks (chain release_v16, TASKS 381); these measurement networks give the error bars and the licence."
  },
  "v16/smoke_v16_model_n5_seed0.pt": {
   "status": "smoke",
@@ -1151,5 +1151,29 @@
   "chain": "release_v16 smoke",
   "network_kind": "release",
   "note": "the smoke of chain release_v16's training command on 5 molecules, 6 epochs (10 Dec 2026); not a model"
+ },
+ "v16/E7_rungC_v16_c07_release_model_n1253_seed0.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "release_v16",
+  "note": "carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
+  "network_kind": "release"
+ },
+ "v16/E7_rungC_v16_c07_release_model_n1253_seed1.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "release_v16",
+  "note": "carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
+  "network_kind": "release"
+ },
+ "v16/E7_rungC_v16_c07_release_model_n1253_seed2.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "release_v16",
+  "note": "carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
+  "network_kind": "release"
  }
 }
