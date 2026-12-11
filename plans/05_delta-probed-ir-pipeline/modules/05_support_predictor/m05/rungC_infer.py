@@ -61,6 +61,8 @@ def molecule_as_read(d: Path, symmetrize: bool) -> Iterator[Path]:
     marked = MS.is_symmetrized(d)
     if marked and not symmetrize:
         raise ValueError(f"{d.name} is symmetrized, and the model reads molecules as they are")
+    if marked and (fault := MS.tolerance_fault(d)):
+        raise ValueError(f"{d.name} was symmetrized at another tolerance ({fault})")
     if marked or not symmetrize:
         yield d
         return

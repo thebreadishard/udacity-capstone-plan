@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -26,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import molecular_symmetry as MS
 
 PROGRESS_EVERY = 100
+STAGING_NAME = re.compile(r"\.(?P<folder>.+)\.[a-z0-9_]{8}")
 
 
 def record_path(dst: Path) -> Path:
@@ -35,20 +37,19 @@ def record_path(dst: Path) -> Path:
 def stale_reason(src: Path, copy: Path) -> str | None:
     """Why an existing copy is refused: no record, another tolerance, or a file its source has gained; None otherwise. The files'
     contents are not compared."""
-    mark = json.loads((copy / "geometry.json").read_text(encoding="utf-8")).get(MS.MARK)
-    if mark is None:
+    if not MS.is_symmetrized(copy):
         return "its geometry.json carries no symmetry record"
-    if mark["tol_bohr"] != MS.SYMMETRIZE_TOL_BOHR:
-        return f"made at {mark['tol_bohr']} bohr, today's tolerance is {MS.SYMMETRIZE_TOL_BOHR}"
+    if fault := MS.tolerance_fault(copy):
+        return fault
     missing = [f for f in MS.carried_files(src) if not (copy / f).is_file()]
     return f"its source has gained {missing}" if missing else None
 
 
 def remove_leftovers(dst: Path, names: set[str]) -> int:
-    """Remove the staging folders a killed run left in the output: `symmetrized_folder` names them .<folder>.<random>, so only a
-    dot-folder named after one of the source's folders `names`, and not itself one of them, goes."""
-    left = [p for p in dst.iterdir() if p.is_dir() and p.name.startswith(".") and p.name not in names
-            and p.name[1:].rpartition(".")[0] in names]
+    """Remove the staging folders a killed run left in the output: `symmetrized_folder` names them .<folder>.<eight characters of
+    tempfile's>, so only such a name after one of the source's folders `names`, and not itself one of them, goes."""
+    left = [p for p in dst.iterdir() if p.is_dir() and p.name not in names
+            and (m := STAGING_NAME.fullmatch(p.name)) and m["folder"] in names]
     for p in left:
         shutil.rmtree(p)
     return len(left)

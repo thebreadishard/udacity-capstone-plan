@@ -10,10 +10,10 @@ A symmetry here is a permutation s of like atoms with an orthogonal map R, x[s] 
 interatomic distance to a tolerance. A planar molecule has two maps per permutation, R and R σ with σ the reflection through its
 plane, so both are taken: the set is then a group, which an average needs to be exactly invariant.
 
-Two tolerances. A molecule is averaged over the symmetries within SYMMETRIZE_TOL_BOHR, three times the precision the geometries
-are stored to: over the corpus 1e-2 averaged the finite-difference noise of the Hessians no better, and moved 87 more molecules
-by over 1e-3 bohr (TASKS 389; the same record, 'Labels and tolerance'). The invariance gate's search for candidate images keeps
-the wider IMAGE_TOL_BOHR, where the inputs then decide.
+Two tolerances. A molecule is averaged over the symmetries within SYMMETRIZE_TOL_BOHR: wide enough for the asymmetry a converged
+optimisation leaves (up to 1.5e-3 bohr in the invariance gate's molecules) and no wider, since beyond it a molecule would be
+averaged over a near-symmetry its computation did not have. The gate's search for candidate images keeps the wider
+IMAGE_TOL_BOHR: there the inputs decide whether a candidate is an image.
 
 `symmetrized_folder` writes a corpus folder's symmetric copy: the geometry, every Cartesian Hessian (raw and projected) and every atomic
 polar tensor averaged over the same maps. The other arrays — energies, the stored frequencies that flag imaginary modes, intensities —
@@ -179,6 +179,17 @@ def carried_files(src: Path) -> list[str]:
     return sorted(p.name for p in Path(src).iterdir() if p.is_file() and p.name in known)
 
 
+def tolerance_fault(d: Path) -> str | None:
+    """Why a symmetrized folder cannot be read beside today's: it was made at another tolerance, so over another group. None for
+    one made at today's and for a folder as computed."""
+    geometry = json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
+    if not (isinstance(geometry, dict) and MARK in geometry):
+        return None
+    mark = geometry[MARK]
+    made = mark.get("tol_bohr") if isinstance(mark, dict) else None
+    return None if made == SYMMETRIZE_TOL_BOHR else f"made at {made} bohr, today's tolerance is {SYMMETRIZE_TOL_BOHR}"
+
+
 def is_symmetrized(d: Path) -> bool:
     """Whether the folder's geometry is a symmetrized one (`symmetrized_folder` wrote it)."""
     geometry = json.loads((Path(d) / "geometry.json").read_text(encoding="utf-8"))
@@ -211,9 +222,10 @@ def symmetrized_folder(src: Path, dst: Path) -> dict:
     if MARK in g:
         raise ValueError(f"{src} is symmetrized already")
     x = np.asarray(g["coords_bohr"], float)
-    y, maps = symmetrized_geometry(g["symbols"], x)
+    tol = SYMMETRIZE_TOL_BOHR                              # read once: the tolerance used is the one the record names
+    y, maps = symmetrized_geometry(g["symbols"], x, tol)
     _check_masses(np.asarray(g["masses_amu"], float), maps)
-    record = {"maps": len(maps), "planar": plane_reflection(y - y.mean(axis=0)) is not None, "tol_bohr": SYMMETRIZE_TOL_BOHR,
+    record = {"maps": len(maps), "planar": plane_reflection(y - y.mean(axis=0), tol) is not None, "tol_bohr": tol,
               "moved_bohr": float(np.abs(y - x).max()), "averaged": {}, "not_carried": []}
     tmp = Path(tempfile.mkdtemp(prefix=f".{dst.name}.", dir=dst.parent))
     try:
@@ -241,19 +253,20 @@ def symmetrize_in_place(d: Path) -> dict:
     d = Path(d)
     kept = d / AS_COMPUTED
     if kept.exists():
-        raise FileExistsError(f"{kept} exists: the folder was symmetrized before, or a symmetrization was interrupted; to redo it, "
-                              "copy its files back over the folder's and remove it")
-    stage = d.parent / f".{d.name}.symmetrized"
-    if stage.exists():                                     # an interrupted call's stage: only this function writes that name
-        shutil.rmtree(stage)
-    record = symmetrized_folder(d, stage)
+        raise FileExistsError(f"{kept} exists: the folder was symmetrized before, or a symmetrization stopped after it had set the "
+                              "computed files aside; to redo it, copy its files back over the folder's and remove it")
+    # One staging folder beside d, so every move is a rename on d's volume and a killed call leaves nothing but that folder.
+    work = Path(tempfile.mkdtemp(prefix=f".{d.name}.symmetrized.", dir=d.parent))
     try:
-        kept.mkdir()
-        files = [*record["averaged"], "geometry.json"]     # the mark last: a marked folder holds only averaged arrays
+        record = symmetrized_folder(d, work / "copy")
+        files = [*record["averaged"], "geometry.json"]
+        aside = work / AS_COMPUTED
+        aside.mkdir()
         for f in files:
-            shutil.copy2(d / f, kept / f)
-        for f in files:
-            os.replace(stage / f, d / f)
+            shutil.copy2(d / f, aside / f)
+        os.replace(aside, kept)       # whole: AS_COMPUTED never holds a partly copied file; a call running beside this one fails here
+        for f in files:               # the mark last: a marked folder holds only averaged arrays
+            os.replace(work / "copy" / f, d / f)
     finally:
-        shutil.rmtree(stage, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
     return record

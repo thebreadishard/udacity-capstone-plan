@@ -653,8 +653,9 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
 
 def check_corpus_kind(molecules: Path, symmetrized: bool) -> None:
     """Refuse a corpus that holds a folder of the other kind (TASKS 388): a symmetrized one under a recipe that reads molecules as
-    stored, or the reverse. A folder whose geometry.json is missing or unreadable is not judged: the loader skips it."""
-    judged, wrong = 0, []
+    stored, or the reverse — and a symmetrized one made at another tolerance than a model will symmetrize at when it reads a new
+    molecule. A folder whose geometry.json is missing or unreadable is not judged: the loader skips it."""
+    judged, wrong, stale = 0, [], []
     for d in sorted(p for p in molecules.iterdir() if p.is_dir()):
         try:
             marked = MS.is_symmetrized(d)
@@ -663,10 +664,15 @@ def check_corpus_kind(molecules: Path, symmetrized: bool) -> None:
         judged += 1
         if marked != symmetrized:
             wrong.append(d.name)
+        elif marked and (fault := MS.tolerance_fault(d)):
+            stale.append(f"{d.name}: {fault}")
     if wrong:
         kind = "not symmetrized" if symmetrized else "symmetrized"
         hint = "--symmetrize reads the output of m05/symmetrize_corpus.py" if symmetrized else "a symmetrized corpus needs --symmetrize"
         raise ValueError(f"{len(wrong)} of {judged} folders in {molecules} are {kind} (first {wrong[0]}): {hint}")
+    if stale:
+        raise ValueError(f"{len(stale)} of {judged} folders in {molecules} were symmetrized at another tolerance (first {stale[0]}): "
+                         "write the corpus again with m05/symmetrize_corpus.py")
 
 
 def input_tensors(m: dict, mol: dict, mol_dir: Path, cfg) -> dict:

@@ -16,6 +16,7 @@ PLAN = Path(__file__).resolve().parents[1]
 M05 = PLAN / "modules" / "05_support_predictor" / "m05"
 sys.path[:0] = [str(PLAN / "probes"), str(M05), str(PLAN / "modules" / "08_industry_synthesis")]
 import input_invariance as II  # noqa: E402
+import invariance_gate as G  # noqa: E402
 import molecular_symmetry as MS  # noqa: E402
 import rungC_infer as RI  # noqa: E402
 import rungC_train as RT  # noqa: E402
@@ -255,11 +256,11 @@ def corpus_of(tmp_path: Path) -> tuple[Path, Path]:
 def test_the_corpus_tool_writes_resumes_and_skips_a_folder_without_geometry(tmp_path: Path) -> None:
     src, dst = corpus_of(tmp_path)
     dst.mkdir()
-    (dst / f".{BENZENE}.over").mkdir()                            # a killed run's staging folder
+    (dst / f".{BENZENE}.abcd1234").mkdir()                            # a killed run's staging folder
     assert SC.main([str(src), str(dst)]) == 0
     record = json.loads(SC.record_path(dst).read_text(encoding="utf-8"))
     assert (record["written"], record["skipped_no_geometry"], record["refused"], record["staging_folders_removed"]) == (1, ["no_geometry"], {}, 1)
-    assert MS.is_symmetrized(dst / BENZENE) and not (dst / f".{BENZENE}.over").exists()
+    assert MS.is_symmetrized(dst / BENZENE) and not (dst / f".{BENZENE}.abcd1234").exists()
     assert SC.main([str(src), str(dst)]) == 0
     assert json.loads(SC.record_path(dst).read_text(encoding="utf-8"))["kept_from_before"] == 1
 
@@ -315,14 +316,12 @@ def test_the_mark_is_the_last_file_the_in_place_step_replaces(tmp_path: Path, mo
     assert replaced[-1] == "geometry.json" and RI.LOW_HESSIAN in replaced[:-1]
 
 
-def test_an_interrupted_in_place_step_is_refused_with_the_way_back_and_its_stale_stage_is_cleared(tmp_path: Path) -> None:
+def test_a_killed_in_place_steps_staging_folder_does_not_stand_in_the_way(tmp_path: Path) -> None:
     d = tmp_path / "run"
     shutil.copytree(stored(BENZENE), d)
-    (tmp_path / ".run.symmetrized").mkdir()                    # a killed step's stage beside the folder
-    MS.symmetrize_in_place(d)
-    assert not (tmp_path / ".run.symmetrized").exists()
-    with pytest.raises(FileExistsError, match=r"or a symmetrization was interrupted.*copy its files back"):
-        MS.symmetrize_in_place(d)
+    (tmp_path / ".run.symmetrized.abcd1234").mkdir()           # what a killed step leaves beside the folder
+    assert MS.symmetrize_in_place(d)["maps"] == 24
+    assert [p.name for p in tmp_path.glob(".*")] == [".run.symmetrized.abcd1234"]
 
 
 def test_the_corpus_tool_refuses_its_source_as_output_and_leaves_foreign_dot_folders(tmp_path: Path) -> None:
@@ -333,9 +332,9 @@ def test_the_corpus_tool_refuses_its_source_as_output_and_leaves_foreign_dot_fol
     assert (src / ".keep").is_dir()
     dst.mkdir()
     (dst / ".notes").mkdir()                                   # not a staging folder of a source molecule
-    (dst / f".{BENZENE}.abc123").mkdir()
+    (dst / f".{BENZENE}.abcd1234").mkdir()
     assert SC.main([str(src), str(dst)]) == 0
-    assert (dst / ".notes").is_dir() and not (dst / f".{BENZENE}.abc123").exists()
+    assert (dst / ".notes").is_dir() and not (dst / f".{BENZENE}.abcd1234").exists()
 
 
 def test_no_networks_named_is_said_so() -> None:
@@ -353,3 +352,86 @@ def test_the_symmetrization_has_its_own_tolerance_and_the_image_search_keeps_the
     y, maps = MS.symmetrized_geometry(symbols, x)
     assert len(maps) == 2 and np.abs(y - x).max() < 1e-12      # the identity and the plane's reflection: the bonds stay unequal
     assert len(MS.symmetrized_geometry(symbols, x, MS.IMAGE_TOL_BOHR)[1]) == 4
+
+
+def test_the_computed_files_are_set_aside_whole_or_not_at_all(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    d = tmp_path / "run"
+    shutil.copytree(stored(BENZENE), d)
+    before = (d / RI.LOW_HESSIAN).read_bytes()
+    copy2, aside = shutil.copy2, []
+
+    def stopping(src: str | Path, dst: str | Path) -> None:
+        if Path(dst).parent.name == MS.AS_COMPUTED:
+            aside.append(dst)
+            if len(aside) == 2:
+                raise OSError("stopped while setting the computed files aside")
+        copy2(src, dst)
+
+    monkeypatch.setattr(MS.shutil, "copy2", stopping)
+    with pytest.raises(OSError, match="stopped while"):
+        MS.symmetrize_in_place(d)
+    assert not (d / MS.AS_COMPUTED).exists() and not MS.is_symmetrized(d) and (d / RI.LOW_HESSIAN).read_bytes() == before
+    assert not list(tmp_path.glob(".*"))
+    monkeypatch.setattr(MS.shutil, "copy2", copy2)
+    MS.symmetrize_in_place(d)
+    assert (d / MS.AS_COMPUTED / RI.LOW_HESSIAN).read_bytes() == before
+    with pytest.raises(FileExistsError, match=r"symmetrized before, or a symmetrization stopped.*copy its files back"):
+        MS.symmetrize_in_place(d)
+
+
+def test_only_a_staging_folder_of_a_source_molecule_is_a_leftover(tmp_path: Path) -> None:
+    src, dst = corpus_of(tmp_path)
+    shutil.copytree(src / BENZENE, src / ".hidden")            # a molecule folder whose own name starts with a dot
+    assert SC.main([str(src), str(dst)]) == 0
+    for name in (f".{BENZENE}.notes", ".other.abcd1234", f".{BENZENE}.abcd1234", "..hidden.abcd1234"):
+        (dst / name).mkdir()
+    assert SC.main([str(src), str(dst)]) == 0
+    assert sorted(p.name for p in dst.iterdir()) == sorted([".hidden", BENZENE, f".{BENZENE}.notes", ".other.abcd1234"])
+    assert json.loads(SC.record_path(dst).read_text(encoding="utf-8"))["kept_from_before"] == 2
+
+
+def at_another_tolerance(folder: Path) -> None:
+    g = json.loads((folder / "geometry.json").read_text(encoding="utf-8"))
+    g[MS.MARK]["tol_bohr"] = 1e-2
+    (folder / "geometry.json").write_text(json.dumps(g), encoding="utf-8")
+
+
+def test_a_folder_symmetrized_at_another_tolerance_is_refused_by_the_trainer_and_the_reader(tmp_path: Path) -> None:
+    rec = MS.symmetrized_folder(stored(BENZENE), tmp_path / "sym")
+    assert rec["tol_bohr"] == MS.SYMMETRIZE_TOL_BOHR and MS.tolerance_fault(tmp_path / "sym") is None
+    assert MS.tolerance_fault(stored(BENZENE)) is None         # a folder as computed has no tolerance to be wrong
+    RT.check_corpus_kind(tmp_path, True)
+    with RI.molecule_as_read(tmp_path / "sym", True) as folder:
+        assert folder == tmp_path / "sym"
+    at_another_tolerance(tmp_path / "sym")
+    with pytest.raises(ValueError, match=r"1 of 1 folders .* another tolerance \(first sym: made at 0.01 bohr"):
+        RT.check_corpus_kind(tmp_path, True)
+    with pytest.raises(ValueError, match="sym was symmetrized at another tolerance"), RI.molecule_as_read(tmp_path / "sym", True):
+        pass
+
+
+def test_the_tolerance_used_is_the_tolerance_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """2-methylnaphthalene's mirror holds to about 1.1e-3 bohr: found at 3e-3, lost at 1e-3."""
+    src = stored("A_69789470db")
+    assert MS.symmetrized_folder(src, tmp_path / "wide")["maps"] == 2
+    monkeypatch.setattr(MS, "SYMMETRIZE_TOL_BOHR", 1e-3)
+    narrow = MS.symmetrized_folder(src, tmp_path / "narrow")
+    assert (narrow["maps"], narrow["tol_bohr"]) == (1, 1e-3)
+
+
+def test_the_gate_names_the_tolerance_its_images_came_from() -> None:
+    assert (G.image_tolerance(False), G.image_tolerance(True)) == (MS.IMAGE_TOL_BOHR, MS.SYMMETRIZE_TOL_BOHR)
+    symbols, x = ["O", "H", "H"], np.array([[0.0, 0.0, 0.0], [1.8, 0.0, 0.0], [-0.45, 1.745, 0.0]])
+    x[2] *= 1 + 0.006 / np.linalg.norm(x[2])                   # a near-symmetry between the two tolerances
+    assert len(G.judging_images(symbols, x, False)) == 1       # the gate's candidate for a recipe that reads molecules as stored
+    assert len(G.judging_images(symbols, x, True)) == 1        # a symmetrized one: only the plane's reflection, the bonds not exchanged
+    assert not np.array_equal(G.judging_images(symbols, x, False)[0][0], np.arange(3))
+    assert np.array_equal(G.judging_images(symbols, x, True)[0][0], np.arange(3))
+
+
+def test_the_training_record_holds_the_switch_only_when_it_is_on() -> None:
+    corpus = RT.Corpus(mols={}, pool=[], tests={"a": [], "b": []}, cores=[], sizes=[], seeds=[], n_atoms={})
+    plain = RT.new_record(TrainConfig(molecules="m", out_prefix="o"), corpus, {})
+    symmetric = RT.new_record(TrainConfig(molecules="m", out_prefix="o", symmetrize=True), corpus, {})
+    assert "symmetrize" not in plain and symmetric["symmetrize"] is True
+    assert [k for k in symmetric if k != "symmetrize"] == list(plain)

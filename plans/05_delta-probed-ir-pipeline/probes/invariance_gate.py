@@ -25,7 +25,8 @@ symmetries: what an exactly symmetric atom gets is then what its partner got, an
 the same bands. Such a presentation is called an image and passes: when the inputs differ under the listing's own atom map, they are
 judged again under every symmetry of the stored geometry (`symmetry_images`: a permutation of like atoms that keeps every distance to
 IMAGE_TOL_BOHR, with the orthogonal map that carries the molecule onto it), at the same INPUT_RTOL. Only a presentation whose inputs
-differ under every one of them differs (the verdict `same`, `image` or `differs`).
+differ under every one of them differs (the verdict `same`, `image` or `differs`). Under networks that read symmetrized molecules
+the molecule judged is its symmetric copy and the images are the maps it was averaged over (`judging_images`).
 
     python probes/invariance_gate.py [--molecules <id> ...] [--rotations 8] [--listings 12] [--ties 4] [--seed 0]
                                      [--kinds release measurement] --out <record.json> [--table <table.md>]
@@ -59,7 +60,7 @@ ROW_MATCH = 1e-5       # |cos| of two B rows above 1 - ROW_MATCH and their lengt
 MIRROR = np.diag([1.0, 1.0, -1.0])
 RIGID_MOTIONS = 6       # translations and rotations of a non-linear molecule
 # The candidate symmetries keep every distance to IMAGE_TOL_BOHR; the inputs then decide at INPUT_RTOL, so a near-symmetry above
-# about 1e-4 bohr still differs.
+# about 1e-4 bohr still differs. A symmetrized molecule's images are exact: the group it was averaged over.
 
 # The registered set (TASKS 349): a linear group, out-of-plane coordinates, symmetric molecules, ties, and one control without graph ties.
 MOLECULES = {
@@ -404,6 +405,11 @@ def molecule_as_judged(src: Path, symmetrize: bool, tmp: Path) -> Path:
     return tmp / src.name
 
 
+def image_tolerance(symmetrized: bool) -> float:
+    """The tolerance `judging_images` found its images at, for the record."""
+    return MS.SYMMETRIZE_TOL_BOHR if symmetrized else IMAGE_TOL_BOHR
+
+
 def judging_images(symbols: list[str], coords: np.ndarray, symmetrized: bool) -> list[tuple[np.ndarray, np.ndarray]]:
     """The symmetries a presentation's inputs may be an image under: those of the stored geometry, or for a symmetrized molecule every
     map of its group but the identity (both maps of a planar one, the plane's reflection alone included), which carry it onto itself
@@ -505,7 +511,8 @@ def main(argv: list[str] | None = None) -> int:
     for mol_id in a.molecules:
         molecules.append(check_molecule(mol_id, nets, counts, rng))
         print(f"{mol_id} {MOLECULES.get(mol_id, '')}: {'PASS' if molecules[-1]['passed'] else 'FAIL'}", flush=True)
-    record = {"passed": all(m["passed"] for m in molecules), "input_rtol": INPUT_RTOL, "band_tol_cm": BAND_TOL_CM, "image_tol_bohr": IMAGE_TOL_BOHR,
+    record = {"passed": all(m["passed"] for m in molecules), "input_rtol": INPUT_RTOL, "band_tol_cm": BAND_TOL_CM,
+              "image_tol_bohr": image_tolerance(nets.symmetrize),
               "counts": vars(counts), "seed": a.seed, "networks": nets.names, "molecules": molecules, "provenance": provenance()}
     write_atomic(a.out, json.dumps(record, indent=1, default=str))
     table = "\n".join(summary_rows(record)) + "\n"
