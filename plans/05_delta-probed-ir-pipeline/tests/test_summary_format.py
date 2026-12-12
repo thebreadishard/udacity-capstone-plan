@@ -19,16 +19,13 @@ TEMPLATE = PLAN.parents[1] / "Rubrics" / "APA7_template.docx"
 PICTURE = PLAN / "modules" / "02_opponent_atlas" / "notebook" / "figures" / "fig1_species_by_size_charge.png"
 
 
-def _run(doc, text, *, bold=False, caption=False, center=False, indent=None):
+def _run(doc, text, *, bold=False, center=False, indent=None):
     p = doc.add_paragraph()
     if center:
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if indent is not None:
         p.paragraph_format.first_line_indent = indent
-    run = p.add_run(text)
-    run.bold, run.italic = bold, caption
-    if caption:
-        run.font.size = SF.CAPTION_SIZE
+    p.add_run(text).bold = bold
     return p
 
 
@@ -42,11 +39,12 @@ def report():
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     parts["heading"] = _run(doc, "Overview", bold=True, indent=Pt(0))
     parts["body"] = _run(doc, "Body text of the report.")
-    parts["picture"] = doc.add_paragraph()
-    parts["picture"].add_run().add_picture(str(PICTURE), width=Inches(2.0))
-    parts["figure_caption"] = _run(doc, "Figure 1. A picture.", caption=True, indent=Pt(0))
-    parts["table_caption"] = _run(doc, "Table 1. A table.", caption=True, indent=Pt(0))
-    doc.add_table(rows=3, cols=2).rows[0].cells[0].text = "cell"
+    first = len(doc.paragraphs)
+    SF.add_figure(doc, PICTURE, SF.Caption(1, "A Picture With a Note", "What the picture shows."), width_inches=2.0)
+    parts["figure_number"], parts["figure_title"], parts["picture"], parts["figure_note"] = doc.paragraphs[first:]
+    first = len(doc.paragraphs)
+    SF.add_table(doc, ["a", "b"], [[1, 2], [3, 4]], SF.Caption(1, "A Table Without a Note"))
+    parts["table_number"], parts["table_title"], parts["after_table"] = doc.paragraphs[first:]
     parts["last_body"] = _run(doc, "The last body paragraph.")
     parts["last_body"].add_run().add_break(WD_BREAK.PAGE)
     parts["references"] = _run(doc, "References", bold=True, indent=Pt(0))
@@ -64,18 +62,16 @@ def test_every_paragraph_kind_gets_its_formatting(report):
     doc, fmt, parts = report
     SF.apply_template_format(doc, fmt)
     spacing = {name: p.paragraph_format.line_spacing for name, p in parts.items() if name != "blank"}
-    assert spacing == {name: (1.0 if name.endswith("caption") else 2.0) for name in spacing}
+    assert spacing == dict.fromkeys(spacing, 2.0)
     assert parts["body"].paragraph_format.first_line_indent == fmt.body_indent
     assert parts["last_body"].paragraph_format.first_line_indent == fmt.body_indent
-    for name in ("title", "author", "heading", "figure_caption"):
+    for name in ("title", "author", "heading", "figure_number", "figure_title", "picture", "figure_note", "table_title"):
         assert parts[name].paragraph_format.first_line_indent in (0, None), name
     assert parts["reference"].paragraph_format.first_line_indent == Inches(-0.5)
     assert parts["heading"].paragraph_format.keep_with_next
-    assert parts["picture"].paragraph_format.keep_with_next
-    assert parts["table_caption"].paragraph_format.keep_with_next
-    assert not parts["figure_caption"].paragraph_format.keep_with_next
-    assert parts["figure_caption"].paragraph_format.space_after == SF.CAPTION_SPACE_AFTER
-    assert parts["table_caption"].paragraph_format.space_after == SF.CAPTION_SPACE_ABOVE_TABLE
+    for name in ("figure_number", "figure_title", "picture", "table_number", "table_title"):
+        assert parts[name].paragraph_format.keep_with_next, name
+    assert not parts["figure_note"].paragraph_format.keep_with_next
     assert not parts["body"].paragraph_format.keep_with_next
 
 
@@ -92,7 +88,8 @@ def test_page_breaks_move_onto_the_paragraph_that_opens_the_page(report):
     SF.apply_template_format(doc, fmt)
     assert not doc.element.body.xpath(".//w:br[@w:type='page']")
     assert [p.text for p in doc.paragraphs if p.paragraph_format.page_break_before] == ["Overview", "References"]
-    assert all(p.text.strip() or p._element.xpath(".//pic:pic") for p in doc.paragraphs)
+    blank = [p._element for p in doc.paragraphs if not p.text.strip() and not p._element.xpath(".//pic:pic")]
+    assert blank == [parts["after_table"]._element]
     assert parts["last_body"].text == "The last body paragraph."
 
 
@@ -103,6 +100,52 @@ def test_a_table_moves_as_one_block(report):
     assert all(row._tr.xpath("./w:trPr/w:cantSplit") for row in rows)
     kept = [[bool(p.paragraph_format.keep_with_next) for cell in row.cells for p in cell.paragraphs] for row in rows]
     assert kept == [[True, True], [True, True], [False, False]]
+
+
+def test_a_figure_and_a_table_in_apa_form(report):
+    doc, _, parts = report
+    assert [(run.text, run.bold, run.italic) for run in parts["figure_number"].runs] == [("Figure 1", True, None)]
+    assert [(run.text, run.bold, run.italic) for run in parts["figure_title"].runs] == [("A Picture With a Note", None, True)]
+    assert [(run.text, run.italic) for run in parts["figure_note"].runs] == [("Note.", True), (" What the picture shows.", None)]
+    assert parts["figure_number"].paragraph_format.space_before == SF.BLOCK_GAP
+    assert parts["figure_note"].paragraph_format.space_after == SF.BLOCK_GAP
+    assert all(run.font.size is None for name, p in parts.items() for run in p.runs), "the text's own size everywhere"
+    table = doc.tables[0]
+    assert [[cell.text for cell in row.cells] for row in table.rows] == [["a", "b"], ["1", "2"], ["3", "4"]]
+    rules = [[sorted(edge.tag.split("}")[1] for edge in cell._tc.xpath("./w:tcPr/w:tcBorders/*")) for cell in row.cells] for row in table.rows]
+    assert rules == [[["bottom", "top"]] * 2, [[]] * 2, [["bottom"]] * 2]
+    centred = [[cell.paragraphs[0].alignment == WD_ALIGN_PARAGRAPH.CENTER for cell in row.cells] for row in table.rows]
+    assert centred == [[True, True], [False, False], [False, False]]
+
+
+def test_a_note_under_a_table_and_a_figure_without_one():
+    doc, _ = SF.open_template(TEMPLATE)
+    SF.add_table(doc, ["a"], [[1], [2]], SF.Caption(2, "A Table With a Note", "What the table shows."))
+    table = doc.tables[0]
+    assert doc.paragraphs[-1].text == "Note. What the table shows."
+    assert table.rows[2].cells[0].paragraphs[0].paragraph_format.keep_with_next
+    assert {run.font.size for row in table.rows for cell in row.cells for run in cell.paragraphs[0].runs} == {None}
+    SF.add_figure(doc, PICTURE, SF.Caption(1, "A Picture Without a Note"))
+    assert doc.paragraphs[-1]._element.xpath(".//pic:pic")
+    assert doc.paragraphs[-1].paragraph_format.space_after == SF.BLOCK_GAP
+    assert not doc.paragraphs[-1].paragraph_format.keep_with_next
+
+
+@pytest.mark.parametrize(("number", "title", "note"), [(0, "A Title", ""), (1, "", ""), (1, "A sentence.", ""), (1, "A Title", "no full stop")])
+def test_a_caption_that_is_not_a_title_and_a_note_is_refused(number: int, title: str, note: str):
+    with pytest.raises(ValueError, match="caption"):
+        SF.Caption(number, title, note)
+
+
+def test_a_missing_picture_and_a_ragged_table_are_refused(tmp_path: Path):
+    doc, _ = SF.open_template(TEMPLATE)
+    with pytest.raises(FileNotFoundError):
+        SF.add_figure(doc, tmp_path / "absent.png", SF.Caption(1, "A Title"))
+    for header, rows, reason in ((["a", "b"], [], "no header or no rows"), ([], [[1]], "no header or no rows"),
+                                 (["a", "b"], [[1]], "a row whose length")):
+        with pytest.raises(ValueError, match=reason):
+            SF.add_table(doc, header, rows, SF.Caption(1, "A Title"))
+    assert doc.paragraphs == []
 
 
 def test_references_open_a_page_without_a_break_in_the_builder():

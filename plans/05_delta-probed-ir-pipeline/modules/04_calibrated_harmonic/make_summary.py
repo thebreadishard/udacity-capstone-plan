@@ -51,25 +51,13 @@ def heading(text):
 def page_break():
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
-def figure(name, caption, width=6.0):
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.first_line_indent = Pt(0)
-    p.add_run().add_picture(str(FIG / name), width=Inches(width))
-    c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
-    r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
+def figure(name, number, title, note="", width=6.0):
+    summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
 
-def table(header, rows, caption):
-    c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
-    r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
-    t = doc.add_table(rows=1, cols=len(header))
-    try: t.style = doc.styles["Table Grid"]
-    except KeyError: pass
-    for i, h in enumerate(header):
-        cell = t.rows[0].cells[i]; cell.text = ""; run = cell.paragraphs[0].add_run(h); run.bold = True; run.font.size = Pt(9)
-    for row in rows:
-        cells = t.add_row().cells
-        for i, v in enumerate(row):
-            cells[i].text = ""; run = cells[i].paragraphs[0].add_run(str(v)); run.font.size = Pt(9)
-    doc.add_paragraph()
+
+def table(header, rows, number, title, note=""):
+    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
+
 
 TITLE = "Can a Model Learn the Error of Scaled-Harmonic DFT? A Leave-One-Molecule-Out Regression on Paired Computed and Laboratory PAH Bands"
 
@@ -139,10 +127,12 @@ para("Evaluation. Bands of one molecule share that molecule's systematic error, 
 
 heading("Results")
 rows = [[NAMES[k], f"{O[k]['MAE']:.2f}", f"{O[k]['RMSE']:.2f}", f"{O[k]['R2']:.3f}", f"{O[k]['within_5']:.1%}"] for k in ["zero", "family_mean", "ridge", "hgb"]]
-table(["model", "MAE (cm⁻¹)", "RMSE (cm⁻¹)", "R²", "within 5 cm⁻¹"], rows, f"Table 1. Held-out performance, leave-one-molecule-out over {n_mol} molecules and {n_rows:,} pairs.")
-figure("fig1_residuals.png", "Figure 1. Residual of the corrected band position against the laboratory band: uncorrected library versus gradient-boosted trees (held out).")
-figure("fig2_mae_by_family.png", "Figure 2. Held-out MAE per band family for the four models.")
-figure("fig3_pred_vs_actual.png", "Figure 3. Gradient-boosted trees: predicted against actual error, held out.", width=4.6)
+table(["model", "MAE (cm⁻¹)", "RMSE (cm⁻¹)", "R²", "within 5 cm⁻¹"], rows, 1, "Held-Out Performance per Model",
+      f"Leave-one-molecule-out over {n_mol} molecules and {n_rows:,} pairs.")
+figure("fig1_residuals.png", 1, "Residual of the Corrected Band Position Against the Laboratory Band",
+       "The uncorrected library against gradient-boosted trees, held out.")
+figure("fig2_mae_by_family.png", 2, "Held-Out MAE per Band Family for the Four Models")
+figure("fig3_pred_vs_actual.png", 3, "Predicted Against Actual Error for Gradient-Boosted Trees", "Held-out predictions.", width=4.6)
 para(f"No model learns the error (Table 1). The best held-out MAE, {O[best]['MAE']:.2f} cm⁻¹ for the {NAMES[best]}, "
      f"improves on the uncorrected library's {O['zero']['MAE']:.2f} by less than a tenth of a wavenumber; R² is at most "
      f"{max(O[k]['R2'] for k in O):.3f}, and the share of bands within 5 cm⁻¹ moves from {O['zero']['within_5']:.1%} to "

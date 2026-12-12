@@ -44,26 +44,12 @@ def heading(text):
     para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
-def figure(name, caption):
-    if (FIG / name).exists():
-        doc.add_picture(str(FIG / name), width=Inches(6.0)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        para(caption, italic=True, size=10, indent_first=False)
+def figure(name, number, title, note="", width=6.0):
+    summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
 
 
-def table(header, rows, caption):
-    para(caption, italic=True, size=10, indent_first=False)
-    t = doc.add_table(rows=1, cols=len(header))
-    try:
-        t.style = "Table Grid"
-    except KeyError:
-        pass   # the APA template carries no grid style
-    for i, h in enumerate(header):
-        t.rows[0].cells[i].text = h
-    for row in rows:
-        c = t.add_row().cells
-        for i, v in enumerate(row):
-            c[i].text = str(v)
-    para("", indent_first=False)
+def table(header, rows, number, title, note=""):
+    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
 
 
 # title block
@@ -95,7 +81,8 @@ para(f"Components. The persona is a careful laboratory technician who applies wr
      f"interface whose replay implementation substitutes log fixtures for machines. The design follows the reasoning-and-acting pattern of ReAct (Yao et al., 2023) and the "
      f"tool-use framing of Toolformer (Schick et al., 2023), with one deliberate departure: the model never executes; it proposes a structured object {{action, args, rule_id, "
      f"reason}} and plain code decides. Figure 1 shows the graph; the notebook draws it from the compiled LangGraph object.")
-figure("architecture.png", "Figure 1. The run steward: one bounded agent. The reasoning node proposes; the deterministic gate disposes; every step is recorded.")
+figure("architecture.png", 1, "The Run Steward: One Bounded Agent",
+       "The reasoning node proposes; the deterministic gate disposes; every step is recorded.")
 para("Design choices and tradeoffs. Structured output with a cited rule identifier makes every decision auditable against the table. A closed allow-list means that a wrong "
      "or manipulated proposal cannot reach anything outside eleven actions, none of which creates or deletes machines, spends money, publishes, changes a rule or passes a "
      "verdict. The rule table limits what the agent handles: anything novel escalates. That is a capability tradeoff made on purpose for a campaign where a human question "
@@ -110,7 +97,10 @@ para("Decision logic has two layers. The reasoning layer receives the persona, t
      "job whose checkpoint is fresh is not restarted; that arguments never touch a human-gated action; and that the run's launch budget is not exhausted. A refused proposal is "
      "replaced by the safe substitute the rule names — a dry run, a process check, a wait or an escalation — never by nothing.")
 rows = [(sid, " → ".join(d["actions"]), " ".join(str(x) for x in d["rules"]), ", ".join(d["forced"]) or "—", "yes" if d["escalations"] else "no") for sid, d in RP["per_scenario"].items()]
-table(["scenario", "actions taken", "rules cited", "gate substitutions", "escalated"], rows, f"Table 1. The {R['n_scenarios']} pre-registered scenarios (S1–S8: real log excerpts of 25 September 2026; S9–S17: the records of 27 September – 3 October) replayed with the deterministic reference policy: {RP['n_pass']} of {R['n_scenarios']} correct.")
+table(["scenario", "actions taken", "rules cited", "gate substitutions", "escalated"], rows,
+      1, f"The {R['n_scenarios']} Pre-Registered Scenarios Replayed With the Deterministic Reference Policy",
+      f"S1–S8 are real log excerpts of 25 September 2026; S9–S17 are the records of 27 September – 3 October. "
+      f"{RP['n_pass']} of {R['n_scenarios']} correct.")
 
 heading("Safety, Reliability, and Transparency")
 para("Safeguards are the rule table made mechanical. Reliability: a dry run before every launch, no second instance, keep-alives on waiting connections, heartbeats and "

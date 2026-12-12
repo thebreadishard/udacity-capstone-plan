@@ -72,25 +72,13 @@ def heading(text, level=1):
 def page_break():
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
-def figure(name, caption):
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.first_line_indent = Pt(0)
-    p.add_run().add_picture(str(FIG / name), width=Inches(6.0))
-    c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
-    r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
+def figure(name, number, title, note="", width=6.0):
+    summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
 
-def table(header, rows, caption):
-    c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
-    r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
-    t = doc.add_table(rows=1, cols=len(header))
-    try: t.style = doc.styles["Table Grid"]
-    except KeyError: pass
-    for i, h in enumerate(header):
-        cell = t.rows[0].cells[i]; cell.text = ""; run = cell.paragraphs[0].add_run(h); run.bold = True; run.font.size = Pt(9)
-    for row in rows:
-        cells = t.add_row().cells
-        for i, v in enumerate(row):
-            cells[i].text = ""; run = cells[i].paragraphs[0].add_run(str(v)); run.font.size = Pt(9)
-    doc.add_paragraph()
+
+def table(header, rows, number, title, note=""):
+    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
+
 
 TITLE = "Matrix Versus Gas Phase: A Pre-Registered Statistical Analysis of Laboratory Infrared Band Positions of PAHs"
 
@@ -165,7 +153,7 @@ para("Hypothesis test. The offsets are paired differences of a few observations 
      "the figures and the test come from the same tables every time (Danchev, 2022).")
 
 heading("Results")
-figure("fig1_positions_by_phase.png", "Figure 1. Band positions of the matrix library and the gas-phase peaks (densities per cm⁻¹, 25 cm⁻¹ bins).")
+figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
 para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) and is densest between about 700 and 1,650 cm⁻¹; "
      f"the gas records cover the same range and add weak features above 1,650 cm⁻¹, including peaks near 2,350 and above "
      f"3,500 cm⁻¹ that are most likely residual atmospheric carbon dioxide and water in the gas records, which have no matrix "
@@ -173,8 +161,10 @@ para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) a
      f"the six gas-chromatograph records against 0.125 cm⁻¹ for the quantitative benzene cell record, while the centroid "
      f"precision from the signal-to-noise is small (median {u_c_med:.2f} cm⁻¹ among the primary pairs). The resolution, not "
      f"the noise, limits what these records can show.")
-figure("fig2_delta_by_family.png", "Figure 2. Offset Δ = ν(matrix, 10 K) − ν(gas, hot vapour) per band family, primary pairs of four PAHs; the grey band is ±8 cm⁻¹, the gas resolution.")
-figure("fig3_delta_vs_position.png", "Figure 3. Every pair's offset against its gas-phase position, by species; hollow circles are naphthalene against the 245 °C Coblentz record (secondary column).")
+figure("fig2_delta_by_family.png", 2, "Offset Between Matrix and Gas-Phase Band Positions per Band Family",
+       "The offset is Δ = ν(matrix, 10 K) − ν(gas, hot vapour), for the primary pairs of four PAHs. The grey band is ±8 cm⁻¹, the gas resolution.")
+figure("fig3_delta_vs_position.png", 3, "Offset of Every Pair Against Its Gas-Phase Position, by Species",
+       "Hollow circles are naphthalene against the 245 °C Coblentz record (secondary column).")
 rows = []
 for _, r in fam.sort_values("median").iterrows():
     if r.status == "tested":
@@ -182,7 +172,8 @@ for _, r in fam.sort_values("median").iterrows():
     else:
         rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", "—", "—", "—", "inconclusive by construction"])
 table(["family", "n", "median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "decision at α = 0.05"], rows,
-      "Table 1. Pre-registered Wilcoxon signed-rank test of a zero matrix−gas offset per family (primary pairs; n < 6 not tested).")
+      1, "Pre-Registered Wilcoxon Signed-Rank Test of a Zero Matrix−Gas Offset per Family",
+      "Primary pairs. A family with fewer than six pairs (n < 6) was not tested.")
 para(f"Every family's median offset is positive: the matrix position lies above the hot gas-phase position (Figure 2, "
      f"Table 1). Of the eight families, {n_tested} have at least six pairs and were tested; the test rejects a zero offset in "
      f"{n_reject} of the {n_tested}, with medians from {med_lo:+.2f} to {med_hi:+.2f} cm⁻¹ and Holm-adjusted p-values from "

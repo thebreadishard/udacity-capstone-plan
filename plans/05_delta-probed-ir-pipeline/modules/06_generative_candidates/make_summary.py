@@ -53,22 +53,12 @@ def heading(text):
     para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
-def figure(name, caption):
-    if (FIG / name).exists():
-        doc.add_picture(str(FIG / name), width=Inches(6.0)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        para(caption, italic=True, size=10, indent_first=False)
+def figure(name, number, title, note="", width=6.0):
+    summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
 
 
-def table(header, rows, caption):
-    para(caption, italic=True, size=10, indent_first=False)
-    t = doc.add_table(rows=1, cols=len(header))
-    for i, h in enumerate(header):
-        c = t.rows[0].cells[i]; c.text = ""; run = c.paragraphs[0].add_run(h); run.bold = True; run.font.size = Pt(9)
-    for row in rows:
-        cells = t.add_row().cells
-        for i, v in enumerate(row):
-            cells[i].text = ""; cells[i].paragraphs[0].add_run(str(v)).font.size = Pt(9)
-    doc.add_paragraph()
+def table(header, rows, number, title, note=""):
+    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
 
 
 def pct(x):
@@ -111,7 +101,7 @@ para(f"The data are public-domain PubChem records (Kim et al., 2025): the union 
      f"scaffold never straddles training and test — the split that makes 'novelty' mean something (Bemis & Murcko, 1996). The set supports the task because "
      f"it is exactly the chemical class the downstream pipeline is licensed for, and it is large enough for a small Transformer to learn the grammar of "
      f"SMILES and the statistics of ring fusion without memorising individual records.")
-figure("dataset.png", "Figure 1. Heavy-atom, aromatic-ring and token-length distributions of the frozen set.")
+figure("dataset.png", 1, "Heavy-Atom, Aromatic-Ring and Token-Length Distributions of the Frozen Set")
 
 heading("Model Design and Training Approach")
 tr = R["training"][str(seeds[0])]
@@ -126,7 +116,7 @@ para(f"The model is a decoder-only Transformer over characters: token and learne
      f"{pct(tr[-1]['validity_200'])} validity at temperature 1.0. Alternatives were considered and set aside: a GAN on discrete strings trains unstably and "
      f"gives no likelihood (Guimaraes et al., 2017), a SMILES VAE trades validity for a latent space the task does not need (Gómez-Bombarelli et al., 2018), "
      f"and graph diffusion is heavier than the question.")
-figure("training_curves.png", "Figure 2. Training and validation cross-entropy per epoch, and the validity of 200 raw samples per epoch.")
+figure("training_curves.png", 2, "Training and Validation Cross-Entropy per Epoch", "With the validity of 200 raw samples per epoch.")
 
 heading("Output Evaluation and Interpretation")
 rows = [["validity", pct(mean("validity")), f"≥ {P['validity']}", "met" if V.get("validity") else "not met"],
@@ -136,7 +126,7 @@ rows = [["validity", pct(mean("validity")), f"≥ {P['validity']}", "met" if V.g
         ["memorisation", pct(mean("memorisation")), f"≤ {P['memorisation']}", "met" if V.get("memorisation") else "not met"],
         ["project fit", pct(mean("project_fit")), f"{P['project_fit'][0]}–{P['project_fit'][1]}", "met" if V.get("project_fit") else "not met"],
         ["conditioning obedience", pct(C["obedience_all"]), f"≥ {P['obedience']}", "met" if C["obedience_all"] >= P["obedience"] else "not met"]]
-table(["metric (T = 1.0, seed mean)", "measured", "pre-registered", "verdict"], rows, "Table 1. The pre-registered metrics against their predictions.")
+table(["metric (T = 1.0, seed mean)", "measured", "pre-registered", "verdict"], rows, 1, "The Pre-Registered Metrics Against Their Predictions")
 para(f"At temperature 1.0 the samples are {pct(mean('validity'))} valid, {pct(mean('uniqueness'))} unique among the valid and {pct(mean('novelty'))} novel "
      f"({pct(mean('scaffold_novelty'))} with a scaffold unseen in training); {pct(mean('memorisation'))} of valid samples are verbatim training molecules. "
      f"Lowering the temperature to 0.7 raises validity to {pct(mean('validity', 0.7))} and lowers novelty to {pct(mean('novelty', 0.7))} — the usual trade "
@@ -146,7 +136,7 @@ para(f"At temperature 1.0 the samples are {pct(mean('validity'))} valid, {pct(me
      f"the notebook rather than hidden: unparsable strings (typically unclosed rings or mismatched brackets), verbatim training molecules, charged outputs, "
      f"and novel molecules outside the project's families. Conditioning on ring-count and heteroatom classes, the one measured design change, is obeyed in "
      f"{pct(C['obedience_all'])} of valid samples, with the per-request table showing where PubChem has too few examples for the request to be learned.")
-figure("distribution_match.png", "Figure 3. Sample distributions against the held-out test set.")
+figure("distribution_match.png", 3, "Sample Distributions Against the Held-Out Test Set")
 
 if R.get("baseline"):
     bl = R["baseline"]["metrics"]; bc = R["baseline"]["check"]; m0 = M[f"seed{seeds[0]}_T1.0"]

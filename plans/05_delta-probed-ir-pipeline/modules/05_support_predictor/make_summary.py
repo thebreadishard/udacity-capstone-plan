@@ -54,28 +54,12 @@ def heading(text):
     para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
-def figure(name, caption):
-    if (FIG / name).exists():
-        doc.add_picture(str(FIG / name), width=Inches(6.0))
-        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        para(caption, italic=True, size=10, indent_first=False)
+def figure(name, number, title, note="", width=6.0):
+    summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
 
 
-def table(header, rows, caption):
-    para(caption, italic=True, size=10, indent_first=False)
-    t = doc.add_table(rows=1, cols=len(header))  # the APA template has no "Table Grid" style; plain table as in Modules 03–04
-    for i, h in enumerate(header):
-        cell = t.rows[0].cells[i]
-        cell.text = ""
-        run = cell.paragraphs[0].add_run(h)
-        run.bold = True
-        run.font.size = Pt(9)
-    for row in rows:
-        cells = t.add_row().cells
-        for i, v in enumerate(row):
-            cells[i].text = ""
-            cells[i].paragraphs[0].add_run(str(v)).font.size = Pt(9)
-    doc.add_paragraph()
+def table(header, rows, number, title, note=""):
+    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
 
 
 def f1(x):
@@ -130,7 +114,7 @@ para("The ΔH model has three parts. A token embedding maps the 23 mode features
      "class-weighted binary cross-entropy for the pair head; AdamW with learning rate 1e-3 and weight decay 1e-2, early stopping on the validation "
      "loss, three seeds. A recurrent network would impose an order the modes do not have, and a convolution a locality in frequency that couplings "
      "do not respect; the model is kept small because the corpus is hundreds of molecules and the physics is meant to sit in the tokens.")
-figure("figure2_baseline.png", "Figure 1. Baseline: training and validation loss per epoch.")
+figure("figure2_baseline.png", 1, "Training and Validation Loss per Epoch for the Baseline")
 
 heading("Experimental Comparison")
 para(f"Exactly one aspect was changed: the depth of the backbone, from two to four encoder layers ({R['parameters']['4 layers']:,} parameters "
@@ -139,7 +123,7 @@ para(f"Exactly one aspect was changed: the depth of the backbone, from two to fo
      f"one attention layer sees pairs, two layers see pairs of pairs. If the corrections are governed by longer chains of interaction, depth should "
      f"help; if the tokens already carry what matters, a deeper model should only overfit on a corpus of this size. Both outcomes inform the "
      f"pipeline's design, which is why the comparison was pre-registered in the recipe rather than chosen after the fact.")
-figure("figure3_4layers.png", "Figure 2. Four layers: training and validation loss per epoch.")
+figure("figure3_4layers.png", 2, "Training and Validation Loss per Epoch for Four Layers")
 
 heading("Results and Interpretation")
 rows = []
@@ -147,7 +131,8 @@ for k in ("ring-ip", "CH-oop", "CH-stretch", "other"):
     rows.append([FAM[k], f1(rms[k]["zero"]["diag"]), f1(rms[k]["family-median"]["diag"]), f1(rms[k]["baseline"]["diag"]), f1(rms[k]["4 layers"]["diag"]),
                  f1(rms[k]["zero"]["coup"]), f1(rms[k]["baseline"]["coup"]), f1(rms[k]["4 layers"]["coup"])])
 table(["family", "shifts: zero rule", "family median", "baseline", "4 layers", "couplings: zero", "baseline", "4 layers"], rows,
-      "Table 1. Root-mean-square error on the test molecules, cm⁻¹ (band shifts = diagonal of the block; couplings = off-diagonal).")
+      1, "Root-Mean-Square Error on the Test Molecules",
+      "In cm⁻¹. Band shifts are the diagonal of the block, couplings the off-diagonal.")
 para(f"Table 1 reads against two rules that need no learning. For the ring in-plane family the shifts come out at {f1(rms['ring-ip']['baseline']['diag'])} cm⁻¹ "
      f"(baseline) and {f1(rms['ring-ip']['4 layers']['diag'])} (four layers) against {f1(rms['ring-ip']['zero']['diag'])} for no correction and "
      f"{f1(rms['ring-ip']['family-median']['diag'])} for the family-median rule; for the C–H out-of-plane family {f1(rms['CH-oop']['baseline']['diag'])} and "
@@ -157,7 +142,7 @@ para(f"Table 1 reads against two rules that need no learning. For the ring in-pl
      f"and the depth comparison is read on the same numbers — a deeper model that trains lower but tests no better has memorised the training "
      f"molecules. The trade-off is capacity against the number of molecules; the learning-curve rule of the project (no verdict on tiny data) "
      f"applies to every row of the table.")
-figure("fig4_test_errors.png", "Figure 3. Test error per family: the two rules and the two configurations.")
+figure("fig4_test_errors.png", 3, "Test Error per Family for the Two Rules and the Two Configurations")
 
 heading("Limitations and Risks")
 para(f"The corpus is small ({R['n_molecules']} molecules) and its target is a stand-in: the difference between two density functionals, not the "

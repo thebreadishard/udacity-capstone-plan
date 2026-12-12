@@ -41,7 +41,7 @@ CHEAP_STEP = "cheap_deck_v1"
 FIXED_CANDIDATE_FLAG = "--no-candidate"
 GLOSSARY = "https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md"
 
-Block = tuple[str, str] | tuple[str, str, str]
+Block = tuple[str, str] | tuple[str, str, summary_format.Caption]
 
 REFERENCES = (
     "Mackie, C. J., Candian, A., Huang, X., Maltseva, E., Petrignani, A., Oomens, J., Buma, W. J., Lee, T. J., & Tielens, A. G. G. M. (2015). "
@@ -208,8 +208,10 @@ def context(results: dict[str, Any]) -> list[Block]:
                  f"{counts['cheap_level_done']:,} at the cheap rung, {counts['anchored']} anchored and {counts['validated']} validated. The two "
                  "predicted rungs are empty in the catalogue because a catalogue record is the cheap level; the corrected spectrum is computed "
                  f"per molecule by the pipeline. {scenario_sentences(results['scenarios'], checked_outcome(results))}"),
-        ("figure", "ladder_counts.png", f"Figure 1. The ladder as the export of {results['catalogue']['built_utc'][:10]} builds it: the predicted "
-                                        "rungs are empty in the catalogue because the pipeline computes the corrected spectrum per molecule."),
+        ("figure", "ladder_counts.png", summary_format.Caption(
+            1, "The Ladder as the Catalogue Export Builds It",
+            f"Export of {results['catalogue']['built_utc'][:10]}. The predicted rungs are empty in the catalogue because the pipeline "
+            "computes the corrected spectrum per molecule.")),
     ]
 
 
@@ -249,8 +251,9 @@ def integration(results: dict[str, Any]) -> list[Block]:
                  "error, and since version 0.15 it licenses a band only if the band's own position stayed within the line when the networks were "
                  "given the same molecule turned, mirrored or with its atoms in another order. That check is a sample, not a bound, and the "
                  "certificate says so. Printing an error beside every band makes the certificate harder to read."),
-        ("figure", "naphthalene_budget.png", "Figure 2. Naphthalene's catalogue record at the cheap rung: modes of both functionals with the "
-                                             "laboratory tolerance of their family shaded. The corrected positions are the pipeline's."),
+        ("figure", "naphthalene_budget.png", summary_format.Caption(
+            2, "Naphthalene's Catalogue Record at the Cheap Rung",
+            "Modes of both functionals with the laboratory tolerance of their family shaded. The corrected positions are the pipeline's.")),
     ]
 
 
@@ -315,16 +318,13 @@ def checked_words(paper: list[Block]) -> int:
     return words
 
 
-def _paragraph(doc: Any, text: str, *, bold: bool = False, center: bool = False, caption: bool = False, indent_first: bool = True) -> Any:
+def _paragraph(doc: Any, text: str, *, bold: bool = False, center: bool = False, indent_first: bool = True) -> Any:
     p = doc.add_paragraph()
     if center:
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if not indent_first:
         p.paragraph_format.first_line_indent = Pt(0)
-    run = p.add_run(text)
-    run.bold, run.italic = bold, caption
-    if caption:
-        run.font.size = Pt(10)
+    p.add_run(text).bold = bold
     return p
 
 
@@ -337,11 +337,7 @@ def _add_block(doc: Any, block: Block, first_title: bool) -> None:
     elif kind == "para":
         _paragraph(doc, block[1])
     elif kind == "figure":
-        if not (FIGURES / block[1]).is_file():
-            raise FileNotFoundError(f"{FIGURES / block[1]}: the notebook writes the paper's figures; execute it first")
-        doc.add_picture(str(FIGURES / block[1]), width=Inches(6.0))
-        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        _paragraph(doc, block[2], caption=True, indent_first=False)
+        summary_format.add_figure(doc, FIGURES / block[1], block[2])
     else:
         raise ValueError(f"unknown block kind {kind!r}")
 

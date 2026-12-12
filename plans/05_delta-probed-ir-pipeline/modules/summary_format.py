@@ -5,12 +5,17 @@ of body text and the space above the title on its placeholder paragraphs, not in
 placeholders loses all three. A builder opens the template with `open_template`, writes its paragraphs and calls
 `apply_template_format` before it saves.
 
-What a paragraph is, is read from how the builders write it: a picture, a caption (italic, 10 pt), a heading or title
-(wholly bold), body text (left-aligned, no indent set), anything else (title-page lines, references). A table stays
-whole on one page with its caption where it fits.
+What a paragraph is, is read from how the builders write it: a heading or title (wholly bold), body text (left-aligned, no
+indent set), anything else (title-page lines, references).
+
+The template shows no figure and no table, so those follow APA 7 itself (apastyle.apa.org, 'Figure setup', 'Table setup',
+'Line spacing'): the number in bold and the title in italics above, a note below, flush left, in the text's own font size;
+a table has rules above and below its header row and below its last row, and its cells are single-spaced. `add_figure` and
+`add_table` write them. A table stays whole on one page with its number and title where it fits.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,14 +25,15 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.oxml.xmlchemy import BaseOxmlElement
-from docx.shared import Length, Pt
+from docx.shared import Inches, Length, Pt
+from docx.table import _Cell
 from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
-CAPTION_SIZE = Pt(10)
-CAPTION_SPACE_AFTER = Pt(12)
-CAPTION_SPACE_ABOVE_TABLE = Pt(6)
+# APA 7: one blank double-spaced line between a figure or table and the text around it.
+BLOCK_GAP = Pt(24)
 REFERENCES_HEADING = "References"
+FIGURE_WIDTH_INCHES = 6.0
 
 
 @dataclass(frozen=True)
@@ -37,6 +43,23 @@ class TemplateFormat:
     line_spacing: float
     body_indent: Length
     title_space_before: Length
+
+
+@dataclass(frozen=True)
+class Caption:
+    """A figure's or table's number, its title in title case and an optional note that closes with a full stop."""
+
+    number: int
+    title: str
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        if self.number < 1:
+            raise ValueError(f"caption number {self.number}: figures and tables are numbered from 1")
+        if not self.title.strip() or self.title.rstrip().endswith("."):
+            raise ValueError(f"caption title {self.title!r}: a title is a phrase without a closing full stop; a sentence goes in the note")
+        if self.note and not self.note.rstrip().endswith("."):
+            raise ValueError(f"caption note {self.note!r}: a note closes with a full stop")
 
 
 def read_template_format(doc: DocumentObject, source: Path) -> TemplateFormat:
@@ -63,17 +86,87 @@ def open_template(path: Path) -> tuple[DocumentObject, TemplateFormat]:
     return doc, template_format
 
 
+def _flush_left(doc: DocumentObject) -> Paragraph:
+    paragraph = doc.add_paragraph()
+    paragraph.paragraph_format.first_line_indent = Pt(0)
+    return paragraph
+
+
+def _number_and_title(doc: DocumentObject, label: str, caption: Caption) -> None:
+    number = _flush_left(doc)
+    number.add_run(f"{label} {caption.number}").bold = True
+    number.paragraph_format.space_before = BLOCK_GAP
+    number.paragraph_format.keep_with_next = True
+    title = _flush_left(doc)
+    title.add_run(caption.title).italic = True
+    title.paragraph_format.keep_with_next = True
+
+
+def _note(doc: DocumentObject, text: str) -> None:
+    note = _flush_left(doc)
+    note.add_run("Note.").italic = True
+    note.add_run(" " + text)
+    note.paragraph_format.space_after = BLOCK_GAP
+
+
+def add_figure(doc: DocumentObject, picture: Path, caption: Caption, width_inches: float = FIGURE_WIDTH_INCHES) -> None:
+    """A figure in APA 7 form: number, title, the picture, the note."""
+    if not picture.is_file():
+        raise FileNotFoundError(f"{picture}: the notebook writes the report's figures; execute it first")
+    _number_and_title(doc, "Figure", caption)
+    holder = _flush_left(doc)
+    holder.add_run().add_picture(str(picture), width=Inches(width_inches))
+    if caption.note:
+        holder.paragraph_format.keep_with_next = True  # the picture stays on the page of its note
+        _note(doc, caption.note)
+    else:
+        holder.paragraph_format.space_after = BLOCK_GAP
+
+
+def _rule(cell: _Cell, edge: str) -> None:
+    """A horizontal rule on one edge of a cell ('top' or 'bottom'); APA tables have no vertical rules."""
+    properties = cell._tc.get_or_add_tcPr()
+    borders = properties.find(qn("w:tcBorders"))
+    if borders is None:
+        borders = OxmlElement("w:tcBorders")
+        properties.append(borders)
+    line = OxmlElement(f"w:{edge}")
+    for key, value in (("val", "single"), ("sz", "6"), ("space", "0"), ("color", "000000")):
+        line.set(qn(f"w:{key}"), value)
+    borders.append(line)
+
+
+def add_table(doc: DocumentObject, header: Sequence[str], rows: Sequence[Sequence[object]], caption: Caption) -> None:
+    """A table in APA 7 form: number, title, the table with its three rules, the note."""
+    if not header or not rows:
+        raise ValueError(f"table {caption.number}: no header or no rows")
+    if any(len(row) != len(header) for row in rows):
+        raise ValueError(f"table {caption.number}: a row whose length is not the header's {len(header)}")
+    _number_and_title(doc, "Table", caption)
+    table = doc.add_table(rows=1 + len(rows), cols=len(header))
+    for row_index, values in enumerate([header, *rows]):
+        for cell, value in zip(table.rows[row_index].cells, values, strict=True):
+            paragraph = cell.paragraphs[0]
+            paragraph.add_run(str(value))
+            if row_index == 0:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                _rule(cell, "top")
+            if row_index in (0, len(rows)):
+                _rule(cell, "bottom")
+            if row_index == len(rows) and caption.note:
+                paragraph.paragraph_format.keep_with_next = True  # the last row stays on the page of the note
+    if caption.note:
+        _note(doc, caption.note)
+    else:
+        doc.add_paragraph()  # a table carries no space after; the blank line stands for it
+
+
 def _has_picture(paragraph: Paragraph) -> bool:
     return bool(paragraph._element.xpath(".//pic:pic"))
 
 
 def _text_runs(paragraph: Paragraph) -> list[Run]:
     return [run for run in paragraph.runs if run.text.strip()]
-
-
-def _is_caption(paragraph: Paragraph) -> bool:
-    runs = _text_runs(paragraph)
-    return bool(runs) and all(run.italic and run.font.size == CAPTION_SIZE for run in runs)
 
 
 def _is_heading(paragraph: Paragraph) -> bool:
@@ -146,17 +239,7 @@ def start_references_on_new_page(doc: DocumentObject) -> None:
 
 def _format_paragraph(paragraph: Paragraph, template_format: TemplateFormat) -> None:
     fmt = paragraph.paragraph_format
-    if _has_picture(paragraph):
-        fmt.keep_with_next = True  # the picture stays on the page of its caption
-    elif _is_caption(paragraph):
-        fmt.line_spacing = 1.0  # a caption reads as one block
-        following = paragraph._element.getnext()
-        if following is not None and following.tag == qn("w:tbl"):
-            fmt.keep_with_next = True  # a table's caption stands above it
-            fmt.space_after = CAPTION_SPACE_ABOVE_TABLE
-        else:
-            fmt.space_after = CAPTION_SPACE_AFTER
-    elif _is_heading(paragraph):
+    if _is_heading(paragraph):
         fmt.keep_with_next = True  # a heading never stands alone at the foot of a page
     elif _is_body_text(paragraph):
         fmt.first_line_indent = template_format.body_indent
