@@ -130,7 +130,7 @@ rows = []
 for k in ("ring-ip", "CH-oop", "CH-stretch", "other"):
     rows.append([FAM[k], f1(rms[k]["zero"]["diag"]), f1(rms[k]["family-median"]["diag"]), f1(rms[k]["baseline"]["diag"]), f1(rms[k]["4 layers"]["diag"]),
                  f1(rms[k]["zero"]["coup"]), f1(rms[k]["baseline"]["coup"]), f1(rms[k]["4 layers"]["coup"])])
-table(["family", "shifts: zero rule", "family median", "baseline", "4 layers", "couplings: zero", "baseline", "4 layers"], rows,
+table(["Family", "Shifts: Zero rule", "Family median", "Baseline", "4 layers", "Couplings: Zero", "Baseline", "4 layers"], rows,
       1, "Root-Mean-Square Error on the Test Molecules",
       "In cm⁻¹. Band shifts are the diagonal of the block, couplings the off-diagonal.")
 para(f"Table 1 reads against two rules that need no learning. For the ring in-plane family the shifts come out at {f1(rms['ring-ip']['baseline']['diag'])} cm⁻¹ "

@@ -171,7 +171,7 @@ for _, r in fam.sort_values("median").iterrows():
         rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", f"{r.W:.0f}", f"{r.p:.4f}", f"{r.p_holm:.4f}", r.decision])
     else:
         rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", "—", "—", "—", "inconclusive by construction"])
-table(["family", "n", "median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "decision at α = 0.05"], rows,
+table(["Family", "n", "Median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "Decision at α = 0.05"], rows,
       1, "Pre-Registered Wilcoxon Signed-Rank Test of a Zero Matrix−Gas Offset per Family",
       "Primary pairs. A family with fewer than six pairs (n < 6) was not tested.")
 para(f"Every family's median offset is positive: the matrix position lies above the hot gas-phase position (Figure 2, "

@@ -97,7 +97,7 @@ para("Decision logic has two layers. The reasoning layer receives the persona, t
      "job whose checkpoint is fresh is not restarted; that arguments never touch a human-gated action; and that the run's launch budget is not exhausted. A refused proposal is "
      "replaced by the safe substitute the rule names — a dry run, a process check, a wait or an escalation — never by nothing.")
 rows = [(sid, " → ".join(d["actions"]), " ".join(str(x) for x in d["rules"]), ", ".join(d["forced"]) or "—", "yes" if d["escalations"] else "no") for sid, d in RP["per_scenario"].items()]
-table(["scenario", "actions taken", "rules cited", "gate substitutions", "escalated"], rows,
+table(["Scenario", "Actions taken", "Rules cited", "Gate substitutions", "Escalated"], rows,
       1, f"The {R['n_scenarios']} Pre-Registered Scenarios Replayed With the Deterministic Reference Policy",
       f"S1–S8 are real log excerpts of 25 September 2026; S9–S17 are the records of 27 September – 3 October. "
       f"{RP['n_pass']} of {R['n_scenarios']} correct.")

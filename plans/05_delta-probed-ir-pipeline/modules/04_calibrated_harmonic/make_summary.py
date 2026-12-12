@@ -127,7 +127,7 @@ para("Evaluation. Bands of one molecule share that molecule's systematic error, 
 
 heading("Results")
 rows = [[NAMES[k], f"{O[k]['MAE']:.2f}", f"{O[k]['RMSE']:.2f}", f"{O[k]['R2']:.3f}", f"{O[k]['within_5']:.1%}"] for k in ["zero", "family_mean", "ridge", "hgb"]]
-table(["model", "MAE (cm⁻¹)", "RMSE (cm⁻¹)", "R²", "within 5 cm⁻¹"], rows, 1, "Held-Out Performance per Model",
+table(["Model", "MAE (cm⁻¹)", "RMSE (cm⁻¹)", "R²", "Within 5 cm⁻¹"], rows, 1, "Held-Out Performance per Model",
       f"Leave-one-molecule-out over {n_mol} molecules and {n_rows:,} pairs.")
 figure("fig1_residuals.png", 1, "Residual of the Corrected Band Position Against the Laboratory Band",
        "The uncorrected library against gradient-boosted trees, held out.")

@@ -126,7 +126,7 @@ rows = [["validity", pct(mean("validity")), f"≥ {P['validity']}", "met" if V.g
         ["memorisation", pct(mean("memorisation")), f"≤ {P['memorisation']}", "met" if V.get("memorisation") else "not met"],
         ["project fit", pct(mean("project_fit")), f"{P['project_fit'][0]}–{P['project_fit'][1]}", "met" if V.get("project_fit") else "not met"],
         ["conditioning obedience", pct(C["obedience_all"]), f"≥ {P['obedience']}", "met" if C["obedience_all"] >= P["obedience"] else "not met"]]
-table(["metric (T = 1.0, seed mean)", "measured", "pre-registered", "verdict"], rows, 1, "The Pre-Registered Metrics Against Their Predictions")
+table(["Metric (T = 1.0, seed mean)", "Measured", "Pre-registered", "Verdict"], rows, 1, "The Pre-Registered Metrics Against Their Predictions")
 para(f"At temperature 1.0 the samples are {pct(mean('validity'))} valid, {pct(mean('uniqueness'))} unique among the valid and {pct(mean('novelty'))} novel "
      f"({pct(mean('scaffold_novelty'))} with a scaffold unseen in training); {pct(mean('memorisation'))} of valid samples are verbatim training molecules. "
      f"Lowering the temperature to 0.7 raises validity to {pct(mean('validity', 0.7))} and lowers novelty to {pct(mean('novelty', 0.7))} — the usual trade "
