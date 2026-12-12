@@ -1175,5 +1175,26 @@
   "chain": "release_v16",
   "note": "carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
   "network_kind": "release"
+ },
+ "v17/E7_rungC_v17_c07_model_n1196_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v17_retrain",
+  "note": "v1.7: v1.6's recipe with --angle-choice canonical_spatial (TASKS 382); measurement networks"
+ },
+ "v17/E7_rungC_v17_c07_model_n1196_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v17_retrain",
+  "note": "v1.7: v1.6's recipe with --angle-choice canonical_spatial (TASKS 382); measurement networks"
+ },
+ "v17/E7_rungC_v17_c07_model_n1196_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v17_retrain",
+  "note": "v1.7: v1.6's recipe with --angle-choice canonical_spatial (TASKS 382); measurement networks"
  }
 }
