@@ -217,8 +217,9 @@ ax.set_ylim(0, ct.sum(axis=1).max() * 1.08); ax.axvline(8.5, color="crimson", ls
 ax.text(8.4, ct.sum(axis=1).max() * 1.02, "4-31G is named only right of this line (n_C from 212)", color="crimson", fontsize=9, ha="right")
 ax.legend(title="charge", fontsize=8); plt.xticks(rotation=45, ha="right"); plt.tight_layout(); fig.savefig(FIG / "fig1_species_by_size_charge.png", dpi=140); plt.show()""")
 md("""*Figure 1 interpretation.* Each bar is a size class (number of carbon atoms), split by charge. Most of the library sits between 21 and 100
-carbon atoms. Between 21 and 40 carbon atoms neutrals are the largest group and dications the second (798 and 495 at 21–30), while singly charged
-cations are nearly absent there (41); above 40 the charge states are far more even. That says which calculations were contributed to the library, not
+carbon atoms. Between 21 and 40 carbon atoms neutrals are the largest group and dications the second (798 and 495 at 21–30, 1,660 and 1,130 at
+31–40), while singly charged cations are few there (41 and 119); above 40 the charge states are far more
+even. That says which calculations were contributed to the library, not
 how common these molecules are. The smaller basis set 4-31G is named by 14 species, all with 212 or more carbon atoms, the largest molecule (384)
 among them; other species of up to 294 carbon atoms use 6-31G*.""")
 code("""sc = scale_summary  # per stored scale factor: min, max, count of the scaled frequency (from the full band table)
@@ -298,9 +299,10 @@ existed, is to compare with the library as it is served and to print a column at
 **What the exploration may change.** Three of the ladder's four small rungs (benzene, naphthalene and pyrene) have 20 or fewer carbon atoms, a
 range that holds 3.3 % of the library's species, and the fourth, coronene, has 24. The next rung starts at 54. Between the two, at 25 to 53 carbon
 atoms, the ladder has no rung, and that stretch holds 47.5 % of the library. The capstone chose its small rungs where an accurate measurement or a
-high-level calculation exists to check a prediction against, so they show whether a prediction is right for small molecules, but not for the sizes
-in that gap. Two actions follow as candidates, neither decided yet: adding test molecules between coronene and the first large class, and
-reporting, beside the error per rung, an error weighted by the library's size distribution.
+far more accurate, far more expensive calculation exists to check a prediction against, so they show whether a prediction is right for small
+molecules, but not for the sizes in that gap. Two actions follow as candidates, neither decided yet: adding test molecules between coronene and
+the first large class, where such a measurement or an affordable calculation exists, and reporting, beside the error per rung, an error weighted
+by the library's size distribution.
 
 **Assumptions and limitations.** The family label is a rule on the band's position; a proper assignment would need the motion of the atoms in each
 vibration, which the XML does not carry. The basis set is inferred from a free-text route line, and 32 species stay unresolved. We read the stored

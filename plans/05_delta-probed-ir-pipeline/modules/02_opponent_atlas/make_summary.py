@@ -126,7 +126,7 @@ para("What I focused on in the exploration. Coverage by size and charge, which b
 
 heading("Results and Interpretation")
 para("Most of the library lies between 21 and 100 carbon atoms (Figure 1). Between 21 and 40 carbon atoms neutral "
-     "molecules are the largest group and dications the second, while singly charged cations are nearly absent there; that "
+     "molecules are the largest group and dications the second, while singly charged cations are few there; that "
      "reflects which calculations were contributed to the library, not how common these molecules are. The smaller basis "
      "set 4-31G is named by 14 species, all with 212 or more carbon atoms, while other species of up to 294 carbon atoms "
      "use 6-31G*, so there is no single size at which the basis set changes. Above 100 carbon atoms the library holds 774 "
@@ -177,7 +177,7 @@ para("Taken together, Figures 1 and 4 made the capstone look again at its own te
      "(benzene, naphthalene and pyrene) have 20 or fewer carbon atoms, a range that holds 3.3 % of the library's species, and "
      "the fourth, coronene, has 24. The next rung starts at 54 carbon atoms. Between the two, at 25 to 53 carbon atoms, the "
      "ladder has no rung, and that stretch holds 47.5 % of the library. The capstone chose its small rungs where an accurate "
-     "measurement or a high-level calculation exists to check a prediction against, so they show whether a prediction is right "
+     "measurement or a far more accurate, far more expensive calculation exists to check a prediction against, so they show whether a prediction is right "
      "for small molecules, but not for the sizes in that gap. Two actions follow as candidates for the capstone: adding test "
      "molecules between coronene and the first large class, where such a measurement or an affordable calculation exists, and "
      "reporting, beside the error per rung, an error weighted by the library's size distribution. Neither has been decided "

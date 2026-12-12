@@ -52,16 +52,21 @@ pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute --inplace notebook/data_workflow.ipynb
 ```
 
+The notebook was made and tested with Python 3.14.6 on Windows 11. It downloads nothing and runs in about 15 seconds on a laptop.
+
 The command runs every cell top to bottom and stores the outputs in the notebook file. To step through the cells in a
 browser instead, install the notebook interface as well (`pip install notebook`; it is not in `requirements.txt`) and open
 the file with `jupyter notebook notebook/data_workflow.ipynb`.
 
 Everything the notebook reads is in this repository: the species table
 beside it, the three small comparison tables under `out/`, and `notebook/bands_derived/` — the aggregates and
-samples of the computed library's band table (one row per band of every molecule: 2,517,399 rows, 51 MB, not shipped) that the band-level cells use.
+samples of the computed library's band table (one row per band of every molecule: 2,517,399 rows, 51 MB, not included in this repository) that the band-level cells use.
 Before submission the notebook was executed in a fresh clone of this repository, with nothing else present.
 
-`requirements.txt` was created with `pip freeze > requirements.txt`.
+`requirements.txt` was created with `pip freeze > requirements.txt` in a new virtual environment that holds only what the notebook
+needs: pandas, numpy and matplotlib for the analysis, nbconvert and ipykernel to execute it, and the packages those five install.
+The stored outputs of the notebook come from a run in that environment. The pinned versions need Python 3.12 or newer; the notebook
+itself uses only the three analysis packages.
 
 ### Where the data come from
 
