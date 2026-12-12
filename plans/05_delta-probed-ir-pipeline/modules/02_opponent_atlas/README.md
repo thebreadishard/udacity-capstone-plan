@@ -1,28 +1,47 @@
 # Module 02 — the opponent atlas (Udacity AI Programming Foundations project)
 
+## The capstone this module belongs to
+
+This repository is one of seven modules (02–08) of my Udacity AI Mastery capstone. The capstone builds a system that
+predicts a molecule's infrared spectrum — the colours of infrared light it absorbs, which is how astronomers recognise
+molecules in space — for flat carbon-ring molecules (polycyclic aromatic hydrocarbons, PAHs): a neural network corrects
+a cheap quantum-chemical calculation, and the system states how well each number is known. Module 02, this repository,
+maps the predictions that already exist and that the system has to beat: NASA's public library of computed PAH spectra.
+The later modules collect laboratory measurements to score against (03), build the strongest fair version of the
+existing approach (04), train the correcting network (05), generate candidate molecules (06), add an agent that watches
+the long calculations (07) and join everything into one pipeline (08). All seven are planned and developed in the
+capstone's planning repository, [udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan).
+
 ## Project description
 
-A reproducible data workflow that reads NASA's public library of computed infrared spectra of
-polycyclic aromatic hydrocarbons (PAHs) into tidy tables, cleans them, and explores what the library
-contains: how many molecules of which size and charge, which scale factors were applied, and which of
-the molecules on this project's test ladder have an entry. The result is the "opponent atlas": the
-reference predictions that the project's own pipeline will later be compared against.
+A reproducible data workflow that reads NASA's public library of computed infrared spectra of PAHs into tidy tables,
+cleans them, and explores what the library contains: how many molecules of which size and electric charge, which scale
+factors were applied (the factors by which the library multiplies its computed numbers to bring them closer to
+measurements), and which of the capstone's test molecules have an entry. Those test molecules are a short list that
+runs from small to large — benzene, naphthalene, pyrene, coronene, then classes of 54 to several hundred carbon atoms —
+and is called the *test ladder*, each step a *rung*. The result is the "opponent atlas": the reference predictions that
+the capstone's pipeline ([module 08](https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis), in the planning repository) will later be
+compared against.
 
-*For readers without chemistry:* molecules vibrate, and each vibration absorbs infrared light at one colour; the list of those colours and their
-strengths is the molecule's infrared spectrum, and astronomers use such spectra to tell which molecules are in space. NASA keeps a library of
-*computed* spectra for thousands of flat carbon-ring molecules (PAHs); this module reads that library into clean tables and asks what it holds,
-how the numbers were adjusted, and which of the project's own test molecules it covers. Terms such as basis set, scale factor and cation are
-explained where they first appear and in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
+*For readers without chemistry:* molecules vibrate, and each vibration absorbs infrared light at one colour. One such
+absorption is called a *band*: it has a position (the colour) and a strength. The list of a molecule's bands is its
+infrared spectrum. A molecule can also be electrically neutral or carry a *charge* — one or more electrons taken away
+(a cation) or one added (an anion) — and a charged molecule has a different spectrum, so the library stores every
+charge state as an entry of its own. NASA keeps a library of *computed* spectra for thousands of PAHs; this module
+reads that library into clean tables and asks what it holds, how the numbers were adjusted, and which of the
+capstone's test molecules it covers. Terms such as basis set, scale factor and cation are explained in the notebook
+where they first appear, and in the [glossary of the capstone's planning repository](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
 
 **What I built:** a Jupyter notebook with two cleaning functions, one EDA function and five labelled
 figures (`notebook/data_workflow.ipynb`), and a written summary (`module_summary.pdf`). The tables the
-notebook reads were made by a streaming XML parser and two smaller readers for the other comparison
-lines; those scripts stay in the plan's repository (see *Where the data come from* below).
+notebook reads were made by a streaming XML parser for NASA's library and by two smaller readers for two other
+published sets of predictions that the capstone compares itself with (named under *Files* below); those scripts stay
+in the planning repository (see *Where the data come from* below).
 
 **Dataset:** NASA Ames PAH IR Spectroscopic Database, computed library version 4.00 —
-https://www.astrochemistry.org/pahdb/theoretical/4.00 (download form; the derived tabular file used by
-the notebook is `notebook/species_pahdb_theoretical_4.00.csv`, 10,749 rows × 27 columns). The data are
-computed science data, not AI-generated.
+[astrochemistry.org/pahdb/theoretical/4.00](https://www.astrochemistry.org/pahdb/theoretical/4.00) (download form; the
+derived tabular file used by the notebook is `notebook/species_pahdb_theoretical_4.00.csv`, 10,749 rows × 27 columns).
+The data are computed science data, not AI-generated.
 
 ## How to run the project
 
@@ -37,45 +56,51 @@ the file with `jupyter notebook notebook/data_workflow.ipynb`.
 
 Everything the notebook reads is in this repository: the species table
 beside it, the three small comparison tables under `out/`, and `notebook/bands_derived/` — the aggregates and
-samples of the computed library's band table (2,517,399 rows, 51 MB, not shipped) that the band-level cells use.
+samples of the computed library's band table (one row per band of every molecule: 2,517,399 rows, 51 MB, not shipped) that the band-level cells use.
 Before submission the notebook was executed in a fresh clone of this repository, with nothing else present.
 
 `requirements.txt` was created with `pip freeze > requirements.txt`.
 
 ### Where the data come from
 
-The tables were made from the PAHdb XML download by scripts that stay in the plan's repository, in the module's
+The tables were made from the PAHdb XML download by scripts that stay in the planning repository, in the module's
 folder [`modules/02_opponent_atlas`](https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/02_opponent_atlas): `build_opponent_atlas.py` (the
-streaming parser), `build_line_c_table.py` and `build_cheap_line_table.py` (the two other comparison lines),
+streaming parser), `build_line_c_table.py` and `build_cheap_line_table.py` (the readers for the Mai 2025 and Bos 2025 predictions),
 `notebook/make_bands_derived.py` (the band aggregates) and `notebook/make_notebook.py` (writes and executes this
 notebook). Sources, versions and checksums are in that folder's `PROVENANCE.md`, the long-form report in `REPORT.md`.
 
 ## Reflection questions
 
-**Where could poor data cleaning introduce bias?** Three places. If the charge suffix in the formula
-string were not separated, the same molecule would be counted several times and neutral species
-would look rarer than they are. If the 32 species whose basis set is unresolved were silently
-assigned to the majority basis, the boundary at which the coarser 4-31G description starts (212
-carbons) would be wrong. And if isomers (same formula and charge, different molecules) were dropped
-as "duplicates", the library would lose thousands of entries and the coverage of the larger molecules
-would be misstated. The notebook checks each of these explicitly and keeps unresolved cases flagged
-rather than guessed.
+**Where could poor data cleaning introduce bias?** Three places.
+
+1. *Charge hidden in the formula.* The library writes a molecule's charge at the end of its formula (`C54H18-` is
+   `C54H18` with one extra electron). If that suffix were not split off, the neutral and the charged form of one
+   molecule would count as two different compositions: the library would seem to hold more distinct molecules than it
+   does, and the two forms could not be set side by side. The notebook splits the suffix off and checks it against the
+   library's own charge field.
+2. *An unknown level of calculation.* The *basis set* is the level of detail of a quantum-chemical calculation; the
+   library uses a coarser one (named 4-31G) for its largest molecules. For 32 entries the basis set cannot be read from
+   the file. Silently giving them the most common one would put the size at which the coarser description starts (212
+   carbon atoms) in the wrong place. The notebook flags these 32 instead of guessing.
+3. *Look-alikes that are not duplicates.* Isomers are different molecules built from the same atoms, so they share a
+   formula and a charge. Dropping them as "duplicates" would remove thousands of entries and misstate how well
+   the larger molecules are covered. The notebook keeps them.
 
 **How would the workflow change for a machine-learning project?** The tables would need a
-train/validation/test split by *molecule*, not by band, because bands of one molecule are strongly
-correlated; feature columns (size, charge, basis, family) would be encoded; and the scale-factor
-column would have to be undone (divided out) before any model sees the frequencies, or the model
+train/validation/test split by *molecule*, not by band, because the bands of one molecule are strongly
+correlated; feature columns (size, charge, basis set, family of vibration) would be encoded; and the scale factor
+would have to be divided out before any model sees the band positions, or the model
 would learn the database's post-processing instead of the physics.
 
 **How would you prepare it for a neural network?** Per-molecule inputs would become fixed-size
-representations (a binned spectrum or a padded stick list), targets would be standardised, and the
-same molecule-level split would be enforced; the 4-31G species would be held out or flagged, since
-they are computed at a different level.
+representations (a spectrum cut into bins, or a list of bands padded to one length), targets would be standardised, and
+the same molecule-level split would be enforced; the molecules computed with the coarser 4-31G basis set would be held
+out or flagged, since they are computed at a different level.
 
 **Where could agentic automation help?** The download and version checks (fetching a new library
 release, verifying its checksum, re-running the parser and diffing the species and scale-factor
 tables against the previous version) are a repeatable pipeline an agent could run on a schedule, with
-a human reviewing the diff. The scale-factor discrepancy this project found is exactly the kind of
+a human reviewing the diff. The scale-factor discrepancy this module found is exactly the kind of
 change such a check would surface.
 
 ## Files
@@ -85,10 +110,11 @@ change such a check would surface.
 - `notebook/bands_derived/` — aggregates and samples of the band table that the band-level cells read.
 - `notebook/figures/` — the five figures, as the notebook writes them.
 - `out/anharmonic_1.00/species.csv`, `out/lineC_mai2025/species.csv`, `out/cheapline_bos2025/species.csv` — the species
-  tables of the three other comparison lines (PAHdb's anharmonic library, the Mai 2025 peak lists, the Bos 2025 table).
+  tables of three other published sets of predictions (PAHdb's anharmonic library, the Mai 2025 peak lists, the Bos 2025 table).
+  The capstone calls each such set a *comparison line*.
 - `module_summary.pdf` — the written summary in the Udacity APA 7 template.
 - `SUBMISSION.txt` — the list of files this repository holds.
 
 ## Repository
 
-Submitted as the repository `ai-programming-foundations-project` (the name Task 2 of the rubric gives), with two branches: `main` and the development branch `module-02-opponent-atlas`. Its commit history is this module's own, carried over from the plan's repository [udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan), where the module lives as `plans/05_delta-probed-ir-pipeline/modules/02_opponent_atlas/`. The last commit on `main` keeps only the files listed in `SUBMISSION.txt`: the notebook, the data it reads, the figures and the summary.
+Submitted as the repository `ai-programming-foundations-project` (the name Task 2 of the rubric gives), with two branches: `main` and the development branch `module-02-opponent-atlas`. Its commit history is this module's own, carried over from the planning repository [udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan), where the module lives as `plans/05_delta-probed-ir-pipeline/modules/02_opponent_atlas/`. The last commit on `main` keeps only the files listed in `SUBMISSION.txt`: the notebook, the data it reads, the figures and the summary.
