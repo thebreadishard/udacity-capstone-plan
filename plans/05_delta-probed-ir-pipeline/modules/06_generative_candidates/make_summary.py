@@ -50,7 +50,7 @@ def para(text="", bold=False, center=False, italic=False, size=None, indent_firs
 
 
 def heading(text):
-    para(text, bold=True, indent_first=False)
+    para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
 def figure(name, caption):
@@ -78,7 +78,8 @@ def pct(x):
 # ---- title page
 for _ in range(6):
     para(indent_first=False)
-para("Generative AI Analysis and Ethics Report", bold=True, center=True, indent_first=False)
+TITLE = "Generative AI Analysis and Ethics Report"
+para(TITLE, bold=True, center=True, indent_first=False)
 para("A character-level Transformer that proposes fused-aromatic molecules for infrared spectroscopy", center=True, indent_first=False)
 para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
@@ -89,6 +90,7 @@ if QUICK:
          "the report builder; the submission is produced from the pre-registered execution of the notebook.", bold=True, center=True, indent_first=False)
 doc.paragraphs[-1].add_run().add_break(WD_BREAK.PAGE)
 
+para(TITLE, bold=True, center=True, indent_first=False)  # the template repeats the title above the text
 heading("Overview")
 para(f"The generative task is to propose new fused-aromatic molecules, written as SMILES strings, that resemble a frozen set of {R['n_rows']:,} PubChem "
      f"molecules with at least two fused aromatic rings, so that a spectroscopy pipeline built earlier in this capstone has candidates to compute next. "

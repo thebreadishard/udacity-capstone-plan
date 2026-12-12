@@ -333,7 +333,7 @@ def _add_block(doc: Any, block: Block, first_title: bool) -> None:
     if kind == "title":
         _paragraph(doc, block[1], bold=first_title, center=True)
     elif kind == "heading":
-        _paragraph(doc, block[1], bold=True, indent_first=False)
+        _paragraph(doc, block[1], bold=True, center=True, indent_first=False)  # centred, as the template's headings
     elif kind == "para":
         _paragraph(doc, block[1])
     elif kind == "figure":
@@ -351,13 +351,17 @@ def write_docx(paper: list[Block], path: Path) -> None:
 
     The template's own author fields name whoever saved the template last; they are set to the paper's author.
     """
+    if not paper or paper[0][0] != "title":
+        raise ValueError("the paper does not open with its title block; the title page and the repeated title are built from it")
     doc, template_format = summary_format.open_template(TEMPLATE)
     for i, block in enumerate(paper):
-        first_new = len(doc.paragraphs)
-        _add_block(doc, block, first_title=i == 0)
         if i > 0 and paper[i - 1][0] == "title" and block[0] != "title":
-            doc.paragraphs[first_new].paragraph_format.page_break_before = True  # the title page stands alone, as in the template
-    _paragraph(doc, "References", bold=True, indent_first=False)
+            # The title page stands alone and the title is repeated above the text, both as in the template.
+            _paragraph(doc, paper[0][1], bold=True, center=True, indent_first=False).paragraph_format.page_break_before = True
+        _add_block(doc, block, first_title=i == 0)
+        if i == 0:
+            _paragraph(doc, "", center=True)  # the template's blank line under the title
+    _paragraph(doc, "References", bold=True, center=True, indent_first=False)
     for reference in REFERENCES:
         p = _paragraph(doc, reference, indent_first=False)
         p.paragraph_format.left_indent, p.paragraph_format.first_line_indent = Inches(0.5), Inches(-0.5)

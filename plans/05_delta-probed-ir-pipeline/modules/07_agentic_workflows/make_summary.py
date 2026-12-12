@@ -41,7 +41,7 @@ def para(text="", bold=False, center=False, italic=False, size=None, indent_firs
 
 
 def heading(text):
-    para(text, bold=True, indent_first=False)
+    para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
 def figure(name, caption):
@@ -67,14 +67,17 @@ def table(header, rows, caption):
 
 
 # title block
-para("", center=True); para("Agentic AI System Design Report", bold=True, center=True)
+TITLE = "Agentic AI System Design Report"
+para(TITLE, bold=True, center=True)
 para("The Run Steward: a Bounded Single Agent for a Pre-Registered Computational-Chemistry Campaign", center=True)
+para("", center=True)  # the template's blank line between title and author
 para("Frederic Petrignani", center=True); para("Udacity AI Mastery Capstone — Module 07: Design of Autonomous and Semi-Autonomous Agentic Workflows", center=True)
 para(f"{R['date'][:10]}", center=True)
 para("Agentic_AI_System_Design_Report.pdf", center=True, indent_first=False)
 
+# The title page stands alone and the title is repeated above the text, both as in the template.
+para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.page_break_before = True
 heading("Overview")
-doc.paragraphs[-1].paragraph_format.page_break_before = True  # the title page stands alone, as in the template
 para(f"This report describes an agentic workflow built for a real, running research campaign: the delta-probed infrared pipeline of the author's capstone plan, "
      f"whose calculations run on five rented machines and a laptop under written, pre-registered rules. The agent — the run steward — observes machines and result "
      f"files, proposes exactly one next action that cites a rule, passes the proposal through a deterministic gate, acts through {R['n_actions']} allow-listed tools, and records "

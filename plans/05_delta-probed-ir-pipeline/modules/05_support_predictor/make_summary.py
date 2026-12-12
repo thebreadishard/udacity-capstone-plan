@@ -51,7 +51,7 @@ def para(text="", bold=False, center=False, italic=False, size=None, indent_firs
 
 
 def heading(text):
-    para(text, bold=True, indent_first=False)
+    para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
 def figure(name, caption):
@@ -85,7 +85,8 @@ def f1(x):
 # ---- title page (APA 7 student paper)
 for _ in range(6):
     para(indent_first=False)
-para("Deep Learning Systems Analysis Report", bold=True, center=True, indent_first=False)
+TITLE = "Deep Learning Systems Analysis Report"
+para(TITLE, bold=True, center=True, indent_first=False)
 para("The ΔH model: a Transformer that predicts the family blocks of a Hessian correction", center=True, indent_first=False)
 para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
@@ -96,6 +97,7 @@ if QUICK:
          "the submission is produced from a full execution of the notebook.", bold=True, center=True, indent_first=False)
 doc.paragraphs[-1].add_run().add_break(WD_BREAK.PAGE)
 
+para(TITLE, bold=True, center=True, indent_first=False)  # the template repeats the title above the text
 heading("Report Overview")
 para(f"This project asks whether a Transformer can learn, from the normal modes of a cheap density-functional Hessian alone, how that "
      f"Hessian must be corrected towards a better level of theory — not mode by mode, but per family of vibrations as a block of shifts and "
