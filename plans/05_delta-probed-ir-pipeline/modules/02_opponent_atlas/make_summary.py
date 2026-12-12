@@ -173,6 +173,15 @@ para("Figure 5 answers a question the capstone's plan had left open: molecules o
 figure("fig5_c384h48_sticks.png", 5, "Computed Spectrum of C384H48, the Largest Molecule in the Library",
        "Identifier uid 617. One vertical line per band, from a scaled harmonic calculation with the method B3LYP and the basis set "
        "4-31G; 1,290 vibrations.")
+para("Taken together, Figures 1 and 4 made the capstone look again at its own test molecules. Three of the four small rungs "
+     "(benzene, naphthalene and pyrene) have 20 or fewer carbon atoms, a range that holds 3.3 % of the library's species, and "
+     "the fourth, coronene, has 24. The next rung starts at 54 carbon atoms. Between the two, at 25 to 53 carbon atoms, the "
+     "ladder has no rung, and that stretch holds 47.5 % of the library. The capstone chose its small rungs where an accurate "
+     "measurement or a high-level calculation exists to check a prediction against, so they show whether a prediction is right "
+     "for small molecules, but not for the sizes in that gap. Two actions follow as candidates for the capstone: adding test "
+     "molecules between coronene and the first large class, where such a measurement or an affordable calculation exists, and "
+     "reporting, beside the error per rung, an error weighted by the library's size distribution. Neither has been decided "
+     "yet.")
 
 heading("Responsible Practice (Bias and Data Quality)")
 para("Three cleaning decisions could have biased the picture. Leaving the charge in the formula would have counted the "

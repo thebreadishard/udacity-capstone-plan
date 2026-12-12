@@ -192,6 +192,8 @@ bins = [0, 10, 20, 30, 40, 50, 75, 100, 150, 200, 300, 400]
 # n_c is a whole number, so the class (10, 20] is written 11–20: no two labels share a number
 sp["n_c_bin"] = pd.cut(sp["n_c"], bins, labels=[f"{lo + 1}–{hi}" for lo, hi in zip(bins[:-1], bins[1:])])
 print(pd.crosstab(sp["n_c_bin"], sp["charge"]).reindex(columns=["-1", "0", "1", "2", "3"], fill_value=0))
+n_small, n_gap = int((sp["n_c"] <= 20).sum()), int(sp["n_c"].between(25, 53).sum())  # 25–53: between coronene and the first large class
+print(f"20 or fewer carbon atoms: {n_small} species ({n_small / len(sp):.1%}) | 25–53: {n_gap} ({n_gap / len(sp):.1%})")
 print(); print(sp["basis"].value_counts())
 print("smallest 4-31G species n_c =", sp.loc[sp.basis == "4-31g", "n_c"].min(), "| largest 6-31G* species n_c =", sp.loc[sp.basis == "6-31g*", "n_c"].max())
 print("smallest species in the library:", sp.sort_values("n_c").formula.head(6).tolist())
@@ -292,6 +294,13 @@ naphthalene). That fits the capstone's choice to use benzene as a small test of 
 the three values we read in the paper on version 4.00 (Ricca et al., 2026). The difference moves the band positions by 4–15 cm⁻¹, which is the size of
 the improvement the capstone hopes to demonstrate, so it matters which set a comparison uses. The capstone's decision, recorded before any result
 existed, is to compare with the library as it is served and to print a column at the paper's values beside it.
+
+**What the exploration may change.** Three of the ladder's four small rungs (benzene, naphthalene and pyrene) have 20 or fewer carbon atoms, a
+range that holds 3.3 % of the library's species, and the fourth, coronene, has 24. The next rung starts at 54. Between the two, at 25 to 53 carbon
+atoms, the ladder has no rung, and that stretch holds 47.5 % of the library. The capstone chose its small rungs where an accurate measurement or a
+high-level calculation exists to check a prediction against, so they show whether a prediction is right for small molecules, but not for the sizes
+in that gap. Two actions follow as candidates, neither decided yet: adding test molecules between coronene and the first large class, and
+reporting, beside the error per rung, an error weighted by the library's size distribution.
 
 **Assumptions and limitations.** The family label is a rule on the band's position; a proper assignment would need the motion of the atoms in each
 vibration, which the XML does not carry. The basis set is inferred from a free-text route line, and 32 species stay unresolved. We read the stored
