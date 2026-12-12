@@ -49,14 +49,13 @@ para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
 para("Module 02 — AI Programming Foundations Project", center=True, indent_first=False)
-para("Written summary (module_summary.pdf)", center=True, indent_first=False)
 para("12 December 2026", center=True, indent_first=False)
 
 # ---------------- body
 para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.page_break_before = True
 
 heading("Overview")
-para("This is the written summary of Module 02 of my Udacity AI Mastery capstone. The capstone as a whole builds a system that "
+para("This is the summary of Module 02 of my Udacity AI Mastery capstone. The capstone as a whole builds a system that "
      "predicts the infrared spectrum of a molecule; this module looks at the predictions that already exist. I built a "
      "reproducible data workflow that explores the computed library, version 4.00, of the public NASA Ames PAH IR "
      "Spectroscopic Database (PAHdb). The notebook in this repository reads a species table of 10,749 rows and 27 columns "
@@ -93,10 +92,9 @@ para("PAHdb is a library of computed infrared spectra of PAHs and related specie
 heading("Workflow Description")
 para("Ingestion: the notebook loads the species table with pandas and displays its first rows, then loads the band "
      "summaries and the species lists of three other published sets of predictions. (Before that, outside this repository, "
-     "a streaming XML parser read the download (503 MB unpacked) and wrote one row per species and one row per band, with the SHA-256 "
-     "checksum of the source file, so that the version is pinned by content and not by file name.) Cleaning: two documented "
+     "a streaming XML parser read the download (503 MB unpacked) and wrote one row per species and one row per band.) Cleaning: two "
      "functions separate the charge from the formula string and flag species whose basis set cannot be read from the route "
-     "line. Exploratory analysis: one documented function counts how many species the library holds for each of the "
+     "line. Exploratory analysis: one function counts how many species the library holds for each of the "
      "capstone's test molecules. Those test molecules are a fixed list that runs from small to large (benzene, naphthalene, "
      "pyrene, coronene, then classes of 54 to several hundred carbon atoms) and is called the ladder, each step a rung. The "
      "same function is applied to the three other sets; the capstone calls each of the four, the computed library included, a comparison line. "

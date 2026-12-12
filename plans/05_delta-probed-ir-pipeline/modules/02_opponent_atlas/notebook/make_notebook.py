@@ -189,7 +189,8 @@ def coverage_summary(df: pd.DataFrame, n_c_col: str = "n_c", formula_col: str = 
     return pd.Series(out, name="species")
 
 bins = [0, 10, 20, 30, 40, 50, 75, 100, 150, 200, 300, 400]
-sp["n_c_bin"] = pd.cut(sp["n_c"], bins)
+# n_c is a whole number, so the class (10, 20] is written 11–20: no two labels share a number
+sp["n_c_bin"] = pd.cut(sp["n_c"], bins, labels=[f"{lo + 1}–{hi}" for lo, hi in zip(bins[:-1], bins[1:])])
 print(pd.crosstab(sp["n_c_bin"], sp["charge"]).reindex(columns=["-1", "0", "1", "2", "3"], fill_value=0))
 print(); print(sp["basis"].value_counts())
 print("smallest 4-31G species n_c =", sp.loc[sp.basis == "4-31g", "n_c"].min(), "| largest 6-31G* species n_c =", sp.loc[sp.basis == "6-31g*", "n_c"].max())
@@ -208,8 +209,9 @@ each comparison line covers. Figure 5: the spectrum of the largest molecule.""")
 code("""ct = pd.crosstab(sp["n_c_bin"], sp["charge"]).reindex(columns=["-1", "0", "1", "2", "3"], fill_value=0)
 fig, ax = plt.subplots(figsize=(9, 4.2))
 ct.plot(kind="bar", stacked=True, ax=ax, width=0.85, colormap="viridis")
-ax.set_xlabel("carbon atoms per species (bin)"); ax.set_ylabel("number of species"); ax.set_title("Figure 1. PAHdb theoretical v4.00: 10,749 species by size and charge")
-ax.set_ylim(0, ct.sum(axis=1).max() * 1.08); ax.axvline(8.5, color="crimson", ls="--", lw=1)  # left edge of the (200, 300] bar
+ax.set_xlabel("carbon atoms per species"); ax.set_ylabel("number of species")
+ax.set_title("Figure 1. PAHdb theoretical v4.00: 10,749 species by size and charge")
+ax.set_ylim(0, ct.sum(axis=1).max() * 1.08); ax.axvline(8.5, color="crimson", ls="--", lw=1)  # left edge of the 201–300 bar
 ax.text(8.4, ct.sum(axis=1).max() * 1.02, "4-31G is named only right of this line (n_C from 212)", color="crimson", fontsize=9, ha="right")
 ax.legend(title="charge", fontsize=8); plt.xticks(rotation=45, ha="right"); plt.tight_layout(); fig.savefig(FIG / "fig1_species_by_size_charge.png", dpi=140); plt.show()""")
 md("""*Figure 1 interpretation.* Each bar is a size class (number of carbon atoms), split by charge. Most of the library sits between 20 and 100
