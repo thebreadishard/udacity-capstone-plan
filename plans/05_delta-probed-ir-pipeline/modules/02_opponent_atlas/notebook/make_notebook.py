@@ -214,8 +214,8 @@ ax.set_title("Figure 1. PAHdb theoretical v4.00: 10,749 species by size and char
 ax.set_ylim(0, ct.sum(axis=1).max() * 1.08); ax.axvline(8.5, color="crimson", ls="--", lw=1)  # left edge of the 201–300 bar
 ax.text(8.4, ct.sum(axis=1).max() * 1.02, "4-31G is named only right of this line (n_C from 212)", color="crimson", fontsize=9, ha="right")
 ax.legend(title="charge", fontsize=8); plt.xticks(rotation=45, ha="right"); plt.tight_layout(); fig.savefig(FIG / "fig1_species_by_size_charge.png", dpi=140); plt.show()""")
-md("""*Figure 1 interpretation.* Each bar is a size class (number of carbon atoms), split by charge. Most of the library sits between 20 and 100
-carbon atoms. Between 20 and 40 carbon atoms neutrals are the largest group and dications the second (798 and 495 at 20–30), while singly charged
+md("""*Figure 1 interpretation.* Each bar is a size class (number of carbon atoms), split by charge. Most of the library sits between 21 and 100
+carbon atoms. Between 21 and 40 carbon atoms neutrals are the largest group and dications the second (798 and 495 at 21–30), while singly charged
 cations are nearly absent there (41); above 40 the charge states are far more even. That says which calculations were contributed to the library, not
 how common these molecules are. The smaller basis set 4-31G is named by 14 species, all with 212 or more carbon atoms, the largest molecule (384)
 among them; other species of up to 294 carbon atoms use 6-31G*.""")
@@ -282,7 +282,7 @@ molecules of this size do exist in the library, and of the four sets catalogued 
 
 md("""## Summary
 
-**What the dataset taught us.** The PAHdb computed library holds 10,749 species and 2,517,399 bands, most between 20 and 100 carbon atoms, with
+**What the dataset taught us.** The PAHdb computed library holds 10,749 species and 2,517,399 bands, most between 21 and 100 carbon atoms, with
 neutrals the largest group and dications the second. Fourteen species, all with 212 or more carbon atoms, name the smaller basis set 4-31G, while
 species of up to 294 carbon atoms use 6-31G*: there is no single size at which the basis set changes. Benzene, the capstone's first test molecule, is
 a single ring and so not a PAH; the library does not hold it (the smallest entries are phenol- and indene-like species; the smallest plain PAH is

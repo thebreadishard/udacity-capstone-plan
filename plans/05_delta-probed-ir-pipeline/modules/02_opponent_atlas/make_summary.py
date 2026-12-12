@@ -125,7 +125,7 @@ para("What I focused on in the exploration. Coverage by size and charge, which b
      "spectrum of the largest molecule.")
 
 heading("Results and Interpretation")
-para("Most of the library lies between 20 and 100 carbon atoms (Figure 1). Between 20 and 40 carbon atoms neutral "
+para("Most of the library lies between 21 and 100 carbon atoms (Figure 1). Between 21 and 40 carbon atoms neutral "
      "molecules are the largest group and dications the second, while singly charged cations are nearly absent there; that "
      "reflects which calculations were contributed to the library, not how common these molecules are. The smaller basis "
      "set 4-31G is named by 14 species, all with 212 or more carbon atoms, while other species of up to 294 carbon atoms "
