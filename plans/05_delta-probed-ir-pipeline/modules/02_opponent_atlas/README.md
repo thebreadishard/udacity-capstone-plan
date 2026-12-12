@@ -107,6 +107,19 @@ tables against the previous version) are a repeatable pipeline an agent could ru
 a human reviewing the diff. The scale-factor discrepancy this module found is exactly the kind of
 change such a check would surface.
 
+## Data source and citation
+
+The tables in this repository are derived from the NASA Ames PAH IR Spectroscopic Database (PAHdb), computed library
+version 4.00, and from its anharmonic library version 1.00. The library itself is not redistributed here: this repository
+holds one row per species (formula, charge, method, scale factors), small summaries of the band table, and the bands of a
+single species (`notebook/bands_derived/uid617_bands.csv`, for Figure 5). The full data are freely available from
+[PAHdb's download form](https://www.astrochemistry.org/pahdb/theoretical/4.00/download/view). PAHdb asks its users to cite:
+
+- Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Mattioda, A. L., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta Saborido, G., Hudgins, D. M., & Allamandola, L. J. (2014). The NASA Ames PAH IR Spectroscopic Database version 2.00: Updated content, web site, and on(off)line tools. *The Astrophysical Journal Supplement Series, 211*(1), 8. https://doi.org/10.1088/0067-0049/211/1/8
+- Bauschlicher, C. W., Jr., Ricca, A., Boersma, C., & Allamandola, L. J. (2018). The NASA Ames PAH IR Spectroscopic Database: Computational version 3.00 with updated content and the introduction of multiple scaling factors. *The Astrophysical Journal Supplement Series, 234*(2), 32. https://doi.org/10.3847/1538-4365/aaa019
+- Mattioda, A. L., Hudgins, D. M., Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta Saborido, G., & Allamandola, L. J. (2020). The NASA Ames PAH IR Spectroscopic Database: The laboratory spectra. *The Astrophysical Journal Supplement Series, 251*(2), 22. https://doi.org/10.3847/1538-4365/abc2c8
+- Ricca, A., Boersma, C., Maragkoudakis, A., Roser, J. E., Shannon, M. J., Allamandola, L. J., & Bauschlicher, C. W., Jr. (2026). The NASA Ames PAH IR Spectroscopic Database: Computational version 4.00, software tools, website, and documentation. *The Astrophysical Journal Supplement Series, 282*(1), 7. https://doi.org/10.3847/1538-4365/ae1c38
+
 ## Use of AI assistance
 
 All code and text of this module — the notebook, the scripts that made its tables, this README and the written summary — were written with Claude (Anthropic), an AI assistant, under my direction. I typed none of the code by hand. What is mine: the question, the choice of the data, the decisions along the way, the downloads (the PAHdb form is filled in by a person), and the review of the code, the outputs and the text. Every number traces to a named script and commit, and the text was revised against the notebook's actual outputs. The data themselves are computed science data from NASA's library, not AI-generated.
