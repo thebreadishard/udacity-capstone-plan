@@ -17,6 +17,13 @@ FIG = HERE / "notebook" / "figures"
 OUT_DOCX = HERE / "module_summary.docx"
 
 doc = Document(str(TEMPLATE))
+# The template sets line spacing and the first-line indent of body text on each placeholder paragraph, not in a style:
+# both are read before the placeholders go.
+TEMPLATE_LINE_SPACING = doc.paragraphs[0].paragraph_format.line_spacing
+TEMPLATE_BODY_INDENT = next((p.paragraph_format.first_line_indent for p in doc.paragraphs
+                             if (p.paragraph_format.first_line_indent or 0) > 0), None)
+if TEMPLATE_LINE_SPACING is None or TEMPLATE_BODY_INDENT is None:
+    raise ValueError(f"{TEMPLATE}: no line spacing on the first paragraph or no indented body paragraph; the template changed")
 body = doc.element.body
 for p in list(doc.paragraphs):           # keep the template's styles, section and page setup; drop its placeholder text
     p._element.getparent().remove(p._element)
@@ -24,7 +31,7 @@ for p in list(doc.paragraphs):           # keep the template's styles, section a
 def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
     p = doc.add_paragraph()
     if center: p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    if not indent_first: p.paragraph_format.first_line_indent = Pt(0)
+    p.paragraph_format.first_line_indent = TEMPLATE_BODY_INDENT if indent_first else Pt(0)
     r = p.add_run(text); r.bold = bold; r.italic = italic
     if size: r.font.size = Pt(size)
     return p
@@ -46,11 +53,14 @@ def figure(name, caption):
     p.add_run().add_picture(str(FIG / name), width=Inches(6.0))
     c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
     r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
+    c.paragraph_format.line_spacing = 1.0  # a caption reads as one block under its picture
+    c.paragraph_format.space_after = Pt(12)
 
 TITLE = "The Opponent Atlas: A Reproducible Data Workflow on NASA's PAHdb Computed Library"
 
 # ---------------- title page
-for _ in range(6): para(indent_first=False)
+for _ in range(3):
+    para(indent_first=False)
 para(TITLE, bold=True, center=True, indent_first=False)
 para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
@@ -239,6 +249,9 @@ for ref in REFS:
     p = doc.add_paragraph(); p.paragraph_format.first_line_indent = Inches(-0.5); p.paragraph_format.left_indent = Inches(0.5)
     p.add_run(ref)
 
+for paragraph in doc.paragraphs:
+    if paragraph.paragraph_format.line_spacing is None:
+        paragraph.paragraph_format.line_spacing = TEMPLATE_LINE_SPACING
 doc.save(str(OUT_DOCX)); print("written", OUT_DOCX)
 
 # ---------------- PDF via Word (COM through PowerShell)
