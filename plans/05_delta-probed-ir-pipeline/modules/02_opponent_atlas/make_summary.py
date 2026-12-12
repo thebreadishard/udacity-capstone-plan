@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
@@ -17,14 +17,15 @@ FIG = HERE / "notebook" / "figures"
 OUT_DOCX = HERE / "module_summary.docx"
 
 doc = Document(str(TEMPLATE))
-# The template sets line spacing and the first-line indent of body text on each placeholder paragraph, not in a style:
-# both are read before the placeholders go.
+# The template sets line spacing, the first-line indent of body text and the space above the title on its placeholder
+# paragraphs, not in a style: all three are read before the placeholders go.
 TEMPLATE_LINE_SPACING = doc.paragraphs[0].paragraph_format.line_spacing
 TEMPLATE_BODY_INDENT = next((p.paragraph_format.first_line_indent for p in doc.paragraphs
                              if (p.paragraph_format.first_line_indent or 0) > 0), None)
-if TEMPLATE_LINE_SPACING is None or TEMPLATE_BODY_INDENT is None:
-    raise ValueError(f"{TEMPLATE}: no line spacing on the first paragraph or no indented body paragraph; the template changed")
-body = doc.element.body
+TEMPLATE_TITLE_SPACE_BEFORE = doc.paragraphs[0].paragraph_format.space_before
+if TEMPLATE_LINE_SPACING is None or TEMPLATE_BODY_INDENT is None or TEMPLATE_TITLE_SPACE_BEFORE is None:
+    raise ValueError(f"{TEMPLATE}: no line spacing or space above the title on the first paragraph, or no indented body "
+                     "paragraph; the template changed")
 for p in list(doc.paragraphs):           # keep the template's styles, section and page setup; drop its placeholder text
     p._element.getparent().remove(p._element)
 
@@ -44,9 +45,6 @@ def heading(text, level=1):
     if level == 2: r.italic = False
     return p
 
-def page_break():
-    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-
 def figure(name, caption):
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.first_line_indent = Pt(0)
     p.paragraph_format.keep_with_next = True  # the picture stays on the page of its caption
@@ -59,19 +57,17 @@ def figure(name, caption):
 TITLE = "The Opponent Atlas: A Reproducible Data Workflow on NASA's PAHdb Computed Library"
 
 # ---------------- title page
-for _ in range(3):
-    para(indent_first=False)
-para(TITLE, bold=True, center=True, indent_first=False)
+para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.space_before = TEMPLATE_TITLE_SPACE_BEFORE
 para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
 para("Module 02 — AI Programming Foundations Project", center=True, indent_first=False)
 para("Written summary (module_summary.pdf)", center=True, indent_first=False)
 para("12 December 2026", center=True, indent_first=False)
-page_break()
 
 # ---------------- body
-para(TITLE, bold=True, center=True, indent_first=False)
+# A new page starts on the paragraph that opens it: an empty paragraph holding a break can slip onto a page of its own.
+para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.page_break_before = True
 
 heading("Overview")
 para("This is the written summary of Module 02 of my Udacity AI Mastery capstone. The capstone as a whole builds a system that "
@@ -178,7 +174,7 @@ para("Figure 3 shows where the neutral species absorb. Astronomers name these fe
      "how the atoms move.")
 figure("fig4_ladder_coverage.png", "Figure 4. Species per ladder rung for each comparison line (all charges); a dash means no entry.")
 para("Figure 4 compares coverage across four sets of predictions: the computed library (line A), the small anharmonic "
-     "library that PAHdb hosts (line B; the main library is harmonic, which means every chemical bond is treated as an ideal spring; an anharmonic "
+     "library that PAHdb hosts (line B; the computed library is harmonic, which means every chemical bond is treated as an ideal spring; an anharmonic "
      "calculation drops that assumption, which "
      "is more accurate and far more expensive), the machine-learning simulations of Mai et al. (2025) (line C) and the "
      "machine-learning-scaled spectra of Bos et al. (2025). Benzene, the capstone's first test molecule, is a single ring "
@@ -234,8 +230,7 @@ para("Use of AI assistance. All code and text of this module, this summary inclu
      "text. Every number traces to a named script and commit, and the text was revised against the notebook's actual "
      "outputs.")
 
-page_break()
-heading("References")
+heading("References").paragraph_format.page_break_before = True
 REFS = [
  "Bauschlicher, C. W., Jr., Ricca, A., Boersma, C., & Allamandola, L. J. (2018). The NASA Ames PAH IR Spectroscopic Database: Computational version 3.00 with updated content and the introduction of multiple scaling factors. The Astrophysical Journal Supplement Series, 234(2), 32. https://doi.org/10.3847/1538-4365/aaa019",
  "Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Mattioda, A. L., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta Saborido, G., Hudgins, D. M., & Allamandola, L. J. (2014). The NASA Ames PAH IR Spectroscopic Database version 2.00: Updated content, web site, and on(off)line tools. The Astrophysical Journal Supplement Series, 211(1), 8. https://doi.org/10.1088/0067-0049/211/1/8",
