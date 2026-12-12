@@ -7,7 +7,8 @@ predicts a molecule's infrared spectrum — the colours of infrared light it abs
 molecules (polycyclic aromatic hydrocarbons, PAHs), the family whose infrared glow astronomers see throughout space:
 a neural network corrects
 a cheap quantum-chemical calculation, and the system states how well each number is known. Module 02, this repository,
-maps the predictions that already exist and that the system has to beat: NASA's public library of computed PAH spectra.
+maps the predictions that already exist and that the system's own are compared with: NASA's public library of computed
+PAH spectra, which was built so that astronomers can fit observed infrared emission with mixtures of many computed spectra.
 The later modules collect laboratory measurements to score against (03), build the strongest fair version of the
 existing approach (04), train the correcting network (05), generate candidate molecules (06), add an agent that watches
 the long calculations (07) and join everything into one pipeline (08). All seven are planned and developed in the
@@ -83,13 +84,15 @@ notebook). Sources, versions and checksums are in that folder's `PROVENANCE.md`,
    library uses two, and each has its own scale factors. For 32 entries the basis set cannot be read from the file.
    Silently giving them the most common one would put them in a group they may not belong to, and every comparison
    between the two basis sets would carry that error. The notebook flags these 32 instead of guessing.
-3. *Look-alikes that are not duplicates.* Isomers are different molecules built from the same atoms, so they share a
-   formula and a charge. Dropping them as "duplicates" would remove thousands of entries and misstate how well
-   the larger molecules are covered. The notebook keeps them.
+3. *Look-alikes that are not duplicates.* Entries that share a formula and a charge are mostly isomers: different
+   molecules built from the same atoms. Some are the same molecule in another electronic state. Dropping them as
+   "duplicates" would remove thousands of entries and misstate how well the larger molecules are covered. The notebook
+   keeps them.
 
 **How would the workflow change for a machine-learning project?** The tables would need a
 train/validation/test split by *molecule*, not by band, because the bands of one molecule are strongly
-correlated; feature columns (size, charge, basis set, family of vibration) would be encoded; and the scale factor
+correlated; feature columns (size, charge, basis set) would be encoded — not the family label, which is derived from the band
+position and would give the answer away; and the scale factor
 would have to be divided out before any model sees the band positions, or the model
 would learn the database's post-processing instead of the physics.
 
@@ -116,7 +119,8 @@ All code and text of this module — the notebook, the scripts that made its tab
 - `notebook/figures/` — the five figures, as the notebook writes them.
 - `out/anharmonic_1.00/species.csv`, `out/lineC_mai2025/species.csv`, `out/cheapline_bos2025/species.csv` — the species
   tables of three other published sets of predictions (PAHdb's anharmonic library, the Mai 2025 peak lists, the Bos 2025 table).
-  The capstone calls each such set a *comparison line*.
+  The capstone calls each such set a *comparison line*. Mai et al. (2025): <https://doi.org/10.1093/mnras/staf1156>; Bos et al. (2025):
+  <https://doi.org/10.1021/acsomega.5c10225>.
 - `module_summary.pdf` — the written summary in the Udacity APA 7 template.
 - `SUBMISSION.txt` — the list of files this repository holds.
 
