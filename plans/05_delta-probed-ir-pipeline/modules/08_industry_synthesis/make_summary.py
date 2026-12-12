@@ -19,15 +19,18 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
-from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
 from m08 import own_spread as OS  # the one side-preserving formatter (decision 65 as amended on 10 Dec 2026)
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
+
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 RESULTS = HERE / "notebook" / "results.json"
 FIGURES = HERE / "notebook" / "figures"
@@ -348,17 +351,17 @@ def write_docx(paper: list[Block], path: Path) -> None:
 
     The template's own author fields name whoever saved the template last; they are set to the paper's author.
     """
-    if not TEMPLATE.is_file():
-        raise FileNotFoundError(f"{TEMPLATE}: the APA 7 template is in the plan repository's Rubrics folder; the paper is built there")
-    doc = Document(str(TEMPLATE))
-    for p in list(doc.paragraphs):
-        p._element.getparent().remove(p._element)
+    doc, template_format = summary_format.open_template(TEMPLATE)
     for i, block in enumerate(paper):
+        first_new = len(doc.paragraphs)
         _add_block(doc, block, first_title=i == 0)
+        if i > 0 and paper[i - 1][0] == "title" and block[0] != "title":
+            doc.paragraphs[first_new].paragraph_format.page_break_before = True  # the title page stands alone, as in the template
     _paragraph(doc, "References", bold=True, indent_first=False)
     for reference in REFERENCES:
         p = _paragraph(doc, reference, indent_first=False)
         p.paragraph_format.left_indent, p.paragraph_format.first_line_indent = Inches(0.5), Inches(-0.5)
+    summary_format.apply_template_format(doc, template_format)
     doc.core_properties.author = doc.core_properties.last_modified_by = AUTHOR
     tmp = path.with_name(path.stem + ".tmp.docx")
     doc.save(str(tmp))

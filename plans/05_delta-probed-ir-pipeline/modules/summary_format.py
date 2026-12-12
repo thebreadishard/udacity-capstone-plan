@@ -1,0 +1,188 @@
+"""The APA 7 template's formatting for every module's written report.
+
+Module 01 asks for the template's default formatting unchanged. The template sets its line spacing, the first-line indent
+of body text and the space above the title on its placeholder paragraphs, not in a style, so a builder that removes the
+placeholders loses all three. A builder opens the template with `open_template`, writes its paragraphs and calls
+`apply_template_format` before it saves.
+
+What a paragraph is, is read from how the builders write it: a picture, a caption (italic, 10 pt), a heading or title
+(wholly bold), body text (left-aligned, no indent set), anything else (title-page lines, references). A table stays
+whole on one page with its caption where it fits.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from docx import Document
+from docx.document import Document as DocumentObject
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.oxml.xmlchemy import BaseOxmlElement
+from docx.shared import Length, Pt
+from docx.text.paragraph import Paragraph
+from docx.text.run import Run
+
+CAPTION_SIZE = Pt(10)
+CAPTION_SPACE_AFTER = Pt(12)
+CAPTION_SPACE_ABOVE_TABLE = Pt(6)
+REFERENCES_HEADING = "References"
+
+
+@dataclass(frozen=True)
+class TemplateFormat:
+    """What the template sets per placeholder paragraph."""
+
+    line_spacing: float
+    body_indent: Length
+    title_space_before: Length
+
+
+def read_template_format(doc: DocumentObject, source: Path) -> TemplateFormat:
+    """The template's per-paragraph formatting, read while its placeholder paragraphs are still there."""
+    paragraphs = doc.paragraphs
+    if not paragraphs:
+        raise ValueError(f"{source}: no paragraphs; the template's formatting is read from its placeholders")
+    title = paragraphs[0].paragraph_format
+    body_indent = next((p.paragraph_format.first_line_indent for p in paragraphs if (p.paragraph_format.first_line_indent or 0) > 0), None)
+    if title.line_spacing is None or title.space_before is None or body_indent is None:
+        raise ValueError(f"{source}: no line spacing or space above the title on the first paragraph, or no indented body "
+                         "paragraph; the template changed")
+    return TemplateFormat(line_spacing=title.line_spacing, body_indent=body_indent, title_space_before=title.space_before)
+
+
+def open_template(path: Path) -> tuple[DocumentObject, TemplateFormat]:
+    """The template without its placeholder text (styles, section and page setup kept), and the formatting those carried."""
+    if not path.is_file():
+        raise FileNotFoundError(f"{path}: the APA 7 template is in the planning repository's Rubrics folder")
+    doc = Document(str(path))
+    template_format = read_template_format(doc, path)
+    for paragraph in list(doc.paragraphs):
+        paragraph._element.getparent().remove(paragraph._element)
+    return doc, template_format
+
+
+def _has_picture(paragraph: Paragraph) -> bool:
+    return bool(paragraph._element.xpath(".//pic:pic"))
+
+
+def _text_runs(paragraph: Paragraph) -> list[Run]:
+    return [run for run in paragraph.runs if run.text.strip()]
+
+
+def _is_caption(paragraph: Paragraph) -> bool:
+    runs = _text_runs(paragraph)
+    return bool(runs) and all(run.italic and run.font.size == CAPTION_SIZE for run in runs)
+
+
+def _is_heading(paragraph: Paragraph) -> bool:
+    runs = _text_runs(paragraph)
+    return bool(runs) and all(run.bold for run in runs)
+
+
+def _is_body_text(paragraph: Paragraph) -> bool:
+    return (bool(paragraph.text.strip()) and paragraph.paragraph_format.first_line_indent is None
+            and paragraph.alignment != WD_ALIGN_PARAGRAPH.CENTER)
+
+
+def _next_paragraph(paragraph: Paragraph, what: str) -> Paragraph:
+    following = paragraph._element.getnext()
+    if following is None or following.tag != qn("w:p"):
+        raise ValueError(f"{what}: followed by no paragraph that could open the new page")
+    return Paragraph(following, paragraph._parent)
+
+
+def _text_follows(page_break: BaseOxmlElement, paragraph: Paragraph) -> bool:
+    """Whether the paragraph holds text after this break: such a break cannot move to the next paragraph."""
+    seen = False
+    for element in paragraph._element.iter():
+        if element is page_break:
+            seen = True
+        elif seen and element.tag == qn("w:t") and (element.text or "").strip():
+            return True
+    return False
+
+
+def move_page_breaks(doc: DocumentObject) -> None:
+    """A page break becomes 'page break before' on the paragraph that opens the page.
+
+    An empty paragraph holding a break can slip onto a page of its own and leave it blank.
+    """
+    for paragraph in list(doc.paragraphs):
+        breaks = paragraph._element.xpath(".//w:br[@w:type='page']")
+        if not breaks:
+            continue
+        if any(_text_follows(page_break, paragraph) for page_break in breaks):
+            raise ValueError(f"page break inside {paragraph.text[:40]!r}: text follows it; end the paragraph at the break")
+        opener = _next_paragraph(paragraph, f"page break after {paragraph.text[:40]!r}")
+        for page_break in breaks:
+            run = page_break.getparent()
+            run.remove(page_break)
+            if not run.xpath("./w:t | ./w:drawing | ./w:br | ./w:tab"):
+                run.getparent().remove(run)
+        if not paragraph.text.strip() and not _has_picture(paragraph):
+            paragraph._element.getparent().remove(paragraph._element)
+        opener.paragraph_format.page_break_before = True
+
+
+def place_title(doc: DocumentObject, template_format: TemplateFormat) -> None:
+    """The title stands where the template puts it: no blank lines above it, the template's space before."""
+    for paragraph in list(doc.paragraphs):
+        if paragraph.text.strip() or _has_picture(paragraph):
+            paragraph.paragraph_format.space_before = template_format.title_space_before
+            return
+        paragraph._element.getparent().remove(paragraph._element)
+    raise ValueError("the document holds no text: nothing to place as its title")
+
+
+def start_references_on_new_page(doc: DocumentObject) -> None:
+    """The template: 'Include your references starting on a new page'."""
+    found = [p for p in doc.paragraphs if p.text.strip() == REFERENCES_HEADING and _is_heading(p)]
+    if len(found) != 1:
+        raise ValueError(f"{len(found)} headings {REFERENCES_HEADING!r}; a report has exactly one")
+    found[0].paragraph_format.page_break_before = True
+
+
+def _format_paragraph(paragraph: Paragraph, template_format: TemplateFormat) -> None:
+    fmt = paragraph.paragraph_format
+    if _has_picture(paragraph):
+        fmt.keep_with_next = True  # the picture stays on the page of its caption
+    elif _is_caption(paragraph):
+        fmt.line_spacing = 1.0  # a caption reads as one block
+        following = paragraph._element.getnext()
+        if following is not None and following.tag == qn("w:tbl"):
+            fmt.keep_with_next = True  # a table's caption stands above it
+            fmt.space_after = CAPTION_SPACE_ABOVE_TABLE
+        else:
+            fmt.space_after = CAPTION_SPACE_AFTER
+    elif _is_heading(paragraph):
+        fmt.keep_with_next = True  # a heading never stands alone at the foot of a page
+    elif _is_body_text(paragraph):
+        fmt.first_line_indent = template_format.body_indent
+    if fmt.line_spacing is None:
+        fmt.line_spacing = template_format.line_spacing
+
+
+def keep_tables_whole(doc: DocumentObject) -> None:
+    """No row splits over two pages, and every row but the last stays with the next: the table moves as one block."""
+    for table in doc.tables:
+        rows = list(table.rows)
+        for index, row in enumerate(rows):
+            properties = row._tr.get_or_add_trPr()
+            if properties.find(qn("w:cantSplit")) is None:
+                properties.append(OxmlElement("w:cantSplit"))
+            if index < len(rows) - 1:
+                for cell in row.cells:
+                    for paragraph in cell.paragraphs:
+                        paragraph.paragraph_format.keep_with_next = True
+
+
+def apply_template_format(doc: DocumentObject, template_format: TemplateFormat) -> None:
+    """Give a finished report the template's formatting; called once, before the document is saved."""
+    move_page_breaks(doc)
+    place_title(doc, template_format)
+    start_references_on_new_page(doc)
+    for paragraph in doc.paragraphs:
+        _format_paragraph(paragraph, template_format)
+    keep_tables_whole(doc)

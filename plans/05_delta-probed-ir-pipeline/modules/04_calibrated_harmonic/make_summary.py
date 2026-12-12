@@ -8,14 +8,17 @@ the executed notebook); citations are APA author-year and the References list co
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
-from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.shared import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
+
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 NB = HERE / "notebook"
 FIG = NB / "figures"
@@ -30,9 +33,7 @@ n_rows, n_cols = df.shape
 n_mol = df.uid.nunique()
 NAMES = {"zero": "zero model (library as served)", "family_mean": "per-family constant", "ridge": "ridge regression", "hgb": "gradient-boosted trees"}
 
-doc = Document(str(TEMPLATE))
-for p in list(doc.paragraphs):
-    p._element.getparent().remove(p._element)
+doc, TEMPLATE_FORMAT = summary_format.open_template(TEMPLATE)
 
 def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
     p = doc.add_paragraph()
@@ -222,6 +223,7 @@ for ref in REFS:
     p = doc.add_paragraph(); p.paragraph_format.first_line_indent = Inches(-0.5); p.paragraph_format.left_indent = Inches(0.5)
     p.add_run(ref)
 
+summary_format.apply_template_format(doc, TEMPLATE_FORMAT)
 doc.save(str(OUT_DOCX)); print("written", OUT_DOCX)
 ps = f'''$w = New-Object -ComObject Word.Application; $w.Visible = $false
 $d = $w.Documents.Open("{OUT_DOCX}"); $d.SaveAs2("{OUT_DOCX.with_suffix('.pdf')}", 17); $d.Close(); $w.Quit()'''

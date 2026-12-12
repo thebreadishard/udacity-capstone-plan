@@ -4,25 +4,28 @@ Architecture and Design · Decision Logic and Behavior · Safety, Reliability, a
 Responsible Use Considerations · Future Improvements · References — then converts it to PDF with Word (COM through PowerShell). Every number is read
 from notebook/results.json; nothing is typed in by hand. Run:  python make_summary.py"""
 import json
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
-from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
+
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 NB = HERE / "notebook"
 FIG = NB / "figures"
 OUT_DOCX = HERE / "Agentic_AI_System_Design_Report.docx"
+OUT_COPIES = ("Agentic_AI_Systems_Analysis_Report.pdf", "module_summary.pdf")
 
 R = json.load(open(NB / "results.json", encoding="utf-8"))
 RP = R["rules_policy"]; LP = R.get("llm_policy")
 
-doc = Document(str(TEMPLATE))
-for p in list(doc.paragraphs):
-    p._element.getparent().remove(p._element)
+doc, TEMPLATE_FORMAT = summary_format.open_template(TEMPLATE)
 
 
 def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
@@ -71,6 +74,7 @@ para(f"{R['date'][:10]}", center=True)
 para("Agentic_AI_System_Design_Report.pdf", center=True, indent_first=False)
 
 heading("Overview")
+doc.paragraphs[-1].paragraph_format.page_break_before = True  # the title page stands alone, as in the template
 para(f"This report describes an agentic workflow built for a real, running research campaign: the delta-probed infrared pipeline of the author's capstone plan, "
      f"whose calculations run on five rented machines and a laptop under written, pre-registered rules. The agent — the run steward — observes machines and result "
      f"files, proposes exactly one next action that cites a rule, passes the proposal through a deterministic gate, acts through {R['n_actions']} allow-listed tools, and records "
@@ -157,9 +161,13 @@ for r in refs:
     p.paragraph_format.left_indent = Inches(0.5)
     p.paragraph_format.first_line_indent = Inches(-0.5)
 
+summary_format.apply_template_format(doc, TEMPLATE_FORMAT)
 doc.save(str(OUT_DOCX))
 print("written", OUT_DOCX)
 ps = f'''$w = New-Object -ComObject Word.Application; $w.Visible = $false
 $d = $w.Documents.Open("{OUT_DOCX}"); $d.SaveAs2("{OUT_DOCX.with_suffix('.pdf')}", 17); $d.Close(); $w.Quit()'''
 subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
 print("pdf:", OUT_DOCX.with_suffix(".pdf").exists())
+for copy_name in OUT_COPIES:  # the same report under the other names the rubric uses
+    shutil.copyfile(OUT_DOCX.with_suffix(".pdf"), HERE / copy_name)
+    print("copy:", copy_name)

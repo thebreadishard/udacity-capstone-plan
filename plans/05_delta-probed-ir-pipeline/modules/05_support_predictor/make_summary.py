@@ -10,11 +10,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.shared import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
+
 sys.path.insert(0, str(HERE / "m05"))   # the follow-up readers, shared with the notebook's builder
 import followup_reads as reads  # noqa: E402
 
@@ -31,9 +33,7 @@ FAM = {"CH-stretch": "C–H stretch", "CH-oop": "C–H out-of-plane", "ring-ip":
 rms = R["test_rms"]
 ap = R["pair_ap"]
 
-doc = Document(str(TEMPLATE))
-for p in list(doc.paragraphs):
-    p._element.getparent().remove(p._element)
+doc, TEMPLATE_FORMAT = summary_format.open_template(TEMPLATE)
 
 
 def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
@@ -366,6 +366,7 @@ for r in refs:
     p.paragraph_format.left_indent = Inches(0.5)
     p.paragraph_format.first_line_indent = Inches(-0.5)
 
+summary_format.apply_template_format(doc, TEMPLATE_FORMAT)
 doc.save(str(OUT_DOCX))
 print("written", OUT_DOCX)
 if QUICK:

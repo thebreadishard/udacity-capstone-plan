@@ -5,41 +5,33 @@ through PowerShell). Run:  python make_summary.py
 Every number in the text comes from the notebook outputs, the SUMMARY files, PROVENANCE.md or the cited papers; citations are APA author–year
 and the References list contains exactly the sources cited."""
 import subprocess
+import sys
 from pathlib import Path
 
-from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
+
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 FIG = HERE / "notebook" / "figures"
 OUT_DOCX = HERE / "module_summary.docx"
 
-doc = Document(str(TEMPLATE))
-# The template sets line spacing, the first-line indent of body text and the space above the title on its placeholder
-# paragraphs, not in a style: all three are read before the placeholders go.
-TEMPLATE_LINE_SPACING = doc.paragraphs[0].paragraph_format.line_spacing
-TEMPLATE_BODY_INDENT = next((p.paragraph_format.first_line_indent for p in doc.paragraphs
-                             if (p.paragraph_format.first_line_indent or 0) > 0), None)
-TEMPLATE_TITLE_SPACE_BEFORE = doc.paragraphs[0].paragraph_format.space_before
-if TEMPLATE_LINE_SPACING is None or TEMPLATE_BODY_INDENT is None or TEMPLATE_TITLE_SPACE_BEFORE is None:
-    raise ValueError(f"{TEMPLATE}: no line spacing or space above the title on the first paragraph, or no indented body "
-                     "paragraph; the template changed")
-for p in list(doc.paragraphs):           # keep the template's styles, section and page setup; drop its placeholder text
-    p._element.getparent().remove(p._element)
+doc, TEMPLATE_FORMAT = summary_format.open_template(TEMPLATE)
 
 def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
     p = doc.add_paragraph()
     if center: p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.first_line_indent = TEMPLATE_BODY_INDENT if indent_first else Pt(0)
+    if not indent_first:
+        p.paragraph_format.first_line_indent = Pt(0)
     r = p.add_run(text); r.bold = bold; r.italic = italic
     if size: r.font.size = Pt(size)
     return p
 
 def heading(text, level=1):
     p = doc.add_paragraph(); p.paragraph_format.first_line_indent = Pt(0)
-    p.paragraph_format.keep_with_next = True  # a heading never stands alone at the foot of a page
     if level == 1: p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(text); r.bold = True
     if level == 2: r.italic = False
@@ -47,17 +39,14 @@ def heading(text, level=1):
 
 def figure(name, caption):
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.first_line_indent = Pt(0)
-    p.paragraph_format.keep_with_next = True  # the picture stays on the page of its caption
     p.add_run().add_picture(str(FIG / name), width=Inches(6.0))
     c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
     r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
-    c.paragraph_format.line_spacing = 1.0  # a caption reads as one block under its picture
-    c.paragraph_format.space_after = Pt(12)
 
 TITLE = "The Opponent Atlas: A Reproducible Data Workflow on NASA's PAHdb Computed Library"
 
 # ---------------- title page
-para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.space_before = TEMPLATE_TITLE_SPACE_BEFORE
+para(TITLE, bold=True, center=True, indent_first=False)
 para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
@@ -66,7 +55,6 @@ para("Written summary (module_summary.pdf)", center=True, indent_first=False)
 para("12 December 2026", center=True, indent_first=False)
 
 # ---------------- body
-# A new page starts on the paragraph that opens it: an empty paragraph holding a break can slip onto a page of its own.
 para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.page_break_before = True
 
 heading("Overview")
@@ -230,7 +218,7 @@ para("Use of AI assistance. All code and text of this module, this summary inclu
      "text. Every number traces to a named script and commit, and the text was revised against the notebook's actual "
      "outputs.")
 
-heading("References").paragraph_format.page_break_before = True
+heading("References")
 REFS = [
  "Bauschlicher, C. W., Jr., Ricca, A., Boersma, C., & Allamandola, L. J. (2018). The NASA Ames PAH IR Spectroscopic Database: Computational version 3.00 with updated content and the introduction of multiple scaling factors. The Astrophysical Journal Supplement Series, 234(2), 32. https://doi.org/10.3847/1538-4365/aaa019",
  "Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Mattioda, A. L., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta Saborido, G., Hudgins, D. M., & Allamandola, L. J. (2014). The NASA Ames PAH IR Spectroscopic Database version 2.00: Updated content, web site, and on(off)line tools. The Astrophysical Journal Supplement Series, 211(1), 8. https://doi.org/10.1088/0067-0049/211/1/8",
@@ -244,9 +232,7 @@ for ref in REFS:
     p = doc.add_paragraph(); p.paragraph_format.first_line_indent = Inches(-0.5); p.paragraph_format.left_indent = Inches(0.5)
     p.add_run(ref)
 
-for paragraph in doc.paragraphs:
-    if paragraph.paragraph_format.line_spacing is None:
-        paragraph.paragraph_format.line_spacing = TEMPLATE_LINE_SPACING
+summary_format.apply_template_format(doc, TEMPLATE_FORMAT)
 doc.save(str(OUT_DOCX)); print("written", OUT_DOCX)
 
 # ---------------- PDF via Word (COM through PowerShell)
