@@ -2,7 +2,7 @@
 """Builds module_summary.docx in the Udacity APA 7 template (Rubrics/APA7_template.docx) with the sections
 the Module 02 instructions prescribe, then converts it to module_summary.pdf with Word (COM automation
 through PowerShell). Run:  python make_summary.py
-Every number in the text comes from the notebook outputs / SUMMARY files; citations are APA author–year
+Every number in the text comes from the notebook outputs, the SUMMARY files, PROVENANCE.md or the cited papers; citations are APA author–year
 and the References list contains exactly the sources cited."""
 import subprocess
 from pathlib import Path
@@ -31,6 +31,7 @@ def para(text="", bold=False, center=False, italic=False, size=None, indent_firs
 
 def heading(text, level=1):
     p = doc.add_paragraph(); p.paragraph_format.first_line_indent = Pt(0)
+    p.paragraph_format.keep_with_next = True  # a heading never stands alone at the foot of a page
     if level == 1: p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(text); r.bold = True
     if level == 2: r.italic = False
@@ -41,6 +42,7 @@ def page_break():
 
 def figure(name, caption):
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.first_line_indent = Pt(0)
+    p.paragraph_format.keep_with_next = True  # the picture stays on the page of its caption
     p.add_run().add_picture(str(FIG / name), width=Inches(6.0))
     c = doc.add_paragraph(); c.paragraph_format.first_line_indent = Pt(0)
     r = c.add_run(caption); r.italic = True; r.font.size = Pt(10)
@@ -55,131 +57,172 @@ para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
 para("Module 02 — AI Programming Foundations Project", center=True, indent_first=False)
 para("Written summary (module_summary.pdf)", center=True, indent_first=False)
-para("11 September 2026", center=True, indent_first=False)
+para("12 December 2026", center=True, indent_first=False)
 page_break()
 
 # ---------------- body
 para(TITLE, bold=True, center=True, indent_first=False)
 
 heading("Overview")
-para("I built a reproducible data workflow that reads the public NASA Ames PAH IR Spectroscopic Database "
-     "(PAHdb), computed library version 4.00, into tidy tables and explores what it contains. The dataset is "
-     "the library's XML download (https://www.astrochemistry.org/pahdb/theoretical/4.00), parsed into a "
-     "species table of 10,749 rows and 27 columns and a band table of 2,517,399 rows. The library is the "
-     "\"opponent\" of my larger capstone project: the reference predictions that a later, more accurate "
-     "pipeline will be compared against. The data are computed science data, not AI-generated (Ricca et al., 2026).")
-para("For a reader without chemistry: molecules vibrate, and each vibration absorbs infrared light at one colour; the list of those colours "
-     "(positions, given in the unit cm⁻¹) with their strengths (intensities) is the molecule's infrared spectrum, and astronomers use such spectra "
-     "to tell which molecules are present in space. The library studied here holds such spectra, computed rather than measured, for thousands of "
-     "flat carbon-ring molecules (PAHs). Two technical terms recur: the basis set is the resolution of a calculation (a larger one is more accurate "
-     "and more expensive), and a scale factor is a number slightly below one by which computed positions are multiplied to bring them closer to "
-     "measurements. A one-page glossary accompanies the modules (GLOSSARY.md in the repository).")
+para("This is the written summary of Module 02 of my Udacity AI Mastery capstone. The capstone as a whole builds a system that "
+     "predicts the infrared spectrum of a molecule; this module looks at the predictions that already exist. I built a "
+     "reproducible data workflow that explores the computed library, version 4.00, of the public NASA Ames PAH IR "
+     "Spectroscopic Database (PAHdb). The notebook in this repository reads a species table of 10,749 rows and 27 columns "
+     "that was derived from the library's download (https://www.astrochemistry.org/pahdb/theoretical/4.00), together with "
+     "small summaries of the library's 2,517,399 bands. The parser that made those tables from the download belongs to the "
+     "capstone's planning repository (https://github.com/thebreadishard/udacity-capstone-plan), not to this submission. In "
+     "the capstone the library is the reference: the existing predictions that the capstone's own predictions will later be "
+     "compared with, which is where the module's name, the opponent atlas, comes from. The data are computed science data, "
+     "not AI-generated (Ricca et al., 2026).")
+para("For a reader without chemistry: molecules vibrate, and each vibration absorbs infrared light at one colour. One such "
+     "absorption is called a band; it has a position (the colour, given in the unit cm⁻¹) and a strength (the intensity). The "
+     "list of a molecule's bands is its infrared spectrum. Space glows in the infrared bands of one class of molecules, the "
+     "flat carbon-ring molecules called polycyclic aromatic hydrocarbons (PAHs), and astronomers compare that glow with "
+     "mixtures of computed spectra to learn which sizes and charges are present; PAHdb was built for that purpose. A molecule "
+     "can be neutral or carry an electric charge (electrons taken away or added), and each charge state has its own spectrum. "
+     "Two technical terms recur. The basis set (here 6-31G* or 4-31G) is the level of detail of a calculation: a larger one is "
+     "more accurate and more expensive. A scale factor is a number close to one by which computed band positions are "
+     "multiplied to bring them closer to measurements. A glossary of all such terms is kept in the capstone's planning "
+     "repository (GLOSSARY.md in its modules folder).")
 
 heading("Dataset Description")
-para("PAHdb is a library of computed infrared spectra of polycyclic aromatic hydrocarbons and related "
-     "species, maintained at NASA Ames (Boersma et al., 2014; Ricca et al., 2026). Each species record carries "
-     "a formula, an electric charge, element counts, the point-group symmetry, the quantum-chemical method and "
-     "basis set (written only in a free-text route line), and a list of vibrational transitions, each with a "
-     "frequency, an intensity in km/mol and the scale factor applied to it. The species table I derived has "
-     "10,749 rows (4,479 neutral molecules, 2,162 cations with one positive charge, 2,868 dications with two, 1,231 anions with one negative charge, and 9 trications) and "
-     "27 columns; the band table has 2,517,399 rows. The key variables I focused on were the carbon count, the "
-     "charge, the basis set, the stored scale factor, the band position and intensity, and a frequency-range "
-     "family label that I added for exploration only.")
+para("PAHdb is a library of computed infrared spectra of PAHs and related species, maintained at NASA Ames (Boersma et al., "
+     "2014; Ricca et al., 2026). Each entry, called a species, is one molecule in one charge state. It carries a formula, "
+     "the charge, counts of each element, a symmetry label, the method (B3LYP for all but seven species) and the basis set of the calculation (the "
+     "basis set "
+     "is written only in a free-text line of program settings, the route line), and a list of bands, each with a position, "
+     "an intensity in km/mol and the scale factor applied to it. The species table has 10,749 rows (4,479 neutral molecules, "
+     "2,162 cations with one positive charge, 2,868 dications with two, 1,231 anions with one negative charge, and 9 with "
+     "three positive charges) and 27 columns. Of these species, 7,845 hold only carbon and hydrogen; the others have no "
+     "hydrogen or hold nitrogen, oxygen or another element. The variables I focused on were the number of carbon atoms, the "
+     "charge, the basis set, the stored scale factor, the band position and intensity, and a label for the kind of "
+     "vibration (the family), which I derived from the band position for exploration only.")
 
 heading("Workflow Description")
-para("Ingestion: a streaming XML parser (Python's iterparse) reads the 503 MB unpacked file in a few minutes "
-     "and writes one row per species and one row per band, together with the SHA-256 checksum of the source "
-     "file and the XML root attributes, so that the version is pinned by content rather than by file name. "
-     "The notebook then loads the species table with pandas and displays its first rows. Cleaning: two "
-     "documented functions separate the charge suffix from the formula string and flag species whose basis set "
-     "cannot be resolved from the route line. Exploratory analysis: one documented function counts species per "
-     "rung of my project's test ladder for each of four comparison lines. Visualizations: five titled and "
-     "labelled figures. Summary: findings, assumptions and limitations in the notebook's final section. The "
-     "whole notebook is rebuilt and executed by a script, so a reviewer obtains the same figures from the same "
-     "tables; this follows the guidance that a data-science workflow should be re-runnable from its inputs "
-     "without manual steps (Danchev, 2022).")
+para("Ingestion: the notebook loads the species table with pandas and displays its first rows, then loads the band "
+     "summaries and the species lists of three other published sets of predictions. (Before that, outside this repository, "
+     "a streaming XML parser read the download (503 MB unpacked) and wrote one row per species and one row per band, with the SHA-256 "
+     "checksum of the source file, so that the version is pinned by content and not by file name.) Cleaning: two documented "
+     "functions separate the charge from the formula string and flag species whose basis set cannot be read from the route "
+     "line. Exploratory analysis: one documented function counts how many species the library holds for each of the "
+     "capstone's test molecules. Those test molecules are a fixed list that runs from small to large (benzene, naphthalene, "
+     "pyrene, coronene, then classes of 54 to several hundred carbon atoms) and is called the ladder, each step a rung. The "
+     "same function is applied to the three other sets; the capstone calls each of the four, the computed library included, a comparison line. "
+     "Visualizations: five "
+     "titled and labelled figures. Summary: findings, assumptions and limitations in the notebook's final section. The "
+     "notebook is written and executed by a script, so a reviewer obtains the same figures from the same tables; this "
+     "follows the guidance that a data-science workflow should be re-runnable from its inputs without manual steps "
+     "(Danchev, 2022).")
 
 heading("Key Decisions and Assumptions")
-para("Cleaning choices. The formula field encodes charge as a suffix (for example C54H18- or C384H48+2), so "
-     "6,270 of the 10,749 formula strings would have split one composition across several labels; I added a "
-     "formula_core column and verified that the suffix agrees with the charge column for every row. The basis "
-     "set is parsed from a Gaussian route comment; 10,703 species resolve to 6-31G*, 14 to 4-31G, and 32 carry "
-     "chkbas (basis read from a checkpoint), which I flag rather than guess, because assigning them to the "
-     "majority basis would move the boundary at which the coarser basis begins. Species with the same formula "
-     "and charge but different identifiers are isomers, not duplicates (1,159 groups, 638 with more than one "
-     "identifier, the largest with 358), so they are kept; dropping them would remove 9,590 real molecules. "
-     "These are exactly the kinds of silent transformations that reproducible-workflow practice asks to be made "
+para("Cleaning choices. The formula field writes the charge at its end (for example C54H18- or C384H48+2), so 6,270 of the "
+     "10,749 formula strings would have split one composition across several labels; I added a formula_core column and "
+     "verified that the suffix agrees with the separate charge column for every row. The basis set is read from the route "
+     "line: 10,703 species name 6-31G*, 14 name 4-31G, and 32 cannot be resolved (31 say only that the basis set is taken "
+     "from an earlier file, one names a basis set the parser does not know). I flag these 32 and do not guess, because "
+     "giving them the most common basis set would put them in a group they may not belong to. Species with the same formula "
+     "and charge but different identifiers (uid) are kept (1,159 groups, 638 with more than one identifier, the largest with "
+     "358): most are isomers, different molecules built from the same atoms, and in 71 groups the entries differ in spin state (how the electrons "
+     "are paired), so some are the same molecule in another electronic state. Dropping them as duplicates would remove 9,590 "
+     "entries. These are exactly the kinds of silent transformations that reproducible-workflow practice asks to be made "
      "explicit and testable (Danchev, 2022).")
-para("What I focused on in the exploration. Coverage by size and charge, the boundary between basis sets, the "
-     "scale factors as actually stored, and coverage of my ladder of test molecules by each comparison line. "
-     "Figure 1 was designed to show the size and charge distribution and the basis boundary; Figure 2 the "
-     "stored scale factors against frequency, with the factors the current paper describes drawn as reference "
-     "lines; Figure 3 the intensity-weighted band positions and their family labels; Figure 4 which test "
-     "molecules have entries in which library; Figure 5 the largest molecule's computed spectrum.")
+para("What I focused on in the exploration. Coverage by size and charge, which basis set is used where, the scale factors "
+     "as actually stored, and coverage of the ladder by each comparison line. Figure 1 was designed to show the "
+     "distribution by size and charge and where the smaller basis set occurs; Figure 2 the stored scale factors against "
+     "band position, with the values that the paper on version 4.00 of the library describes (Ricca et al., 2026) drawn as reference lines; Figure "
+     "3 where in the spectrum "
+     "the bands lie, by family; Figure 4 which test molecules have entries in which comparison line; Figure 5 the computed "
+     "spectrum of the largest molecule.")
 
 heading("Results and Interpretation")
-figure("fig1_species_by_size_charge.png", "Figure 1. PAHdb theoretical v4.00: 10,749 species by carbon count and charge; the dashed line marks where the 4-31G basis begins (212 carbons).")
-para("Most of the library lies between 20 and 100 carbon atoms (Figure 1). The coarser 4-31G basis appears "
-     "only from 212 carbons upward, for 14 species; the largest 6-31G* species has 294 carbons. The 101–386-carbon "
-     "bin holds 774 species, the number the current paper gives (Ricca et al., 2026).")
-figure("fig2_scale_factors_as_stored.png", "Figure 2. Scale factors stored with the bands, against unscaled frequency (six most frequent factors; 4,000-band samples); the dotted lines are the factors the version 4.00 paper describes.")
-para("Figure 2 shows the first surprise. The current paper states three scale factors, 0.964 for the C–H "
-     "stretches near 3 µm, 0.979 for 4–9 µm and 0.975 beyond 9 µm, fitted to 25 gas-phase laboratory bands "
-     "(Ricca et al., 2026). None of the 2,517,399 stored bands carries any of these values. The 6-31G* species "
-     "carry 0.9794, 0.9691 and 0.9597, and the 4-31G species 0.9563, 0.9523 and 0.9595, in three frequency "
-     "regions; these are the version 3.00 factors published in the earlier paper's Table 2 (Bauschlicher et "
-     "al., 2018). The difference is 4–15 cm⁻¹ at the band positions. I read the stored frequencies as scaled "
-     "values because dividing them by the stored factor returns numbers in the range of raw DFT results, "
-     "checked on naphthalene's C–H stretch. My project recorded, before any result of its own existed, that it "
-     "scores against the library as served and prints a second column at the paper's factors.")
-figure("fig3_positions_by_family.png", "Figure 3. Neutral species: intensity-weighted band positions (left) and summed intensity per frequency-range family label (right).")
-para("Figure 3 shows the familiar PAH pattern: the 7.7 µm C–C/C–H in-plane region carries the most summed "
-     "intensity, followed by the C–H stretch, the C–H out-of-plane bands, the 8.6 µm bend and the 6.2 µm C–C "
-     "stretch. The family label is a frequency-range rule, not a mode assignment.")
+figure("fig1_species_by_size_charge.png",
+       "Figure 1. PAHdb theoretical v4.00: 10,749 species by number of carbon atoms and charge; the smaller basis set 4-31G is "
+       "named only right of the dashed line (from 212 carbon atoms).")
+para("Most of the library lies between 20 and 100 carbon atoms (Figure 1). Between 20 and 40 carbon atoms neutral "
+     "molecules are the largest group and dications the second, while singly charged cations are nearly absent there; that "
+     "reflects which calculations were contributed to the library, not how common these molecules are. The smaller basis "
+     "set 4-31G is named by 14 species, all with 212 or more carbon atoms, while other species of up to 294 carbon atoms "
+     "use 6-31G*, so there is no single size at which the basis set changes. Above 100 carbon atoms the library holds 774 "
+     "species, the number the paper on version 4.00 gives for its size class of 101–386 carbon atoms (Ricca et al., 2026).")
+figure("fig2_scale_factors_as_stored.png",
+       "Figure 2. Scale factors stored with the bands, against the unscaled position (six most frequent factors; samples of 4,000 "
+       "bands); the dotted lines are the values the paper on version 4.00 describes.")
+para("Figure 2 shows the first surprise. Almost all bands (99.8 %) carry one of three scale factors per basis set, one for "
+     "each region of the spectrum; from low to high position these are 0.9794, 0.9691 and 0.9597 for the 6-31G* species and "
+     "0.9563, 0.9523 and 0.9595 for the 4-31G species, which round to the values given for version 3.00 of the library (Bauschlicher et "
+     "al., 2018, Table 2). Small groups of bands carry other factors, such as the row at 0.9097 in the figure. The paper on "
+     "version 4.00 describes three other values, fitted to 25 gas-phase bands: "
+     "in the same order 0.975, 0.979 and 0.964 (Ricca et al., 2026). None of the 2,517,399 stored bands carries any of "
+     "those. Which of the two sets is intended I do not know, so I report both. The difference moves the band positions by "
+     "4–15 cm⁻¹. I read the stored positions as already scaled, because dividing them by the stored factor returns numbers "
+     "in the range of unscaled calculations; this was checked on one band of naphthalene. The capstone recorded, before any "
+     "result of its own existed, that it compares with the library as it is served and prints a second column at the "
+     "paper's values.")
+figure("fig3_positions_by_family.png", "Figure 3. Neutral species: intensity-weighted band positions (left) and summed intensity per family label (right).")
+para("Figure 3 shows where the neutral species absorb. Astronomers name these features by wavelength in micrometres (µm; "
+     "10,000 divided by the position in cm⁻¹). Summed over all neutral species, the intensity is spread over the regions "
+     "known for PAHs: 3.3 µm (stretching of carbon–hydrogen bonds), 6.2 and 7.7 µm (stretching of carbon–carbon bonds and "
+     "in-plane motion of the hydrogen atoms), 8.6 µm (in-plane bending) and 11–14 µm (hydrogen atoms moving out of the "
+     "molecule's plane). The sums depend on how wide each window is and on which species the library holds, so they are not "
+     "a ranking of the bands of a single molecule. The family label is a rule on the band's position, not an analysis of "
+     "how the atoms move.")
 figure("fig4_ladder_coverage.png", "Figure 4. Species per ladder rung for each comparison line (all charges); a dash means no entry.")
-para("Figure 4 shows the second surprise: benzene, the project's first test molecule, is in no library except "
-     "the small anharmonic one. The smallest entries of the computed library are phenol- and indene-like "
-     "species; the smallest plain PAH is naphthalene. From naphthalene upward all four lines have entries; "
-     "above coronene only the computed library and the machine-learning simulation of Mai et al. (2025) "
-     "remain, and above 216 carbons only the computed library.")
-figure("fig5_c384h48_sticks.png", "Figure 5. C384H48 (uid 617): the scaled harmonic stick spectrum at B3LYP/4-31G, 1,290 modes.")
-para("Figure 5 answers an open question of my project: the target class of the largest molecules exists in "
-     "the library. C384H48 is present as a neutral molecule (uid 617) and as a dication (uid 4447), and the "
-     "scaled-DFT spectrum is the only prediction of any kind at that size.")
+para("Figure 4 compares coverage across four sets of predictions: the computed library (line A), the small anharmonic "
+     "library that PAHdb hosts (line B; the main library is harmonic, which means every chemical bond is treated as an ideal spring; an anharmonic "
+     "calculation drops that assumption, which "
+     "is more accurate and far more expensive), the machine-learning simulations of Mai et al. (2025) (line C) and the "
+     "machine-learning-scaled spectra of Bos et al. (2025). Benzene, the capstone's first test molecule, is a single ring "
+     "and so strictly not a PAH; only the anharmonic library holds it. The smallest entries of the computed library are "
+     "phenol- and indene-like species, and its smallest plain PAH is naphthalene. From naphthalene to the molecules of "
+     "formula C18H12 all four sets have entries; on the rungs above coronene only lines A and C do, and above 300 carbon "
+     "atoms only line A, with two species.")
+figure("fig5_c384h48_sticks.png",
+       "Figure 5. C384H48 (identifier uid 617): its computed spectrum, one vertical line per band (a scaled harmonic calculation "
+       "with the method B3LYP and the basis set 4-31G; 1,290 vibrations).")
+para("Figure 5 answers a question the capstone's plan had left open: molecules of the largest size it aims at do exist in "
+     "the library. C384H48 is present as a neutral molecule (uid 617) and as a dication (uid 4447), and of the four sets "
+     "catalogued here only the computed library holds a molecule of that size.")
 
 heading("Responsible Practice (Bias and Data Quality)")
-para("Three cleaning decisions could have biased the picture. Leaving the charge suffix in the formula would "
-     "have undercounted neutral species and overcounted distinct compositions; assigning the 32 unresolved "
-     "species to the majority basis would have misplaced the basis boundary; and treating isomers as "
-     "duplicates would have removed 9,590 molecules and misstated the coverage of the larger sizes. I made each "
-     "step explicit, asserted the charge check on every row, and kept unresolved cases flagged. A separate "
-     "quality question is the disagreement between the file and its describing paper on the scale factors; I "
-     "report it as a version-mismatch finding, have not asked the database team for its cause, and avoid "
-     "choosing the version that would flatter my project's later results. Handling such choices in the open, "
-     "with the code and the checksums beside the claims, is what makes a workflow trustworthy rather than merely "
-     "repeatable (Danchev, 2022).")
+para("Three cleaning decisions could have biased the picture. Leaving the charge in the formula would have counted the "
+     "neutral and the charged form of one molecule as different compositions, so the library would seem to hold more "
+     "distinct molecules than it does. Giving the 32 unresolved species the most common basis set would have carried an "
+     "unknown error into every comparison between basis sets. Treating entries with the same formula and charge as "
+     "duplicates would have removed 9,590 entries and misstated how well the larger molecules are covered. I made each "
+     "step explicit, checked the charge on every row, and kept unresolved cases flagged. A separate question of data "
+     "quality is the difference between the scale factors in the file and the values I read in the paper that describes "
+     "it. I report it as a difference between versions, not as a fault, and I avoid choosing the set that would flatter "
+     "the capstone's later results. A last point is fairness to the source: PAHdb was built so that observed spectra can "
+     "be fitted with mixtures of many computed spectra and makes no claim of accuracy per molecule, so this module "
+     "describes what the library holds and does not judge it. Handling such choices in the open, with the code beside the claims and the checksum "
+     "of every source on record, is what makes a workflow trustworthy rather than merely repeatable (Danchev, 2022).")
 
 heading("Reproducibility")
-para("The repository contains the parser, the two smaller readers for the other comparison lines, the notebook "
-     "builder, the derived tables (the species table and small band tables are committed; the 51 MB band "
-     "table is regenerated by one command) and a requirements.txt produced with pip freeze. Someone else "
-     "installs the requirements, places the PAHdb download in data/, runs the parser, and executes "
-     "notebook/data_workflow.ipynb top to bottom, or runs notebook/make_notebook.py to rebuild and execute it. "
-     "Every output file records the checksum of its input. The work was developed on a branch "
-     "(module-02-opponent-atlas) with many small commits and merged into master; the raw downloads stay out of "
-     "version control and are identified by hash. This mirrors the practices of environment specification, "
-     "version control and scripted execution that Danchev (2022) sets out for reproducible data science.")
+para("This repository contains the notebook, the tables it reads (the species table, the small summaries of the band "
+     "table, the bands of the one species shown in Figure 5 and the species lists of the three other sets), the five figures and a requirements.txt "
+     "produced with pip "
+     "freeze. Someone else installs the requirements and executes notebook/data_workflow.ipynb top to bottom; before "
+     "submission this was done in a fresh clone of the repository with nothing else present. The steps before the "
+     "notebook are in the capstone's planning repository: the parser, the two readers for the other sets, the script that "
+     "makes the band summaries (the band table itself, 51 MB, is kept in neither repository) and the script "
+     "that writes and executes the notebook, with a record of every source, version and checksum. The full library is "
+     "not redistributed here; it is freely available from PAHdb's download form. The work was first built on a branch "
+     "(module-02-opponent-atlas) in small commits, merged, and then revised on the main branch. This mirrors the practices of "
+     "environment specification, version control and scripted execution that Danchev (2022) sets out for reproducible "
+     "data science.")
 
 heading("Sources and Citations")
-para("Sources are cited where I define a concept, describe the database or justify a practice; my own counts, "
-     "figures and observations are not cited. The two required source types are present: the assigned "
-     "peer-reviewed article on reproducible data science (Danchev, 2022) and peer-reviewed articles describing "
-     "the dataset and its scale factors (Bauschlicher et al., 2018; Ricca et al., 2026), with the database's "
-     "requested citations (Boersma et al., 2014; Mattioda et al., 2020) and the two other comparison lines "
-     "(Bos et al., 2025; Mai et al., 2025).")
-para("Use of AI assistance. This module was planned, coded and written with Claude (Anthropic) as an "
-     "assistant under my direction; every download, run and decision is mine, every number traces to a "
-     "named script and commit in the repository, and the text was revised against the actual outputs.")
+para("Sources are cited where I define a concept, describe the database or justify a practice; my own counts, figures "
+     "and observations are not cited. The two required source types are present: the assigned peer-reviewed article on "
+     "reproducible data science (Danchev, 2022) and peer-reviewed articles describing the dataset and its scale factors "
+     "(Bauschlicher et al., 2018; Ricca et al., 2026), with the other citations the database asks its users to give "
+     "(Boersma et al., 2014; Mattioda et al., 2020) and the two published machine-learning sets of predictions (Bos et al., 2025; "
+     "Mai et al., 2025).")
+para("Use of AI assistance. All code and text of this module, this summary included, were written with Claude "
+     "(Anthropic), an AI assistant, under my direction. I typed none of the code by hand. What is mine: the question, the "
+     "choice of the data, the decisions along the way, the downloads, and the review of the code, the outputs and the "
+     "text. Every number traces to a named script and commit, and the text was revised against the notebook's actual "
+     "outputs.")
 
 page_break()
 heading("References")
