@@ -11,7 +11,8 @@ indent set), anything else (title-page lines, references).
 The template shows no figure and no table, so those follow APA 7 itself (apastyle.apa.org, 'Figure setup', 'Table setup',
 'Line spacing'): the number in bold and the title in italics above, a note below, flush left, in the text's own font size;
 a table has rules above and below its header row and below its last row, and its cells are single-spaced. `add_figure` and
-`add_table` write them. A table stays whole on one page with its number and title where it fits.
+`add_table` write them. A table of up to `WHOLE_TABLE_ROWS` rows stays whole on one page with its number and title; a
+longer one may run over two pages, with its rows whole and its header row repeated.
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.oxml.xmlchemy import BaseOxmlElement
 from docx.shared import Inches, Length, Pt
-from docx.table import _Cell
+from docx.table import _Cell, _Row
 from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
@@ -34,6 +35,11 @@ from docx.text.run import Run
 BLOCK_GAP = Pt(24)
 REFERENCES_HEADING = "References"
 FIGURE_WIDTH_INCHES = 6.0
+# A table held as one block leaves the page before it empty when it does not fit; from this many rows on (header included)
+# that costs more than a break inside the table (module 07's table of 19 rows left 5.7 in).
+WHOLE_TABLE_ROWS = 12
+# Where a longer table breaks, this many rows at least go to the next page under the repeated header.
+LAST_ROWS_TOGETHER = 3
 
 
 @dataclass(frozen=True)
@@ -247,15 +253,23 @@ def _format_paragraph(paragraph: Paragraph, template_format: TemplateFormat) -> 
         fmt.line_spacing = template_format.line_spacing
 
 
+def _row_flag(row: _Row, flag: str) -> None:
+    properties = row._tr.get_or_add_trPr()
+    if properties.find(qn(f"w:{flag}")) is None:
+        properties.append(OxmlElement(f"w:{flag}"))
+
+
 def keep_tables_whole(doc: DocumentObject) -> None:
-    """No row splits over two pages, and every row but the last stays with the next: the table moves as one block."""
+    """No row splits over two pages. A table of up to WHOLE_TABLE_ROWS rows moves as one block; in a longer one the header
+    row stays with the first row below it and is repeated at the top of the next page, and the last rows stay together."""
     for table in doc.tables:
         rows = list(table.rows)
+        whole = len(rows) <= WHOLE_TABLE_ROWS
+        if not whole:
+            _row_flag(rows[0], "tblHeader")
         for index, row in enumerate(rows):
-            properties = row._tr.get_or_add_trPr()
-            if properties.find(qn("w:cantSplit")) is None:
-                properties.append(OxmlElement("w:cantSplit"))
-            if index < len(rows) - 1:
+            _row_flag(row, "cantSplit")
+            if index < len(rows) - 1 and (whole or index == 0 or index >= len(rows) - LAST_ROWS_TOGETHER):
                 for cell in row.cells:
                     for paragraph in cell.paragraphs:
                         paragraph.paragraph_format.keep_with_next = True

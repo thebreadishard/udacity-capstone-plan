@@ -153,7 +153,6 @@ para("Hypothesis test. The offsets are paired differences of a few observations 
      "the figures and the test come from the same tables every time (Danchev, 2022).")
 
 heading("Results")
-figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
 para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) and is densest between about 700 and 1,650 cm⁻¹; "
      f"the gas records cover the same range and add weak features above 1,650 cm⁻¹, including peaks near 2,350 and above "
      f"3,500 cm⁻¹ that are most likely residual atmospheric carbon dioxide and water in the gas records, which have no matrix "
@@ -161,19 +160,7 @@ para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) a
      f"the six gas-chromatograph records against 0.125 cm⁻¹ for the quantitative benzene cell record, while the centroid "
      f"precision from the signal-to-noise is small (median {u_c_med:.2f} cm⁻¹ among the primary pairs). The resolution, not "
      f"the noise, limits what these records can show.")
-figure("fig2_delta_by_family.png", 2, "Offset Between Matrix and Gas-Phase Band Positions per Band Family",
-       "The offset is Δ = ν(matrix, 10 K) − ν(gas, hot vapour), for the primary pairs of four PAHs. The grey band is ±8 cm⁻¹, the gas resolution.")
-figure("fig3_delta_vs_position.png", 3, "Offset of Every Pair Against Its Gas-Phase Position, by Species",
-       "Hollow circles are naphthalene against the 245 °C Coblentz record (secondary column).")
-rows = []
-for _, r in fam.sort_values("median").iterrows():
-    if r.status == "tested":
-        rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", f"{r.W:.0f}", f"{r.p:.4f}", f"{r.p_holm:.4f}", r.decision])
-    else:
-        rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", "—", "—", "—", "inconclusive by construction"])
-table(["Family", "n", "Median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "Decision at α = 0.05"], rows,
-      1, "Pre-Registered Wilcoxon Signed-Rank Test of a Zero Matrix−Gas Offset per Family",
-      "Primary pairs. A family with fewer than six pairs (n < 6) was not tested.")
+figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
 para(f"Every family's median offset is positive: the matrix position lies above the hot gas-phase position (Figure 2, "
      f"Table 1). Of the eight families, {n_tested} have at least six pairs and were tested; the test rejects a zero offset in "
      f"{n_reject} of the {n_tested}, with medians from {med_lo:+.2f} to {med_hi:+.2f} cm⁻¹ and Holm-adjusted p-values from "
@@ -184,6 +171,19 @@ para(f"Every family's median offset is positive: the matrix position lies above 
      + ", ".join(f"{s} {by_species.loc[s, 'median']:+.2f} cm⁻¹ (n = {int(by_species.loc[s, 'count'])})" for s in by_species.index) +
      f"; Figure 3), and naphthalene's secondary column against the 245 °C record gives a median of {sec['median']:+.2f} cm⁻¹ "
      f"(n = {sec['n']}). {share8:.0%} of the primary offsets lie within ±8 cm⁻¹, the gas resolution.")
+figure("fig2_delta_by_family.png", 2, "Offset Between Matrix and Gas-Phase Band Positions per Band Family",
+       "The offset is Δ = ν(matrix, 10 K) − ν(gas, hot vapour), for the primary pairs of four PAHs. The grey band is ±8 cm⁻¹, the gas resolution.")
+rows = []
+for _, r in fam.sort_values("median").iterrows():
+    if r.status == "tested":
+        rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", f"{r.W:.0f}", f"{r.p:.4f}", f"{r.p_holm:.4f}", r.decision])
+    else:
+        rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", "—", "—", "—", "inconclusive by construction"])
+table(["Family", "n", "Median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "Decision at α = 0.05"], rows,
+      1, "Pre-Registered Wilcoxon Signed-Rank Test of a Zero Matrix−Gas Offset per Family",
+      "Primary pairs. A family with fewer than six pairs (n < 6) was not tested.")
+figure("fig3_delta_vs_position.png", 3, "Offset of Every Pair Against Its Gas-Phase Position, by Species",
+       "Hollow circles are naphthalene against the 245 °C Coblentz record (secondary column).")
 
 heading("Interpretation for a Non-Technical Audience")
 para("Chemists measure the infrared \"fingerprint\" of a molecule in two very different ways. In one, the molecule is "

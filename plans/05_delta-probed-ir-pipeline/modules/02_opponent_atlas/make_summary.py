@@ -127,18 +127,15 @@ para("What I focused on in the exploration. Coverage by size and charge, which b
      "spectrum of the largest molecule.")
 
 heading("Results and Interpretation")
-figure("fig1_species_by_size_charge.png", 1, "Species in the Computed Library by Number of Carbon Atoms and Charge",
-       "PAHdb theoretical version 4.00, 10,749 species. The smaller basis set 4-31G is named only right of the dashed line "
-       "(from 212 carbon atoms).")
 para("Most of the library lies between 20 and 100 carbon atoms (Figure 1). Between 20 and 40 carbon atoms neutral "
      "molecules are the largest group and dications the second, while singly charged cations are nearly absent there; that "
      "reflects which calculations were contributed to the library, not how common these molecules are. The smaller basis "
      "set 4-31G is named by 14 species, all with 212 or more carbon atoms, while other species of up to 294 carbon atoms "
      "use 6-31G*, so there is no single size at which the basis set changes. Above 100 carbon atoms the library holds 774 "
      "species, the number the paper on version 4.00 gives for its size class of 101–386 carbon atoms (Ricca et al., 2026).")
-figure("fig2_scale_factors_as_stored.png", 2, "Scale Factors Stored With the Bands Against the Unscaled Band Position",
-       "The six most frequent factors, in samples of 4,000 bands each. The dotted lines are the values the paper on version 4.00 "
-       "describes.")
+figure("fig1_species_by_size_charge.png", 1, "Species in the Computed Library by Number of Carbon Atoms and Charge",
+       "PAHdb theoretical version 4.00, 10,749 species. The smaller basis set 4-31G is named only right of the dashed line "
+       "(from 212 carbon atoms).")
 para("Figure 2 shows the first surprise. Almost all bands (99.8 %) carry one of three scale factors per basis set, one for "
      "each region of the spectrum; from low to high position these are 0.9794, 0.9691 and 0.9597 for the 6-31G* species and "
      "0.9563, 0.9523 and 0.9595 for the 4-31G species, which round to the values given for version 3.00 of the library (Bauschlicher et "
@@ -150,8 +147,9 @@ para("Figure 2 shows the first surprise. Almost all bands (99.8 %) carry one of 
      "in the range of unscaled calculations; this was checked on one band of naphthalene. The capstone recorded, before any "
      "result of its own existed, that it compares with the library as it is served and prints a second column at the "
      "paper's values.")
-figure("fig3_positions_by_family.png", 3, "Band Positions and Summed Intensity per Family Label for Neutral Species",
-       "Left: intensity-weighted band positions. Right: summed intensity per family label.")
+figure("fig2_scale_factors_as_stored.png", 2, "Scale Factors Stored With the Bands Against the Unscaled Band Position",
+       "The six most frequent factors, in samples of 4,000 bands each. The dotted lines are the values the paper on version 4.00 "
+       "describes.")
 para("Figure 3 shows where the neutral species absorb. Astronomers name these features by wavelength in micrometres (µm; "
      "10,000 divided by the position in cm⁻¹). Summed over all neutral species, the intensity is spread over the regions "
      "known for PAHs: 3.3 µm (stretching of carbon–hydrogen bonds), 6.2 and 7.7 µm (stretching of carbon–carbon bonds and "
@@ -159,7 +157,8 @@ para("Figure 3 shows where the neutral species absorb. Astronomers name these fe
      "molecule's plane). The sums depend on how wide each window is and on which species the library holds, so they are not "
      "a ranking of the bands of a single molecule. The family label is a rule on the band's position, not an analysis of "
      "how the atoms move.")
-figure("fig4_ladder_coverage.png", 4, "Species per Ladder Rung for Each Comparison Line", "All charges are counted. A dash means no entry.")
+figure("fig3_positions_by_family.png", 3, "Band Positions and Summed Intensity per Family Label for Neutral Species",
+       "Left: intensity-weighted band positions. Right: summed intensity per family label.")
 para("Figure 4 compares coverage across four sets of predictions: the computed library (line A), the small anharmonic "
      "library that PAHdb hosts (line B; the computed library is harmonic, which means every chemical bond is treated as an ideal spring; an anharmonic "
      "calculation drops that assumption, which "
@@ -169,12 +168,13 @@ para("Figure 4 compares coverage across four sets of predictions: the computed l
      "phenol- and indene-like species, and its smallest plain PAH is naphthalene. From naphthalene to the molecules of "
      "formula C18H12 all four sets have entries; on the rungs above coronene only lines A and C do, and above 300 carbon "
      "atoms only line A, with two species.")
-figure("fig5_c384h48_sticks.png", 5, "Computed Spectrum of C384H48, the Largest Molecule in the Library",
-       "Identifier uid 617. One vertical line per band, from a scaled harmonic calculation with the method B3LYP and the basis set "
-       "4-31G; 1,290 vibrations.")
+figure("fig4_ladder_coverage.png", 4, "Species per Ladder Rung for Each Comparison Line", "All charges are counted. A dash means no entry.")
 para("Figure 5 answers a question the capstone's plan had left open: molecules of the largest size it aims at do exist in "
      "the library. C384H48 is present as a neutral molecule (uid 617) and as a dication (uid 4447), and of the four sets "
      "catalogued here only the computed library holds a molecule of that size.")
+figure("fig5_c384h48_sticks.png", 5, "Computed Spectrum of C384H48, the Largest Molecule in the Library",
+       "Identifier uid 617. One vertical line per band, from a scaled harmonic calculation with the method B3LYP and the basis set "
+       "4-31G; 1,290 vibrations.")
 
 heading("Responsible Practice (Bias and Data Quality)")
 para("Three cleaning decisions could have biased the picture. Leaving the charge in the formula would have counted the "

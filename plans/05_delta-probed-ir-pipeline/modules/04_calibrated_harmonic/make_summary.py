@@ -126,13 +126,6 @@ para("Evaluation. Bands of one molecule share that molecule's systematic error, 
      "features.")
 
 heading("Results")
-rows = [[NAMES[k], f"{O[k]['MAE']:.2f}", f"{O[k]['RMSE']:.2f}", f"{O[k]['R2']:.3f}", f"{O[k]['within_5']:.1%}"] for k in ["zero", "family_mean", "ridge", "hgb"]]
-table(["Model", "MAE (cm⁻¹)", "RMSE (cm⁻¹)", "R²", "Within 5 cm⁻¹"], rows, 1, "Held-Out Performance per Model",
-      f"Leave-one-molecule-out over {n_mol} molecules and {n_rows:,} pairs.")
-figure("fig1_residuals.png", 1, "Residual of the Corrected Band Position Against the Laboratory Band",
-       "The uncorrected library against gradient-boosted trees, held out.")
-figure("fig2_mae_by_family.png", 2, "Held-Out MAE per Band Family for the Four Models")
-figure("fig3_pred_vs_actual.png", 3, "Predicted Against Actual Error for Gradient-Boosted Trees", "Held-out predictions.", width=4.6)
 para(f"No model learns the error (Table 1). The best held-out MAE, {O[best]['MAE']:.2f} cm⁻¹ for the {NAMES[best]}, "
      f"improves on the uncorrected library's {O['zero']['MAE']:.2f} by less than a tenth of a wavenumber; R² is at most "
      f"{max(O[k]['R2'] for k in O):.3f}, and the share of bands within 5 cm⁻¹ moves from {O['zero']['within_5']:.1%} to "
@@ -149,6 +142,14 @@ para(f"No model learns the error (Table 1). The best held-out MAE, {O[best]['MAE
      f"By the recipe's rule the baseline column for the larger project is the {NAMES[best]}; the uncertainty layer it "
      f"provides is wide: 68 % of held-out absolute residuals lie within {unc.loc['all families', 'q68']:.1f} cm⁻¹ and 95 % "
      f"within {unc.loc['all families', 'q95']:.1f} cm⁻¹.")
+rows = [[NAMES[k], f"{O[k]['MAE']:.2f}", f"{O[k]['RMSE']:.2f}", f"{O[k]['R2']:.3f}", f"{O[k]['within_5']:.1%}"]
+        for k in ["zero", "family_mean", "ridge", "hgb"]]
+table(["Model", "MAE (cm⁻¹)", "RMSE (cm⁻¹)", "R²", "Within 5 cm⁻¹"], rows, 1, "Held-Out Performance per Model",
+      f"Leave-one-molecule-out over {n_mol} molecules and {n_rows:,} pairs.")
+figure("fig1_residuals.png", 1, "Residual of the Corrected Band Position Against the Laboratory Band",
+       "The uncorrected library against gradient-boosted trees, held out.")
+figure("fig2_mae_by_family.png", 2, "Held-Out MAE per Band Family for the Four Models")
+figure("fig3_pred_vs_actual.png", 3, "Predicted Against Actual Error for Gradient-Boosted Trees", "Held-out predictions.", width=4.6)
 F = R.get("followup_2026-10-03_early_stopping")
 if F:
     para(f"Follow-up of 3 October 2026. Under the project's later rule that every trained model uses a validation split with "

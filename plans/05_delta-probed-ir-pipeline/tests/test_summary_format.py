@@ -102,6 +102,25 @@ def test_a_table_moves_as_one_block(report):
     assert kept == [[True, True], [True, True], [False, False]]
 
 
+def test_a_long_table_may_break_between_rows():
+    doc, fmt = SF.open_template(TEMPLATE)
+    _run(doc, "A Title", bold=True, center=True)
+    body_rows = SF.WHOLE_TABLE_ROWS  # one more row than moves as a block, the header included
+    SF.add_table(doc, ["a"], [[n] for n in range(body_rows)], SF.Caption(1, "A Long Table", "What it shows."))
+    SF.add_table(doc, ["a"], [[n] for n in range(body_rows - 1)], SF.Caption(2, "A Table at the Limit"))
+    _run(doc, "References", bold=True, indent=Pt(0))
+    SF.apply_template_format(doc, fmt)
+    long, at_limit = doc.tables
+    kept = [bool(row.cells[0].paragraphs[0].paragraph_format.keep_with_next) for row in long.rows]
+    last = SF.LAST_ROWS_TOGETHER
+    assert kept == [True] + [False] * (body_rows - last) + [True] * last, "header with its first row; the last rows and the note"
+    assert [bool(row._tr.xpath("./w:trPr/w:tblHeader")) for row in long.rows] == [True] + [False] * body_rows
+    assert all(row._tr.xpath("./w:trPr/w:cantSplit") for row in long.rows)
+    kept = [bool(row.cells[0].paragraphs[0].paragraph_format.keep_with_next) for row in at_limit.rows]
+    assert kept == [True] * (body_rows - 1) + [False]
+    assert not at_limit.rows[0]._tr.xpath("./w:trPr/w:tblHeader")
+
+
 def test_a_figure_and_a_table_in_apa_form(report):
     doc, _, parts = report
     assert [(run.text, run.bold, run.italic) for run in parts["figure_number"].runs] == [("Figure 1", True, None)]
