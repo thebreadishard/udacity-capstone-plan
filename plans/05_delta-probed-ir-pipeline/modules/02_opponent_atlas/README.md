@@ -3,8 +3,9 @@
 ## The capstone this module belongs to
 
 This repository is one of seven modules (02–08) of my Udacity AI Mastery capstone. The capstone builds a system that
-predicts a molecule's infrared spectrum — the colours of infrared light it absorbs, which is how astronomers recognise
-molecules in space — for flat carbon-ring molecules (polycyclic aromatic hydrocarbons, PAHs): a neural network corrects
+predicts a molecule's infrared spectrum — the colours of infrared light it absorbs and emits — for flat carbon-ring
+molecules (polycyclic aromatic hydrocarbons, PAHs), the family whose infrared glow astronomers see throughout space:
+a neural network corrects
 a cheap quantum-chemical calculation, and the system states how well each number is known. Module 02, this repository,
 maps the predictions that already exist and that the system has to beat: NASA's public library of computed PAH spectra.
 The later modules collect laboratory measurements to score against (03), build the strongest fair version of the
@@ -39,9 +40,9 @@ published sets of predictions that the capstone compares itself with (named unde
 in the planning repository (see *Where the data come from* below).
 
 **Dataset:** NASA Ames PAH IR Spectroscopic Database, computed library version 4.00 —
-[astrochemistry.org/pahdb/theoretical/4.00](https://www.astrochemistry.org/pahdb/theoretical/4.00) (download form; the
+[astrochemistry.org/pahdb/theoretical/4.00](https://www.astrochemistry.org/pahdb/theoretical/4.00) (the
 derived tabular file used by the notebook is `notebook/species_pahdb_theoretical_4.00.csv`, 10,749 rows × 27 columns).
-The data are computed science data, not AI-generated.
+The data are computed science data, not AI-generated. The page behind the link describes the library; the file itself comes through the download form linked on that page ([download form](https://www.astrochemistry.org/pahdb/theoretical/4.00/download/view)), which asks for an e-mail address and sends the link by mail. Running the notebook does not need that download: the tables made from it are in this repository.
 
 ## How to run the project
 
@@ -79,9 +80,9 @@ notebook). Sources, versions and checksums are in that folder's `PROVENANCE.md`,
    does, and the two forms could not be set side by side. The notebook splits the suffix off and checks it against the
    library's own charge field.
 2. *An unknown level of calculation.* The *basis set* is the level of detail of a quantum-chemical calculation; the
-   library uses a coarser one (named 4-31G) for its largest molecules. For 32 entries the basis set cannot be read from
-   the file. Silently giving them the most common one would put the size at which the coarser description starts (212
-   carbon atoms) in the wrong place. The notebook flags these 32 instead of guessing.
+   library uses two, and each has its own scale factors. For 32 entries the basis set cannot be read from the file.
+   Silently giving them the most common one would put them in a group they may not belong to, and every comparison
+   between the two basis sets would carry that error. The notebook flags these 32 instead of guessing.
 3. *Look-alikes that are not duplicates.* Isomers are different molecules built from the same atoms, so they share a
    formula and a charge. Dropping them as "duplicates" would remove thousands of entries and misstate how well
    the larger molecules are covered. The notebook keeps them.
@@ -102,6 +103,10 @@ release, verifying its checksum, re-running the parser and diffing the species a
 tables against the previous version) are a repeatable pipeline an agent could run on a schedule, with
 a human reviewing the diff. The scale-factor discrepancy this module found is exactly the kind of
 change such a check would surface.
+
+## Use of AI assistance
+
+All code and text of this module — the notebook, the scripts that made its tables, this README and the written summary — were written with Claude (Anthropic), an AI assistant, under my direction. I typed none of the code by hand. What is mine: the question, the choice of the data, the decisions along the way, the downloads (the PAHdb form is filled in by a person), and the review of the code, the outputs and the text. Every number traces to a named script and commit, and the text was revised against the notebook's actual outputs. The data themselves are computed science data from NASA's library, not AI-generated.
 
 ## Files
 

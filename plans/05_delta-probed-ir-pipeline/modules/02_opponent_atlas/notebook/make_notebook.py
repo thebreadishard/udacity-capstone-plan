@@ -20,18 +20,36 @@ md("""# Module 02 — the opponent atlas: a data workflow on NASA's PAHdb comput
 
 **Author:** Frederic Petrignani
 
-**This table is parsed from the public NASA Ames PAHdb v4.00 computed library (DOI 10.3847/1538-4365/ae1c38). It is computed science data, not AI-generated, and it is the *opponent* of this project's pipeline, not its training data.**
+*Code and text in this notebook were written with Claude (Anthropic), an AI assistant, under the author's direction: the author set the question,
+chose the data, made the decisions and reviewed the result. See "Use of AI assistance" in the README.*
 
-Plan 05 (Δ-probed IR pipeline), Module 02 of the Udacity AI Mastery Capstone. The dataset is the tidy species table `species_pahdb_theoretical_4.00.csv` in this folder (10,749 rows × 27 columns), produced from the library's XML download by a streaming parser that stays in the plan's repository (`build_opponent_atlas.py` in [the module's folder](https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/02_opponent_atlas), with `PROVENANCE.md` for sources, versions and checksums); the per-band table (2.5 million rows) is not shipped, and the plots that need it read its aggregates in `bands_derived/`. The written summary with citations is `module_summary.pdf` at the top of this repository.
+**The table read here is parsed from the public NASA Ames PAHdb v4.00 computed library (DOI 10.3847/1538-4365/ae1c38). It is computed science data,
+not AI-generated. In the capstone it is the *opponent*: the existing predictions that the capstone's own predictions will be compared with. It is not
+training data.**
 
-Sections: **Setup · Ingestion · Cleaning · EDA · Visualizations · Summary**.""")
+This is Module 02 of my Udacity AI Mastery capstone; the README says in one paragraph what the capstone is and where this module fits. The dataset is
+the species table `species_pahdb_theoretical_4.00.csv` in this folder (10,749 rows × 27 columns). It was made from the library's XML download by a
+parser, `build_opponent_atlas.py`, which is kept in [the module's
+folder](https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/02_opponent_atlas) of the
+capstone's planning repository, beside `PROVENANCE.md` with the sources, versions and checksums. The library's table of single bands (2.5 million
+rows, 51 MB) is left out of this repository to keep it small; the plots that need it read small summaries of it from `bands_derived/`. The written
+summary with citations is `module_summary.pdf` at the top of this repository.
 
-md("""*Reading this without chemistry.* A molecule vibrates in many ways, and each vibration absorbs infrared light at one colour; the list of
-those colours (positions, in the unit cm⁻¹) with their strengths (intensities) is its infrared spectrum. NASA's library holds such spectra, *computed*
-rather than measured, for 10,749 flat carbon-ring molecules (PAHs) in several electric-charge states (neutral, +1 cation, −1 anion, +2 dication).
-Two technical words recur: the *basis set* (6-31G*, 4-31G) is the resolution of the calculation — a larger one is more accurate and more expensive —
-and a *scale factor* is a number slightly below one by which the computed positions are multiplied to bring them closer to measurements. One-line
-definitions of every such term are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).""")
+Sections: **Setup · Ingestion · Cleaning · EDA · Visualizations · Summary**. The sections that need it open with a few lines for readers without
+chemistry, and every figure is followed by what it shows in plain words.""")
+
+md("""*Reading this without chemistry.* A molecule vibrates in many ways, and each vibration absorbs infrared light at one colour. One such absorption
+is a *band*: it has a position (the colour, in the unit cm⁻¹) and a strength (the intensity). The list of a molecule's bands is its infrared spectrum.
+Space glows in the infrared bands of one family of molecules, the flat carbon-ring molecules called polycyclic aromatic hydrocarbons (PAHs), and
+astronomers compare that glow with mixtures of computed spectra to learn which sizes and charges are present. NASA's library holds such spectra,
+*computed* rather than measured, for 10,749 species: PAHs and close relatives of them (with a nitrogen, oxygen, silicon or metal atom, or with
+hydrogen added or with some or all of it removed). A molecule can be electrically neutral or carry a charge — electrons taken away (a *cation*, +1; a
+*dication*, +2; nine species carry +3) or one added (an *anion*, −1) — and each charge state has its own spectrum and its own entry.
+
+Two technical words recur. The *basis set* (named 6-31G* or 4-31G) is the level of detail of the calculation: a larger one is more accurate and more
+expensive. A *scale factor* is a number close to one (in this library mostly between 0.95 and 0.98) by which the computed positions are multiplied to
+bring them closer to measurements. One-line definitions of every such term are in the [glossary of the capstone's planning
+repository](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).""")
 md("## Setup")
 code("""import json
 from pathlib import Path
@@ -43,11 +61,30 @@ DATA = Path("species_pahdb_theoretical_4.00.csv")      # the tabular dataset, be
 OUT = Path("..") / "out"; FIG = Path("figures"); FIG.mkdir(exist_ok=True)
 print("pandas", pd.__version__, "| numpy", np.__version__, "| dataset:", DATA, DATA.exists())""")
 
-md("## Ingestion\n\nOne row per molecular species: identifier (`uid`), formula, charge, element counts, symmetry, method and basis set (parsed from the Gaussian route line), the scale factors seen on its bands, the number of vibrational modes, and the references' DOIs.")
+md("""## Ingestion
+
+*Without chemistry.* The table has one row per *species*: one entry of the library, with its own identifier (`uid`). A species is one molecule in one
+charge state. Two rows can show the same formula and still be different species: the first two rows below are both C6H6O, the same atoms arranged in
+two different ways (such molecules are called *isomers*).
+
+The columns: identifier (`uid`), formula, charge, counts of each element, symmetry, the method and basis set of the calculation, the scale factors
+found on its bands, the number of vibrations (`n_modes`), and the DOIs of the papers it comes from. The basis set is read from the *route line*
+(`route`): the line of settings that the quantum-chemistry program Gaussian was given for that calculation. The method is a field of its own in the
+library.""")
 code("""sp = pd.read_csv(DATA, dtype={"uid": str, "charge": str})
 print(sp.shape)
 sp.head()""")
-code("""# secondary tables (derived by the same parser from the PAHdb anharmonic library, and the two other comparison lines)
+md("""*Harmonic and anharmonic, without chemistry.* The cheap way to compute a vibration treats every chemical bond as an ideal spring. That is the
+*harmonic* calculation: it is fast enough for thousands of large molecules, but it puts the bands a few per cent too high. The scale factor is the
+after-the-fact repair: one number that corrects for the spring assumption and for the limits of the method and the basis set, which is why each basis
+set has its own factors. An *anharmonic* calculation drops the ideal-spring assumption: a bond gets softer as it stretches, and the vibrations
+influence each other, which also gives the weaker extra bands that a harmonic calculation cannot give. It is used without a scale factor, but it costs
+far more, so it exists for few molecules. The main library read above is harmonic and scaled (10,749 species). The next cell reads three smaller
+tables for the comparison of coverage further down: NASA's own anharmonic library (45 species) and two published sets of predictions made with machine
+learning (Mai et al. 2025; Bos et al. 2025). Each such set of existing predictions is called a *comparison line* in the capstone: line A is the main
+library, line B the anharmonic one, line C Mai's, and the "cheap line" Bos's. Of these three only the list of species is used here, to count which
+molecules each covers.""")
+code("""# the species tables of the three other comparison lines: PAHdb anharmonic, Mai 2025, Bos 2025
 # The full band table of the computed library (2,517,399 rows, 51 MB, out/theoretical_4.00/bands.csv.gz) is not in the repository;
 # notebook/bands_derived/ holds exactly the aggregates and samples the cells below need, written by notebook/make_bands_derived.py.
 DER = Path("bands_derived")
@@ -65,7 +102,16 @@ print("missing values per column (species):"); print(sp.isna().sum()[sp.isna().s
 
 md("""## Cleaning
 
-Two issues need handling before analysis. (1) The `formula` field carries the electric charge as a suffix (`C54H18-`, `C384H48+2`), so the same molecule appears under several formula strings; a clean `formula_core` column separates composition from charge, and the suffix is checked against the `charge` field. (2) The basis set lives only in a free-text Gaussian route line; the parser resolved it for most species, but 32 carry `chkbas` (basis read from a checkpoint) and must be flagged, not guessed. Isomers (same formula and charge, different `uid`) are kept: they are different molecules, not duplicates.""")
+*Without chemistry.* Two things in the raw table would mislead a count, and one thing looks like a problem but is not.
+
+1. **The charge is hidden in the formula.** The `formula` field writes the charge at its end (`C54H18-` is C54H18 with one extra electron; `C384H48+2`
+   lacks two), so one composition appears under several formula strings. The first function adds a clean `formula_core` column without that suffix and
+   checks the suffix against the library's separate `charge` field.
+2. **The level of the calculation is not always stated.** The basis set appears only in the free-text route line (for example `#b3lyp/6-31G* freq`:
+   method B3LYP, basis set 6-31G*, task "compute the vibrations"). For 31 species the line says `chkbas`, "take the basis set from an earlier file",
+   so the name is not there, and one species names a basis set the parser does not know. The second function flags these 32 as unresolved; they are
+   not guessed.
+3. **Isomers are kept.** Rows with the same formula and charge but a different `uid` are different molecules built from the same atoms, not duplicates.""")
 code("""def split_charge_suffix(df: pd.DataFrame) -> pd.DataFrame:
     \"\"\"Add `formula_core` (formula without its charge suffix) and `charge_from_formula` (the integer charge
     read from that suffix), and assert that the suffix agrees with the `charge` column for every row.
@@ -104,7 +150,13 @@ sp[~sp["basis_resolved"]][["uid", "formula", "charge", "n_c", "route"]].head(8)"
 
 md("""## EDA
 
-One function summarises coverage: how many species the library holds per rung of the project's ladder of test molecules. It is reused below for each comparison line; the size-by-charge and basis tables come from pandas directly.""")
+*Without chemistry.* The capstone checks itself on a fixed list of test molecules that runs from small to large, called its *ladder*; each step is a
+*rung*: benzene (R0, 6 carbon atoms), naphthalene (R1, 10), pyrene and the molecules of formula C18H12 (R2), coronene (R3, 24), then two classes of
+large molecules (R4–R5: 54 to 216 carbon atoms; R6: 300 and more). The question of this section is how much of that ladder the library covers, and
+what the library looks like by size, charge and basis set.
+
+One function, `coverage_summary`, counts the species per rung. It is used again below for each comparison line. The tables of size by charge and of
+basis sets come from pandas directly.""")
 code("""LADDER = [("R0 benzene", ["C6H6"]), ("R1 naphthalene", ["C10H8"]), ("R2 pyrene", ["C16H10"]), ("R2 C18H12 isomers", ["C18H12"]),
           ("R3 coronene", ["C24H12"]), ("R4–R5 class (54–216 C)", (54, 216)), ("R6 class (≥ 300 C)", (300, 10_000))]
 
@@ -131,14 +183,20 @@ coverage_summary(sp)""")
 
 md("""## Visualizations
 
-Five figures, each with a title and labelled axes. Figure 1: the library by size and charge. Figure 2: the scale factors as stored. Figure 3: band positions by family. Figure 4: coverage of the ladder by each comparison line. Figure 5: the largest species.""")
+Five figures, each with a title and labelled axes, and each followed by what it shows in plain words. Figure 1: the library by size and charge. Figure
+2: the scale factors as the file stores them. Figure 3: where in the spectrum the bands lie, by kind of vibration. Figure 4: how much of the ladder
+each comparison line covers. Figure 5: the spectrum of the largest molecule.""")
 code("""ct = pd.crosstab(sp["n_c_bin"], sp["charge"]).reindex(columns=["-1", "0", "1", "2", "3"], fill_value=0)
 fig, ax = plt.subplots(figsize=(9, 4.2))
 ct.plot(kind="bar", stacked=True, ax=ax, width=0.85, colormap="viridis")
 ax.set_xlabel("carbon atoms per species (bin)"); ax.set_ylabel("number of species"); ax.set_title("Figure 1. PAHdb theoretical v4.00: 10,749 species by size and charge")
 ax.set_ylim(0, ct.sum(axis=1).max() * 1.08); ax.axvline(9.5, color="crimson", ls="--", lw=1); ax.text(9.6, ct.values.max() * 0.9, "4-31G from n_C = 212", color="crimson", fontsize=9)
 ax.legend(title="charge", fontsize=8); plt.xticks(rotation=45, ha="right"); plt.tight_layout(); fig.savefig(FIG / "fig1_species_by_size_charge.png", dpi=140); plt.show()""")
-md("*Figure 1 interpretation.* Most of the library sits between 20 and 100 carbon atoms; dications are as common as neutrals in the 20–40 range. The coarser 4-31G basis appears only from 212 carbons upward (14 species); the largest 6-31G* species has 294.")
+md("""*Figure 1 interpretation.* Each bar is a size class (number of carbon atoms), split by charge. Most of the library sits between 20 and 100
+carbon atoms. Between 20 and 40 carbon atoms neutrals are the largest group and dications the second (798 and 495 at 20–30), while singly charged
+cations are nearly absent there (41); above 40 the charge states are far more even. That says which calculations were contributed to the library, not
+how common these molecules are. The smaller basis set 4-31G is named by 14 species, all with 212 or more carbon atoms, the largest molecule (384)
+among them; other species of up to 294 carbon atoms use 6-31G*.""")
 code("""sc = scale_summary  # per stored scale factor: min, max, count of the scaled frequency (from the full band table)
 print(sc.head(8))
 fig, ax = plt.subplots(figsize=(9, 4.2))
@@ -148,7 +206,12 @@ for v in (0.964, 0.979, 0.975): ax.axhline(v, color="grey", ls=":", lw=0.8)
 ax.text(3900, 0.9805, "v4.00 paper refit: 0.975 (>9 um) / 0.979 (4-9 um) / 0.964 (3 um) - not in the file", fontsize=8, color="grey", ha="right")
 ax.set_xlabel("unscaled harmonic frequency (cm$^{-1}$)"); ax.set_ylabel("scale factor stored with the band"); ax.set_title("Figure 2. Scale factors as stored in v4.00 (six most frequent; 4,000-band samples)")
 ax.legend(fontsize=7, markerscale=4, loc="lower left"); plt.tight_layout(); fig.savefig(FIG / "fig2_scale_factors_as_stored.png", dpi=140); plt.show()""")
-md("*Figure 2 interpretation.* The stored factors are 0.9794 / 0.9691 / 0.9597 for the 6-31G* species and 0.9563 / 0.9523 / 0.9595 for the 4-31G species, in three frequency regions; these are the version 3.00 factors (Bauschlicher et al., 2018). None of the 2.5 million bands carries the 0.964 / 0.979 / 0.975 that the version 4.00 paper describes (Ricca et al., 2026).")
+md("""*Figure 2 interpretation.* Every dot is a band (a sample of 4,000 per factor): across, the position as first computed; up, the scale factor the
+file stores with it. Almost all bands (99.8 %) carry one of three factors per basis set, one for each region of the spectrum: 0.9794 / 0.9691 / 0.9597
+for the 6-31G* species and 0.9563 / 0.9523 / 0.9595 for the 4-31G species. Small groups of bands carry other factors, such as the row at 0.9097 in the
+figure; the table above lists the eight most frequent of fifteen. The three per basis set are the factors of the library's version 3.00 (Bauschlicher
+et al., 2018). None of the 2.5 million bands carries the 0.964 / 0.979 / 0.975 that the paper on version 4.00 describes (Ricca et al., 2026; the grey
+dotted lines). In plain words: the file applies an older set of corrections than the paper that describes it.""")
 code("""fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
 axes[0].bar(neutral_hist.bin_left_cm, neutral_hist.summed_intensity_km_mol, width=10, align="edge", color="steelblue")  # neutral species, 10 cm-1 bins
 axes[0].set_xlabel("scaled position (cm$^{-1}$)"); axes[0].set_ylabel("summed intensity (km/mol per 10 cm$^{-1}$)"); axes[0].set_title("Figure 3a. Neutral species: intensity-weighted band positions")
@@ -156,7 +219,12 @@ fam = neutral_family.sort_values()
 axes[1].barh(fam.index, fam.values, color="darkorange"); axes[1].set_xlabel("summed intensity (km/mol)"); axes[1].set_ylabel("family label"); axes[1].set_title("Figure 3b. Summed intensity by family label")
 plt.tight_layout(); fig.savefig(FIG / "fig3_positions_by_family.png", dpi=140); plt.show()
 print(fam.round(0))""")
-md("*Figure 3 interpretation.* Intensity-weighted, the neutral library shows the familiar PAH pattern: the 7.7 µm C–C/C–H in-plane region carries the most summed intensity, then the C–H stretch near 3.3 µm, the C–H out-of-plane bands at 11–14 µm, the 8.6 µm bend and the 6.2 µm C–C stretch. The family label is a frequency-range rule, not an assignment.")
+md("""*Figure 3 interpretation.* Left: where the neutral molecules absorb, all added up. Right: the same total per *family*, a group of vibrations of
+one kind, such as a carbon–hydrogen bond stretching or bending out of the molecule's plane. Astronomers name these features by wavelength in
+micrometres (µm = 10,000 divided by the position in cm⁻¹). Summed over all neutral species, the intensity is spread over the regions known for PAHs:
+3.3 µm (C–H stretch), 6.2 and 7.7 µm (C–C stretch and in-plane C–H motion), 8.6 µm (in-plane C–H bend) and 11–14 µm (out-of-plane C–H bend). The sums
+depend on how wide each window is and on which species the library holds, so they are not a ranking of the bands of a single molecule. The family
+label used here is a rule on the band's position, not an analysis of how the atoms move.""")
 code("""lines = {"A: PAHdb theoretical 4.00": sp, "B: PAHdb anharmonic 1.00": an_sp, "C: Mai 2025 MLMD": lc_sp, "cheap: Bos 2025 SI": cheap_sp}
 cov = pd.DataFrame({name: coverage_summary(df) for name, df in lines.items()}).T
 print(cov)
@@ -168,7 +236,10 @@ for i in range(cov.shape[0]):
 ax.set_xticks(range(cov.shape[1])); ax.set_xticklabels(cov.columns, rotation=30, ha="right", fontsize=8); ax.set_yticks(range(cov.shape[0])); ax.set_yticklabels(cov.index, fontsize=8)
 ax.set_xlabel("ladder rung"); ax.set_ylabel("comparison line"); ax.set_title("Figure 4. Entries per ladder rung and comparison line (species counts, all charges)")
 plt.tight_layout(); fig.savefig(FIG / "fig4_ladder_coverage.png", dpi=140); plt.show()""")
-md("*Figure 4 interpretation.* Benzene (R0) is absent from every library except the anharmonic one; from naphthalene upward all lines have entries; above coronene only lines A and C remain, and above 216 carbons only line A. The competition thins out exactly where the project aims.")
+md("""*Figure 4 interpretation.* Rows are the comparison lines, columns the rungs of the ladder; a number is how many species that line holds for that
+rung, a dash means none. Benzene (R0) is a single ring, so strictly not a PAH, and only the anharmonic line holds it. From naphthalene to the C18H12
+molecules all four lines have entries; the anharmonic line stops before coronene; on the rungs above coronene only lines A and C have entries, and
+above 300 carbon atoms only line A, with two species. The existing predictions thin out at the top of the ladder.""")
 code("""c384 = sp[(sp.n_c >= 300) & (sp.n_c <= 400)][["uid", "formula", "charge", "symmetry", "basis", "n_modes", "scales_seen"]]; print(c384.to_string(index=False))
 fig, ax = plt.subplots(figsize=(9, 3.6))  # b617: every band of uid 617, from bands_derived
 ax.vlines(b617.frequency_cm, 0, b617.intensity_km_mol, color="black", lw=0.8)
@@ -176,17 +247,32 @@ ax.set_xlabel("scaled position (cm$^{-1}$)"); ax.set_ylabel("intensity (km/mol)"
 plt.tight_layout(); fig.savefig(FIG / "fig5_c384h48_sticks.png", dpi=140); plt.show()
 print(f"{len(b617)} modes; {int((b617.intensity_km_mol > 1).sum())} with I > 1 km/mol; strongest:")
 print(b617.sort_values("intensity_km_mol", ascending=False).head(6)[["frequency_cm", "intensity_km_mol", "symmetry", "family"]].to_string(index=False))""")
-md("*Figure 5 interpretation.* C₃₈₄H₄₈ is present (uid 617 neutral, uid 4447 dication) with 1,290 modes; the strongest sticks are the C–H out-of-plane band near 913 cm⁻¹ and the C–H stretch pair near 3060–3070 cm⁻¹. This answers the plan's open question (frozen-lines debt 6): the target class exists in the library, and line A is its only prediction.")
+md("""*Figure 5 interpretation.* Each vertical line (a "stick") is one band of the largest molecule in the library, C₃₈₄H₄₈: its position across, its
+strength up. The molecule is present twice (uid 617 neutral, uid 4447 as a dication) and has 1,290 vibrations. The strongest sticks are the C–H
+out-of-plane band near 913 cm⁻¹ and the pair of C–H stretches near 3060–3070 cm⁻¹. This answers a question the capstone's plan had left open:
+molecules of this size do exist in the library, and of the four sets catalogued here only line A holds them.""")
 
 md("""## Summary
 
-**What the dataset taught us.** The PAHdb computed library holds 10,749 species and 2,517,399 bands, most between 20 and 100 carbons, with neutrals and dications dominating. The basis set changes to 4-31G at 212 carbons, not at a round 200, and only 14 species live there. Our first test molecule, benzene, is not in the library at all (the smallest entries are phenol- and indene-like species; the smallest plain PAH is naphthalene), which is consistent with the project's decision to treat benzene as a calibration molecule rather than a target.
+**What the dataset taught us.** The PAHdb computed library holds 10,749 species and 2,517,399 bands, most between 20 and 100 carbon atoms, with
+neutrals the largest group and dications the second. Fourteen species, all with 212 or more carbon atoms, name the smaller basis set 4-31G, while
+species of up to 294 carbon atoms use 6-31G*: there is no single size at which the basis set changes. Benzene, the capstone's first test molecule, is
+a single ring and so not a PAH; the library does not hold it (the smallest entries are phenol- and indene-like species; the smallest plain PAH is
+naphthalene). That fits the capstone's choice to use benzene as a small test of its methods and not as a target.
 
-**Patterns and insights.** The stored scale factors are the version 3.00 factors (Bauschlicher et al., 2018), not the version 4.00 refit the current paper describes (Ricca et al., 2026); the difference is 4–15 cm⁻¹ at the band positions, the same size as the effects the project hopes to demonstrate. The project's decision, recorded before any result exists, is to score against the library as served and to print a column at the paper's factors beside it.
+**Patterns and insights.** The stored scale factors are those of version 3.00 (Bauschlicher et al., 2018), not the refit that the paper on version
+4.00 describes (Ricca et al., 2026). The difference moves the band positions by 4–15 cm⁻¹, which is the size of the improvement the capstone hopes to
+demonstrate, so which factors the opponent uses matters. The capstone's decision, recorded before any result existed, is to score against the library
+as it is served and to print a column at the paper's factors beside it.
 
-**Assumptions and limitations.** The family label is a frequency-range rule; a proper assignment would need the mode vectors, which the XML does not carry. The basis set is inferred from a free-text route line, and 32 species stay unresolved. We read the stored frequencies as scaled values because dividing by the stored factor returns numbers in the range of raw DFT results; this was checked on naphthalene's C–H stretch, not on every species.
+**Assumptions and limitations.** The family label is a rule on the band's position; a proper assignment would need the motion of the atoms in each
+vibration, which the XML does not carry. The basis set is inferred from a free-text route line, and 32 species stay unresolved. We read the stored
+positions as already scaled, because dividing by the stored factor returns numbers in the range of unscaled calculations; this was checked on
+naphthalene's C–H stretch, not on every species.
 
-**Surprising or unclear.** That a file and its describing paper disagree on the scale factors was unexpected; we have not asked the database team why, and the report treats it as a version-mismatch finding, not a fault. Nothing in this notebook is trained; it is exploration only, and it is the right-hand side of the project's later comparisons.""")
+**Surprising or unclear.** That a file and the paper describing it disagree on the scale factors was unexpected. We have not asked the database team
+why, and the report treats it as a mismatch of versions, not as a fault. Nothing in this notebook is trained: it is exploration only, and its tables
+are the reference that the capstone's own predictions are later compared with.""")
 
 nb["cells"] = cells
 nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
