@@ -231,7 +231,7 @@ Their medians are printed above as they are.""")
 
 md("""## Checks added after the result (post hoc, 13 December 2026)
 
-Nothing in this section was pre-registered. The test above is the result; this section asks how much of it rests on choices and on
+Nothing in this section was pre-registered. The test above is the result; this section asks how much of it changes with choices made in the pairing and with
 features of the gas records that a second reading of the data brought up. Five checks:
 
 1. **The matching rule.** The rule takes the *most intense* matrix band within ±20 cm⁻¹. Where a weaker band lies much nearer, the
@@ -392,8 +392,9 @@ resolution to show; the 245 °C naphthalene column is positive in the median too
 effects, the matrix shift and the hot-band
 shift of the vapour, of which only the matrix part can be read, for four naphthalene bands (last section);
 and four molecules, whose gas records come from one collection, carry the whole result.
-Checks added after the result (last section) leave the sign of the offset and its pooled size in place, but show that the rejection within single families rests
-on a few pairs: with the nearest matrix band in place of the most intense one, two of the six families still reject. The challenge was the join
+Checks added after the result (last section) leave the sign of the offset and its pooled size in place, but within the separate families the difference
+is firm in two of the six and likely in the other four: with the nearest matrix band in place of the most intense one, two of the six families still reject.
+The challenge was the join
 itself: the vapour-phase library records
 report many weak features with no counterpart in the matrix lists (hot bands, baseline and residual gases among them), so 96 of 159 primary gas peaks
 stay unmatched, and the matching rule had

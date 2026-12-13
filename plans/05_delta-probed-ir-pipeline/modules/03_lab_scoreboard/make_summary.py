@@ -40,7 +40,11 @@ ORIGINS = S["naphthalene_origins"]
 TWO = S["naphthalene_two_records"]
 POSITION = S["position_below_2000"]
 SEVEN = S["holm_seven_pairs"]
-WORDS = {2: "two", 3: "three", 4: "four"}
+WORDS = {2: "two", 3: "three", 4: "four", 6: "six"}
+# the families in which a zero offset is rejected under the registered pairing and under every post-hoc variant
+ALWAYS = set.intersection(*({r["family"] for r in v["per_family"] if (r.get("p_holm") or 1) < 0.05} for v in S["variants"].values()))
+if len(ALWAYS) != 2:
+    raise SystemExit(f"the report and the README say the difference stays firm in two of the six families; the variants agree on {len(ALWAYS)}")
 if POSITION["p_without_moved"] >= 0.05 or POSITION["spearman_without_moved"] >= POSITION["spearman"]:
     raise SystemExit("the report says the trend with position is weaker but present without the pairs the two pairings treat "
                      "differently; sensitivity_results.json says otherwise")
@@ -143,15 +147,16 @@ page_break()
 para(TITLE, bold=True, center=True, indent_first=False)
 
 heading("Overview")
-para("I analysed laboratory infrared band positions of polycyclic aromatic hydrocarbons (PAHs) measured in two "
-     "ways: frozen in an argon matrix near 10 K and as a hot vapour. The dataset combines the NASA Ames PAH IR "
-     "Spectroscopic Database's experimental library, version 3.10 (https://www.astrochemistry.org/pahdb/experimental/3.10; "
-     "Mattioda et al., 2020), with gas-phase records of the NIST Chemistry WebBook (https://webbook.nist.gov/chemistry/; "
-     "Linstrom, 1997). The question is whether the offset between a band's matrix position and its gas-phase position is zero "
-     "within each band family: the set of bands in one part of the wavenumber scale, named after the kind of "
-     "motion that dominates there, such as the stretching of the carbon–hydrogen bonds. The answer matters because my larger "
-     "capstone project computes band positions and will later compare them with laboratory measurements, so it must know how "
-     "far two kinds of measurement differ from each other.")
+para(f"I analysed laboratory infrared band positions of polycyclic aromatic hydrocarbons (PAHs) measured in two "
+     f"ways: frozen in an argon matrix near 10 K (the NASA Ames PAH IR Spectroscopic Database's experimental library, version 3.10, "
+     f"https://www.astrochemistry.org/pahdb/experimental/3.10; Mattioda et al., 2020) and as a hot vapour (gas-phase records of the "
+     f"NIST Chemistry WebBook, https://webbook.nist.gov/chemistry/; Linstrom, 1997). The question is whether a band lies at the same "
+     f"position in both kinds of measurement, for each band family (each kind of vibration). It does not: over all {pooled['n']} pairs "
+     f"the matrix position lies a median of {pooled['median']:.1f} cm⁻¹ above the hot-vapour position; the pre-registered test finds the "
+     f"difference in all {WORDS[n_reject]} families tested, and checks added afterwards leave it firm in {WORDS[len(ALWAYS)]} and likely in "
+     f"the other {WORDS[n_tested - len(ALWAYS)]}, which have too few bands or doubtful pairings to settle it. The answer matters because my larger "
+     f"capstone project computes band positions and will later compare them with laboratory measurements, so it must know how "
+     f"far two kinds of measurement differ from each other.")
 heading("For Readers Without Chemistry")
 para("For a reader without chemistry: a molecule's infrared spectrum is the list of frequencies at which it absorbs infrared light (its band "
      "positions, given in the unit cm⁻¹) and how strongly. Laboratories measure such spectra in two ways: with the molecules frozen into solid "
@@ -278,7 +283,8 @@ para(f"Checks added after the result. None of what follows was pre-registered; t
      f"{V_BOTH['families_tested']} reject (pooled p = {V_BOTH['pooled_p']:.1e}). The sign of the offset and its pooled size are therefore "
      f"stable against these choices of pairing (pooled median {min(pooled_medians):+.2f} to {max(pooled_medians):+.2f} cm⁻¹ across the variants; "
      f"family medians from "
-     f"{min(family_lows):+.2f} to {max(family_highs):+.2f} cm⁻¹), while its significance within single families at α = 0.05 rests on a few pairs. "
+     f"{min(family_lows):+.2f} to {max(family_highs):+.2f} cm⁻¹), while a zero offset is rejected at α = 0.05 "
+     f"under every variant in {WORDS[len(ALWAYS)]} of the {WORDS[n_tested]} families only. "
      f"Third, for naphthalene the position of "
      f"the cold, isolated molecule is known from rotationally resolved spectra for four bands (Chawananon et al., 2022). Against those "
      f"band origins the matrix positions lie {signed(min(matrix_shift))} to {signed(max(matrix_shift))} cm⁻¹ away, above the origin by more "
@@ -292,8 +298,8 @@ para(f"Checks added after the result. None of what follows was pre-registered; t
      f"under the pre-registered pairing (Spearman ρ = {POSITION['spearman']:.2f}, p = {POSITION['p']:.3f}, n = {POSITION['n']}) but not "
      f"with the nearest band (ρ = {POSITION['spearman_nearest']:.2f}, p = {POSITION['p_nearest']:.2f}); without the three pairs that the "
      f"two pairings treat differently it is weaker but present (ρ = {POSITION['spearman_without_moved']:.2f}, "
-     f"p = {POSITION['p_without_moved']:.3f}, n = {POSITION['n_without_moved']}), so the trend leans on those pairs without resting "
-     f"on them alone. In Table 1 the low-frequency family has the lowest median of the families below 2,000 cm⁻¹ and the overtone / "
+     f"p = {POSITION['p_without_moved']:.3f}, n = {POSITION['n_without_moved']}), so those three pairs make the trend look stronger "
+     f"than it is, but do not create it. In Table 1 the low-frequency family has the lowest median of the families below 2,000 cm⁻¹ and the overtone / "
      f"combination region the highest; the five families between them have medians of {middle.min():+.2f} to {middle.max():+.2f} cm⁻¹ without a steady rise.")
 table(["Band", "Origin (cm⁻¹)", "Matrix − origin", "Hot gas, primary − origin", "Hot gas, secondary − origin"],
       [[r["mode"], f"{r['origin']:.2f}", signed(r["matrix_minus_origin"]), signed(r["primary_gas_minus_origin"]), signed(r["secondary_gas_minus_origin"])]
@@ -307,11 +313,12 @@ para("Chemists measure the infrared \"fingerprint\" of a molecule in two very di
      "trapped in a block of frozen argon at about ten degrees above absolute zero; in the other, it is a hot vapour. "
      "The fingerprint lines should be almost the same, but not exactly: the frozen argon nudges "
      "them a little, and heat moves them as well. I asked a simple question with a rule written down in advance: "
-     "when the same line is measured both ways, is the difference zero on average? For four molecules and about sixty "
-     "lines, the answer is no. The frozen-argon lines sit consistently a little higher — by about three to six units on "
+     "when the same line is measured both ways, does it sit at the same place? For four molecules and about sixty "
+     "lines, it does not. The frozen-argon lines sit consistently a little higher — by about three to six units on "
      "the wavenumber scale, less than one percent of a line's position — and the direction is the same in "
-     "every group of lines that had enough data to judge. Checks made afterwards confirm the direction and the overall size, but show that "
-     "within several single groups the statistical certainty rests on a few lines. Part of the reason is known. In a hot molecule many slow "
+     "every group of lines that had enough data to judge. Checks made afterwards confirm the direction and the overall size. "
+     "For the separate groups of lines the difference is firm in two of the six; in the other four it is likely, but too few lines "
+     "or doubtful pairings leave it open. Part of the reason is known. In a hot molecule many slow "
      "vibrations are already in motion, which loosens its bonds a little and lowers its lines, some more than others: "
      "Joblin et al. (1995) measured a lowering of about 0.01 to 0.03 units per degree in hot naphthalene and pyrene "
      "vapour, depending on the line. For coronene-type molecules the lowering departs from a straight line only below roughly 200 K "
