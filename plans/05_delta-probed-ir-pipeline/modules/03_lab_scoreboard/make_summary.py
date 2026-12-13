@@ -1,13 +1,11 @@
 #!/usr/bin/env python
-"""Builds Statistical_Analysis_Report.docx (the Statistical Analysis Report; Task 7's name) in the Udacity APA 7 template
+"""Builds module_summary.docx (the Statistical Analysis Report, under the one name the course gives it) in the Udacity APA 7 template
 (Rubrics/APA7_template.docx) with the sections the Module 03 instructions prescribe, then converts it to
-Statistical_Analysis_Report.pdf with Word (COM automation through PowerShell), and copies it to module_summary.pdf — the name the
-rubric's overview and grading table use for the same report. Run:  python make_summary.py
+module_summary.pdf with Word (COM automation through PowerShell). Run:  python make_summary.py
 Every number in the text is read from notebook/bands_lab.csv, notebook/pairs_matrix_gas.csv and
 notebook/test_results.json (written by the executed notebook); citations are APA author-year and the
 References list contains exactly the sources cited."""
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,8 +21,7 @@ import summary_format  # noqa: E402  the template's formatting, one implementati
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 NB = HERE / "notebook"
 FIG = NB / "figures"
-OUT_DOCX = HERE / "Statistical_Analysis_Report.docx"
-OUT_COPY = HERE / "module_summary.pdf"
+OUT_DOCX = HERE / "module_summary.docx"
 
 # ---------------- numbers (read, not typed)
 df = pd.read_csv(NB / "bands_lab.csv")
@@ -426,6 +423,3 @@ ps = f'''$w = New-Object -ComObject Word.Application; $w.Visible = $false
 $d = $w.Documents.Open("{OUT_DOCX}"); $d.SaveAs2("{OUT_DOCX.with_suffix('.pdf')}", 17); $d.Close(); $w.Quit()'''
 r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, check=False)   # Word may be absent: reported, not fatal
 print("pdf:", OUT_DOCX.with_suffix(".pdf").exists(), f"(powershell exit {r.returncode})", r.stderr[:300])
-if OUT_DOCX.with_suffix(".pdf").exists():
-    shutil.copyfile(OUT_DOCX.with_suffix(".pdf"), OUT_COPY)
-    print("copy:", OUT_COPY.name)

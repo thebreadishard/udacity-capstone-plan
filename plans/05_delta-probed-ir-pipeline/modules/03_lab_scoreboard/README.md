@@ -31,7 +31,7 @@ correction accounts for asking that question once for each of the six families t
 
 **What I built:** a notebook with descriptive statistics, three visual models and one pre-registered
 hypothesis test (`notebook/analysis.ipynb`), and the Statistical Analysis Report
-(`Statistical_Analysis_Report.pdf`, also as `module_summary.pdf`). The tidy band table and the
+(`module_summary.pdf`). The tidy band table and the
 matrix–gas pairs the notebook reads were made by a builder script that stays in the capstone's planning repository
 (see *Where the data come from* below).
 
@@ -82,8 +82,7 @@ All code and text of this module — the notebook, the scripts that made its tab
 - `notebook/test_results.json` — the test output the report's table is built from.
 - `notebook/sensitivity_results.json` — the output of the checks added after the result (13 December 2026).
 - `notebook/figures/` — the three figures, as the notebook writes them.
-- `Statistical_Analysis_Report.pdf` — the Statistical Analysis Report in the Udacity APA 7 template; `module_summary.pdf` is the same file
-  under the name the rubric's overview uses.
+- `module_summary.pdf` — the Statistical Analysis Report in the Udacity APA 7 template.
 - `SUBMISSION.txt` — the list of files this repository holds.
 
 ## Repository
