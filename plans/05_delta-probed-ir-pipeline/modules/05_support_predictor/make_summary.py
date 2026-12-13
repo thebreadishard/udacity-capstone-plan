@@ -1,368 +1,615 @@
 #!/usr/bin/env python
-"""Builds Deep_Learning_Systems_Analysis_Report.docx (the Deep Learning Systems Analysis Report) in the Udacity APA 7 template with the nine sections the
-Module 05 instructions prescribe (Rubrics/05, Task 7), then converts it to Deep_Learning_Systems_Analysis_Report.pdf with Word (COM through PowerShell) and copies it to module_summary.pdf (the name the rubric's overview uses).
-Run:  python make_summary.py            (22 September 2026 scaffold; the text reads every number from notebook/results.json and the
-release manifest — nothing is typed in by hand. A results file from a quick pipeline check (results["quick"] is true) produces a
-docx with a banner and no PDF, so that a check can never be mistaken for the submission.)"""
+"""Builds module_summary.docx (the Deep Learning Systems Analysis Report, under the one name the course gives it) in the Udacity APA 7
+template (Rubrics/APA7_template.docx) with the nine sections the Module 05 instructions prescribe, then converts it to module_summary.pdf
+with Word (COM automation through PowerShell). Run:  python make_summary.py
+
+Every number in the text is read from a record: notebook/results.json (written by the executed notebook), the stored notebook it
+belongs to, the earlier execution's record, the release manifest, the follow-up records and Module 04's results. The facts of the
+comparison come from `m05/comparison_read.py`, the implementation the notebook's closing cells are written from. Where the wording of
+a sentence depends on a number, the sentence is chosen by that number or the build stops (`need`), so a new execution of the notebook
+cannot leave a false sentence standing. Citations are APA author-year; every source listed is cited and every citation is listed.
+
+The record of a quick pipeline check is refused, and so is a results.json without `loss_curves` (an execution from before they were
+recorded): the sentences on the learning rate, the batch size and the loss curves rest on them.
+"""
+import datetime
 import json
-import shutil
+import math
+import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.shared import Inches, Pt
+from docx.text.paragraph import Paragraph
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
 
-sys.path.insert(0, str(HERE / "m05"))   # the follow-up readers, shared with the notebook's builder
+sys.path.insert(0, str(HERE / "m05"))   # the reading of the experiment's record (shared with the notebook's builder) and of the follow-ups
+import comparison_read as cr  # noqa: E402
 import followup_reads as reads  # noqa: E402
 
+USAGE = "usage: python make_summary.py   (no arguments)"
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 NB = HERE / "notebook"
 FIG = NB / "figures"
-OUT_DOCX = HERE / "Deep_Learning_Systems_Analysis_Report.docx"
-OUT_COPY = HERE / "module_summary.pdf"
+OUT_DOCX = HERE / "module_summary.docx"
+GLOSSARY = "https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md"
+DATA_URL = ("https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/"
+            "05_support_predictor/data/corpus_release")
+FAM = cr.FAMILY_WORDS
+ORDER = ("ring-ip", "CH-oop", "CH-stretch", "other")
+WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+LOSS_FIGURE_INCHES = 4.2        # the two loss figures are narrower than the page: they hold one panel
+BATCH_MOLECULES = 8             # SOURCE_FACTS checks it against the training cell
+EARLIER_EXECUTION = datetime.date(2026, 10, 8)    # the earlier execution of the same experiment; its record carries this date in its name
+FOLLOWUP_PERIOD = "between 23 September and 10 October 2026"    # the dates of the sections of notebook/followups.ipynb
+# Observed on 13 December 2026 and held by no record: a second execution in the same environment gave a results.json equal to the byte.
+# The two environments are the system Python (October) and a clean virtual environment (December); why they differ was not found.
+REPEATED_EXECUTION = ("Repeated in the same environment, the later execution reproduced itself exactly; the two executions ran in different "
+                      "Python environments, and the cause of the difference between them was not established.")
+# What the text says about the architecture, the training and the evaluation is in no result record; these lines of the sources carry it.
+SOURCE_FACTS = {
+    HERE / "m05" / "deltah_model.py": [
+        "nn.Linear(cfg.d_in, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model)", "self.norm = nn.LayerNorm(cfg.d_model)",
+        "d_model: int = 64", "n_heads: int = 4", "d_ff: int = 256", "dropout: float = 0.1", "lr: float = 1e-3", "weight_decay: float = 1e-2",
+        'activation="gelu", batch_first=True, norm_first=True'],
+    NB / "make_notebook.py": [
+        f"def train(cfg, seed, epochs=EPOCHS, bs={BATCH_MOLECULES}, patience=PATIENCE)", "PATIENCE = {cr.PATIENCE} ",
+        "nn.utils.clip_grad_norm_(m.parameters(), 1.0)", "torch.optim.AdamW(", "THETA = 0.1 ", "n_layers=2)", "n_layers=4)",
+        "hashlib.sha1(mol_id.encode())", '["block"] for m, _, _ in models]).mean(0)',
+        "valid = maskb[:, :, None] & maskb[:, None, :] & ~eye", "score = torch.where(same, score, torch.zeros_like(score))"],
+}
 
-R = json.load(open(NB / "results.json", encoding="utf-8"))
-MAN = json.load(open(HERE / "data" / "corpus_release" / R["release"].replace(".npz", "_manifest.json"), encoding="utf-8"))
-QUICK = bool(R.get("quick"))
-FAM = {"CH-stretch": "C–H stretch", "CH-oop": "C–H out-of-plane", "ring-ip": "ring in-plane", "other": "other"}
-rms = R["test_rms"]
-ap = R["pair_ap"]
+
+def need(condition: bool, reason: str) -> None:
+    """Stop the build when a sentence of the report would no longer be true."""
+    if not condition:
+        raise SystemExit(f"make_summary: {reason}")
+
+
+def required(value: Any, what: str) -> Any:
+    """A follow-up number the report quotes; its record must exist."""
+    if value is None:
+        raise SystemExit(f"make_summary: the record for {what} is missing")
+    return value
+
+
+def read_json(path: Path) -> Any:
+    need(path.is_file(), f"{path} is missing")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def count_word(count: int) -> str:
+    """A small count as a word; a count the table does not hold stays a digit."""
+    return WORDS.get(count, str(count))
+
+
+def ordered(families: list[str]) -> list[str]:
+    """Families in the order of the report's table."""
+    return [k for k in ORDER if k in families]
+
+
+def runs_phrase(count: int, total: int) -> str:
+    return "every run" if count == total else f"{count_word(count)} of the {count_word(total)} runs"
+
+
+def f1(x: float) -> str:
+    return "—" if x is None or math.isnan(x) else f"{x:.1f}"
+
+
+def f2(x: float) -> str:
+    return "—" if x is None or math.isnan(x) else f"{x:.2f}"
+
+
+def long_date(day: datetime.date) -> str:
+    return f"{day.day} {day:%B} {day.year}"
+
+
+if sys.argv[1:]:
+    raise SystemExit(f"{USAGE}\nnot understood: {' '.join(sys.argv[1:])}")
+
+for source, snippets in SOURCE_FACTS.items():
+    source_text = source.read_text(encoding="utf-8")
+    for snippet in snippets:
+        need(snippet in source_text, f"{source.name} no longer holds {snippet!r}; the report's description of the model or the training is stale")
+
+R = read_json(NB / "results.json")
+need(not R["quick"], "notebook/results.json is the record of a quick pipeline check; the report is built from a full execution only")
+cr.check_headlines(R)
+need("loss_curves" in R, "notebook/results.json holds no loss_curves; execute the notebook again first (python notebook/make_notebook.py)")
+STORED = read_json(NB / "deep_learning.ipynb")
+LACKING = cr.stored_output_mismatches(cr.notebook_output_text(STORED), R)
+need(not LACKING, f"results.json is not the record of the stored notebook's execution; its outputs lack {'; '.join(LACKING)}")
+EXECUTED = cr.execution_date(STORED)
+MAN = read_json(HERE / "data" / "corpus_release" / R["release"].replace(".npz", "_manifest.json"))
+RELEASE = R["release"].removesuffix(".npz")
+RMS = R["test_rms"]
+AP = R["pair_ap"]
+PARAMS = R["parameters"]
+SPLITS = R["splits"]
+N_SEEDS = len(R["seeds"])
+need(set(RMS) == set(ORDER), "the families of results.json are not the four the report describes")
+need(R["n_molecules"] == MAN["n_molecules"] == sum(SPLITS.values()), "molecule counts of results.json, the manifest and the split differ")
+need(R["n_modes_total"] == sum(MAN["mode_counts_per_family"].values()), "the sample count of results.json is not the manifest's")
+need(R["n_modes_total"] >= 1000, "fewer than the course's 1,000 samples")
+need(MAN["d_in"] == 23, "the token is no longer 23 numbers; the report lists its parts")
+N_SUBSTITUTED = sum(m["layer"] == "A2" for m in MAN["molecules"])     # layer A2: a ring system with one substituent
+ATOMS = [m["n_atoms"] for m in MAN["molecules"]]
+need({m["layer"] for m in MAN["molecules"]} == {"A", "A2"}, "the release holds another layer than A and A2; the report describes those two")
+
+# ---- the comparison's verdicts, each decided by the numbers (m05/comparison_read.py)
+BEATS_RULES = ordered(cr.beats_both_rules(RMS))
+LOSES_TO_MEDIAN = ordered(cr.loses_to_median(RMS))
+MEDIAN_BETTER = ordered(cr.median_strictly_better(RMS))
+MEDIAN_TIED = [k for k in LOSES_TO_MEDIAN if k not in MEDIAN_BETTER]
+need(len(BEATS_RULES) + len(LOSES_TO_MEDIAN) == len(ORDER), "a family in which the baseline beats the median rule but not the zero rule: unworded")
+need(all(RMS[k]["family-median"]["diag"] < 0.5 * RMS[k]["zero"]["diag"] for k in LOSES_TO_MEDIAN),
+     "a family lost to a median rule that itself explains little: the sentence on 'one constant per family' does not hold")
+COUPLING_GAP = cr.coupling_gap(RMS)
+DEEPER_BETTER, DEEPER_WORSE = (ordered(side) for side in cr.depth_sides(RMS))
+DEPTH_FAMILY, DEPTH_GAP = cr.largest_depth_gap(RMS)
+MORE_PARAMETERS = PARAMS["4 layers"] / PARAMS["baseline"] - 1
+BEST_EPOCHS = [epoch for per_model in R["best_epochs"].values() for epoch in per_model]     # counted from 0 in the record
+N_CAPPED, N_RUNS = cr.capped_runs(R)                                                        # runs that the cap ended, not early stopping
+CAPPED_PER_MODEL = cr.capped_per_model(R)
+need(AP["baseline"] > AP["resonance-rule"] and AP["4 layers"] > AP["resonance-rule"], "the pair head no longer beats the resonance rule")
+need(max(AP["baseline"], AP["4 layers"]) < 0.5, "the report calls the pair head's ranking weak; its average precision is now above 0.5")
+
+# ---- the earlier execution of the same experiment: how far two executions lie apart
+R0 = read_json(NB / f"results_{EARLIER_EXECUTION.isoformat()}.json")
+need(all(R0[key] == R[key] for key in ("release", "splits", "epochs", "seeds", "parameters")) and not R0["quick"],
+     "the earlier execution's record is not of the same experiment (release, split, epochs, seeds or parameters differ)")
+need(EXECUTED > EARLIER_EXECUTION, "the stored notebook was not executed after the earlier execution the report compares it with")
+EXECUTION_SPREAD = cr.execution_spread(RMS, R0["test_rms"])
+SAME_DIRECTION = ordered(cr.same_depth_direction(RMS, R0["test_rms"]))
+BEYOND_SPREAD = [k for k in ORDER if abs(RMS[k]["4 layers"]["diag"] - RMS[k]["baseline"]["diag"]) > EXECUTION_SPREAD]
+
+P3_ZERO, P3_BEST = cr.project3_errors(read_json(HERE.parent / "04_calibrated_harmonic" / "notebook" / "model_results.json"))
+
+
+DEPTH_VERDICT = cr.depth_verdict(RMS, subject="four layers")     # the notebook's verdict, with the report's subject
+
+
+def exceptions_text() -> str:
+    """The families in which one constant per family does as well as the baseline or better; empty when there is none."""
+    if not LOSES_TO_MEDIAN:
+        return ""
+    cases = "; ".join(f"{FAM[k]}: {f2(RMS[k]['family-median']['diag'])} for the family median, {f2(RMS[k]['baseline']['diag'])} for the baseline, "
+                      f"{f2(RMS[k]['zero']['diag'])} for no correction" for k in LOSES_TO_MEDIAN)
+    clauses = [f"{cr.family_phrase(fams)}, in which the family-median rule is {word}"
+               for fams, word in ((MEDIAN_BETTER, "better than the network"), (MEDIAN_TIED, "as good as the network")) if fams]
+    noun = "exception is" if len(LOSES_TO_MEDIAN) == 1 else "exceptions are"
+    return (f" The {noun} {', and '.join(clauses)} ({cases}). There the two calculations differ mostly by one common offset, a single "
+            "constant already describes it, and the network adds nothing to that constant.")
+
+
+def shifts_text() -> str:
+    """Finding on the band shifts: where the baseline beats both rules, and where one constant per family does as well."""
+    examples = "; ".join(f"{FAM[k]} {f2(RMS[k]['baseline']['diag'])} cm⁻¹ against {f2(RMS[k]['zero']['diag'])} for no correction and "
+                         f"{f2(RMS[k]['family-median']['diag'])} for the family median" for k in BEATS_RULES)
+    return (f"The band shifts were learned. The baseline beats both rules that need no learning in {count_word(len(BEATS_RULES))} of the "
+            f"{count_word(len(ORDER))} families (Table 1, Figure 3): {examples}." + exceptions_text())
+
+
+def depth_sides_text() -> str:
+    """In how many families the four-layer model is better and worse on the band shifts, and by how much at most."""
+    sides = [f"{word} in {count_word(len(fams))} ({cr.listed([FAM[k] for k in fams])})"
+             for word, fams in (("better", DEEPER_BETTER), ("worse", DEEPER_WORSE)) if fams]
+    if not sides:
+        return f"On the band shifts the four-layer model has the baseline's error in each of the {count_word(len(ORDER))} families"
+    return (f"On the band shifts the four-layer model is {' and '.join(sides)} of the {count_word(len(ORDER))} families, by at most "
+            f"{DEPTH_GAP:.2f} cm⁻¹ ({FAM[DEPTH_FAMILY]})")
+
+
+def moved_epochs_text() -> str:
+    """Which model's best epochs differ between the two executions, counted from 1; said as a clause that continues a sentence."""
+    moved = [f"the best epochs of the {cr.RUN_WORDS[name]} runs moved from {cr.listed([str(epoch + 1) for epoch in R0['best_epochs'][name]])} "
+             f"to {cr.listed([str(epoch + 1) for epoch in epochs])}" for name, epochs in R["best_epochs"].items() if epochs != R0["best_epochs"][name]]
+    return ", and " + cr.listed(moved) if moved else ", with the same best epochs in every run"
+
+
+def two_executions_text() -> str:
+    """What the earlier execution of the same experiment says about the size of a difference between the two depths."""
+    text = ("How far two executions of this experiment lie apart is shown by an earlier one. The same experiment with the same seeds, executed "
+            f"on {long_date(EARLIER_EXECUTION)} (notebook/results_{EARLIER_EXECUTION.isoformat()}.json), differs from Table 1 by up to "
+            f"{EXECUTION_SPREAD:.2f} cm⁻¹ in a cell of the table{moved_epochs_text()}. {REPEATED_EXECUTION} ")
+    if not BEYOND_SPREAD:
+        text += "The difference between two and four layers is within what the two executions differ by, in every family. "
+    else:
+        text += (f"The difference between two and four layers exceeds what the two executions differ by in "
+                 f"{cr.family_phrase(BEYOND_SPREAD)}" + (" only" if len(BEYOND_SPREAD) < len(ORDER) else "") + ". ")
+    if DEEPER_BETTER or DEEPER_WORSE:
+        text += (f"Its direction is the same in both executions in {count_word(len(SAME_DIRECTION)) if SAME_DIRECTION else 'none'} of the "
+                 f"{count_word(len(ORDER))} families. ")
+    return text
+
+
+def depth_text() -> str:
+    """Finding on the controlled change, read beside the earlier execution, with the trade-off and the notebook's sentence on what to keep."""
+    trade_off = (f"The trade-off is capacity against data: the deeper model has {PARAMS['4 layers']:,} parameters against "
+                 f"{PARAMS['baseline']:,}, {MORE_PARAMETERS:.0%} more to store and to train, for {SPLITS['train']} training molecules. ")
+    return (f"Depth: {DEPTH_VERDICT}. {depth_sides_text()}; the pair head's average precision is {AP['4 layers']:.2f} against "
+            f"{AP['baseline']:.2f}. " + two_executions_text() + trade_off + cr.configuration_to_keep(R))
+
+
+def unequal_lengths_text() -> str:
+    """Which model's runs the cap ended, when the two models were not trained equally long; empty otherwise."""
+    if len({count for count, _ in CAPPED_PER_MODEL.values()}) < 2:
+        return ""
+    parts = [f"{count_word(count) if count else 'none'} of the {count_word(total)} {cr.RUN_WORDS[name]} runs"
+             for name, (count, total) in CAPPED_PER_MODEL.items()]
+    return f" The cap ended {cr.listed(parts)}, so the two models were not trained equally long."
+
+
+def epochs_text() -> str:
+    """Finding on the training itself: whether early stopping or the epoch cap ended the runs, and what the curves show."""
+    first, last = min(BEST_EPOCHS) + 1, max(BEST_EPOCHS) + 1
+    curves = " " + cr.validation_note(R)
+    if N_RUNS == N_CAPPED:
+        return (f"Training: the cap ended every run. The best validation loss fell in epochs {first} to {last} of {R['epochs']}, counted from "
+                f"1, in all {count_word(N_RUNS)} runs (Figures 1 and 2), so early stopping with a patience of {cr.PATIENCE} epochs ended no run "
+                "and both models may be slightly under-trained. The comparison between them stays fair, because both ran under the same cap."
+                + curves)
+    if N_CAPPED == 0:
+        return (f"Training: early stopping ended every run. The best validation loss fell in epochs {first} to {last} of {R['epochs']}, "
+                "counted from 1 (Figures 1 and 2)." + curves)
+    return (f"Training: early stopping ended {count_word(N_RUNS - N_CAPPED)} of the {count_word(N_RUNS)} runs and the cap of {R['epochs']} "
+            f"epochs ended {count_word(N_CAPPED)}.{unequal_lengths_text()} The best validation loss fell in epochs {first} to {last}, counted "
+            f"from 1 (Figures 1 and 2); a best epoch within the last {cr.PATIENCE} of the cap means that run might have improved further."
+            + curves)
+
+
+def optimiser_text() -> str:
+    """Learning rate and batch size, each with what this experiment's own loss curves show of it."""
+    updates = math.ceil(SPLITS["train"] / BATCH_MOLECULES)
+    fell, steps = cr.training_fall_steps(R, "baseline")
+    first, best = cr.validation_fall(R, "baseline")
+    return (f"with a weight decay of 1e-2 and a learning rate of 1e-3, at which the baseline's training loss fell in {fell} of {steps} "
+            f"steps from one epoch to the next (Figure 1), and batches of {BATCH_MOLECULES} molecules, which give {updates} weight updates per "
+            f"epoch on the {SPLITS['train']} training molecules and brought the baseline's validation loss from {first:.1f} in the first epoch "
+            f"to {best:.1f} at its best")
+
 
 doc, TEMPLATE_FORMAT = summary_format.open_template(TEMPLATE)
 
 
-def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
+def para(text: str = "", bold: bool = False, center: bool = False, indent_first: bool = True) -> Paragraph:
     p = doc.add_paragraph()
     if center:
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if not indent_first:
         p.paragraph_format.first_line_indent = Pt(0)
-    r = p.add_run(text)
-    r.bold = bold
-    r.italic = italic
-    if size:
-        r.font.size = Pt(size)
+    p.add_run(text).bold = bold
     return p
 
 
-def heading(text):
+def heading(text: str) -> None:
     para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
-def figure(name, number, title, note="", width=6.0):
+def figure(name: str, number: int, title: str, note: str = "", width: float = summary_format.FIGURE_WIDTH_INCHES) -> None:
     summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
 
 
-def table(header, rows, number, title, note=""):
-    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
-
-
-def f1(x):
-    return "—" if x is None or x != x else f"{x:.1f}"
-
-
 # ---- title page (APA 7 student paper)
+TITLE = "Can a Transformer Learn How One Calculation of a Molecule's Vibrations Differs From Another? A Controlled Comparison of Encoder Depth"
 for _ in range(6):
     para(indent_first=False)
-TITLE = "Deep Learning Systems Analysis Report"
 para(TITLE, bold=True, center=True, indent_first=False)
-para("The ΔH model: a Transformer that predicts the family blocks of a Hessian correction", center=True, indent_first=False)
 para(indent_first=False)
 para("Frederic Petrignani", center=True, indent_first=False)
-para("Udacity AI Mastery Capstone — Module 05 (Deep Learning Systems)", center=True, indent_first=False)
+para("Udacity AI Mastery Capstone", center=True, indent_first=False)
+para("Deep Learning Systems: the course's Project 4 (my Module 05)", center=True, indent_first=False)
 para("Deep Learning Systems Analysis Report", center=True, indent_first=False)
-if QUICK:
-    para("PIPELINE CHECK — NOT A RESULT (quick mode: fewer epochs, one seed). This document exists to test the report builder; "
-         "the submission is produced from a full execution of the notebook.", bold=True, center=True, indent_first=False)
-doc.paragraphs[-1].add_run().add_break(WD_BREAK.PAGE)
-
+para("23 September 2026, revised 13 December 2026", center=True, indent_first=False)
+doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 para(TITLE, bold=True, center=True, indent_first=False)  # the template repeats the title above the text
+
 heading("Report Overview")
-para(f"This project asks whether a Transformer can learn, from the normal modes of a cheap density-functional Hessian alone, how that "
-     f"Hessian must be corrected towards a better level of theory — not mode by mode, but per family of vibrations as a block of shifts and "
-     f"couplings. The dataset is the project's own corpus of {R['n_molecules']} molecules ({R['n_modes_total']:,} modes) computed at two levels of "
-     f"theory on identical geometries (release {R['release']}). The model is an encoder-only Transformer over mode tokens with two output heads "
-     f"(Vaswani et al., 2017); its baseline has {R['parameters']['baseline']:,} parameters.")
-para("For a reader without chemistry: The colours at which a molecule absorbs infrared light follow from a table of spring stiffnesses between its atoms (the Hessian). A cheap calculation (DFT) gives that table with systematic errors; the expensive one (coupled cluster) gets it right but is affordable only for small molecules. This network learns the difference between the two tables from the molecule's structure and the cheap table, trained on a corpus of cheap-against-cheap differences and checked against the few expensive ones (the anchors). It is judged on molecules it never saw (hold-outs), per kind of vibration (family), in cm⁻¹ — a small unit of colour; the goal is a few cm⁻¹ where the cheap calculation is off by tens. Terms are defined in the glossary (https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).")
+para("I addressed a supervised learning problem on sequences: predicting, for every vibration of a molecule, how an inexpensive "
+     "quantum-chemical calculation of that vibration must be corrected to agree with a second calculation. The dataset is my own corpus of "
+     f"computed molecular force fields (release {RELEASE}), {R['n_modes_total']:,} samples (vibrations) in {R['n_molecules']} molecules, public in the "
+     f"submitted repository and in my planning repository on GitHub ({DATA_URL}). The model is an encoder-only Transformer (Vaswani et al., 2017) "
+     "implemented in PyTorch (Paszke et al., 2019), with two encoder layers in the baseline and four in the one controlled change. On "
+     f"{SPLITS['test']} test molecules the baseline learned how far the bands shift (ring in-plane vibrations: "
+     f"{f2(RMS['ring-ip']['baseline']['diag'])} cm⁻¹ against {f2(RMS['ring-ip']['zero']['diag'])} uncorrected), the couplings between "
+     f"vibrations were not learned, and {DEPTH_VERDICT}.")
+
+heading("For Readers Without Chemistry")
+para("A molecule absorbs infrared light at particular frequencies. Each is called a band, and its position is given in the unit cm⁻¹. The "
+     "positions follow from a table of spring stiffnesses between the molecule's atoms, the Hessian; each band belongs to one vibration of the "
+     "molecule (a normal mode). An inexpensive calculation gives that table with systematic errors. An expensive one, of the kind called coupled "
+     "cluster, is far more accurate but affordable only for small molecules. My capstone trains a network to predict the difference between "
+     "two such tables, so that the expensive calculation is needed for a few molecules only. In this project both tables are inexpensive ones, "
+     "two variants of density-functional theory (DFT) named B3LYP and ωB97X: such differences can be computed for hundreds of molecules, and "
+     "they show whether a difference of this kind can be learned at all. Every error of this experiment is therefore measured against another "
+     "calculation, not against a laboratory, on molecules the network never saw and per kind of vibration (a family: C–H stretch, C–H "
+     "out-of-plane bend, ring in-plane, other). The correction has two parts: how far each band shifts, and the couplings. A coupling says "
+     "how much two vibrations of the first calculation mix when the second calculation is used; it moves bands and shares intensity between "
+     "them.")
+para("This project follows the course's Project 3 (my Module 04), in which three models could not learn the mismatch between a published library "
+     f"of computed spectra and laboratory measurements: the mean absolute error went from {P3_ZERO:.2f} to {P3_BEST:.2f} cm⁻¹ at best. This "
+     "project learns a cleaner target, a difference between two calculations, which holds no measurement conditions and no wrongly paired "
+     f"bands. A one-page glossary accompanies the modules ({GLOSSARY}).")
 
 heading("Dataset and Task Description")
-para(f"Each molecule is a sequence of normal-mode tokens; a token carries the mode's frequency, its family, the shares of C, H, N and O in the "
-     f"motion, a localisation number, the out-of-plane share and twelve atom-environment classes — all from the cheap level (B3LYP/6-31G*). The "
-     f"target is the correction matrix K in the cheap-level mode basis, K_ij = L_iᵀ ΔH L_j / (2√(ω_i ω_j)) in cm⁻¹, with ΔH the difference between "
-     f"the ωB97X and B3LYP Hessians; its diagonal is the first-order band shift of each mode and its off-diagonal elements are the couplings "
-     f"between modes of one family. The release holds {MAN['n_molecules']} molecules with up to {MAN['max_modes']} modes each "
-     f"({', '.join(f'{FAM[k]} {v:,}' for k, v in MAN['mode_counts_per_family'].items())} modes); every input file is listed with its SHA-256 in the "
-     f"release manifest. The data are computed ab initio data produced by this project's corpus factory, "
-     f"public in this repository and, since 27 September 2026, in the plan's public GitHub repository; "
-     f"they are not synthetic in the sense of model-generated, not AI-generated, and not the PAHdb or NIST data of Modules 02–04. "
-     f"Splits are by molecule ({R['splits']['train']} training, {R['splits']['val']} validation, {R['splits']['test']} test), because the modes of one "
-     f"molecule are strongly correlated (Danchev, 2022, on reproducible workflows; the splitting rule was fixed in the recipe before training).")
+para(f"What the data represent. Each of the {R['n_molecules']} molecules was computed twice on the same geometry with the quantum-chemistry "
+     "program psi4: its Hessian at the B3LYP/6-31G* level and at the ωB97X/6-31G* level. The first calculation gives the molecule's "
+     f"vibrations and with them the input, one token of {MAN['d_in']} numbers per vibration: its frequency, its family, the shares of carbon, "
+     "hydrogen, nitrogen and oxygen in the motion, how localised and how far out of the molecular plane the motion is, and twelve classes for "
+     "the kinds of hydrogen and carbon atoms that move. The difference between the two Hessians gives the label: a correction matrix K in cm⁻¹ "
+     "in the basis of those vibrations. Its diagonal element K_ii is the first-order shift of band i, its shift before any coupling is taken "
+     "into account; an off-diagonal element K_ij is the coupling between vibrations i and j. The network predicts the family blocks: the parts "
+     "of K whose rows and columns are vibrations of one family.")
+para("Size. A sample is one vibration: a token with its row of the correction matrix as label, as every token carries its own label in the "
+     f"token-level labelling of text. Release {RELEASE} holds {R['n_modes_total']:,} samples in {R['n_molecules']} molecules of up to "
+     f"{MAN['max_modes']} vibrations each ({', '.join(f'{FAM[k]} {v:,}' for k, v in MAN['mode_counts_per_family'].items())}), above the "
+     f"course's minimum of 1,000 samples. The molecules are aromatic and have {min(ATOMS)} to {max(ATOMS)} atoms; {N_SUBSTITUTED} of them carry "
+     "one substituent on a ring system.")
+para("How the data support the task. A molecule is one sequence of tokens of variable length, and its labels are statements about pairs of "
+     "tokens, because the label of a vibration involves the other vibrations of the same molecule. Self-attention relates every token to every "
+     "other in one layer (Vaswani et al., 2017), which makes a Transformer the fitting model type.")
+para(f"Source. The data are public, in the submitted repository with a manifest of checksums and at {DATA_URL}. They are not synthetic: "
+     "they are the output of a quantum-chemistry program for real molecules, the kind of computed reference data this field publishes and "
+     "trains on, not drawn from a generative model and not AI-generated. They are not reused: my earlier capstone projects used NASA's PAH "
+     "database and laboratory spectra from NIST.")
+para(f"Split. The split is by molecule ({SPLITS['train']} for training, {SPLITS['val']} for validation, {SPLITS['test']} for testing, assigned "
+     "by a hash of the molecule's identifier), never by vibration. The vibrations of one molecule share that molecule's systematic difference, "
+     "so a split by vibration would place a molecule on both sides and reward memorising it; holding out whole groups is the appropriate "
+     "design for data with this structure (Roberts et al., 2017).")
 
 heading("Model Architecture and Design Decisions")
-para("The ΔH model has three parts. A token embedding maps the 23 mode features through a linear layer, GELU and LayerNorm to width 64 and "
-     "prepends two learned molecule tokens (charge and spin multiplicity), so that charged species can be added later without changing the "
-     "architecture. An encoder-only Transformer backbone (two layers, four heads, feed-forward width 256, dropout 0.1, pre-normalisation) lets every "
-     "mode attend to every other; self-attention is the natural operation for a set of variable size whose members interact in pairs, which is what "
-     "a coupling is (Vaswani et al., 2017). Two heads read the contextualised mode vectors: the block head takes a pair of vectors with their "
-     "frequencies and writes K_ij for every pair inside a family (diagonal and couplings together, the block rule of the recipe); the pair head "
-     "writes a logit for whether the pair carries a large correction. The loss is a squared error over the filled block elements plus a "
-     "class-weighted binary cross-entropy for the pair head; AdamW with learning rate 1e-3 and weight decay 1e-2, early stopping on the validation "
-     "loss, three seeds. A recurrent network would impose an order the modes do not have, and a convolution a locality in frequency that couplings "
-     "do not respect; the model is kept small because the corpus is hundreds of molecules and the physics is meant to sit in the tokens.")
-figure("figure2_baseline.png", 1, "Training and Validation Loss per Epoch for the Baseline")
+para(f"The baseline has three parts. The token embedding turns the {MAN['d_in']} numbers of a vibration into a vector of width 64 with a linear "
+     "layer, a GELU activation (Hendrycks & Gimpel, 2016), a second linear layer and a layer normalisation (Ba et al., 2016). Two learned "
+     "molecule tokens, for charge and spin multiplicity, join the sequence, so that ions can be added later without a change of architecture. No "
+     "positional encoding is added: the order of the vibrations in the sequence carries no information, and each token already carries its "
+     "frequency.")
+para("The backbone is an encoder-only Transformer (Vaswani et al., 2017) with two layers, four attention heads, a feed-forward width of 256 "
+     "and dropout of 0.1 (Srivastava et al., 2014). The normalisation is placed before each sub-layer, an arrangement whose gradients are "
+     "well-behaved at initialisation, so that it trains without the learning-rate warm-up that the original arrangement needs (Xiong et al., "
+     "2020). Self-attention suits the task because a coupling is a statement about two vibrations at once. A recurrent network reads its input "
+     "in an order and its result depends on that order, which the vibrations do not have, and a convolution would impose a locality in "
+     "frequency that couplings do not respect. An encoder alone is enough, because the output is one value per pair of input tokens and no new "
+     "sequence is generated.")
+para("Two output heads read the resulting vectors. The block head takes the vectors of two vibrations with their frequency difference and "
+     "writes K_ij in cm⁻¹ for every pair inside a family, the diagonal included: a regression, so its last layer is linear with no activation. "
+     "The pair head writes one logit per pair for 'this pair carries a large correction' (at least a tenth of the molecule's largest shift): a "
+     "binary classification. The loss is the mean squared error over the family-block elements plus a binary cross-entropy in which the rare "
+     "positive class is weighted by its rarity, the standard losses for a regression and for a binary classification (Goodfellow et al., "
+     f"2016). Training uses AdamW (Loshchilov & Hutter, 2019) {optimiser_text()}. Gradients are clipped at norm 1 (Pascanu et al., 2013), "
+     f"and a run lasts at most {R['epochs']} epochs, with early stopping on the validation loss (Prechelt, 1998) at a patience of "
+     f"{cr.PATIENCE} epochs. Each "
+     f"configuration is trained with {count_word(N_SEEDS)} seed{'s' if N_SEEDS > 1 else ''}"
+     + (", and the reported prediction is the mean over the resulting networks, an ensemble of networks that differ in their random "
+        "initialisation and in the order of the training data (Lakshminarayanan et al., 2017). " if N_SEEDS > 1 else ". ")
+     + f"The model is small on purpose ({PARAMS['baseline']:,} parameters): the corpus holds hundreds of molecules, not millions, and the "
+     "physics enters through the tokens, as features computed from the first calculation.")
+figure("figure2_baseline.png", 1, "Training and Validation Loss per Epoch for the Baseline", "One pair of curves per seed.",
+       width=LOSS_FIGURE_INCHES)
 
 heading("Experimental Comparison")
-para(f"Exactly one aspect was changed: the depth of the backbone, from two to four encoder layers ({R['parameters']['4 layers']:,} parameters "
-     f"against {R['parameters']['baseline']:,}); tokens, heads, width, dropout, optimiser, learning rate, batch size, epochs, early-stopping rule, splits "
-     f"and seeds were identical. The change is meaningful for this task because the block target couples every mode of a family with every other: "
-     f"one attention layer sees pairs, two layers see pairs of pairs. If the corrections are governed by longer chains of interaction, depth should "
-     f"help; if the tokens already carry what matters, a deeper model should only overfit on a corpus of this size. Both outcomes inform the "
-     f"pipeline's design, which is why the comparison was pre-registered in the recipe rather than chosen after the fact.")
-figure("figure3_4layers.png", 2, "Training and Validation Loss per Epoch for Four Layers")
+para(f"Exactly one aspect was changed: the depth of the backbone, from two to four encoder layers ({PARAMS['4 layers']:,} parameters against "
+     f"{PARAMS['baseline']:,}). Tokens, heads, width, dropout, optimiser, learning rate, batch size, epoch cap, early-stopping rule, split and "
+     "seeds were identical. The change is a meaningful one for this task. The label couples every vibration of a family with every other; one "
+     "attention layer relates pairs of vibrations, and each further layer relates what the layer below found. If the corrections are governed "
+     "by longer chains of interaction (a substituent changes a ring vibration, which changes a C–H bend), depth should help. If the tokens "
+     f"already carry what matters, the added layers only add parameters that fit the {SPLITS['train']} training molecules more closely without "
+     "a gain on unseen ones, the overfitting that dropout and early stopping are meant to limit (Goodfellow et al., 2016; Prechelt, 1998; "
+     "Srivastava et al., 2014). Each layer also adds parameters and computing time, so the answer matters for the design of the larger system. "
+     "Task, split, seeds and this one change were pre-registered, that is, written down before the first run.")
+figure("figure3_4layers.png", 2, "Training and Validation Loss per Epoch for Four Layers", "One pair of curves per seed.",
+       width=LOSS_FIGURE_INCHES)
 
 heading("Results and Interpretation")
-rows = []
-for k in ("ring-ip", "CH-oop", "CH-stretch", "other"):
-    rows.append([FAM[k], f1(rms[k]["zero"]["diag"]), f1(rms[k]["family-median"]["diag"]), f1(rms[k]["baseline"]["diag"]), f1(rms[k]["4 layers"]["diag"]),
-                 f1(rms[k]["zero"]["coup"]), f1(rms[k]["baseline"]["coup"]), f1(rms[k]["4 layers"]["coup"])])
-table(["Family", "Shifts: Zero rule", "Family median", "Baseline", "4 layers", "Couplings: Zero", "Baseline", "4 layers"], rows,
-      1, "Root-Mean-Square Error on the Test Molecules",
-      "In cm⁻¹. Band shifts are the diagonal of the block, couplings the off-diagonal.")
-para(f"Table 1 reads against two rules that need no learning. For the ring in-plane family the shifts come out at {f1(rms['ring-ip']['baseline']['diag'])} cm⁻¹ "
-     f"(baseline) and {f1(rms['ring-ip']['4 layers']['diag'])} (four layers) against {f1(rms['ring-ip']['zero']['diag'])} for no correction and "
-     f"{f1(rms['ring-ip']['family-median']['diag'])} for the family-median rule; for the C–H out-of-plane family {f1(rms['CH-oop']['baseline']['diag'])} and "
-     f"{f1(rms['CH-oop']['4 layers']['diag'])} against {f1(rms['CH-oop']['zero']['diag'])} and {f1(rms['CH-oop']['family-median']['diag'])}. The pair head reaches an "
-     f"average precision of {ap['baseline']:.2f} (baseline) and {ap['4 layers']:.2f} (four layers) against {ap['resonance-rule']:.2f} for the resonance-denominator "
-     f"rule. The interpretation the recipe allows: a learned block is worth reporting where it beats the family-median rule on held-out molecules, "
-     f"and the depth comparison is read on the same numbers — a deeper model that trains lower but tests no better has memorised the training "
-     f"molecules. The trade-off is capacity against the number of molecules; the learning-curve rule of the project (no verdict on tiny data) "
-     f"applies to every row of the table.")
-figure("fig4_test_errors.png", 3, "Test Error per Family for the Two Rules and the Two Configurations")
+para(f"The baseline learned the band shifts and did not learn the couplings, and {DEPTH_VERDICT}. Table 1 holds the execution of the "
+     f"notebook of {long_date(EXECUTED)}. Every number is a root-mean-square error on the {SPLITS['test']} test molecules against the ωB97X "
+     "calculation, read beside two rules that need no learning: the zero rule (no correction) and the family-median rule (every vibration "
+     "gets the median shift of its family in the training set, and no coupling).")
+rows = [[FAM[k], f2(RMS[k]["zero"]["diag"]), f2(RMS[k]["family-median"]["diag"]), f2(RMS[k]["baseline"]["diag"]), f2(RMS[k]["4 layers"]["diag"]),
+         f2(RMS[k]["zero"]["coup"]), f2(RMS[k]["baseline"]["coup"]), f2(RMS[k]["4 layers"]["coup"])] for k in ORDER]
+summary_format.add_table(doc, ["Family", "Shifts: Zero rule", "Family median", "Baseline", "4 layers", "Couplings: Zero", "Baseline", "4 layers"], rows,
+                         summary_format.Caption(1, "Root-Mean-Square Error on the Test Molecules",
+                                                "In cm⁻¹, against the ωB97X calculation. Band shifts are the diagonal of the block, couplings the "
+                                                "off-diagonal."))
+para(shifts_text())
+para(f"The couplings were not learned, and this is the specific behaviour of the model I did not expect. In every family both networks have the "
+     f"error of the zero rule to within {COUPLING_GAP:.2f} cm⁻¹ (ring in-plane: {RMS['ring-ip']['baseline']['coup']:.2f} for the baseline against "
+     f"{RMS['ring-ip']['zero']['coup']:.2f}; Figure 3, right-hand panel). A network that had learned part of the couplings would lie clearly "
+     "below the zero rule; these networks predict almost no coupling at all. The work that followed traced this to the way the target is "
+     "written, not to the size of the network (see What Followed). The pair head, which only has to say which pairs carry a large correction, "
+     f"does better than the physical rule it is compared with: an average precision of {AP['baseline']:.2f} against {AP['resonance-rule']:.2f} "
+     "for a rule that ranks the pairs of one family by how close their frequencies lie and gives every pair of two different families the "
+     "score zero. Average precision is the fitting metric when positives are rare (Saito & Rehmsmeier, 2015); a perfect ranking scores 1, so "
+     "this ranking is still weak.")
+para(depth_text())
+para(epochs_text())
+figure("fig4_test_errors.png", 3, "Test Error per Family for the Two Rules and the Two Configurations",
+       "Left: band shifts. Right: couplings. In cm⁻¹.")
 
 heading("Limitations and Risks")
-para(f"The corpus is small ({R['n_molecules']} molecules) and its target is a stand-in: the difference between two density functionals, not the "
-     f"coupled-cluster correction the pipeline ultimately needs; the model's licence therefore extends only to what is measured on real molecules "
-     f"by the rest of the plan. The family labels come from a rule on frequency and motion shares, so a mislabelled mode lands in the wrong block. "
-     f"With {R['splits']['test']} test molecules the metrics have wide confidence intervals, which is why three seeds and the two free rules are "
-     f"reported beside every number; the pair head's positives are rare and average precision is the appropriate but noisy metric. Early stopping "
-     f"on one validation split introduces a mild optimism. None of these is hidden: every number in this report is read from the notebook's result "
-     f"file by the script that builds it.")
+U1 = read_json(NB / "results_followup.json")
+need(U1["screen"]["above_100"] == 1 and U1["benzene_split"] == "train", "benzene is no longer the one faulty label, in the training split")
+para("Dataset. The target is a stand-in: the difference between two inexpensive calculations, not the correction towards the expensive one that "
+     f"the capstone is after. The corpus is small ({R['n_molecules']} molecules) and narrow (aromatic molecules of at most {max(ATOMS)} atoms), "
+     f"and every number of Table 1 rests on {SPLITS['test']} test molecules, without a confidence interval. One label was later found to be "
+     "faulty: the corpus Hessian of benzene, a training molecule, disagreed with a second calculation by up to "
+     f"{U1['benzene_check']['max_freq_disagreement_cm']:.0f} cm⁻¹ (see What Followed). The family of a vibration comes from a rule on its "
+     "frequency and motion, so a vibration that the rule misplaces is trained and scored in the wrong block.")
+cap_sentence = (f"The epoch cap ended {runs_phrase(N_CAPPED, N_RUNS)}, so the errors may be higher than the architecture allows; the audit of "
+                "the cap is reported in What Followed. " if N_CAPPED else "")
+seed_sentence = (f"The {count_word(N_SEEDS)} seeds are averaged into one prediction, so the spread between seeds is not shown; the one measure "
+                 f"of how far two executions lie apart is the earlier one, which differs by up to {EXECUTION_SPREAD:.2f} cm⁻¹. " if N_SEEDS > 1
+                 else "One seed was trained, so nothing is known about the spread between seeds. ")
+para("Architecture, training and evaluation. The target is written per pair of vibrations, a form in which the couplings were not learned, so "
+     "the model predicts band shifts only. " + cap_sentence + "One validation split serves both early stopping and the choice of the best "
+     "epoch, and the split is a single one, not a cross-validation. " + seed_sentence + "The band shifts are first-order shifts, not final "
+     "corrected frequencies, and the pair head's positives are rare, which makes its average precision a noisy number on so few molecules.")
 
 heading("Ethical and Responsible Use")
-para("The data are computed molecular properties with no personal information, and the code and data are released openly. The specific risk "
-     "of this model is silent overreach: a learned prior that tells an expensive measurement where to look can steer the measurement away from a "
-     "real feature it has never seen, and a downstream user of the corrected spectrum cannot tell. The project mitigates this in two ways: the "
-     "prior is licensed only where a prior-free check on a real molecule agrees with it, and the model's predictions are always printed beside the "
-     "free physical rule they must beat, in the spirit of documented model reporting (Mitchell et al., 2019). A second, smaller risk is energy: "
-     "the corpus behind the model costs days of computation, which is recorded per run in the project's cost ledger.")
+para("The data are computed properties of molecules and hold no personal information; code and data are released openly. The specific risk of "
+     "this model is misplaced trust. A corrected spectrum looks like the result of a better calculation, and its user cannot see where the "
+     f"network is outside the range it was trained on: aromatic molecules of at most {max(ATOMS)} atoms, a selection bias of the corpus. "
+     "Computed infrared spectra are used to identify molecules, for example in astronomical observations, and a correction that is wrong "
+     "without warning can support a wrong identification. In this report every prediction therefore stands beside the uncorrected calculation "
+     "and the two simple rules it must beat, and every error names its yardstick; a released model would carry a model card stating the kinds "
+     "of molecules it was trained and tested on (Mitchell et al., 2019). A second, smaller concern is the energy that computing consumes, "
+     "documented for the training of large language models (Strubell et al., 2019): here every label is a quantum-chemical calculation, and "
+     "enlarging the corpus repeats that computing cost.")
 
 heading("Future Improvements")
-para("With more time and data: the layer-A2 release of the corpus (200 further molecules, in production while this scaffold is written) and the "
-     "learning curve it allows; coupled-cluster labels from the pipeline's own thin decks in place of the functional-difference stand-in; a "
-     "second pre-registered controlled change on the tokens (environment classes on or off); and an uncertainty head so that the prior can say "
-     "where it does not know. The architecture's charge and multiplicity tokens are there for the cation rows the plan requires.")
+future = ["More molecules, and molecules of other kinds: larger ring systems, ions (the charge and multiplicity tokens exist for them) and other "
+          "substituents, with the error plotted against the number of training molecules to see whether the data or the model is the limit.",
+          "A target in local coordinates: the correction written per pair of nearby bonds and angles, so that a coupling belongs to a place in "
+          "the molecule and can be learned.",
+          "Labels from the expensive calculation for a small number of molecules, so that the network learns the correction the capstone is "
+          "after and not its stand-in."]
+if N_CAPPED:
+    future.insert(0, f"A longer epoch cap: the cap of {R['epochs']} epochs ended {runs_phrase(N_CAPPED, N_RUNS)}; the audit of the cap at a "
+                     "hundred epochs is reported in What Followed.")
+para("These are the next steps as seen from this experiment, with more time, data and computing resources; What Followed reports which of them "
+     "were since taken. " + " ".join(f"({number}) {step}" for number, step in enumerate(future, start=1)))
 
-FU = NB / "results_followup.json"
-if FU.exists():
-    U = json.load(open(FU, encoding="utf-8"))
-    heading("Addendum (23 September 2026): a corrupted target and the representation of the couplings")
-    para(f"After the run above, two findings were added to the notebook as follow-up cells (section 7), leaving sections 1–6 unchanged so that "
-         f"the change of understanding is visible. First, an independent analytic calculation of one molecule's Hessians (benzene, pyscf, same "
-         f"geometry) disagreed with the corpus finite-difference Hessian by up to {U['benzene_check']['max_freq_disagreement_cm']:.0f} cm⁻¹; a screen of all "
-         f"{U['screen']['n']} molecules on the sorted-pair functional shift found benzene as the only molecule above 100 cm⁻¹ (median {U['screen']['median_max_shift']:.0f}). "
-         f"The molecule's target was replaced by the second route (release {U['release_followup']}) and the baseline retrained with the identical "
-         f"protocol: ring-in-plane band-shift RMS {U['test_rms_diag_corrected']['ring-ip']['baseline_retrained']:.1f} cm⁻¹ against {U['test_rms_diag_corrected']['ring-ip']['zero']:.1f} for the zero rule "
-         f"(C–H out-of-plane {U['test_rms_diag_corrected']['CH-oop']['baseline_retrained']:.1f} against {U['test_rms_diag_corrected']['CH-oop']['zero']:.1f}); the result of the main run stands."
-         + (f" Second, a pre-registered learning curve on the same corpus showed that the couplings, which the model above predicts as zero, are learned once "
-            f"the target is expressed in local pairwise force-constant terms instead of the normal-mode basis: ring coupling error relative to the zero rule "
-            f"{U['e7']['ratio_a'][-1]:.2f} on the layer-A hold-out and {U['e7']['ratio_b'][-1]:.2f} on molecules of cores never seen in training at {U['e7']['sizes'][-1]} training molecules, "
-            f"with corrected-frequency errors of {U['e7']['corrected_freq_rms_a']:.1f} and {U['e7']['corrected_freq_rms_b']:.1f} cm⁻¹ against {U['e7']['zero_rule_a']:.0f} for no correction. "
-            f"The model of this report is kept as the pre-registered baseline; the pairwise local target is the design of the next version." if "e7" in U else ""))
-    para("What was learned: a target can be wrong and a model will faithfully fail on it, so every derived quantity now gets a second route before "
-         "it is trusted; and the network was not the limit — the representation was. Both findings, their predictions and their outcomes are dated in "
-         "the project's pre-registration notes.")
+heading("What Followed")
+U2 = read_json(NB / "results_followup2.json")
+U5 = read_json(NB / "results_followup5.json")
+E7, CC_NEAR, CC_WIDER = U1["e7"], U2["e8"]["pattern_c_cc"]["dH_residual_ratio"], U2["e8"]["pattern_d_cc_mask"]["dH_residual_ratio"]
+PAIR_MODEL = required(reads.record("E7_rungB_2026-09-23_analytic.json"), "the pair model in local coordinates")
+EQUIVARIANT = "E7_rungC_carried_kd_750_saved_2026-10-02"
+EQ = required(reads.record(f"{EQUIVARIANT}.json"), "the equivariant network on 750 molecules")
+eq_seen = required(reads.seed_mean(EQUIVARIANT, EQ["pool"], "a", "corrected_freq_rms"), "the equivariant network, test molecules")
+eq_new = required(reads.seed_mean(EQUIVARIANT, EQ["pool"], "b", "corrected_freq_rms"), "the equivariant network, unseen ring systems")
+eq_zero = required(reads.seed_mean(EQUIVARIANT, EQ["pool"], "a", "corrected_freq_rms_zero_rule"), "the equivariant network, no correction")
+eq_ratio = required(reads.seed_mean(EQUIVARIANT, EQ["pool"], "a", "coupling_ratio"), "the equivariant network, couplings")
+EQ_SET_ASIDE = {len(seed["inner_val_ids"]) for seed in EQ["curve"][str(EQ["pool"])]["per_seed"]}
+moved = max(abs(U5["test_rms"][k][m][part] - U5["test_rms_cap30"][k][m][part]) for k in U5["test_rms"] for m in U5["test_rms"][k]
+            for part in ("diag", "coup"))
+audit_epochs = [epoch + 1 for per_model in U5["best_epochs"].values() for epoch in per_model]
+need("equivariant" in EQ["model"] and E7["ratio_a"][-1] < 1 and eq_ratio < E7["ratio_a"][-1] and CC_WIDER < CC_NEAR < 0.5,
+     "a follow-up record no longer supports its sentence in 'What Followed'")
+need(PAIR_MODEL["readings"]["ratio_a_full"] == E7["ratio_a"][-1] and PAIR_MODEL["pool"] == E7["sizes"][-1],
+     "the pair model's record is not the one results_followup.json quotes")
+need(len(EQ_SET_ASIDE) == 1, "the equivariant network's seeds set aside different numbers of molecules for early stopping")
+need(max(audit_epochs) <= U5["epochs_cap"] - U5["patience"] and U5["test_rms_cap30"]["ring-ip"]["baseline"] == R0["test_rms"]["ring-ip"]["baseline"],
+     "the epoch-cap audit did not end by early stopping, or was not run against the execution the report names")
+para("The experiment left one thing open: the band shifts were learned, the couplings were not. The weeks that followed answered why. "
+     "The couplings had been written per pair of vibrations of the whole molecule, a form in which these networks did not learn them. Written "
+     "per pair of nearby bonds and angles, a coupling belongs to a place in the molecule, and it was learned. Three steps showed it. Steps "
+     "(1) and (3) are measured as above, ωB97X against B3LYP on molecules held out from training; step (2) is a property of one molecule, "
+     "benzene.")
+para("(1) The couplings can be learned in local coordinates. A small feed-forward network on pairs of nearby bonds and angles, trained on "
+     f"{E7['sizes'][-1]} molecules, brought the ring-coupling error on {len(PAIR_MODEL['holdout_a'])} test molecules to "
+     f"{E7['ratio_a'][-1]:.2f} of the zero rule's; the Transformer above stayed at the zero rule. (2) The correction is largely local. For "
+     "benzene, computed with coupled cluster (the expensive, far more accurate calculation), a pattern of nearby pairs leaves "
+     f"{CC_NEAR:.0%} of the root-mean-square of the correction matrix unexplained, and a wider pattern {CC_WIDER:.0%}. (3) An equivariant "
+     "network, one whose output turns with the molecule (Batzner et al., 2022), was trained with the local target on a pool of "
+     f"{EQ['pool']} molecules, {next(iter(EQ_SET_ASIDE))} of them set aside for early stopping. It reached {eq_seen:.1f} cm⁻¹ in corrected "
+     f"frequency against {eq_zero:.1f} uncorrected on {len(EQ['holdout_a'])} test molecules, and {eq_new:.1f} on {len(EQ['holdout_b'])} test "
+     f"molecules whose ring systems were absent from training; its ring-coupling error was {eq_ratio:.2f} of the zero rule's. This is the "
+     "route the capstone's network took.")
+SCREEN = read_json(HERE / "data" / "second_route" / "corpus_screen_2026-09-23.json")
+SCREENED = {row["id"] for row in SCREEN["rows"]}
+RELEASED = {m["id"] for m in MAN["molecules"]}
+need(len(SCREENED) == U1["screen"]["n"] and RELEASED <= SCREENED, "the screen's record is not the one results_followup.json counts")
+LEFT_OUT, OTHER_REASONS = {row[0] for row in MAN["skipped"]}, {row[1] for row in MAN["skipped"]} - {"imaginary"}
+need(SCREENED - RELEASED == LEFT_OUT and not OTHER_REASONS,
+     "the screened molecules outside the release are no longer the ones the release left out for an imaginary frequency")
+para(f"Two checks on the experiment itself. A screen of the {len(SCREENED)} molecules computed by then (this release holds the "
+     f"{len(RELEASED)} of them without an imaginary frequency) "
+     "for an unusually large difference between the two calculations flagged benzene alone above 100 cm⁻¹; "
+     f"computing benzene a second way confirmed that the corpus value was wrong, by up to {U1['benzene_check']['max_freq_disagreement_cm']:.0f} "
+     "cm⁻¹. With the label replaced and the baseline retrained, the ring in-plane error was "
+     f"{U1['test_rms_diag_corrected']['ring-ip']['baseline_retrained']:.1f} cm⁻¹, against {R0['test_rms']['ring-ip']['baseline']['diag']:.1f} "
+     f"before. And the epoch cap was audited at {U5['epochs_cap']}: the best epochs moved to {min(audit_epochs)}–{max(audit_epochs)}, early "
+     f"stopping ended every run, and no test error moved by more than {moved:.2f} cm⁻¹. The follow-ups were run {FOLLOWUP_PERIOD}; where "
+     f"one compares with this experiment it uses the execution of {long_date(EARLIER_EXECUTION)}, not the one of Table 1. Their dated record "
+     "is notebook/followups.ipynb, outside the graded experiment.")
 
-FU2 = NB / "results_followup2.json"
-if FU2.exists():
-    U2 = json.load(open(FU2, encoding="utf-8"))
-    heading("Addendum 2 (24 September 2026): the imaginary-mode molecules, and the coupled-cluster correction itself")
-    im = U2["imaginary_second_route"]; e8c = U2["e8"]["pattern_c_cc"]; e8d = U2["e8"]["pattern_d_cc_mask"]; e8p = U2["e8"]["pattern_c_proxy"]
-    para(f"Two further follow-up cells were added (notebook section 8). First, the second route was run for every molecule the release rule had dropped "
-         f"for an imaginary mode: of {im['n_read']} molecules read, {im['healed']} were healed (the finite-difference deck had flipped a soft substituent torsion; "
-         f"the analytic Hessian has it real) and {im['genuine']} are genuine saddle points of the optimised geometry. The release rule now reads the analytic "
-         f"frequencies where a second route exists; the baseline retrained on the resulting {U2['n_molecules']}-molecule release ({U2['release_followup2']}) gives a "
-         f"ring-in-plane band-shift RMS of {U2['test_rms_diag_229']['ring-ip']['baseline_retrained']:.1f} cm⁻¹ against {U2['test_rms_diag_229']['ring-ip']['zero']:.1f} for the zero rule "
-         f"(pair-head average precision {U2['pair_ap_229']:.3f}), within the seed scatter of the main run. Second, a CCSD(T)/cc-pVDZ Hessian of benzene was read "
-         f"with the same parameter-free projections as the DFT proxy: the real correction is {100 * (1 - e8c['dH_residual_ratio']):.0f} % inside the pairwise local pattern of "
-         f"section 7 and {100 * (1 - e8d['dH_residual_ratio']):.0f} % once pairs two bonds apart are added, and only then are its ring couplings recovered (ratio to the zero rule "
-         f"{e8d['ring_coupling_ratio']:.2f} against {e8c['ring_coupling_ratio']:.2f}; the proxy: {e8p['ring_coupling_ratio']:.2f} already at the smaller pattern). Verdict by the pre-registered rule: "
-         f"{U2['e8']['verdict']} — the coupled-cluster correction is local like the proxy, one bond further. For the mode-basis baseline of this report nothing changes, "
-         f"which is the finding; the pairwise local model of the next version gains one pair class.")
-    para("What was learned: a data-quality rule should be evidence per molecule rather than a blanket, the range-separated functional is the noisier "
-         "finite-difference route, and the real target is local like the stand-in. All numbers trace to the notebook's section 8 and the project's dated notes.")
-
-FU3 = NB / "results_followup3.json"
-if FU3.exists():
-    U3 = json.load(open(FU3, encoding="utf-8"))
-    heading("Addendum 3 (25 September 2026): how far the correction carries — across a molecule, across molecules, across size")
-    e9r2 = U3["e9"]["r2"]; e9r0 = U3["e9"]["r0"]; e9e = U3["e9"]["energy_only_r2"]; t10 = U3["e10"]; sz = U3["size_extrapolation"]; ns = [str(n) for n in sz["sizes"]]
-    para(f"Three further pre-registered readings were added (notebook section 9), none of which retrains the baseline. E9: with the parent core's correction block "
-         f"carried over and only the Hessian columns of the atoms within two bonds of the substituent probed ({100 * e9r2['column_fraction_mean']:.0f} % of the columns), the "
-         f"DFT–DFT correction of {U3['e9']['n']} substituted molecules comes back to {e9r2['corrected_freq_rms']:.1f} cm⁻¹ in corrected frequency (ring coupling ratio "
-         f"{e9r2['coupling_ratio']:.2f}; the substituent's own atoms alone, {100 * e9r0['column_fraction_mean']:.0f} % of the columns, {e9r0['corrected_freq_rms']:.1f} cm⁻¹); the energy-only "
-         f"variant that a local coupled-cluster method can measure gives {e9e['corrected_freq_rms']:.1f} cm⁻¹ when the near–far couplings come from the core. Verdict by the "
-         f"registered rule: {U3['e9']['verdict_r2']}. E10: the same neighbourhood block taken from the smallest host of the substituent and transplanted onto every other host "
-         f"gives {t10['registered']['corrected_freq_rms']:.2f} cm⁻¹ under the registered donor rule ({t10['verdict']}) and {t10['nearest_torsion']['corrected_freq_rms']:.2f} with a torsion-matched donor, "
-         f"against a ceiling of {t10['ceiling']['corrected_freq_rms']:.2f} with the receiver's own block; {len(t10['within_bars'])} of 15 substituent types are within the bars, the rotors "
-         f"(CH3, OCH3, SH, CONH2) are not. Size extrapolation: section 7's pair model trained on molecules of at most 26 atoms predicts the {sz['holdout_a']} molecules of 27–34 atoms at "
-         f"ring coupling ratio {sz['a'][ns[0]]['coupling_ratio']:.2f} → {sz['a'][ns[-1]]['coupling_ratio']:.2f} and corrected-frequency RMS {sz['a'][ns[0]]['corrected_freq_rms']:.1f} → "
-         f"{sz['a'][ns[-1]]['corrected_freq_rms']:.1f} cm⁻¹ for {sz['sizes'][0]} → {sz['sizes'][-1]} training molecules (within-size control {sz['b'][ns[-1]]['coupling_ratio']:.2f}, "
-         f"{sz['b'][ns[-1]]['corrected_freq_rms']:.1f}) — encouraging on the registered bars, at the edge on the ratio.")
-    para("What was learned: locality makes the labels additive across a molecule and, for rigid substituents, across molecules, so the price of an expensive label "
-         "scales with the environment rather than the molecule; small molecules teach large ones, more slowly than they teach each other; and the proof that the "
-         "network learns is a pre-registered learning curve, which started on the corpus's layer B the same morning. All numbers trace to notebook section 9 and the dated notes.")
-
-
-FU4 = NB / "results_followup4.json"
-if FU4.exists():
-    U4 = json.load(open(FU4, encoding="utf-8"))
-    heading("Addendum 4 (25 September 2026, later): controls — what the metrics measure, a floor, a withdrawn reading, and predictions on record")
-    sh = U4["shuffled"]; nz = U4["noise"]; sy = U4["symmetry"]; oa = U4["orbit_avg"]; pl = U4["power_law"]
-    pa = pl["E7 hold-out (a) bare parents"]
-    para(f"Notebook section 10 adds the controls of the proof (pre-registered as E11). A shuffled-label control keeps a ring coupling ratio above one ({sh['a']['control']:.2f} / "
-         f"{sh['b']['control']:.2f} against the real model's {sh['a']['real']:.2f} / {sh['b']['real']:.2f}), so that metric measures learning; the corrected-frequency RMS of the same "
-         f"control is {sh['a']['control_rms']:.1f} / {sh['b']['control_rms']:.1f} cm⁻¹ against {sh['a']['zero_rms']:.0f} for no correction — a floor reachable from class means alone, against "
-         f"which the real model's {sh['a']['real_rms']:.1f} / {sh['b']['real_rms']:.1f} is now read. The label noise was measured by two routes: a repeat spread of {nz['median_K']:.1f} cm⁻¹ "
-         f"on the diagonal (plateau bound {nz['plateau']:.1f}) and a within-orbit spread of {nz['target_orbit_spread_rigid']:.2f} of the coupling signal on {nz['n_rigid']} rigid molecules.")
-    para(f"One test was withdrawn: a symmetry-consistency statistic of {sy['coarse_model']:.2f} had been read as the model ignoring molecular symmetry, until the same statistic on the "
-         f"target gave {sy['coarse_target']:.2f} — the classes were too coarse. With true pair orbits the target is symmetric (benzene {sy['benzene']['target']:.3f}) and the model is at least "
-         f"as symmetric ({sy['orbit_model']:.3f} against {sy['orbit_target']:.3f}): its features are invariant scalars, so symmetry is built in rather than learned. The conclusion was "
-         f"withdrawn the same hour and the control became a project rule. A lever built on the same finding, training on orbit-averaged labels, failed its registered line "
-         f"({oa['pair_gain_pct']:+.1f} % on the per-pair error against −8 %; ratios {oa['ratio_a']:.2f} / {oa['ratio_b']:.2f} unchanged) and was dropped.")
-    para(f"Predictions on record for the layer-B learning curve, fitted on 45–175 molecules before that data existed: bare parents {pa['ring_coupling_ratio']['factor']:.2f}× per decade "
-         f"on the ratio ({pa['ring_coupling_ratio']['at1200']['point']:.2f} at 1,200 molecules) and {pa['corrected_freq_rms']['factor']:.2f}× on the corrected RMS "
-         f"({pa['corrected_freq_rms']['at1200']['point']:.1f} cm⁻¹), against a registered bar of 1.5× per decade. The weakest pair class on both hold-outs is the coupling between two bond "
-         f"primitives. What was learned: every metric needs a control that must fail; a consistency statistic without its target control is not a result; and predictions come before "
-         f"data, or the curve proves nothing. All numbers trace to notebook section 10 and the dated pre-registration.")
-FU5 = NB / "results_followup5.json"
-if FU5.exists():
-    U5 = json.load(open(FU5, encoding="utf-8"))
-    heading("Addendum 5 (28 September 2026): the epoch cap audited — decision 51")
-    rip, rip0 = U5["test_rms"]["ring-ip"], U5["test_rms_cap30"]["ring-ip"]
-    d_diag = max(abs(U5["test_rms"][F][m]["diag"] - U5["test_rms_cap30"][F][m]["diag"]) for F in U5["test_rms"] for m in U5["test_rms"][F]
-                 if U5["test_rms"][F][m]["diag"] == U5["test_rms"][F][m]["diag"])
-    para(f"The runs of 23 September chose their best epochs at {U5['best_epochs_cap30']['baseline']} (baseline) and {U5['best_epochs_cap30']['4 layers']} (four layers) under a cap "
-         f"of {U5['epochs_cap_before']}, i.e. against the cap. On 27 September the project made early stopping a rule for every trained model (a validation split, a patience, "
-         f"the best epoch recorded; a best epoch within 10 % of the cap means the run is repeated). Notebook section 11 applies the rule to this module: both configurations "
-         f"trained again with the cap at {U5['epochs_cap']} and everything else unchanged. Best epochs {U5['best_epochs']['baseline']} and {U5['best_epochs']['4 layers']}; "
-         f"ring-in-plane band shifts {rip['baseline']['diag']:.1f} / {rip['4 layers']['diag']:.1f} cm⁻¹ against {rip0['baseline']['diag']:.1f} / {rip0['4 layers']['diag']:.1f}; pair-head average "
-         f"precision {U5['pair_ap']['baseline']:.2f} / {U5['pair_ap']['4 layers']:.2f} against {U5['pair_ap_cap30']['baseline']:.2f} / {U5['pair_ap_cap30']['4 layers']:.2f}. The largest movement of any "
-         f"test error is {d_diag:.2f} cm⁻¹: the cap was binding on the epoch count, not on the numbers, and the comparison of the main report stands. No best epoch sits within "
-         "10 % of the new cap, so the rule is satisfied. The earlier sections are kept as run; the audit is appended, because the change of practice is part of what the module shows.")
-
-
-
-def required(value, what: str):
-    """A follow-up number the report quotes; its record must exist (the notebook may say 'running', the report may not)."""
-    if value is None:
-        raise SystemExit(f"Addendum 6: the record for {what} is missing in out/")
-    return value
-
-
-def addendum6() -> None:
-    """Sections 12-12.6 of the notebook (1-10 October 2026): the rung-C network, the targets per family, clean labels, the pairing fix."""
-    heading("Addendum 6 (1–10 October 2026): the floor was the target, coverage per scaffold, targets per family, clean labels")
-    bounds = required(reads.record("rungC_target_bound_holdouts_2026-10-01.json"), "the target bounds")["bounds"]
-    net175 = required(reads.seed_mean("E7_rungC_lever1b_f_proj_175_2026-10-01", 175), "the network at 175")
-    pair175 = required(reads.pair_model_mean("E7_rungB_f_175_2026-10-01", 175), "the pair model at 175")
-    c24 = "E7_rungC_carried_kd_750_saved_2026-10-02"
-    c24a, c24b = required(reads.seed_mean(c24, 750), "chain 24"), required(reads.seed_mean(c24, 750, "b"), "chain 24 (b)")
-    c24w = required(reads.seed_mean(c24, 750, "a", "corrected_freq_rms"), "chain 24 ω")
-    zero = required(reads.cc_transfer("T3_cc_transfer", "zero_rule", family="ring-ip"), "the CC transfer, zero rule").values()
-    tuned = required(reads.cc_transfer("T3_cc_transfer", "network_alpha", family="ring-ip"), "the CC transfer, network").values()
-    para(f"Notebook section 12 opens a new model and a new question. Every model of sections 7–11 had stopped at a ring-coupling ratio of about 0.42 on "
-         f"the hold-out of unseen scaffolds. Measured before any training, the target itself explained it: reconstructed on the pairs the model could "
-         f"express (internal coordinates at most one bond apart), the true correction already leaves {bounds['d:projected']['a']['coupling_ratio']:.2f} of the "
-         f"ring couplings, and with pairs up to three bonds apart only {bounds['f:projected']['a']['coupling_ratio']:.2f}. On that wider support an "
-         f"equivariant network (rung C: the geometry in, the correction per pair of internal coordinates out) reached {net175:.2f} against {pair175:.2f} for "
-         f"the hand-feature pair model at 175 molecules, and kept improving where the pair model did not: at 750 molecules, three seeds, "
-         f"{c24a:.2f} on hold-out (a) and {c24b:.2f} on the never-seen scaffolds of hold-out (b), with a corrected-frequency error of {c24w:.1f} cm⁻¹ — "
-         f"the first registered target of the project met. Tuned on three coupled-cluster anchors and read on the fourth, the same network brings an unseen "
-         f"anchor's in-plane frequencies from {min(zero):.0f}–{max(zero):.0f} cm⁻¹ to {min(tuned):.1f}–{max(tuned):.1f} cm⁻¹.")
-    full = required(reads.coverage_parent("control620_2026-10-02", "phenanthrene"), "the coverage control")
-    without = required(reads.coverage_parent("noring3_2026-10-02", "phenanthrene"), "the coverage ablation")
-    some = required(reads.coverage_parent("ring3keep25_2026-10-03", "phenanthrene"), "the coverage with 31 children")
-    benz_full = required(reads.coverage_parent("control620_2026-10-02", "benzene"), "the coverage control, benzene")
-    benz_without = required(reads.coverage_parent("noring3_2026-10-02", "benzene"), "the coverage ablation, benzene")
-    para(f"Section 12.3 asked why the error grows with the ring skeleton: are large skeletons harder, or does the training pool hold too few of them? "
-         f"Taking the 123 substituted three-ring molecules out of the pool moved the phenanthrene parent of the hold-out from {full:.2f} to {without:.2f}, "
-         f"while benzene stayed at {benz_full:.2f}–{benz_without:.2f}; keeping 31 of them brought it back to {some:.2f}. Coverage, not difficulty: a "
-         f"scaffold family is covered by a few dozen of its substituted children, which became the project's rule for composing a pool (decision 52).")
-    c24f = required(reads.family_read(c24), "chain 24 per family").per_family
-    floor = required(reads.record("rungC_family_floor_ceiling_2026-10-03.json"), "the family floors")["floor_median"]
-    r34 = required(reads.record("read_chain34_analytic_2026-10-05.json"), "chain 34 on analytic labels")
-    fd34, an34 = r34["record"]["a"], r34["results"]["a"]
-    h34 = required(reads.hinge_low_mode_mean("rungC_low_modes_noise_c34_analytic_2026-10-05.json"), "the hinge molecules, chain 34")
-    h36 = required(reads.hinge_low_mode_mean("rungC_low_modes_noise_c36_analytic_2026-10-07.json"), "the hinge molecules, chain 36")
-    comp = required(reads.record("composite_test2_benzene_2026-10-06.json"), "benzene's composite anchor")["results"]
-    fams = " / ".join(FAM[f] for f in reads.FAMILIES)
-    under = sum(c24f[f] <= reads.FAMILY_LINE_CM for f in reads.FAMILIES)
-    para(f"Sections 12.4–12.5 replaced the all-mode average by one number per family of vibrations (decision 53: every family under 3 cm⁻¹). Read "
-         f"that way the target of 12.2 was met by {under} families of {len(reads.FAMILIES)} ({fams}: "
-         + " / ".join(f"{c24f[f]:.2f}" for f in reads.FAMILIES)
-         + f" cm⁻¹). Two numbers no training can move were measured first, the noise of the finite-difference labels and the head's own ceiling; the "
-         f"C–H out-of-plane number lay inside its label noise ({floor['CH-oop']:.2f} cm⁻¹), so it could not be read. Graded against exact "
-         f"analytic labels instead, the carried model of the time (chain 34) gives "
-         + " / ".join(f"{an34[f]['mean']:.2f}" for f in reads.FAMILIES)
-         + " cm⁻¹ against "
-         + " / ".join(f"{fd34[f]:.2f}" for f in reads.FAMILIES)
-         + f" on the finite-difference labels: three families under the line, the out-of-plane miss was the ruler. The 'other' family — mostly soft, "
-         f"low-frequency modes — is the one left; a registered test gave the network an input for the hinge between rings that its five worst molecules "
-         f"share, and it did not help (low-mode error {h34:.2f} → {h36:.2f} cm⁻¹). The anchors' own ruler moved too: benzene's CCSD(T) anchor in the small "
-         f"cc-pVDZ basis sits {comp['dz']['ring-ip']:.1f} cm⁻¹ from the larger-basis result in the ring in-plane family, further than the cheap B3LYP start "
-         f"({comp['low']['ring-ip']:.1f}); the small-basis anchor plus the basis step measured with MP2 brings it to {comp['comp']['ring-ip']:.1f}, and every "
-         f"anchor since is kept in a registry with its level (decision 62).")
-    m = required(reads.matched_pairing_means(), "the matched-pairing read")
-    para(f"Section 12.6 corrects a number of section 12.2. The band-height read-out paired the bands of two spectra in order of position; where a bright "
-         f"and a dark band swap places between the two levels, a bright band was compared with a dark one. Paired by the shape of the motion instead, the "
-         f"height error is {m['intensity_rel_rms_matched']:.2f} against {m['intensity_rel_rms_zero_rule_matched']:.2f} without correction (sorted: "
-         f"{m['intensity_rel_rms']:.2f} against {m['intensity_rel_rms_zero_rule']:.2f}): the network still halves it, but the baseline had been overstated "
-         f"twofold. The spectrum overlap ({m['spectrum_overlap']:.2f} against {m['spectrum_overlap_zero_rule']:.2f}) did not depend on the pairing.")
-    para("What was learned: measure the bound of the target before blaming a model, read accuracy per family rather than in one average, check the "
-         "ruler — the labels and the anchors — before the network, and keep a corrected number beside the one it replaces. The sections are appended "
-         "in the notebook with their dates; the earlier sections stand as run.")
-
-
-addendum6()
-
+heading("Use of AI Assistance")
+para("All code and text of this module, this report included, were written with Claude (Anthropic), an AI assistant, under my direction. I "
+     "typed none of the code by hand. What is mine: the question, the choice of the data, the decisions along the way, and the review of the "
+     "code, the outputs and the text. Every number in this report is read from a result file by the script that builds it, and the text was "
+     "revised against the notebook's actual outputs.")
 
 heading("References")
-refs = [
-    "Danchev, V. (2022). Reproducible data science with Python: An open learning resource. Journal of Open Source Education, 5(56), 156. https://doi.org/10.21105/jose.00156",
-    "Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., & Gebru, T. (2019). Model cards for model reporting. In Proceedings of the Conference on Fairness, Accountability, and Transparency (pp. 220–229). ACM. https://doi.org/10.1145/3287560.3287596",
-    "Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., & Polosukhin, I. (2017). Attention is all you need. In Advances in Neural Information Processing Systems 30 (pp. 5998–6008). https://arxiv.org/abs/1706.03762",
-    "Williams, N. J., Kabalan, L., Stojanovic, L., Zólyomi, V., & Pyzer-Knapp, E. O. (2025). Hessian QM9: A quantum chemistry database of molecular Hessians in implicit solvents. Scientific Data, 12, 9. https://doi.org/10.1038/s41597-024-04361-2",
-]
-for r in refs:
-    p = para(r, indent_first=False)
+# In-text citation -> the reference. Both directions are checked: every source listed is cited, and every citation in the text is listed.
+REFS = {
+    "Ba et al., 2016":
+        "Ba, J. L., Kiros, J. R., & Hinton, G. E. (2016). Layer normalization (arXiv:1607.06450). arXiv. https://arxiv.org/abs/1607.06450",
+    "Batzner et al., 2022":
+        "Batzner, S., Musaelian, A., Sun, L., Geiger, M., Mailoa, J. P., Kornbluth, M., Molinari, N., Smidt, T. E., & Kozinsky, B. (2022). "
+        "E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials. Nature Communications, 13(1), Article 2453. "
+        "https://doi.org/10.1038/s41467-022-29939-5",
+    "Goodfellow et al., 2016":
+        "Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT Press. https://www.deeplearningbook.org",
+    "Hendrycks & Gimpel, 2016":
+        "Hendrycks, D., & Gimpel, K. (2016). Gaussian error linear units (GELUs) (arXiv:1606.08415). arXiv. https://arxiv.org/abs/1606.08415",
+    "Lakshminarayanan et al., 2017":
+        "Lakshminarayanan, B., Pritzel, A., & Blundell, C. (2017). Simple and scalable predictive uncertainty estimation using deep ensembles. "
+        "Advances in Neural Information Processing Systems, 30. "
+        "https://proceedings.neurips.cc/paper/2017/hash/9ef2ed4b7fd2c810847ffa5fa85bce38-Abstract.html",
+    "Loshchilov & Hutter, 2019":
+        "Loshchilov, I., & Hutter, F. (2019). Decoupled weight decay regularization. International Conference on Learning Representations "
+        "(ICLR 2019). https://arxiv.org/abs/1711.05101",
+    "Mitchell et al., 2019":
+        "Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., & Gebru, T. (2019). Model cards "
+        "for model reporting. In Proceedings of the Conference on Fairness, Accountability, and Transparency (pp. 220–229). ACM. "
+        "https://doi.org/10.1145/3287560.3287596",
+    "Pascanu et al., 2013":
+        "Pascanu, R., Mikolov, T., & Bengio, Y. (2013). On the difficulty of training recurrent neural networks. Proceedings of the 30th "
+        "International Conference on Machine Learning, Proceedings of Machine Learning Research, 28(3), 1310–1318. "
+        "https://proceedings.mlr.press/v28/pascanu13.html",
+    "Paszke et al., 2019":
+        "Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., Killeen, T., Lin, Z., Gimelshein, N., Antiga, L., Desmaison, A., "
+        "Kopf, A., Yang, E., DeVito, Z., Raison, M., Tejani, A., Chilamkurthy, S., Steiner, B., Fang, L., . . . Chintala, S. (2019). PyTorch: An "
+        "imperative style, high-performance deep learning library. Advances in Neural Information Processing Systems, 32. "
+        "https://proceedings.neurips.cc/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html",
+    "Prechelt, 1998":
+        "Prechelt, L. (1998). Early stopping — but when? In G. B. Orr & K.-R. Müller (Eds.), Neural networks: Tricks of the trade (pp. 55–69). "
+        "Springer. https://doi.org/10.1007/3-540-49430-8_3",
+    "Roberts et al., 2017":
+        "Roberts, D. R., Bahn, V., Ciuti, S., Boyce, M. S., Elith, J., Guillera-Arroita, G., Hauenstein, S., Lahoz-Monfort, J. J., Schröder, B., "
+        "Thuiller, W., Warton, D. I., Wintle, B. A., Hartig, F., & Dormann, C. F. (2017). Cross-validation strategies for data with temporal, "
+        "spatial, hierarchical, or phylogenetic structure. Ecography, 40(8), 913–929. https://doi.org/10.1111/ecog.02881",
+    "Saito & Rehmsmeier, 2015":
+        "Saito, T., & Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers "
+        "on imbalanced datasets. PLOS ONE, 10(3), Article e0118432. https://doi.org/10.1371/journal.pone.0118432",
+    "Srivastava et al., 2014":
+        "Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., & Salakhutdinov, R. (2014). Dropout: A simple way to prevent neural networks "
+        "from overfitting. Journal of Machine Learning Research, 15(56), 1929–1958. https://jmlr.org/papers/v15/srivastava14a.html",
+    "Strubell et al., 2019":
+        "Strubell, E., Ganesh, A., & McCallum, A. (2019). Energy and policy considerations for deep learning in NLP. In Proceedings of the 57th "
+        "Annual Meeting of the Association for Computational Linguistics (pp. 3645–3650). Association for Computational Linguistics. "
+        "https://doi.org/10.18653/v1/P19-1355",
+    "Vaswani et al., 2017":
+        "Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., & Polosukhin, I. (2017). Attention is all you "
+        "need. Advances in Neural Information Processing Systems, 30. "
+        "https://proceedings.neurips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html",
+    "Xiong et al., 2020":
+        "Xiong, R., Yang, Y., He, D., Zheng, K., Zheng, S., Xing, C., Zhang, H., Lan, Y., Wang, L., & Liu, T. (2020). On layer normalization in the "
+        "Transformer architecture. Proceedings of the 37th International Conference on Machine Learning, Proceedings of Machine Learning "
+        "Research, 119, 10524–10533. https://proceedings.mlr.press/v119/xiong20b.html",
+}
+# A citation in the text: 'Name et al., 2017', 'Name & Name, 2016' or 'Name, 1998' (a line break of the source inside it is a space here).
+CITATION = re.compile(r"[A-Z][A-Za-zÀ-ž-]+(?: et al\.| & [A-Z][A-Za-zÀ-ž-]+)?, \d{4}")
+BODY = "\n".join(p.text for p in doc.paragraphs)
+need(list(REFS) == sorted(REFS), "the references are not in alphabetical order")
+UNLISTED = sorted(set(CITATION.findall(BODY)) - set(REFS))
+need(not UNLISTED, f"cited in the text but not in the reference list: {UNLISTED}")
+for citation, reference in REFS.items():
+    need(citation in BODY, f"the reference {citation} is not cited in the text")
+    p = para(reference, indent_first=False)
     p.paragraph_format.left_indent = Inches(0.5)
     p.paragraph_format.first_line_indent = Inches(-0.5)
 
 summary_format.apply_template_format(doc, TEMPLATE_FORMAT)
 doc.save(str(OUT_DOCX))
 print("written", OUT_DOCX)
-if QUICK:
-    print("quick-mode results: no PDF (the docx carries the banner)")
-    sys.exit(0)
 ps = f'''$w = New-Object -ComObject Word.Application; $w.Visible = $false
 $d = $w.Documents.Open("{OUT_DOCX}"); $d.SaveAs2("{OUT_DOCX.with_suffix('.pdf')}", 17); $d.Close(); $w.Quit()'''
 subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
 print("pdf:", OUT_DOCX.with_suffix(".pdf").exists())
-if OUT_DOCX.with_suffix(".pdf").exists():
-    shutil.copyfile(OUT_DOCX.with_suffix(".pdf"), OUT_COPY)
-    print("copy:", OUT_COPY.name)
