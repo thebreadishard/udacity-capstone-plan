@@ -16,18 +16,18 @@ seven are planned and developed in the capstone's planning repository,
 ## Project description
 
 A statistical analysis of laboratory infrared band positions of polycyclic aromatic hydrocarbons
-(PAHs) measured in two ways: frozen in an argon matrix at 10 K (NASA's PAHdb experimental library)
+(PAHs) measured in two ways: frozen in an argon matrix near 10 K (NASA's PAHdb experimental library)
 and as a hot vapour (NIST Chemistry WebBook gas-phase records). The analytical question, fixed in
 `PRE_REGISTRATION.md` before any matrix band was paired with a gas peak: **is the offset between a
 band's matrix position and its gas-phase position zero, per band family?** The answer feeds the
 capstone, whose own predictions will later be compared with laboratory measurements such as these.
 
 *For readers without chemistry:* a molecule's infrared spectrum is the list of frequencies at which it absorbs infrared light (positions, in the unit
-cm⁻¹) and how strongly (intensities). Laboratories measure these spectra in two ways: with the molecules frozen into solid argon at −263 °C (a
-*matrix*), which is precise but can shift the positions slightly, or as a hot vapour (*gas phase*), which is closer to the conditions in space but
+cm⁻¹) and how strongly (intensities). Laboratories measure these spectra in two ways: with the molecules frozen into solid argon at about −263 °C (a
+*matrix*), which is precise but can shift the positions slightly, or as a hot vapour (*gas phase*), which is free of a surrounding solid but
 blurrier. This module asks, for each kind of vibration (a *band family*), whether the two agree, because the capstone's own predictions will later be compared
 with such measurements. The statistical test is a rank test (Wilcoxon) that asks whether the offsets are centred on zero without assuming a bell curve; the Holm
-correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be checked more finely than that without saying which kind of measurement it is compared with. Checks added after the result (the notebook's last section, not pre-registered) leave the sign of the offset and its pooled size in place, estimate from one benzene record that about 1 cm⁻¹ of it may belong to the gas records, and show that the rejection within single families rests on a few pairs. The data cannot say how much of the offset is due to the argon and how much to the heat. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
+correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be checked more finely than that without saying which kind of measurement it is compared with. Checks added after the result (the notebook's last section, not pre-registered) leave the sign of the offset and its pooled size in place, find in one benzene record no sign of a wavenumber error of the gas records beyond about 1.4 cm⁻¹, and show that the rejection within single families rests on a few pairs. The data cannot say how much of the offset is due to the heat; the argon's part shows only for naphthalene, on three of four bands. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
 
 **What I built:** a notebook with descriptive statistics, three visual models and one pre-registered
 hypothesis test (`notebook/analysis.ipynb`), and the Statistical Analysis Report
@@ -36,7 +36,7 @@ matrix–gas pairs the notebook reads were made by a builder script that stays i
 (see *Where the data come from* below).
 
 **Dataset:** `notebook/bands_lab.csv`, 4,218 rows × 31 columns — every band of the PAHdb
-*experimental* library v3.10 (https://www.astrochemistry.org/pahdb/experimental/3.10, 84 species,
+*experimental* library v3.10 (https://www.astrochemistry.org/pahdb/experimental/3.10, 84 entries,
 3,896 bands) plus the peaks of eight gas-phase NIST Chemistry WebBook records
 (https://webbook.nist.gov/chemistry/, six molecules: five PAHs and benzene) and four more benzene bands from NIST's quantitative infrared record of benzene (0.125 cm⁻¹ resolution; the rows with role `R0 scoreboard` in the table). The pairs used by the test are in `notebook/pairs_matrix_gas.csv` (74 rows).
 These are laboratory measurements, publicly available before this capstone started, not synthetic, not
@@ -76,7 +76,7 @@ All code and text of this module — the notebook, the scripts that made its tab
 ## Files
 
 - `PRE_REGISTRATION.md` — the frozen test form (committed alone, before the join was computed).
-- `notebook/analysis.ipynb` — Load · Descriptive statistics · Visual models · Hypothesis test · Summary.
+- `notebook/analysis.ipynb` — Load · Descriptive statistics · Visual models · Hypothesis test · Checks added after the result · Summary.
 - `notebook/bands_lab.csv` — the dataset: one row per laboratory band (4,218 rows × 31 columns).
 - `notebook/pairs_matrix_gas.csv` — the matrix–gas pairs formed under the pre-registered rule.
 - `notebook/test_results.json` — the test output the report's table is built from.

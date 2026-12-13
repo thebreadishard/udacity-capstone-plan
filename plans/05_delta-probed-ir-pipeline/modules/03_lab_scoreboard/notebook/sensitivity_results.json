@@ -341,7 +341,16 @@
   "spearman": 0.4091061856437356,
   "p": 0.0012943738923026742,
   "spearman_nearest": 0.17031473749930154,
-  "p_nearest": 0.19716606686886273
+  "p_nearest": 0.19716606686886273,
+  "spearman_without_moved": 0.32335902429835,
+  "p_without_moved": 0.015060535180202788,
+  "n_without_moved": 56
+ },
+ "holm_seven_pairs": {
+  "n_families": 3,
+  "p_min": 0.015625,
+  "holm_registered": 0.046875,
+  "holm_nearest": 0.0625
  },
  "matrix_bands_ch_stretch_per_molecule": [
   1,

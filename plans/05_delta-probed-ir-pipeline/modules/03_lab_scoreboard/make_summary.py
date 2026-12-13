@@ -29,7 +29,7 @@ OUT_COPY = HERE / "module_summary.pdf"
 # ---------------- numbers (read, not typed)
 df = pd.read_csv(NB / "bands_lab.csv")
 pairs = pd.read_csv(NB / "pairs_matrix_gas.csv")
-T = json.load(open(NB / "test_results.json", encoding="utf-8"))
+T = json.loads((NB / "test_results.json").read_text(encoding="utf-8"))
 S = json.loads((NB / "sensitivity_results.json").read_text(encoding="utf-8"))
 V_NEAREST, V_CLEAN, V_BOTH = (S["variants"][k] for k in ("nearest band, all pairs", "pre-registered rule, without doubtful peaks",
                                                           "nearest band, without doubtful peaks"))
@@ -39,6 +39,14 @@ CAL = [row["series_minus_cell"] for row in S["benzene_calibration"]]
 ORIGINS = S["naphthalene_origins"]
 TWO = S["naphthalene_two_records"]
 POSITION = S["position_below_2000"]
+SEVEN = S["holm_seven_pairs"]
+WORDS = {2: "two", 3: "three", 4: "four"}
+if POSITION["p_without_moved"] >= 0.05 or POSITION["spearman_without_moved"] >= POSITION["spearman"]:
+    raise SystemExit("the report says the trend with position is weaker but present without the pairs the two pairings treat "
+                     "differently; sensitivity_results.json says otherwise")
+if not SEVEN["holm_registered"] < 0.05 <= SEVEN["holm_nearest"]:
+    raise SystemExit("the report says the seven-pair families' adjusted p-value crosses 0.05 between the two pairings; "
+                     "sensitivity_results.json says otherwise")
 if POSITION["spearman"] <= 0 or POSITION["p"] >= 0.05 or POSITION["p_nearest"] < 0.05 or S["matrix_bands_ch_stretch_per_molecule"] != [1, 1, 1, 1]:
     raise SystemExit("the report says the offset grows with position below 2,000 cm⁻¹ under the registered pairing and not with the nearest "
                      "band, and that the library has one C–H stretch band for each of the four molecules; sensitivity_results.json says otherwise")
@@ -136,18 +144,18 @@ para(TITLE, bold=True, center=True, indent_first=False)
 
 heading("Overview")
 para("I analysed laboratory infrared band positions of polycyclic aromatic hydrocarbons (PAHs) measured in two "
-     "ways: frozen in an argon matrix at 10 K and as a hot vapour. The dataset combines the NASA Ames PAH IR "
+     "ways: frozen in an argon matrix near 10 K and as a hot vapour. The dataset combines the NASA Ames PAH IR "
      "Spectroscopic Database's experimental library, version 3.10 (https://www.astrochemistry.org/pahdb/experimental/3.10; "
      "Mattioda et al., 2020), with gas-phase records of the NIST Chemistry WebBook (https://webbook.nist.gov/chemistry/; "
      "Linstrom, 1997). The question is whether the offset between a band's matrix position and its gas-phase position is zero "
-     "within each band family. A band family is the set of bands in one part of the wavenumber scale, named after the kind of "
+     "within each band family: the set of bands in one part of the wavenumber scale, named after the kind of "
      "motion that dominates there, such as the stretching of the carbon–hydrogen bonds. The answer matters because my larger "
      "capstone project computes band positions and will later compare them with laboratory measurements, so it must know how "
      "far two kinds of measurement differ from each other.")
 heading("For Readers Without Chemistry")
 para("For a reader without chemistry: a molecule's infrared spectrum is the list of frequencies at which it absorbs infrared light (its band "
      "positions, given in the unit cm⁻¹) and how strongly. Laboratories measure such spectra in two ways: with the molecules frozen into solid "
-     "argon at 10 K, which is precise but can shift the positions slightly, or as a hot vapour, which is closer to the conditions in space but "
+     "argon near 10 K (a matrix), which is precise but can shift the positions slightly, or as a hot vapour, which is free of a surrounding solid but "
      "blurrier. This report asks, for each kind of vibration (a band family), whether the two agree. The test used is a rank test that asks whether the "
      "offsets are centred on zero without assuming a bell-shaped distribution, with a correction for asking the question "
      "once for each of the six families that have enough pairs. "
@@ -159,7 +167,7 @@ para(f"Each row of the dataset is one laboratory band: its position in wavenumbe
      f"where the source documents them, the signal-to-noise ratio and width of gas-phase peaks, two uncertainty columns "
      f"(resolution term and centroid precision) and a frequency-range family label. The table has {n_rows:,} rows and "
      f"{n_cols} columns: {n_matrix:,} matrix bands from {n_matrix_entries} PAHdb entries, {n_gas} gas-phase peaks from "
-     f"{n_gas_records} records of {n_gas_species} molecules — benzene among them, whose four bands come from a quantitative cell spectrum "
+     f"{n_gas_records} records of {n_gas_species} molecules — benzene among them, four of whose bands come from a quantitative cell spectrum "
      f"(Chu et al., 1999) and are counted in the {n_gas}. "
      f"A second file holds the {n_pairs} matrix–gas pairs for the four neutral PAHs present on both sides (naphthalene, "
      f"anthracene, pyrene, chrysene), {n_prim} of them against the primary gas record of each molecule. The key variables "
@@ -182,13 +190,15 @@ para("Hypothesis test. The offsets are paired differences of a few observations 
      "normal distribution and with occasional outliers from mismatched pairs, so I used the Wilcoxon signed-rank test "
      "(Wilcoxon, 1945), a rank-based test for paired data whose null hypothesis is that the differences are distributed "
      "symmetrically about zero. It assumes the pairs within a family are exchangeable and the differences are measured on a "
-     "scale where ranking is meaningful; it does not assume normality. Because several families are tested at once, the "
+     "scale where ranking is meaningful; it does not assume normality. It also treats the pairs as independent, which holds only "
+     "approximately here (see the limitations). Because several families are tested at once, the "
      "significance level α = 0.05 is applied with the Holm–Bonferroni step-down correction over the families tested (Holm, 1979), "
      "and a family with fewer than "
      "six pairs cannot reach α under the exact two-sided test and is reported as inconclusive by construction rather than "
-     "tested. A pooled test over all primary pairs is reported as a declared secondary result. All of this — the species, "
+     "tested. A pooled test over all primary pairs is reported as a declared secondary result, and Table 1 gives a percentile bootstrap "
+     "interval of each family's median (10,000 resamples; Efron, 1979). All of this — the species, "
      "the peak definition, the ±20 cm⁻¹ largest-intensity one-to-one matching rule, the test, α, the correction and the "
-     "minimum group size — was written down and committed before the join was computed, so that no choice could be tuned "
+     "minimum group size — was written down and committed before the pairing was computed, so that no choice could be tuned "
      "on the outcome; Lusa et al. (2024) frame initial data analysis as informing, and where necessary documenting changes "
      "to, a plan that already exists, and no change was needed here. The notebook is rebuilt and executed by a script, so "
      "the figures and the test come from the same tables every time (Danchev, 2022).")
@@ -199,23 +209,27 @@ heading("Results")
 para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) and is densest between about 700 and 1,650 cm⁻¹; "
      f"the gas records cover the same range and add weak features above 1,650 cm⁻¹, including peaks near 2,350 and above "
      f"3,500 cm⁻¹ that are most likely residual atmospheric carbon dioxide and water in the gas records and have no matrix "
-     f"counterpart (Figure 1). The benzene record of the same collection also shows weak humps, too wide to be bands of benzene, "
+     f"counterpart (Figure 1). The four primary gas records belong to one collection of the WebBook, the NIST/EPA vapour-phase collection: "
+     f"naphthalene and anthracene were measured by Sadtler Research Laboratories, with no instrument stated in the records, pyrene and chrysene "
+     f"with a gas-chromatograph infrared detector at NIST. The collection's benzene record, of the same origin as the naphthalene and anthracene "
+     f"records, also shows weak humps, too wide to be bands of benzene, "
      f"near 1,230 and between about 1,620 and 1,720 cm⁻¹, ranges in which the PAH records have paired peaks; they are taken up "
      f"in the checks at the end of this section. "
      f"The gas records differ sharply in quality: the stated resolution is 8 cm⁻¹ for "
-     f"the six gas-chromatograph records against 0.125 cm⁻¹ for the quantitative benzene cell record, while the centroid "
+     f"the six records of that collection against 0.125 cm⁻¹ for the quantitative benzene cell record, while the centroid "
      f"precision from the signal-to-noise is small (median {u_c_med:.2f} cm⁻¹ among the primary pairs). The resolution, not "
      f"the noise, limits what these records can show. Resolution is the width below which neighbouring peaks merge; the centre "
      f"of a separate peak is usually located far more finely (below 1 cm⁻¹ for {n_fine} of the {n_prim} pairs), and random error "
      f"from blur would scatter the offsets to both sides of zero, so an offset smaller than the resolution is not random "
      f"scatter when nearly all pairs share its sign ({n_above} of {n_prim} do); a one-sided calibration error of the gas records "
-     f"is not excluded by that. One estimate of its size exists: the benzene record of the same collection lies "
+     f"is not excluded by that. A check added after the result bears on it: the collection's benzene record lies "
      f"{abs(cal_below[-1]):.2f} to {abs(cal_below[0]):.2f} cm⁻¹ below NIST's benzene record at 0.125 cm⁻¹ resolution on three bands and "
-     f"{max(CAL):.2f} cm⁻¹ above it on the fourth (Chu et al., 1999), heat and resolution included. That is the direction of the "
-     f"offset, so about 1 cm⁻¹ of the offset may belong to the gas records; it is one record, not a bound. "
+     f"{max(CAL):.2f} cm⁻¹ above it on the fourth (Chu et al., 1999), heat and resolution included. Differences of that size can arise from heat and from the "
+     f"8 cm⁻¹ resolution alone, so the record gives no sign of a wavenumber error larger than that and nothing that could be "
+     f"subtracted from the offset; it is one record, of the same origin as two of the four. "
      f"The pre-registered plan asked for both precisions beside every offset in the report; that table of "
      f"{n_prim} rows is in the notebook, with the counts of unmatched gas peaks and matrix bands.")
-para(f"Of the eight families, {n_tested} have at least six pairs and were tested. In each of them the median offset is positive: "
+para(f"Of the eight families that have pairs, {n_tested} have at least six pairs and were tested. In each of them the median offset is positive: "
      f"the matrix position lies above the hot gas-phase position (Figure 2, Table 1). The test rejects a zero offset in "
      f"{n_reject} of the {n_tested}, with medians from {med_lo:+.2f} to {med_hi:+.2f} cm⁻¹ and Holm-adjusted p-values from "
      f"{ph_lo:.3f} to {ph_hi:.3f}. The C–H stretch (n = {int(untested[untested.family=='CH-stretch'].n.iloc[0])}) and the "
@@ -226,7 +240,7 @@ para(f"Of the eight families, {n_tested} have at least six pairs and were tested
      f"; Figure 3), and naphthalene's secondary column against the 245 °C record gives a median of {sec['median']:+.2f} cm⁻¹ "
      f"(n = {sec['n']}). {share8:.0%} of the primary offsets lie within ±8 cm⁻¹, the gas resolution.")
 figure("fig2_delta_by_family.png", 2, "Offset Between Matrix and Gas-Phase Band Positions per Band Family",
-       "The offset is Δ = ν(matrix, 10 K) − ν(gas, hot vapour), for the primary pairs of four PAHs. The grey band is ±8 cm⁻¹, the gas resolution.")
+       "The offset is Δ = ν(matrix) − ν(gas, hot vapour), for the primary pairs of four PAHs. The grey band is ±8 cm⁻¹, the gas resolution.")
 rows = []
 for _, r in fam.sort_values("median").iterrows():
     if r.status == "tested":
@@ -236,7 +250,8 @@ for _, r in fam.sort_values("median").iterrows():
 table(["Family", "n", "Median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "Decision at α = 0.05"], rows,
       1, "Pre-Registered Wilcoxon Signed-Rank Test of a Zero Matrix−Gas Offset per Family",
       "Primary pairs. A family with fewer than six pairs (n < 6) was not tested; neither that nor a failure to reject would be "
-      "evidence of a zero offset. "
+      "evidence of a zero offset. For those two families the bootstrap interval is the range of their four and five offsets and "
+      "covers less than 95 %. "
       "Families are ranges of the wavenumber scale named after the dominant motion: CH = carbon–hydrogen, CC = ring carbons, "
       "ip and oop = bending in and out of the molecule's plane, skeletal = the whole frame.")
 figure("fig3_delta_vs_position.png", 3, "Offset of Every Pair Against Its Gas-Phase Position, by Species",
@@ -246,42 +261,51 @@ para(f"Checks added after the result. None of what follows was pre-registered; t
      f"First, the matching rule: in {S['moved_pairs']} of the {n_prim} primary pairs a weaker matrix band lies nearer to the gas peak "
      f"than the most intense one, and these are the largest offsets of the overtone / combination region. Paired with the nearest "
      f"band instead, every tested family keeps a positive median ({V_NEAREST['median_low']:+.2f} to {V_NEAREST['median_high']:+.2f} cm⁻¹; "
-     f"the nearest band gives the smallest possible offset by construction, so this is the cautious variant), "
+     f"the nearest band gives the smallest possible offset by construction, so this variant is a lower bound, not a better pairing), "
      f"the pooled median is {V_NEAREST['median']:+.2f} cm⁻¹ with {V_NEAREST['above_zero']} of {V_NEAREST['n']} offsets above zero "
      f"(pooled p = {V_NEAREST['pooled_p']:.1e}), but the test rejects a zero offset in only {V_NEAREST['families_rejected']} of the "
      f"{V_NEAREST['families_tested']} families after the Holm correction (largest adjusted p = {V_NEAREST['p_holm_high']:.3f}). "
-     f"Second, doubtful gas peaks: whether the PAH records carry the humps of the benzene record cannot be told from their peak lists. "
+     f"Only three pairs of one family changed. The other families drop out because the correction ties the families together: "
+     f"{WORDS[SEVEN['n_families']]} families have seven pairs, for which the smallest attainable p-value is {SEVEN['p_min']:.4f}, and their "
+     f"adjusted p-value moves from {SEVEN['holm_registered']:.3f} to {SEVEN['holm_nearest']:.4f} once the overtone / combination "
+     f"region no longer ranks among the strongest. "
+     f"Second, doubtful gas peaks: the peak lists of the PAH records contain broad features of their own (wider than 200 cm⁻¹), and the "
+     f"spectra were not inspected band by band. "
      f"As a precaution, with thresholds that are one choice among several, the {S['doubtful_pairs']} primary pairs whose gas peak lies "
      f"within 4 cm⁻¹ of a maximum of such a hump or is itself wider than 100 cm⁻¹ were set aside; that leaves the medians positive "
      f"({V_CLEAN['median_low']:+.2f} to {V_CLEAN['median_high']:+.2f} cm⁻¹) with {V_CLEAN['families_rejected']} of "
      f"{V_CLEAN['families_tested']} families rejecting; with both changes together {V_BOTH['families_rejected']} of "
      f"{V_BOTH['families_tested']} reject (pooled p = {V_BOTH['pooled_p']:.1e}). The sign of the offset and its pooled size are therefore "
-     f"stable (pooled median {min(pooled_medians):+.2f} to {max(pooled_medians):+.2f} cm⁻¹ across the variants; family medians from "
+     f"stable against these choices of pairing (pooled median {min(pooled_medians):+.2f} to {max(pooled_medians):+.2f} cm⁻¹ across the variants; "
+     f"family medians from "
      f"{min(family_lows):+.2f} to {max(family_highs):+.2f} cm⁻¹), while its significance within single families at α = 0.05 rests on a few pairs. "
      f"Third, for naphthalene the position of "
      f"the cold, isolated molecule is known from rotationally resolved spectra for four bands (Chawananon et al., 2022). Against those "
      f"band origins the matrix positions lie {signed(min(matrix_shift))} to {signed(max(matrix_shift))} cm⁻¹ away, above the origin by more "
-     f"than 1 cm⁻¹ on {n_raised} of the four bands (Table 2): there the part of the argon is visible. The hot-gas positions of the primary "
+     f"than 1 cm⁻¹ on {n_raised} of the four bands and by more than 2 cm⁻¹ on {sum(v > 2 for v in matrix_shift)} (Table 2; the library's resolution "
+     f"is 0.9 cm⁻¹): there the part of the argon is visible. The hot-gas positions of the primary "
      f"record lie below the origin on all four ({signed(min(gas_shift))} to {signed(max(gas_shift))} cm⁻¹), but on {n_within_cal} of them by "
      f"no more than the benzene difference above, and the second hot record disagrees with the first by up to {records_apart:.2f} cm⁻¹ on "
      f"these bands; over the {TWO['n']} bands paired with both, the primary record lies a median of "
      f"{abs(TWO['median_primary_minus_secondary']):.2f} cm⁻¹ below the secondary ({TWO['below_zero']} of {TWO['n']}). "
      f"The part of the heat can therefore not be read from these records. Fourth, below 2,000 cm⁻¹ the offset grows with the band position "
      f"under the pre-registered pairing (Spearman ρ = {POSITION['spearman']:.2f}, p = {POSITION['p']:.3f}, n = {POSITION['n']}) but not "
-     f"with the nearest band (ρ = {POSITION['spearman_nearest']:.2f}, p = {POSITION['p_nearest']:.2f}), so that trend rests on the same "
-     f"three pairs. In Table 1 the low-frequency family has the lowest median of the families below 2,000 cm⁻¹ and the overtone / "
+     f"with the nearest band (ρ = {POSITION['spearman_nearest']:.2f}, p = {POSITION['p_nearest']:.2f}); without the three pairs that the "
+     f"two pairings treat differently it is weaker but present (ρ = {POSITION['spearman_without_moved']:.2f}, "
+     f"p = {POSITION['p_without_moved']:.3f}, n = {POSITION['n_without_moved']}), so the trend leans on those pairs without resting "
+     f"on them alone. In Table 1 the low-frequency family has the lowest median of the families below 2,000 cm⁻¹ and the overtone / "
      f"combination region the highest; the five families between them have medians of {middle.min():+.2f} to {middle.max():+.2f} cm⁻¹ without a steady rise.")
 table(["Band", "Origin (cm⁻¹)", "Matrix − origin", "Hot gas, primary − origin", "Hot gas, secondary − origin"],
       [[r["mode"], f"{r['origin']:.2f}", signed(r["matrix_minus_origin"]), signed(r["primary_gas_minus_origin"]), signed(r["secondary_gas_minus_origin"])]
        for r in ORIGINS],
       2, "Naphthalene: Matrix and Hot-Gas Positions Against Rotationally Resolved Band Origins",
-      "Differences in cm⁻¹. Origins from Chawananon et al. (2022), Table 1. Primary is the gas-chromatograph record, secondary the "
+      "Differences in cm⁻¹. Origins from Chawananon et al. (2022), Table 1. Primary is the record of the NIST/EPA vapour-phase collection, secondary the "
       "245 °C Coblentz record; a dash means the record has no paired peak there. Added after the result; not pre-registered.")
 
 heading("Interpretation for a Non-Technical Audience")
 para("Chemists measure the infrared \"fingerprint\" of a molecule in two very different ways. In one, the molecule is "
-     "trapped in a block of frozen argon at ten degrees above absolute zero; in the other, it is a hot gas flowing "
-     "through a heated tube. The fingerprint lines should be almost the same, but not exactly: the frozen argon nudges "
+     "trapped in a block of frozen argon at about ten degrees above absolute zero; in the other, it is a hot vapour. "
+     "The fingerprint lines should be almost the same, but not exactly: the frozen argon nudges "
      "them a little, and heat moves them as well. I asked a simple question with a rule written down in advance: "
      "when the same line is measured both ways, is the difference zero on average? For four molecules and about sixty "
      "lines, the answer is no. The frozen-argon lines sit consistently a little higher — by about three to six units on "
@@ -290,8 +314,11 @@ para("Chemists measure the infrared \"fingerprint\" of a molecule in two very di
      "within several single groups the statistical certainty rests on a few lines. Part of the reason is known. In a hot molecule many slow "
      "vibrations are already in motion, which loosens its bonds a little and lowers its lines, some more than others: "
      "Joblin et al. (1995) measured a lowering of about 0.01 to 0.03 units per degree in hot naphthalene and pyrene "
-     "vapour, depending on the line. If that rate held over a few hundred degrees it would amount to several units, "
-     "a size comparable to what is found here. The argon atoms around a trapped molecule shift its lines too, by "
+     "vapour, depending on the line. For coronene-type molecules the lowering departs from a straight line only below roughly 200 K "
+     "(Pech et al., 2002), so over a few hundred degrees it amounts to several units, "
+     "a size comparable to what is found here. An independent measurement points the same way: for pyrene vapour at 570 K, "
+     "recorded at a resolution of 1 cm⁻¹, Joblin et al. (1994) found every line below 1,700 cm⁻¹ lower than in a neon matrix at 4 K, "
+     "by 1 to 8 units, and attributed the difference mostly to temperature. The argon atoms around a trapped molecule shift its lines too, by "
      "amounts that differ from line to line (Hudgins & Sandford, 1998). The offset is small, but it is larger than the accuracy my "
      "larger project aims for, so knowing it, and knowing that it is systematic rather than random, is what this "
      "analysis was for. For one molecule a finer yardstick exists: for four lines of naphthalene the position of the cold, free molecule "
@@ -301,16 +328,25 @@ para("Chemists measure the infrared \"fingerprint\" of a molecule in two very di
      "how much of the difference is due to the heat.")
 
 heading("Limitations and Potential Bias")
-para("Limitations of the dataset. The gas-phase records that could be paired are gas-chromatograph spectra reported at a "
+para(f"Limitations of the dataset. The gas-phase records that could be paired are vapour-phase library spectra (two measured with a "
+     f"gas-chromatograph infrared detector, two without a stated instrument) reported at a "
      "stated 8 cm⁻¹ resolution on a 4 cm⁻¹ grid, so an individual position is coarse even though the systematic offset "
-     "is resolved; the quantity measured is the offset between the sources as they exist — a 10 K matrix against a hot "
+     "is resolved; the quantity measured is the offset between the sources as they exist — a cold argon matrix against a hot "
      "vapour whose temperature the records do not state — and not the matrix shift at equal temperature; only four "
      "molecules carry the result; and the matrix library reports band lists rather than spectra, so its own centroid "
      "precision is not measurable here. The maximum of a band in a hot vapour is the top of an unresolved envelope of rotational and "
      "hot-band structure and need not coincide with the band's origin, so the centroid precision quoted in this report says how "
      "finely that maximum is located given the noise, not how accurately a band centre is known. In the C–H stretch region the library lists one band per "
-     "molecule where spectra of cold molecules resolve many lines (Maltseva et al., 2015, 2016), so the four pairs there compare one "
-     "blended feature with another. Matrix shifts of 0–15 cm⁻¹ relative to the gas phase are the published order of "
+     "molecule where spectra of cold molecules resolve many bands (Maltseva et al., 2015, 2016), so each of the four pairs there sets one "
+     "library entry against one unresolved maximum. The lowering by heat is among the largest in the C–H stretch (Joblin et al., 1995; "
+     "Pech et al., 2002), so the near-zero median of those four pairs is not what heat alone would give; it may reflect the pairing "
+     "rather than the molecules. The library takes anthracene's bands "
+     f"({int(by_species.loc['anthracene', 'count'])} of the {n_prim} pairs) from Hudgins and Allamandola (1995), and the dataset carries no "
+     "temperature or resolution for them; 10 K and 0.9 cm⁻¹ are documented for the other three molecules (Hudgins & Sandford, 1998), "
+     "so the pre-registration's '10 K' holds for anthracene only as far as that paper bears it out, which was not checked. "
+     "The pre-registration and the dataset's own labels call all four primary gas records gas-chromatograph records with a hot light pipe; "
+     "the records themselves state that instrument for pyrene and chrysene only. Matrix shifts "
+     "of 0–15 cm⁻¹ relative to the gas phase are the published order of "
      "magnitude for these molecules (Hudgins & Sandford, 1998), the same order of size as the offsets found. Gas-phase "
      "measurements on cold, isolated molecules exist for the same four molecules: in the C–H stretch region for all four "
      "(Maltseva et al., 2015, 2016) and below 2,000 cm⁻¹ for naphthalene and anthracene only, at a bandwidth of about 1 % "
@@ -325,7 +361,7 @@ para(f"Potential sources of bias. The matching rule pairs each gas peak with the
      f"band can sit in a neighbouring family. The four gas records come from one collection and the bands "
      f"of one molecule are not independent: an offset "
      f"belonging to a record would move all families together, so the six rejections are not six independent confirmations and the "
-     f"pooled p-value overstates the evidence. At the level of molecules the result is four of four, which a sign test cannot call "
+     f"pooled p-value overstates the evidence. At the level of molecules the result is four of four, which a sign test, added after the result, cannot call "
      f"significant (two-sided, p = 0.125). Finally, there is an interest to declare: my capstone's own "
      f"predictions will later be compared with laboratory measurements such as these, which is why the analysis was pre-registered "
      f"and why every constant is printed with the tables rather than chosen later.")
@@ -342,10 +378,15 @@ REFS = [
  "Article 064301. https://doi.org/10.1063/5.0096777",
  "Chu, P. M., Guenther, F. R., Rhoderick, G. C., & Lafferty, W. J. (1999). The NIST quantitative infrared database. Journal of Research of the National Institute of Standards and Technology, 104(1), 59–81. https://doi.org/10.6028/jres.104.004",
  "Danchev, V. (2022). Reproducible data science with Python: An open learning resource. Journal of Open Source Education, 5(56), Article 156. https://doi.org/10.21105/jose.00156",
+ "Efron, B. (1979). Bootstrap methods: Another look at the jackknife. The Annals of Statistics, 7(1), 1–26. https://doi.org/10.1214/aos/1176344552",
  "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65–70. https://www.jstor.org/stable/4615733",
+ "Hudgins, D. M., & Allamandola, L. J. (1995). Infrared spectroscopy of matrix-isolated polycyclic aromatic hydrocarbon cations. 3. The "
+ "polyacenes anthracene, tetracene, and pentacene. The Journal of Physical Chemistry, 99(22), 8978–8986. https://doi.org/10.1021/j100022a007",
  "Hudgins, D. M., & Sandford, S. A. (1998). Infrared spectroscopy of matrix isolated polycyclic aromatic hydrocarbons. 1. PAHs containing two to four rings. The Journal of Physical Chemistry A, 102(2), 329–343. https://doi.org/10.1021/jp9834816",
  "Joblin, C., Boissel, P., Léger, A., d'Hendecourt, L., & Défourneau, D. (1995). Infrared spectroscopy of gas-phase PAH molecules. "
  "II. Role of the temperature. Astronomy and Astrophysics, 299, 835–846. https://ui.adsabs.harvard.edu/abs/1995A&A...299..835J",
+ "Joblin, C., d'Hendecourt, L., Léger, A., & Défourneau, D. (1994). Infrared spectroscopy of gas-phase PAH molecules. "
+ "I. Role of the physical environment. Astronomy and Astrophysics, 281, 923–936. https://ui.adsabs.harvard.edu/abs/1994A&A...281..923J",
  "Lemmens, A. K., Rap, D. B., Thunnissen, J. M. M., Mackie, C. J., Candian, A., Tielens, A. G. G. M., Rijs, A. M., & Buma, W. J. (2019). "
  "Anharmonicity in the mid-infrared spectra of polycyclic aromatic hydrocarbons: Molecular beam spectroscopy and calculations. Astronomy & "
  "Astrophysics, 628, Article A130. https://doi.org/10.1051/0004-6361/201935631",
@@ -362,6 +403,8 @@ REFS = [
  "Mattioda, A. L., Hudgins, D. M., Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta "
  "Saborido, G., & Allamandola, L. J. (2020). The NASA Ames PAH IR Spectroscopic Database: The laboratory spectra. The Astrophysical Journal "
  "Supplement Series, 251(2), Article 22. https://doi.org/10.3847/1538-4365/abc2c8",
+ "Pech, C., Joblin, C., & Boissel, P. (2002). The profiles of the aromatic infrared bands explained with molecular carriers. "
+ "Astronomy & Astrophysics, 388(2), 639–651. https://doi.org/10.1051/0004-6361:20020416",
  "Wilcoxon, F. (1945). Individual comparisons by ranking methods. Biometrics Bulletin, 1(6), 80–83. https://doi.org/10.2307/3001968",
 ]
 for ref in REFS:
