@@ -205,7 +205,12 @@ para("Limitations of the dataset. The gas-phase records that could be paired are
      "vapour whose temperature the records do not state — and not the matrix shift at equal temperature; only four "
      "molecules carry the result; and the matrix library reports band lists rather than spectra, so its own centroid "
      "precision is not measurable here. Matrix shifts of 0–15 cm⁻¹ relative to the gas phase are the published order of "
-     "magnitude for these molecules (Hudgins & Sandford, 1998), which is consistent with what was found.")
+     "magnitude for these molecules (Hudgins & Sandford, 1998), which is consistent with what was found. Gas-phase "
+     "measurements on cold, isolated molecules exist for the same four molecules: in the C–H stretch region for all four "
+     "(Maltseva et al., 2015, 2016) and below 2,000 cm⁻¹ for naphthalene and anthracene only, at a bandwidth of about 1 % "
+     "of the frequency (Lemmens et al., 2019); they were not part of this dataset. Pairing the matrix bands with those "
+     "cold positions, under a rule fixed in advance, would remove most of the temperature difference and is the natural "
+     "next analysis, within the limits of that coverage and resolution.")
 para(f"Potential sources of bias. The matching rule pairs each gas peak with the most intense matrix band within "
      f"±20 cm⁻¹; where more than one candidate existed ({n_multi} of {n_prim} primary pairs) a different choice would "
      f"change that pair's offset, and the rule was fixed in advance precisely so that this choice could not be made with "
@@ -224,12 +229,25 @@ page_break()
 heading("References")
 REFS = [
  "Chu, P. M., Guenther, F. R., Rhoderick, G. C., & Lafferty, W. J. (1999). The NIST quantitative infrared database. Journal of Research of the National Institute of Standards and Technology, 104(1), 59–81. https://doi.org/10.6028/jres.104.004",
- "Danchev, V. (2022). Reproducible data science with Python: An open learning resource. Journal of Open Source Education, 5(56), 156. https://doi.org/10.21105/jose.00156",
+ "Danchev, V. (2022). Reproducible data science with Python: An open learning resource. Journal of Open Source Education, 5(56), Article 156. https://doi.org/10.21105/jose.00156",
  "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65–70. https://www.jstor.org/stable/4615733",
  "Hudgins, D. M., & Sandford, S. A. (1998). Infrared spectroscopy of matrix isolated polycyclic aromatic hydrocarbons. 1. PAHs containing two to four rings. The Journal of Physical Chemistry A, 102(2), 329–343. https://doi.org/10.1021/jp9834816",
+ "Lemmens, A. K., Rap, D. B., Thunnissen, J. M. M., Mackie, C. J., Candian, A., Tielens, A. G. G. M., Rijs, A. M., & Buma, W. J. (2019). "
+ "Anharmonicity in the mid-infrared spectra of polycyclic aromatic hydrocarbons: Molecular beam spectroscopy and calculations. Astronomy & "
+ "Astrophysics, 628, Article A130. https://doi.org/10.1051/0004-6361/201935631",
  "Linstrom, P. (1997). NIST Chemistry WebBook, NIST Standard Reference Database 69 [Data set]. National Institute of Standards and Technology. https://doi.org/10.18434/T4D303",
- "Lusa, L., Proust-Lima, C., Schmidt, C. O., Lee, K. J., le Cessie, S., Baillie, M., Lawrence, F., & Huebner, M., on behalf of TG3 of the STRATOS Initiative. (2024). Initial data analysis for longitudinal studies to build a solid foundation for reproducible analysis. PLOS ONE, 19(5), e0295726. https://doi.org/10.1371/journal.pone.0295726",
- "Mattioda, A. L., Hudgins, D. M., Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta Saborido, G., & Allamandola, L. J. (2020). The NASA Ames PAH IR Spectroscopic Database: The laboratory spectra. The Astrophysical Journal Supplement Series, 251(2), 22. https://doi.org/10.3847/1538-4365/abc2c8",
+ "Lusa, L., Proust-Lima, C., Schmidt, C. O., Lee, K. J., le Cessie, S., Baillie, M., Lawrence, F., & Huebner, M., on behalf of TG3 of the "
+ "STRATOS Initiative. (2024). Initial data analysis for longitudinal studies to build a solid foundation for reproducible analysis. PLOS ONE, "
+ "19(5), Article e0295726. https://doi.org/10.1371/journal.pone.0295726",
+ "Maltseva, E., Petrignani, A., Candian, A., Mackie, C. J., Huang, X., Lee, T. J., Tielens, A. G. G. M., Oomens, J., & Buma, W. J. (2015). "
+ "High-resolution IR absorption spectroscopy of polycyclic aromatic hydrocarbons: The realm of anharmonicity. The Astrophysical Journal, "
+ "814(1), Article 23. https://doi.org/10.1088/0004-637X/814/1/23",
+ "Maltseva, E., Petrignani, A., Candian, A., Mackie, C. J., Huang, X., Lee, T. J., Tielens, A. G. G. M., Oomens, J., & Buma, W. J. (2016). "
+ "High-resolution IR absorption spectroscopy of polycyclic aromatic hydrocarbons in the 3 μm region: Role of periphery. The Astrophysical "
+ "Journal, 831(1), Article 58. https://doi.org/10.3847/0004-637X/831/1/58",
+ "Mattioda, A. L., Hudgins, D. M., Boersma, C., Bauschlicher, C. W., Jr., Ricca, A., Cami, J., Peeters, E., Sánchez de Armas, F., Puerta "
+ "Saborido, G., & Allamandola, L. J. (2020). The NASA Ames PAH IR Spectroscopic Database: The laboratory spectra. The Astrophysical Journal "
+ "Supplement Series, 251(2), Article 22. https://doi.org/10.3847/1538-4365/abc2c8",
  "Wilcoxon, F. (1945). Individual comparisons by ranking methods. Biometrics Bulletin, 1(6), 80–83. https://doi.org/10.2307/3001968",
 ]
 for ref in REFS:
