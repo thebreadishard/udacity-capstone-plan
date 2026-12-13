@@ -42,6 +42,9 @@ fam = pd.DataFrame(T["per_family"])
 tested = fam[fam.status == "tested"].sort_values("p_holm")
 untested = fam[fam.status != "tested"]
 n_tested = len(tested); n_reject = int((tested.decision == "reject H0").sum())
+not_positive = tested.loc[~(tested["median"] > 0), "family"].tolist()
+if not_positive or tested.empty:
+    raise SystemExit(f"the Results text says every tested family's median offset is positive; not so for {not_positive or 'no tested family'}")
 med_lo, med_hi = tested["median"].min(), tested["median"].max()
 ph_lo, ph_hi = tested.p_holm.min(), tested.p_holm.max()
 pooled = T["pooled"]; sec = T["secondary_naphthalene_245C"]
@@ -90,7 +93,7 @@ para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
 para("Module 03 — Conduct a Statistical Analysis Using Python", center=True, indent_first=False)
 para("Statistical Analysis Report", center=True, indent_first=False)
-para("11 September 2026", center=True, indent_first=False)
+para("11 September 2026, revised 13 December 2026", center=True, indent_first=False)
 page_break()
 
 # ---------------- body
@@ -142,8 +145,9 @@ para("Hypothesis test. The offsets are paired differences of a few observations 
      "normal distribution and with occasional outliers from mismatched pairs, so I used the Wilcoxon signed-rank test "
      "(Wilcoxon, 1945), a rank-based test for paired data whose null hypothesis is that the differences are distributed "
      "symmetrically about zero. It assumes the pairs within a family are exchangeable and the differences are measured on a "
-     "scale where ranking is meaningful; it does not assume normality. Because eight families are examined, the "
-     "significance level α = 0.05 is applied with the Holm–Bonferroni step-down correction (Holm, 1979), and a family with fewer than "
+     "scale where ranking is meaningful; it does not assume normality. Because several families are tested at once, the "
+     "significance level α = 0.05 is applied with the Holm–Bonferroni step-down correction over the families tested (Holm, 1979), "
+     "and a family with fewer than "
      "six pairs cannot reach α under the exact two-sided test and is reported as inconclusive by construction rather than "
      "tested. A pooled test over all primary pairs is reported as a declared secondary result. All of this — the species, "
      "the peak definition, the ±20 cm⁻¹ largest-intensity one-to-one matching rule, the test, α, the correction and the "
@@ -161,8 +165,8 @@ para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) a
      f"precision from the signal-to-noise is small (median {u_c_med:.2f} cm⁻¹ among the primary pairs). The resolution, not "
      f"the noise, limits what these records can show.")
 figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
-para(f"Every family's median offset is positive: the matrix position lies above the hot gas-phase position (Figure 2, "
-     f"Table 1). Of the eight families, {n_tested} have at least six pairs and were tested; the test rejects a zero offset in "
+para(f"Of the eight families, {n_tested} have at least six pairs and were tested. In each of them the median offset is positive: "
+     f"the matrix position lies above the hot gas-phase position (Figure 2, Table 1). The test rejects a zero offset in "
      f"{n_reject} of the {n_tested}, with medians from {med_lo:+.2f} to {med_hi:+.2f} cm⁻¹ and Holm-adjusted p-values from "
      f"{ph_lo:.3f} to {ph_hi:.3f}. The C–H stretch (n = {int(untested[untested.family=='CH-stretch'].n.iloc[0])}) and the "
      f"low-frequency family (n = {int(untested[untested.family=='low / skeletal'].n.iloc[0])}) are inconclusive by "
@@ -189,11 +193,16 @@ heading("Interpretation for a Non-Technical Audience")
 para("Chemists measure the infrared \"fingerprint\" of a molecule in two very different ways. In one, the molecule is "
      "trapped in a block of frozen argon at ten degrees above absolute zero; in the other, it is a hot gas flowing "
      "through a heated tube. The fingerprint lines should be almost the same, but not exactly: the frozen argon nudges "
-     "them a little, and heat nudges them the other way. I asked a simple question with a rule written down in advance: "
+     "them a little, and heat moves them as well. I asked a simple question with a rule written down in advance: "
      "when the same line is measured both ways, is the difference zero on average? For four molecules and about sixty "
      "lines, the answer is no. The frozen-argon lines sit consistently a little higher — by about three to six units on "
      "the wavenumber scale, less than one percent of a line's position — and this holds in "
-     "every group of lines that had enough data to judge. That number is small, but it is exactly the size of effect my "
+     "every group of lines that had enough data to judge. Part of the reason is known. In a hot molecule many slow "
+     "vibrations are already in motion, which loosens its bonds a little and lowers its lines, some more than others: "
+     "Joblin et al. (1995) measured a lowering of about 0.01 to 0.03 units per degree in hot naphthalene and pyrene "
+     "vapour, depending on the line. If that rate held over a few hundred degrees it would amount to several units, "
+     "a size comparable to what is found here. The argon atoms around a trapped molecule shift its lines too, by "
+     "amounts that differ from line to line (Hudgins & Sandford, 1998). The offset is small, but it is exactly the size of effect my "
      "larger project hopes to predict, so knowing it, and knowing that it is systematic rather than random, is what this "
      "analysis was for. What the data cannot tell is how much of the difference is due to the argon and how much to "
      "the heat; that separation needs measurements at the same temperature on both sides.")
@@ -205,7 +214,7 @@ para("Limitations of the dataset. The gas-phase records that could be paired are
      "vapour whose temperature the records do not state — and not the matrix shift at equal temperature; only four "
      "molecules carry the result; and the matrix library reports band lists rather than spectra, so its own centroid "
      "precision is not measurable here. Matrix shifts of 0–15 cm⁻¹ relative to the gas phase are the published order of "
-     "magnitude for these molecules (Hudgins & Sandford, 1998), which is consistent with what was found. Gas-phase "
+     "magnitude for these molecules (Hudgins & Sandford, 1998), the same order of size as the offsets found. Gas-phase "
      "measurements on cold, isolated molecules exist for the same four molecules: in the C–H stretch region for all four "
      "(Maltseva et al., 2015, 2016) and below 2,000 cm⁻¹ for naphthalene and anthracene only, at a bandwidth of about 1 % "
      "of the frequency (Lemmens et al., 2019); they were not part of this dataset. Pairing the matrix bands with those "
@@ -232,6 +241,8 @@ REFS = [
  "Danchev, V. (2022). Reproducible data science with Python: An open learning resource. Journal of Open Source Education, 5(56), Article 156. https://doi.org/10.21105/jose.00156",
  "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65–70. https://www.jstor.org/stable/4615733",
  "Hudgins, D. M., & Sandford, S. A. (1998). Infrared spectroscopy of matrix isolated polycyclic aromatic hydrocarbons. 1. PAHs containing two to four rings. The Journal of Physical Chemistry A, 102(2), 329–343. https://doi.org/10.1021/jp9834816",
+ "Joblin, C., Boissel, P., Léger, A., d'Hendecourt, L., & Défourneau, D. (1995). Infrared spectroscopy of gas-phase PAH molecules. "
+ "II. Role of the temperature. Astronomy and Astrophysics, 299, 835–846. https://ui.adsabs.harvard.edu/abs/1995A&A...299..835J",
  "Lemmens, A. K., Rap, D. B., Thunnissen, J. M. M., Mackie, C. J., Candian, A., Tielens, A. G. G. M., Rijs, A. M., & Buma, W. J. (2019). "
  "Anharmonicity in the mid-infrared spectra of polycyclic aromatic hydrocarbons: Molecular beam spectroscopy and calculations. Astronomy & "
  "Astrophysics, 628, Article A130. https://doi.org/10.1051/0004-6361/201935631",
