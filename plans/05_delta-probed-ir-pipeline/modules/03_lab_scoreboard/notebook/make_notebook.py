@@ -35,7 +35,7 @@ the offset between a band's matrix position and its gas-phase position zero, per
 
 Sections: **Load · Descriptive statistics · Visual models · Hypothesis test · Summary**.""")
 
-md("""*Reading this without chemistry.* A molecule's infrared spectrum is the list of colours (positions, in cm⁻¹) at which it absorbs infrared
+md("""*Reading this without chemistry.* A molecule's infrared spectrum is the list of frequencies (positions, in cm⁻¹) at which it absorbs infrared
 light, and how strongly. Laboratories measure it either with the molecules frozen into solid argon at 10 K, which is −263 °C
 (a *matrix*: precise, but the solid can
 shift the positions slightly) or as a hot vapour (*gas phase*: closer to space, but blurrier — the primary records resolve 8 cm⁻¹). The question is
@@ -61,7 +61,7 @@ md("""*Reading the load.* Numeric columns (positions, intensities, S/N, widths, 
 
 md("""*A key to the table.* One row is one *band*: one absorption line of one molecule in one spectrum (the text also says *peak* for a
 band found in a gas spectrum). `frequency_cm` is its position in cm⁻¹ (*wavenumber*): the number of light waves per centimetre, so a
-larger number is a more energetic colour; the wavelength in µm is 10,000 divided by it. `species` is the molecule, `record` the spectrum
+larger number is a higher frequency; the wavelength in µm is 10,000 divided by it. `species` is the molecule, `record` the spectrum
 file a gas peak comes from, `uid` the library's number for a matrix spectrum, `n_c` the number of carbon atoms.
 
 `family` sorts the bands by the kind of motion that dominates in their part of the scale: C–H stretch (hydrogen atoms moving along their

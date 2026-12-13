@@ -106,17 +106,19 @@ para("I analysed laboratory infrared band positions of polycyclic aromatic hydro
      "ways: frozen in an argon matrix at 10 K and as a hot vapour. The dataset combines the NASA Ames PAH IR "
      "Spectroscopic Database's experimental library, version 3.10 (https://www.astrochemistry.org/pahdb/experimental/3.10; "
      "Mattioda et al., 2020), with gas-phase records of the NIST Chemistry WebBook (https://webbook.nist.gov/chemistry/; "
-     "Linstrom, 1997). The question, fixed in a pre-registration note before any band was paired, is whether the offset "
-     "between a band's matrix position and its gas-phase position is zero per band family; the answer matters because my "
-     "larger capstone project will later be scored against exactly these laboratory numbers.")
+     "Linstrom, 1997). The question is whether the offset between a band's matrix position and its gas-phase position is zero "
+     "within each band family. A band family is the set of bands in one part of the wavenumber scale, named after the kind of "
+     "motion that dominates there, such as the stretching of the carbon–hydrogen bonds. The answer matters because my larger "
+     "capstone project computes band positions and will later compare them with laboratory measurements, so it must know how "
+     "far two kinds of measurement differ from each other.")
 heading("For Readers Without Chemistry")
-para("For a reader without chemistry: a molecule's infrared spectrum is the list of colours at which it absorbs infrared light (its band "
+para("For a reader without chemistry: a molecule's infrared spectrum is the list of frequencies at which it absorbs infrared light (its band "
      "positions, given in the unit cm⁻¹) and how strongly. Laboratories measure such spectra in two ways: with the molecules frozen into solid "
      "argon at 10 K, which is precise but can shift the positions slightly, or as a hot vapour, which is closer to the conditions in space but "
-     "blurrier. This report asks, for each kind of vibration, whether the two agree. The test used is a rank test that asks whether the "
+     "blurrier. This report asks, for each kind of vibration (a band family), whether the two agree. The test used is a rank test that asks whether the "
      "offsets are centred on zero without assuming a bell-shaped distribution, with a correction for asking the question "
      "once for each of the six families that have enough pairs. "
-     "A one-page glossary accompanies the modules (https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).")
+     "A one-page glossary of the capstone's terms is in its planning repository (https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).")
 
 heading("Dataset Description")
 para(f"Each row of the dataset is one laboratory band: its position in wavenumbers (cm⁻¹), its intensity, the molecule "
@@ -129,8 +131,7 @@ para(f"Each row of the dataset is one laboratory band: its position in wavenumbe
      f"A second file holds the {n_pairs} matrix–gas pairs for the four neutral PAHs present on both sides (naphthalene, "
      f"anthracene, pyrene, chrysene), {n_prim} of them against the primary gas record of each molecule. The key variables "
      f"examined were the band position by phase and family, and the paired offset Δ = ν(matrix) − ν(gas). The data are public "
-     f"laboratory measurements available before this project started; they are neither synthetic nor AI-generated, and "
-     f"they are not the computed library used in my Module 02 project.")
+     f"laboratory measurements available before this project started; they are neither synthetic nor AI-generated.")
 
 heading("Methods")
 para("Descriptive statistics. Before the planned test I screened the data as initial data analysis recommends: summary "
@@ -138,7 +139,7 @@ para("Descriptive statistics. Before the planned test I screened the data as ini
      "by group, and an explicit account of the missing values and of why they are missing. Lusa et al. (2024) describe this "
      "screening — univariate and multivariate descriptions and the evaluation of missing data, carried out against a "
      "pre-specified analysis plan and reported before the research question is addressed — as a foundation of reproducible "
-     "analysis; I followed that order, with the analysis plan committed to version control before the pairs existed.")
+     "analysis; I followed that order, with the analysis plan (the pre-registration) committed to version control before the pairs existed.")
 para("Visual models. A histogram of band positions by phase (Figure 1) shows whether the two sources cover the same "
      "spectral range and where each is dense; a boxplot of the paired offset per family (Figure 2) matches the question, "
      "which is asked per family, and shows medians, spread and group sizes at once; a scatter plot of every pair's offset "
@@ -158,6 +159,7 @@ para("Hypothesis test. The offsets are paired differences of a few observations 
      "on the outcome; Lusa et al. (2024) frame initial data analysis as informing, and where necessary documenting changes "
      "to, a plan that already exists, and no change was needed here. The notebook is rebuilt and executed by a script, so "
      "the figures and the test come from the same tables every time (Danchev, 2022).")
+figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
 
 heading("Results")
 para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) and is densest between about 700 and 1,650 cm⁻¹; "
@@ -170,9 +172,8 @@ para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) a
      f"of a separate peak is usually located far more finely (below 1 cm⁻¹ for {n_fine} of the {n_prim} pairs), and random error "
      f"from blur would scatter the offsets to both sides of zero, so an offset smaller than the resolution is not random "
      f"scatter when nearly all pairs share its sign ({n_above} of {n_prim} do); a one-sided calibration error of the gas records "
-     f"is not excluded by that. The pre-registration asked for both precisions beside every offset in the report; that table of "
+     f"is not excluded by that. The pre-registered plan asked for both precisions beside every offset in the report; that table of "
      f"{n_prim} rows is in the notebook, with the counts of unmatched gas peaks and matrix bands.")
-figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
 para(f"Of the eight families, {n_tested} have at least six pairs and were tested. In each of them the median offset is positive: "
      f"the matrix position lies above the hot gas-phase position (Figure 2, Table 1). The test rejects a zero offset in "
      f"{n_reject} of the {n_tested}, with medians from {med_lo:+.2f} to {med_hi:+.2f} cm⁻¹ and Holm-adjusted p-values from "
@@ -213,8 +214,8 @@ para("Chemists measure the infrared \"fingerprint\" of a molecule in two very di
      "Joblin et al. (1995) measured a lowering of about 0.01 to 0.03 units per degree in hot naphthalene and pyrene "
      "vapour, depending on the line. If that rate held over a few hundred degrees it would amount to several units, "
      "a size comparable to what is found here. The argon atoms around a trapped molecule shift its lines too, by "
-     "amounts that differ from line to line (Hudgins & Sandford, 1998). The offset is small, but it is exactly the size of effect my "
-     "larger project hopes to predict, so knowing it, and knowing that it is systematic rather than random, is what this "
+     "amounts that differ from line to line (Hudgins & Sandford, 1998). The offset is small, but it is larger than the accuracy my "
+     "larger project aims for, so knowing it, and knowing that it is systematic rather than random, is what this "
      "analysis was for. What the data cannot tell is how much of the difference is due to the argon and how much to "
      "the heat; that separation needs measurements at the same temperature on both sides.")
 
@@ -237,8 +238,8 @@ para(f"Potential sources of bias. The matching rule pairs each gas peak with the
      f"the result in view. Only gas peaks strong enough to pass the noise threshold are paired, so weak bands are "
      f"under-represented, and the family labels are a frequency-range rule rather than a spectroscopic assignment, so a "
      f"band can sit in a neighbouring family. Bands of one molecule are not fully independent, which makes the "
-     f"per-family p-values somewhat optimistic. Finally, there is an interest to declare: these laboratory numbers are "
-     f"the reference my capstone's own predictions will be scored against, which is why the analysis was pre-registered "
+     f"per-family p-values somewhat optimistic. Finally, there is an interest to declare: my capstone's own "
+     f"predictions will later be compared with laboratory measurements such as these, which is why the analysis was pre-registered "
      f"and why every constant is printed with the tables rather than chosen later.")
 para("Use of AI assistance. All code and text of this module, this report included, were written with Claude "
      "(Anthropic), an AI assistant, under my direction. I typed none of the code by hand. What is mine: the question, the "

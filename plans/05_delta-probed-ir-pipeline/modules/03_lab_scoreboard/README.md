@@ -3,11 +3,11 @@
 ## The capstone this module belongs to
 
 This repository is one of seven modules (02–08) of my Udacity AI Mastery capstone. The capstone builds a system that
-predicts a molecule's infrared spectrum — the colours of infrared light it absorbs and emits — for flat carbon-ring
+predicts a molecule's infrared spectrum — the frequencies of infrared light it absorbs and emits — for flat carbon-ring
 molecules (polycyclic aromatic hydrocarbons, PAHs), the family whose infrared glow astronomers see throughout space:
 a neural network corrects a cheap quantum-chemical calculation, and the system states how well each number is known.
 Module 02 mapped the predictions that already exist. Module 03, this repository, collects the laboratory measurements
-that predictions are scored against and asks how far two kinds of measurement agree with each other. The later modules
+that predictions are compared with and asks how far two kinds of measurement agree with each other. The later modules
 build the strongest fair version of the existing approach (04), train the correcting network (05), generate candidate
 molecules (06), add an agent that watches the long calculations (07) and join everything into one pipeline (08). All
 seven are planned and developed in the capstone's planning repository,
@@ -20,14 +20,14 @@ A statistical analysis of laboratory infrared band positions of polycyclic aroma
 and as a hot vapour (NIST Chemistry WebBook gas-phase records). The analytical question, fixed in
 `PRE_REGISTRATION.md` before any matrix band was paired with a gas peak: **is the offset between a
 band's matrix position and its gas-phase position zero, per band family?** The answer feeds the
-capstone, whose own predictions will later be scored against exactly these laboratory numbers.
+capstone, whose own predictions will later be compared with laboratory measurements such as these.
 
-*For readers without chemistry:* a molecule's infrared spectrum is the list of colours at which it absorbs infrared light (positions, in the unit
+*For readers without chemistry:* a molecule's infrared spectrum is the list of frequencies at which it absorbs infrared light (positions, in the unit
 cm⁻¹) and how strongly (intensities). Laboratories measure these spectra in two ways: with the molecules frozen into solid argon at −263 °C (a
 *matrix*), which is precise but can shift the positions slightly, or as a hot vapour (*gas phase*), which is closer to the conditions in space but
-blurrier. This module asks, for each kind of vibration (a *band family*), whether the two agree, because the capstone's own predictions will be judged against these
-numbers. The statistical test is a rank test (Wilcoxon) that asks whether the offsets are centred on zero without assuming a bell curve; the Holm
-correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be judged more finely than that without saying which kind of measurement it is compared with. The data cannot say how much of the offset is due to the argon and how much to the heat. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
+blurrier. This module asks, for each kind of vibration (a *band family*), whether the two agree, because the capstone's own predictions will later be compared
+with such measurements. The statistical test is a rank test (Wilcoxon) that asks whether the offsets are centred on zero without assuming a bell curve; the Holm
+correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be checked more finely than that without saying which kind of measurement it is compared with. The data cannot say how much of the offset is due to the argon and how much to the heat. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
 
 **What I built:** a notebook with descriptive statistics, three visual models and one pre-registered
 hypothesis test (`notebook/analysis.ipynb`), and the Statistical Analysis Report
