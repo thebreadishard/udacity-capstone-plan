@@ -27,7 +27,7 @@ cm⁻¹) and how strongly (intensities). Laboratories measure these spectra in t
 *matrix*), which is precise but can shift the positions slightly, or as a hot vapour (*gas phase*), which is closer to the conditions in space but
 blurrier. This module asks, for each kind of vibration (a *band family*), whether the two agree, because the capstone's own predictions will later be compared
 with such measurements. The statistical test is a rank test (Wilcoxon) that asks whether the offsets are centred on zero without assuming a bell curve; the Holm
-correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be checked more finely than that without saying which kind of measurement it is compared with. The data cannot say how much of the offset is due to the argon and how much to the heat. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
+correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be checked more finely than that without saying which kind of measurement it is compared with. Checks added after the result (the notebook's last section, not pre-registered) leave the sign of the offset and its pooled size in place, estimate from one benzene record that about 1 cm⁻¹ of it may belong to the gas records, and show that the rejection within single families rests on a few pairs. The data cannot say how much of the offset is due to the argon and how much to the heat. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
 
 **What I built:** a notebook with descriptive statistics, three visual models and one pre-registered
 hypothesis test (`notebook/analysis.ipynb`), and the Statistical Analysis Report
@@ -80,6 +80,7 @@ All code and text of this module — the notebook, the scripts that made its tab
 - `notebook/bands_lab.csv` — the dataset: one row per laboratory band (4,218 rows × 31 columns).
 - `notebook/pairs_matrix_gas.csv` — the matrix–gas pairs formed under the pre-registered rule.
 - `notebook/test_results.json` — the test output the report's table is built from.
+- `notebook/sensitivity_results.json` — the output of the checks added after the result (13 December 2026).
 - `notebook/figures/` — the three figures, as the notebook writes them.
 - `Statistical_Analysis_Report.pdf` — the Statistical Analysis Report in the Udacity APA 7 template; `module_summary.pdf` is the same file
   under the name the rubric's overview uses.

@@ -73,7 +73,8 @@ of the others lie) and above 3200 (beyond the C–H stretch). Each family is a r
 `role` says how a row is used. `matrix`: a band of the argon-matrix library. `primary`: a peak of the gas record used for the test, one
 record each for naphthalene, anthracene, pyrene and chrysene. `secondary`: naphthalene's second gas record (245 °C), shown beside the
 test but not pooled into it. `gas only`: benzene and triphenylene, which have a gas record but no matrix spectrum in this library, which
-is why four molecules are paired and not six. `R0 scoreboard`: four benzene bands from a high-resolution record, kept for a later module.
+is why four molecules are paired and not six. `R0 scoreboard`: four benzene bands from a high-resolution record, used here only in the checks at the
+end, as a wavenumber reference.
 
 `u_res_cm` is a record's *resolution*: the width below which two neighbouring peaks blur into one. `u_c_cm` is how precisely the centre
 of a single peak is located, estimated from its width and its signal-to-noise ratio; it is usually far finer than the resolution. The
@@ -127,14 +128,23 @@ ax.set_xlabel("gas-phase peak position (cm$^{-1}$)"); ax.set_ylabel("Δ = ν(mat
 ax.set_title("Figure 3. Every matrix−gas pair: offset against gas-phase position, by species")
 ax.legend(fontsize=8, loc="upper left"); plt.tight_layout(); fig.savefig(FIG / "fig3_delta_vs_position.png", dpi=140); plt.show()
 print(prim.groupby("species")["delta_cm"].agg(["count", "median", "mean", "std"]).round(2))""")
-md("""*Comparing the three visual models.* Figure 1 shows the two sides cover the same spectral range and that the matrix library is far denser below 1,650 cm⁻¹, while the gas records add a tail of weak overtone features and, near 2,350 and above 3,500 cm⁻¹, peaks that are most likely residual atmospheric CO₂ and water vapour in the gas records rather than PAH bands — they have no matrix counterpart and enter no pair; the histogram says nothing about offsets, because it does not pair bands. Figure 3 pairs them: almost every point lies above zero, the offsets sit inside the ±8 cm⁻¹ band of the gas resolution, no species stands apart, and the 245 °C Coblentz column of naphthalene (hollow circles) scatters around the same values as the GC-IRD column. Figure 2 is the model that answers the analytical question, because the question is asked *per family*: it shows the median offset by family, its spread, and how many pairs each family has — the two families with fewer than six pairs are visible at once as the ones the pre-registered rule will not test. The trade-off is that Figure 2 hides the species and the position inside each family, which Figure 3 keeps.""")
+md("""*Comparing the three visual models.* Figure 1 shows the two sides cover the same spectral range and that the matrix library is far denser below
+1,650 cm⁻¹, while the gas records add a tail of weak overtone features and, near 2,350 and above 3,500 cm⁻¹, peaks that are most likely residual
+atmospheric CO₂ and water vapour in the gas records rather than PAH bands, with no matrix counterpart (the benzene record of the same collection also
+shows weak humps between about 1,620 and 1,720 cm⁻¹, a range with paired peaks; see the checks at the end);
+the histogram says nothing about offsets, because it does
+not pair bands. Figure 3 pairs them: almost every point lies above zero, the offsets sit inside the ±8 cm⁻¹ band of the gas resolution, no species
+stands apart, and the 245 °C Coblentz column of naphthalene (hollow circles) is positive in the median too but scatters more widely than the GC-IRD
+column. Figure 2 is the model that answers the analytical question, because the question is asked *per family*: it shows the median offset by family,
+its spread, and how many pairs each family has — the two families with fewer than six pairs are visible at once as the ones the pre-registered rule
+will not test. The trade-off is that Figure 2 hides the species and the position inside each family, which Figure 3 keeps.""")
 
 md("""*Why an offset smaller than the resolution is not just blur.* The grey band in Figures 2 and 3 is the gas records' resolution, ±8 cm⁻¹,
 and most offsets lie inside it. That does not make them noise. Resolution limits how close two peaks may lie before they merge; the
 centre of one separate peak is usually located much more finely (the next section prints this precision for every pair). And random
 error from blur would scatter the offsets to both sides of zero, whereas here nearly all of them have the same sign. A single pair
 proves little; the pattern over all pairs is what the test judges. What the pattern cannot exclude is a one-sided instrument effect,
-such as a calibration error of the gas records.""")
+such as a calibration error of the gas records (estimated in the checks at the end).""")
 
 md("""## Hypothesis test (pre-registered on 2026-09-11, before the join)
 
@@ -196,6 +206,120 @@ md("""*What the test does not say.* For the two families with fewer than six pai
 That is not a finding of zero offset: not rejecting, or not testing, is no evidence that the two kinds of measurement agree there.
 Their medians are printed above as they are.""")
 
+md("""## Checks added after the result (post hoc, 13 December 2026)
+
+Nothing in this section was pre-registered. The test above is the result; this section asks how much of it rests on choices and on
+features of the gas records that a second reading of the data brought up. Four checks:
+
+1. **The matching rule.** The rule takes the *most intense* matrix band within ±20 cm⁻¹. Where a weaker band lies much nearer, the
+   rule may pair a gas peak with the wrong band. The check repeats the test with the *nearest* band.
+2. **Doubtful gas peaks.** The benzene record of the same collection (`C71432_0.jdx`) shows weak humps hundreds of cm⁻¹ wide near
+   1,230 and between about 1,620 and 1,720 cm⁻¹, too wide to be bands of benzene (baseline, or residual water vapour, whose bending
+   band lies in the second range; not established here). Whether the PAH records carry the same humps cannot be told from their peak
+   lists. As a precaution the check drops every primary pair whose gas peak lies within 4 cm⁻¹ of a maximum of such a hump or is
+   itself wider than 100 cm⁻¹; these thresholds are one choice among several.
+3. **Calibration.** The same benzene record is compared with NIST's quantitative benzene record at 0.125 cm⁻¹ resolution (the rows
+   with role `R0 scoreboard`). The difference is one estimate of a wavenumber error of the collection,
+   heat and resolution included; it is one record, not a bound.
+4. **Argon or heat.** For four naphthalene bands the position of the cold, isolated molecule is known far more precisely than
+   either source here: band origins from rotationally resolved spectra (Chawananon et al., 2022, Table 1). Against them the matrix
+   position and the hot records' positions can each be compared with the origin. The two hot naphthalene records are also compared with each other.""")
+code("""def family_tests(frame, column):
+    out = []
+    for fam, g in frame.groupby("family"):
+        d = g[column].to_numpy()
+        p = st.wilcoxon(d, zero_method="wilcox", alternative="two-sided", method="auto").pvalue if len(d) >= N_MIN else np.nan
+        out.append(dict(family=fam.split(" (")[0], n=len(d), median=np.median(d), p=p))
+    out = pd.DataFrame(out)
+    tested_rows = out.p.notna()
+    out.loc[tested_rows, "p_holm"] = holm(out.loc[tested_rows, "p"])
+    return out
+
+def nearest_band(pair):
+    own = matrix_four.loc[matrix_four.uid == pair.uid, "frequency_cm"]
+    return own.iloc[(own - pair.nu_gas_cm).abs().to_numpy().argmin()]
+
+def nearest_to(values, target):
+    return float(values.iloc[(values - target).abs().to_numpy().argmin()])
+
+sens = prim.copy()
+sens["nu_nearest_cm"] = sens.apply(nearest_band, axis=1)
+sens["delta_nearest_cm"] = sens.nu_nearest_cm - sens.nu_gas_cm
+moved = sens[sens.nu_nearest_cm != sens.nu_matrix_cm]
+print("1. pairs whose nearest matrix band is not the most intense one:", len(moved), "of", len(sens))
+print(moved[["species", "nu_gas_cm", "nu_matrix_cm", "delta_cm", "nu_nearest_cm", "delta_nearest_cm"]].round(2).to_string(index=False)); print()
+
+series = df[df.source.str.contains("MSDC", na=False)]
+series_benzene = series[series.record == "C71432_0.jdx"]
+broad = series_benzene[series_benzene.fwhm_cm > 500]
+print("2. broad features of the benzene record of the collection, and the other records of the collection with a peak within 8 cm⁻¹:")
+for f in broad.frequency_cm:
+    others = sorted(series[(series.record != "C71432_0.jdx") & ((series.frequency_cm - f).abs() <= 8)].species.unique())
+    print(f"   {f:8.2f} cm⁻¹: {', '.join(others) if others else 'none'}")
+near_broad = sens.nu_gas_cm.apply(lambda v: bool((np.abs(broad.frequency_cm.to_numpy() - v) <= 4).any()))
+sens["doubtful"] = near_broad | (sens.gas_fwhm_cm > 100)
+print("   primary pairs set aside as doubtful:", int(sens.doubtful.sum()))
+print(sens[sens.doubtful][["species", "nu_gas_cm", "delta_cm", "gas_fwhm_cm", "gas_snr"]].round(2).to_string(index=False)); print()
+
+variants = {"pre-registered rule, all pairs": (sens, "delta_cm"), "nearest band, all pairs": (sens, "delta_nearest_cm"),
+            "pre-registered rule, without doubtful peaks": (sens[~sens.doubtful], "delta_cm"),
+            "nearest band, without doubtful peaks": (sens[~sens.doubtful], "delta_nearest_cm")}
+sensitivity = {}
+for name, (frame, column) in variants.items():
+    t = family_tests(frame, column)
+    tt = t[t.p_holm.notna()]
+    pooled_variant = st.wilcoxon(frame[column].to_numpy(), zero_method="wilcox", alternative="two-sided", method="auto")
+    sensitivity[name] = dict(n=int(len(frame)), median=float(frame[column].median()), above_zero=int((frame[column] > 0).sum()),
+                             families_tested=int(len(tt)), families_rejected=int((tt.p_holm <= ALPHA).sum()),
+                             median_low=float(tt["median"].min()), median_high=float(tt["median"].max()), p_holm_high=float(tt.p_holm.max()),
+                             pooled_p=float(pooled_variant.pvalue),
+                             per_family=t.round(6).to_dict(orient="records"))
+    print(f"{name}: n = {len(frame)}, median {frame[column].median():+.2f} cm⁻¹, {int((frame[column] > 0).sum())} above zero, "
+          f"pooled p = {pooled_variant.pvalue:.1e}")
+    print(t.round(4).to_string(index=False)); print()
+
+cell_record = df[df.role == "R0 scoreboard"]
+calibration = [dict(cell=float(c), series=nearest_to(series_benzene.frequency_cm, c)) for c in cell_record.frequency_cm]
+for row in calibration:
+    row["series_minus_cell"] = round(row["series"] - row["cell"], 2)
+print("3. benzene, the series record against the 0.125 cm⁻¹ record:")
+print(pd.DataFrame(calibration).to_string(index=False)); print()
+
+ORIGINS = {"ν47": 473.7395, "ν46": 782.3308, "ν35": 1012.0138, "ν19": 1603.2870}  # Chawananon et al. (2022), Table 1, cm⁻¹
+naph = pairs[pairs.species == "naphthalene"]
+origin_rows = []
+for mode, origin in ORIGINS.items():
+    near = naph[(naph.nu_gas_cm - origin).abs() < 12]
+    row = dict(mode=mode, origin=round(origin, 2), matrix_minus_origin=round(float(near.nu_matrix_cm.iloc[0]) - origin, 2))
+    for role in ("primary", "secondary"):
+        hit = near[near.gas_role == role]
+        row[f"{role}_gas_minus_origin"] = round(float(hit.nu_gas_cm.iloc[0]) - origin, 2) if len(hit) else None
+    origin_rows.append(row)
+print("4. naphthalene against rotationally resolved band origins:")
+print(pd.DataFrame(origin_rows).to_string(index=False))
+both = naph[naph.gas_role == "primary"].merge(naph[naph.gas_role == "secondary"], on="nu_matrix_cm", suffixes=("_primary", "_secondary"))
+between = both.nu_gas_cm_primary - both.nu_gas_cm_secondary
+print(f"   the two hot naphthalene records on the {len(both)} matrix bands paired with both: primary minus secondary, "
+      f"median {between.median():+.2f} cm⁻¹, {int((between < 0).sum())} of {len(both)} below zero")
+json.dump({"moved_pairs": int(len(moved)), "doubtful_pairs": int(sens.doubtful.sum()), "variants": sensitivity, "benzene_calibration": calibration,
+           "naphthalene_origins": origin_rows,
+           "naphthalene_two_records": {"n": int(len(both)), "median_primary_minus_secondary": float(between.median()), "below_zero": int((between < 0).sum())}},
+          open("sensitivity_results.json", "w", newline="\\n", encoding="utf-8"), indent=1, ensure_ascii=False)
+print("written sensitivity_results.json")""")
+md("""*What the checks say.* The direction of the offset does not depend on the doubtful choices: in every variant the median of every
+tested family stays above zero, and the pooled median stays near +3.6 to +3.7 cm⁻¹. Single family medians move (the overtone /
+combination region from 5.92 to 4.35 or 7.24 cm⁻¹), and the family-by-family significance depends on the choices.
+With the nearest band in place of the most intense one, three pairs change, the largest offsets of the overtone /
+combination region disappear, and after the Holm correction only two of the six families still reject a zero offset at α = 0.05
+(the others stand at adjusted p ≈ 0.06). The pre-registered rule remains the registered analysis, but its six rejections should be
+read as: a consistent positive offset over all pairs together (pairs that are not independent of each other), and marginal within
+most single families. The benzene record of the collection lies 1.0 to 1.4 cm⁻¹ below the reference on three of four bands, the
+direction of the offset found, so about 1 cm⁻¹ of the offset may belong to the gas records; this is one record, heat and resolution
+included, not a bound. For naphthalene the band origins show the argon matrix raising three of the four bands by 1 to 3.5 cm⁻¹.
+The primary hot record lies below the origin on all four, by 0.5 to 5 cm⁻¹, but the second hot record disagrees with it by up to
+8 cm⁻¹ on these bands (over the 11 shared bands the primary lies a median 2.7 cm⁻¹ below the secondary), so the part of the heat
+cannot be read from these records.""")
+
 md("""## Summary
 
 We explored 4,218 laboratory infrared bands — the whole PAHdb argon-matrix library plus the peaks of eight gas-phase NIST WebBook records and the four
@@ -205,9 +329,15 @@ the matrix position lies systematically *above* the hot gas-phase position, by a
 rejects a zero offset in all six after the Holm correction (adjusted p between 0.006 and 0.047); the C–H stretch and the low-frequency family have too
 few pairs and are reported as inconclusive by construction. The unexpected part is the sign's consistency: with 8 cm⁻¹ gas resolution we expected the
 offsets to be lost in the noise, but the pairs are precise enough (median centroid precision 0.17 cm⁻¹) for a systematic shift smaller than the
-resolution to show, and the 245 °C naphthalene column gives the same picture. The offset mixes two physical effects, the matrix shift and the hot-band
-shift of the vapour, which this data cannot separate; and four molecules carry the whole result. The challenge was the join itself: the GC-IRD records
-report many weak hot-band features with no counterpart in the matrix lists, so 96 of 159 primary gas peaks stay unmatched, and the matching rule had
+resolution to show; the 245 °C naphthalene column is positive in the median too (+1.41 cm⁻¹, n = 11) but scatters more. The offset mixes two physical
+effects, the matrix shift and the hot-band
+shift of the vapour, of which only the matrix part can be read, for four naphthalene bands (last section);
+and four molecules, whose gas records come from one collection, carry the whole result.
+Checks added after the result (last section) leave the sign of the offset and its pooled size in place, but show that the rejection within single families rests
+on a few pairs: with the nearest matrix band in place of the most intense one, two of the six families still reject. The challenge was the join
+itself: the GC-IRD records
+report many weak features with no counterpart in the matrix lists (hot bands, baseline and residual gases among them), so 96 of 159 primary gas peaks
+stay unmatched, and the matching rule had
 to be written down before, not after, seeing which bands it would pick.""")
 
 nb["cells"] = cells

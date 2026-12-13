@@ -1,0 +1,339 @@
+{
+ "moved_pairs": 3,
+ "doubtful_pairs": 6,
+ "variants": {
+  "pre-registered rule, all pairs": {
+   "n": 63,
+   "median": 3.74,
+   "above_zero": 56,
+   "families_tested": 6,
+   "families_rejected": 6,
+   "median_low": 3.3,
+   "median_high": 5.92,
+   "p_holm_high": 0.046875,
+   "pooled_p": 1.5763494134823565e-10,
+   "per_family": [
+    {
+     "family": "CC-stretch",
+     "n": 7,
+     "median": 4.64,
+     "p": 0.015625,
+     "p_holm": 0.046875
+    },
+    {
+     "family": "CC-stretch/CH-ip",
+     "n": 10,
+     "median": 3.49,
+     "p": 0.003906,
+     "p_holm": 0.015625
+    },
+    {
+     "family": "CH-ip-bend",
+     "n": 7,
+     "median": 3.3,
+     "p": 0.03125,
+     "p_holm": 0.046875
+    },
+    {
+     "family": "CH-oop",
+     "n": 11,
+     "median": 3.64,
+     "p": 0.000977,
+     "p_holm": 0.005859
+    },
+    {
+     "family": "CH-stretch",
+     "n": 4,
+     "median": -0.78,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "low / skeletal",
+     "n": 5,
+     "median": 1.57,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "overtone / combination region",
+     "n": 12,
+     "median": 5.92,
+     "p": 0.000977,
+     "p_holm": 0.005859
+    },
+    {
+     "family": "ring / CH-ip",
+     "n": 7,
+     "median": 3.58,
+     "p": 0.015625,
+     "p_holm": 0.046875
+    }
+   ]
+  },
+  "nearest band, all pairs": {
+   "n": 63,
+   "median": 3.580000000000041,
+   "above_zero": 54,
+   "families_tested": 6,
+   "families_rejected": 2,
+   "median_low": 3.2999999999999545,
+   "median_high": 4.6400000000001,
+   "p_holm_high": 0.06396484375,
+   "pooled_p": 3.6040608300211153e-09,
+   "per_family": [
+    {
+     "family": "CC-stretch",
+     "n": 7,
+     "median": 4.64,
+     "p": 0.015625,
+     "p_holm": 0.0625
+    },
+    {
+     "family": "CC-stretch/CH-ip",
+     "n": 10,
+     "median": 3.49,
+     "p": 0.003906,
+     "p_holm": 0.019531
+    },
+    {
+     "family": "CH-ip-bend",
+     "n": 7,
+     "median": 3.3,
+     "p": 0.03125,
+     "p_holm": 0.0625
+    },
+    {
+     "family": "CH-oop",
+     "n": 11,
+     "median": 3.64,
+     "p": 0.000977,
+     "p_holm": 0.005859
+    },
+    {
+     "family": "CH-stretch",
+     "n": 4,
+     "median": -0.78,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "low / skeletal",
+     "n": 5,
+     "median": 1.57,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "overtone / combination region",
+     "n": 12,
+     "median": 4.345,
+     "p": 0.063965,
+     "p_holm": 0.063965
+    },
+    {
+     "family": "ring / CH-ip",
+     "n": 7,
+     "median": 3.58,
+     "p": 0.015625,
+     "p_holm": 0.0625
+    }
+   ]
+  },
+  "pre-registered rule, without doubtful peaks": {
+   "n": 57,
+   "median": 3.74,
+   "above_zero": 51,
+   "families_tested": 6,
+   "families_rejected": 5,
+   "median_low": 2.9,
+   "median_high": 7.234999999999999,
+   "p_holm_high": 0.0625,
+   "pooled_p": 1.375533067172206e-09,
+   "per_family": [
+    {
+     "family": "CC-stretch",
+     "n": 7,
+     "median": 4.64,
+     "p": 0.015625,
+     "p_holm": 0.046875
+    },
+    {
+     "family": "CC-stretch/CH-ip",
+     "n": 10,
+     "median": 3.49,
+     "p": 0.003906,
+     "p_holm": 0.019531
+    },
+    {
+     "family": "CH-ip-bend",
+     "n": 6,
+     "median": 2.9,
+     "p": 0.0625,
+     "p_holm": 0.0625
+    },
+    {
+     "family": "CH-oop",
+     "n": 10,
+     "median": 3.99,
+     "p": 0.001953,
+     "p_holm": 0.011719
+    },
+    {
+     "family": "CH-stretch",
+     "n": 4,
+     "median": -0.78,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "low / skeletal",
+     "n": 5,
+     "median": 1.57,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "overtone / combination region",
+     "n": 8,
+     "median": 7.235,
+     "p": 0.007812,
+     "p_holm": 0.03125
+    },
+    {
+     "family": "ring / CH-ip",
+     "n": 7,
+     "median": 3.58,
+     "p": 0.015625,
+     "p_holm": 0.046875
+    }
+   ]
+  },
+  "nearest band, without doubtful peaks": {
+   "n": 57,
+   "median": 3.580000000000041,
+   "above_zero": 49,
+   "families_tested": 6,
+   "families_rejected": 2,
+   "median_low": 2.8999999999999773,
+   "median_high": 4.6400000000001,
+   "p_holm_high": 0.25,
+   "pooled_p": 3.062008075836001e-08,
+   "per_family": [
+    {
+     "family": "CC-stretch",
+     "n": 7,
+     "median": 4.64,
+     "p": 0.015625,
+     "p_holm": 0.0625
+    },
+    {
+     "family": "CC-stretch/CH-ip",
+     "n": 10,
+     "median": 3.49,
+     "p": 0.003906,
+     "p_holm": 0.019531
+    },
+    {
+     "family": "CH-ip-bend",
+     "n": 6,
+     "median": 2.9,
+     "p": 0.0625,
+     "p_holm": 0.125
+    },
+    {
+     "family": "CH-oop",
+     "n": 10,
+     "median": 3.99,
+     "p": 0.001953,
+     "p_holm": 0.011719
+    },
+    {
+     "family": "CH-stretch",
+     "n": 4,
+     "median": -0.78,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "low / skeletal",
+     "n": 5,
+     "median": 1.57,
+     "p": NaN,
+     "p_holm": NaN
+    },
+    {
+     "family": "overtone / combination region",
+     "n": 8,
+     "median": 4.345,
+     "p": 0.25,
+     "p_holm": 0.25
+    },
+    {
+     "family": "ring / CH-ip",
+     "n": 7,
+     "median": 3.58,
+     "p": 0.015625,
+     "p_holm": 0.0625
+    }
+   ]
+  }
+ },
+ "benzene_calibration": [
+  {
+   "cell": 673.9,
+   "series": 672.76,
+   "series_minus_cell": -1.14
+  },
+  {
+   "cell": 1037.73,
+   "series": 1036.7,
+   "series_minus_cell": -1.03
+  },
+  {
+   "cell": 1483.41,
+   "series": 1482.01,
+   "series_minus_cell": -1.4
+  },
+  {
+   "cell": 3047.17,
+   "series": 3047.28,
+   "series_minus_cell": 0.11
+  }
+ ],
+ "naphthalene_origins": [
+  {
+   "mode": "ν47",
+   "origin": 473.74,
+   "matrix_minus_origin": -0.04,
+   "primary_gas_minus_origin": -1.61,
+   "secondary_gas_minus_origin": null
+  },
+  {
+   "mode": "ν46",
+   "origin": 782.33,
+   "matrix_minus_origin": 3.47,
+   "primary_gas_minus_origin": -0.87,
+   "secondary_gas_minus_origin": -1.89
+  },
+  {
+   "mode": "ν35",
+   "origin": 1012.01,
+   "matrix_minus_origin": 2.39,
+   "primary_gas_minus_origin": -5.15,
+   "secondary_gas_minus_origin": 3.16
+  },
+  {
+   "mode": "ν19",
+   "origin": 1603.29,
+   "matrix_minus_origin": 1.11,
+   "primary_gas_minus_origin": -0.5,
+   "secondary_gas_minus_origin": -5.44
+  }
+ ],
+ "naphthalene_two_records": {
+  "n": 11,
+  "median_primary_minus_secondary": -2.6800000000000637,
+  "below_zero": 9
+ }
+}

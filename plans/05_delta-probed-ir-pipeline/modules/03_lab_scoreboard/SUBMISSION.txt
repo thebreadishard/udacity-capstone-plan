@@ -10,5 +10,6 @@ notebook/analysis.ipynb
 notebook/bands_lab.csv
 notebook/pairs_matrix_gas.csv
 notebook/test_results.json
+notebook/sensitivity_results.json
 notebook/figures/
 run: notebook/analysis.ipynb
