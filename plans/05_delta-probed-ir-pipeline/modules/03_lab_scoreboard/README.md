@@ -87,7 +87,6 @@ All code and text of this module — the notebook, the scripts that made its tab
 
 ## Repository
 
-Submitted as the public repository `udacity-statistical-analysis`, with two branches: `main` (the default branch the review reads) and the
-development branch `module-03-lab-scoreboard`. Its commit history is this module's own, carried over from the capstone's planning repository
+Submitted as the public repository `udacity-statistical-analysis`, on its one branch `main`. Its commit history is this module's own, carried over from the capstone's planning repository
 [udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan), where the module lives as
 `plans/05_delta-probed-ir-pipeline/modules/03_lab_scoreboard/`. The last commit on `main` keeps only the files listed in `SUBMISSION.txt`.

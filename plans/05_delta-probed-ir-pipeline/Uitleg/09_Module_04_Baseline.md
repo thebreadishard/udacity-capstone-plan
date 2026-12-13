@@ -95,7 +95,7 @@ een gelijkspel het eenvoudigste. De gebruiker koos ridge: het verschil met de bo
 **Twee tabellen**: `opponent_column_ladder.csv` (de gekalibreerde posities van de
 testmoleculen, telkens voorspeld door een model dat dat molecuul niet zag) en
 `uncertainty_layer.csv` (een verwachte fout met spreiding per band). Verder het notebook
-`modeling.ipynb` en het rapport `Machine_Learning_Analysis_Report.pdf`.
+`modeling.ipynb` en het rapport `module_summary.pdf`.
 
 ## 6. Waarom deze module?
 

@@ -2,7 +2,6 @@
 # The notebook must run in a fresh clone of that repository alone; the scripts that made its data stay in the plan repository.
 README.md
 requirements.txt
-Machine_Learning_Analysis_Report.pdf
 module_summary.pdf
 RECIPE.md
 SUBMISSION.txt
