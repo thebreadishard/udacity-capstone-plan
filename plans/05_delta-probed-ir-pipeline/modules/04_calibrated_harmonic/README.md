@@ -39,6 +39,15 @@ model* makes no correction: it is the library as published. One-line definitions
 the descriptors do not tell the bands apart. For the capstone this fixes the line its own method has to beat: the library as published, about
 6.5 cm⁻¹, which is less than 1 % of a typical band's position.
 
+**What came next:** this negative result supports the route the rest of the capstone takes. The models here, fed simple descriptors,
+could not learn the mismatch between a calculation and the laboratory, a mismatch that mixes the error of the theory with measurement
+conditions and wrongly paired bands. Module 05 learns something cleaner: the difference between two quantum-chemical calculations of the
+same molecule. In its main run of 23 September 2026 both calculations were inexpensive ones, standing in for the cheap-against-accurate
+difference the capstone is after, and the part of their difference that shifts the bands was learned (the couplings between vibrations
+were not, in that run). On 20 molecules the network had not seen, for example, the unpredicted part of the ring vibrations' shift fell from
+about 20 to about 5 cm⁻¹ (the yardstick there is another calculation, not the laboratory, so these numbers are not to be set beside the
+ones above).
+
 **What I built:** a notebook that prepares the features, trains and evaluates the models (`notebook/modeling.ipynb`), and the Machine Learning
 Analysis Report (`module_summary.pdf`). The training table was made by a builder script that joins the computed and the laboratory bands; it stays
 in the capstone's planning repository (see *Where the data come from* below).

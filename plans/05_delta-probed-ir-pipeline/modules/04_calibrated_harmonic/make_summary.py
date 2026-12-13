@@ -203,7 +203,13 @@ para("Computers can predict where a molecule's infrared \"fingerprint\" lines fa
      f"than disappointing. It sets the line that the project's own method has to beat: the library itself, with a typical error of about "
      f"{O['zero']['MAE']:.1f} cm⁻¹, which is less than one percent of a typical line's position. And it shows that simple facts about a line and its "
      "molecule are not enough to do better, which is why my project computes the physics the library leaves out instead of fitting "
-     "around it.")
+     "around it. The next module of the capstone takes that route. Its network does not learn the mismatch with the laboratory; it "
+     "learns the difference between two quantum-chemical calculations of the same molecule, a target that holds no measurement "
+     "conditions and no wrongly paired lines. In that module's main run of 23 September 2026 both calculations were inexpensive ones, "
+     "standing in for the cheap-against-accurate difference the capstone is after, and the part of their difference that shifts the "
+     "lines was learned (the couplings between vibrations were not, in that run). On 20 molecules the network had not seen, for example, "
+     "the unpredicted part of the ring vibrations' shift fell from about 20 to about 5 cm⁻¹ (Module 05 of this capstone; the yardstick "
+     "there is another calculation, not the laboratory, so these numbers are not to be set beside the ones above).")
 
 heading("Limitations and Potential Bias")
 para(f"Limitations. The pairing of laboratory and computed bands is itself a model: a fixed nearest-neighbour rule within "

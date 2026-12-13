@@ -251,8 +251,9 @@ stopping is added; R² is at most 0.02. Letting a molecule sit on both sides of 
 strict split: the error varies from band to band within a molecule (standard deviation about 9 cm⁻¹) far more than from molecule to molecule (about 2
 cm⁻¹), and the features do not tell the bands apart. The main limitation is the pairing itself: about one pair in nine has an error above 15 cm⁻¹,
 more than published comparisons of such calculations with such measurements report, which points to wrongly paired bands that raise every model's
-error alike. For my capstone the result fixes the line to beat: in effect the library as published. The chosen model's held-out errors lie within about
-7 cm⁻¹ for 68 % of the bands and within about 22 cm⁻¹ for 95 %.""")
+error alike. For my capstone the result fixes the line to beat, in effect the library as published (the chosen model's held-out errors lie
+within about 7 cm⁻¹ for 68 % of the bands and within about 22 cm⁻¹ for 95 %), and it supports the route of the next module, which learns the
+difference between two calculations of the same molecule instead of the mismatch with the laboratory.""")
 
 nb["cells"] = cells
 nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
