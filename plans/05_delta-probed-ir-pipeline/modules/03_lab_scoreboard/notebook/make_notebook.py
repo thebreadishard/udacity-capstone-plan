@@ -36,10 +36,11 @@ the offset between a band's matrix position and its gas-phase position zero, per
 Sections: **Load · Descriptive statistics · Visual models · Hypothesis test · Summary**.""")
 
 md("""*Reading this without chemistry.* A molecule's infrared spectrum is the list of colours (positions, in cm⁻¹) at which it absorbs infrared
-light, and how strongly. Laboratories measure it either with the molecules frozen into solid argon at 10 K (a *matrix*: precise, but the solid can
-shift the positions slightly) or as a hot vapour (*gas phase*: closer to space, but blurrier — the records used here resolve 8 cm⁻¹). The question is
-whether the two agree, per kind of vibration (*family*). The test below is a rank test (Wilcoxon) that asks whether the shifts are centred on zero
-without assuming a bell curve; the Holm correction accounts for asking six times at once. Terms: [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).""")
+light, and how strongly. Laboratories measure it either with the molecules frozen into solid argon at 10 K, which is −263 °C
+(a *matrix*: precise, but the solid can
+shift the positions slightly) or as a hot vapour (*gas phase*: closer to space, but blurrier — the primary records resolve 8 cm⁻¹). The question is
+whether the two agree, per kind of vibration (*family*). The test below is a rank test (Wilcoxon) that asks whether the offsets are centred on zero
+without assuming a bell curve; the Holm correction accounts for asking it once for each of the six families that have enough pairs. Terms: [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).""")
 md("## Load the dataset")
 code("""from pathlib import Path
 import json
@@ -57,6 +58,27 @@ code("""print(df.dtypes.to_string())
 print()
 print("missing values per column:"); print(df.isna().sum()[df.isna().sum() > 0].to_string())""")
 md("""*Reading the load.* Numeric columns (positions, intensities, S/N, widths, uncertainties) loaded as floats, identifiers and labels as strings. The missing values are structural, not errors: the matrix rows have no S/N, width or centroid precision because the library stores band lists, not spectra; the temperature and resolution of a matrix band are filled only for the eight species whose original paper has been read (Hudgins & Sandford, 1998: argon, 10 K, 0.9 cm⁻¹), and left empty — not guessed — for the rest. `uid` is empty for gas records of species that have no matrix entry.""")
+
+md("""*A key to the table.* One row is one *band*: one absorption line of one molecule in one spectrum (the text also says *peak* for a
+band found in a gas spectrum). `frequency_cm` is its position in cm⁻¹ (*wavenumber*): the number of light waves per centimetre, so a
+larger number is a more energetic colour; the wavelength in µm is 10,000 divided by it. `species` is the molecule, `record` the spectrum
+file a gas peak comes from, `uid` the library's number for a matrix spectrum, `n_c` the number of carbon atoms.
+
+`family` sorts the bands by the kind of motion that dominates in their part of the scale: C–H stretch (hydrogen atoms moving along their
+bond, near 3,000 cm⁻¹), CC-stretch (the ring carbons, 6.2 µm), CC-stretch/CH-ip, CH-ip-bend and ring / CH-ip (ring stretching mixed
+with hydrogens bending *in the plane* of the molecule, about 6.7 to 10.5 µm), CH-oop (hydrogens bending *out of the plane*, 10.5 to
+15 µm), low / skeletal (the whole frame bending, beyond 15 µm), overtone / combination (1,650 to 2,950 cm⁻¹, where weak bands at sums
+of the others lie) and above 3200 (beyond the C–H stretch). Each family is a range of the scale, not an assignment band by band.
+
+`role` says how a row is used. `matrix`: a band of the argon-matrix library. `primary`: a peak of the gas record used for the test, one
+record each for naphthalene, anthracene, pyrene and chrysene. `secondary`: naphthalene's second gas record (245 °C), shown beside the
+test but not pooled into it. `gas only`: benzene and triphenylene, which have a gas record but no matrix spectrum in this library, which
+is why four molecules are paired and not six. `R0 scoreboard`: four benzene bands from a high-resolution record, kept for a later module.
+
+`u_res_cm` is a record's *resolution*: the width below which two neighbouring peaks blur into one. `u_c_cm` is how precisely the centre
+of a single peak is located, estimated from its width and its signal-to-noise ratio; it is usually far finer than the resolution. The
+columns from `temperature_source` to `nu_m_source` estimate how far heat may have moved a gas peak and the total uncertainty of its
+position; they belong to a later module and are not used here.""")
 
 md("""## Descriptive statistics
 
@@ -104,12 +126,35 @@ ax.legend(fontsize=8, ncol=2); plt.tight_layout(); fig.savefig(FIG / "fig3_delta
 print(prim.groupby("species")["delta_cm"].agg(["count", "median", "mean", "std"]).round(2))""")
 md("""*Comparing the three visual models.* Figure 1 shows the two sides cover the same spectral range and that the matrix library is far denser below 1,650 cm⁻¹, while the gas records add a tail of weak overtone features and, near 2,350 and above 3,500 cm⁻¹, peaks that are most likely residual atmospheric CO₂ and water vapour in the gas records rather than PAH bands — they have no matrix counterpart and enter no pair; the histogram says nothing about offsets, because it does not pair bands. Figure 3 pairs them: almost every point lies above zero, the offsets sit inside the ±8 cm⁻¹ band of the gas resolution, no species stands apart, and the 245 °C Coblentz column of naphthalene (hollow circles) scatters around the same values as the GC-IRD column. Figure 2 is the model that answers the analytical question, because the question is asked *per family*: it shows the median offset by family, its spread, and how many pairs each family has — the two families with fewer than six pairs are visible at once as the ones the pre-registered rule will not test. The trade-off is that Figure 2 hides the species and the position inside each family, which Figure 3 keeps.""")
 
+md("""*Why an offset smaller than the resolution is not just blur.* The grey band in Figures 2 and 3 is the gas records' resolution, ±8 cm⁻¹,
+and most offsets lie inside it. That does not make them noise. Resolution limits how close two peaks may lie before they merge; the
+centre of one separate peak is usually located much more finely (the next section prints this precision for every pair). And random
+error from blur would scatter the offsets to both sides of zero, whereas here nearly all of them have the same sign. A single pair
+proves little; the pattern over all pairs is what the test judges. What the pattern cannot exclude is a one-sided instrument effect,
+such as a calibration error of the gas records.""")
+
 md("""## Hypothesis test (pre-registered on 2026-09-11, before the join)
 
 **H₀ (per family):** the distribution of the offsets Δ = ν_matrix − ν_gas is symmetric about 0 (median offset zero).
 **H₁:** it is not (two-sided).
 
 Test: Wilcoxon signed-rank on the primary pairs of each family (Wilcoxon, 1945); α = 0.05 with Holm–Bonferroni across the families tested; a family with fewer than 6 pairs is *inconclusive by construction* and is not tested; the pooled test over all primary pairs is a declared secondary result. Printed beside the test, not tested: median, mean, SD, a 95 % bootstrap interval of the median (10,000 resamples, seed 0) and the share of pairs with |Δ| ≤ 8 cm⁻¹. The form is fixed in `../PRE_REGISTRATION.md`; nothing here was tuned after seeing the pairs.""")
+md("""### The pairs
+
+A pair is one gas peak and the most intense matrix band of the same molecule within ±20 cm⁻¹ of it; a peak with no such band, or whose
+band is already paired with a closer peak, stays unmatched (the rule is in
+`../PRE_REGISTRATION.md`). The pre-registration asks that every offset Δ be printed with the two precisions of
+its gas peak, and that the unmatched peaks and bands be counted. `n_candidates` is the number of matrix bands that were within reach.""")
+code("""show = prim[["species", "family", "nu_gas_cm", "nu_matrix_cm", "delta_cm", "u_c_gas_cm", "u_res_gas_cm", "n_candidates"]]
+show = show.assign(family=show.family.str.split(" (", regex=False).str[0]).sort_values(["species", "nu_gas_cm"])
+print(show.round(2).to_string(index=False))
+n_gas = int((df.role == "primary").sum())
+matrix_four = df[(df.phase == "matrix") & df.uid.isin(prim.uid.unique())]
+n_matched_matrix = len(prim[["uid", "nu_matrix_cm"]].drop_duplicates())
+print(f"\\nprimary gas peaks: {n_gas}, paired {len(prim)}, unmatched {n_gas - len(prim)}")
+print(f"matrix bands of the four molecules: {len(matrix_four)}, paired {n_matched_matrix}, unmatched {len(matrix_four) - n_matched_matrix}")
+print(f"centre precision u_c of the paired gas peaks: median {prim.u_c_gas_cm.median():.2f} cm⁻¹, largest {prim.u_c_gas_cm.max():.2f} cm⁻¹")
+print(f"offsets above zero: {int((prim.delta_cm > 0).sum())} of {len(prim)}")""")
 code("""ALPHA, N_MIN = 0.05, 6
 rng = np.random.default_rng(0)
 
@@ -143,6 +188,10 @@ print(f"labelled column, not pooled: naphthalene against the 245 °C Coblentz re
 json.dump({"alpha": ALPHA, "n_min": N_MIN, "per_family": res.round(6).to_dict(orient="records"), "pooled": {"n": int(len(prim)), "W": float(pooled.statistic), "p": float(pooled.pvalue), "median": float(prim.delta_cm.median())},
            "secondary_naphthalene_245C": {"n": int(len(sec)), "median": float(sec.delta_cm.median())}}, open("test_results.json", "w", newline="\\n"), indent=1)
 print("written test_results.json")""")
+
+md("""*What the test does not say.* For the two families with fewer than six pairs (C–H stretch and low / skeletal) nothing was tested.
+That is not a finding of zero offset: not rejecting, or not testing, is no evidence that the two kinds of measurement agree there.
+Their medians are printed above as they are.""")
 
 md("""## Summary
 

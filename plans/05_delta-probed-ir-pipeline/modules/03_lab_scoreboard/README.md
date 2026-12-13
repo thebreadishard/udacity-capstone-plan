@@ -25,9 +25,9 @@ capstone, whose own predictions will later be scored against exactly these labor
 *For readers without chemistry:* a molecule's infrared spectrum is the list of colours at which it absorbs infrared light (positions, in the unit
 cm⁻¹) and how strongly (intensities). Laboratories measure these spectra in two ways: with the molecules frozen into solid argon at −263 °C (a
 *matrix*), which is precise but can shift the positions slightly, or as a hot vapour (*gas phase*), which is closer to the conditions in space but
-blurrier. This module asks, for each kind of vibration, whether the two agree, because the capstone's own predictions will be judged against these
-numbers. The statistical test is a rank test (Wilcoxon) that asks whether the shifts are centred on zero without assuming a bell curve; the Holm
-correction accounts for asking that question six times at once. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
+blurrier. This module asks, for each kind of vibration (a *band family*), whether the two agree, because the capstone's own predictions will be judged against these
+numbers. The statistical test is a rank test (Wilcoxon) that asks whether the offsets are centred on zero without assuming a bell curve; the Holm
+correction accounts for asking that question once for each of the six families that have enough pairs. **Result:** in those six families the frozen-argon position typically lies 3 to 6 cm⁻¹ above the hot-gas position (the range of the six family medians), less than 1 % of a band's position. A prediction can therefore not be judged more finely than that without saying which kind of measurement it is compared with. The data cannot say how much of the offset is due to the argon and how much to the heat. One-line definitions of the terms are in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
 
 **What I built:** a notebook with descriptive statistics, three visual models and one pre-registered
 hypothesis test (`notebook/analysis.ipynb`), and the Statistical Analysis Report

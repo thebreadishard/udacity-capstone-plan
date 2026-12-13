@@ -50,6 +50,8 @@ ph_lo, ph_hi = tested.p_holm.min(), tested.p_holm.max()
 pooled = T["pooled"]; sec = T["secondary_naphthalene_245C"]
 by_species = prim.groupby("species").delta_cm.agg(["count", "median"]).round(2)
 n_multi = int((prim.n_candidates > 1).sum())
+n_above = int((prim.delta_cm > 0).sum())
+n_fine = int((prim.u_c_gas_cm < 1).sum())
 share8 = (prim.delta_cm.abs() <= 8).mean()
 
 def fmt_fam(name):
@@ -93,7 +95,7 @@ para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
 para("Module 03 — Conduct a Statistical Analysis Using Python", center=True, indent_first=False)
 para("Statistical Analysis Report", center=True, indent_first=False)
-para("11 September 2026, revised 13 December 2026", center=True, indent_first=False)
+para("13 December 2026", center=True, indent_first=False)
 page_break()
 
 # ---------------- body
@@ -112,7 +114,8 @@ para("For a reader without chemistry: a molecule's infrared spectrum is the list
      "positions, given in the unit cm⁻¹) and how strongly. Laboratories measure such spectra in two ways: with the molecules frozen into solid "
      "argon at 10 K, which is precise but can shift the positions slightly, or as a hot vapour, which is closer to the conditions in space but "
      "blurrier. This report asks, for each kind of vibration, whether the two agree. The test used is a rank test that asks whether the "
-     "differences are centred on zero without assuming a bell-shaped distribution, with a correction for asking the question six times at once. "
+     "offsets are centred on zero without assuming a bell-shaped distribution, with a correction for asking the question "
+     "once for each of the six families that have enough pairs. "
      "A one-page glossary accompanies the modules (https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).")
 
 heading("Dataset Description")
@@ -163,7 +166,12 @@ para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) a
      f"counterpart and enter no pair (Figure 1). The gas records differ sharply in quality: the stated resolution is 8 cm⁻¹ for "
      f"the six gas-chromatograph records against 0.125 cm⁻¹ for the quantitative benzene cell record, while the centroid "
      f"precision from the signal-to-noise is small (median {u_c_med:.2f} cm⁻¹ among the primary pairs). The resolution, not "
-     f"the noise, limits what these records can show.")
+     f"the noise, limits what these records can show. Resolution is the width below which neighbouring peaks merge; the centre "
+     f"of a separate peak is usually located far more finely (below 1 cm⁻¹ for {n_fine} of the {n_prim} pairs), and random error "
+     f"from blur would scatter the offsets to both sides of zero, so an offset smaller than the resolution is not random "
+     f"scatter when nearly all pairs share its sign ({n_above} of {n_prim} do); a one-sided calibration error of the gas records "
+     f"is not excluded by that. The pre-registration asked for both precisions beside every offset in the report; that table of "
+     f"{n_prim} rows is in the notebook, with the counts of unmatched gas peaks and matrix bands.")
 figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
 para(f"Of the eight families, {n_tested} have at least six pairs and were tested. In each of them the median offset is positive: "
      f"the matrix position lies above the hot gas-phase position (Figure 2, Table 1). The test rejects a zero offset in "
@@ -185,7 +193,10 @@ for _, r in fam.sort_values("median").iterrows():
         rows.append([fmt_fam(r.family), int(r.n), f"{r['median']:+.2f}", f"[{r.ci_low:+.2f}, {r.ci_high:+.2f}]", "—", "—", "—", "inconclusive by construction"])
 table(["Family", "n", "Median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W", "p", "p (Holm)", "Decision at α = 0.05"], rows,
       1, "Pre-Registered Wilcoxon Signed-Rank Test of a Zero Matrix−Gas Offset per Family",
-      "Primary pairs. A family with fewer than six pairs (n < 6) was not tested.")
+      "Primary pairs. A family with fewer than six pairs (n < 6) was not tested; neither that nor a failure to reject would be "
+      "evidence of a zero offset. "
+      "Families are ranges of the wavenumber scale named after the dominant motion: CH = carbon–hydrogen, CC = ring carbons, "
+      "ip and oop = bending in and out of the molecule's plane, skeletal = the whole frame.")
 figure("fig3_delta_vs_position.png", 3, "Offset of Every Pair Against Its Gas-Phase Position, by Species",
        "Hollow circles are naphthalene against the 245 °C Coblentz record (secondary column).")
 
