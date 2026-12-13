@@ -159,7 +159,8 @@ para("Hypothesis test. The offsets are paired differences of a few observations 
      "on the outcome; Lusa et al. (2024) frame initial data analysis as informing, and where necessary documenting changes "
      "to, a plan that already exists, and no change was needed here. The notebook is rebuilt and executed by a script, so "
      "the figures and the test come from the same tables every time (Danchev, 2022).")
-figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks", "Densities per cm⁻¹ in bins of 25 cm⁻¹.")
+figure("fig1_positions_by_phase.png", 1, "Band Positions of the Matrix Library and the Gas-Phase Peaks",
+       "Densities per cm⁻¹ in bins of 25 cm⁻¹. The horizontal axis runs from high to low wavenumbers, the convention in infrared spectroscopy.")
 
 heading("Results")
 para(f"The matrix side dominates the dataset ({n_matrix:,} of {n_rows:,} rows) and is densest between about 700 and 1,650 cm⁻¹; "
@@ -199,7 +200,8 @@ table(["Family", "n", "Median Δ (cm⁻¹)", "95 % bootstrap CI of median", "W",
       "Families are ranges of the wavenumber scale named after the dominant motion: CH = carbon–hydrogen, CC = ring carbons, "
       "ip and oop = bending in and out of the molecule's plane, skeletal = the whole frame.")
 figure("fig3_delta_vs_position.png", 3, "Offset of Every Pair Against Its Gas-Phase Position, by Species",
-       "Hollow circles are naphthalene against the 245 °C Coblentz record (secondary column).")
+       "Hollow circles are naphthalene against the 245 °C Coblentz record (secondary column). "
+       "The horizontal axis runs from high to low wavenumbers, as in Figure 1.")
 
 heading("Interpretation for a Non-Technical Audience")
 para("Chemists measure the infrared \"fingerprint\" of a molecule in two very different ways. In one, the molecule is "

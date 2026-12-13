@@ -94,12 +94,15 @@ md("""*What the statistics reveal.* The dataset is dominated by the matrix side 
 
 md("""## Three visual models
 
-Figure 1 (histogram) compares where the matrix bands and the gas peaks lie. Figure 2 (boxplot) shows the matrix−gas offset Δ per band family for the primary pairs. Figure 3 (scatter) shows every pair's Δ against its gas position, by species, with the secondary naphthalene column as hollow markers.""")
+Figure 1 (histogram) compares where the matrix bands and the gas peaks lie; its horizontal axis, like Figure 3's,
+runs from high to low, the convention in infrared spectroscopy.
+Figure 2 (boxplot) shows the matrix−gas offset Δ per band family for the primary pairs.
+Figure 3 (scatter) shows every pair's Δ against its gas position, by species, with the secondary naphthalene column as hollow markers.""")
 code("""fig, ax = plt.subplots(figsize=(9.5, 4.2))
 bins = np.arange(400, 4025, 25)
 ax.hist(df.loc[df.phase == "matrix", "frequency_cm"], bins=bins, density=True, alpha=0.6, color="steelblue", label=f"matrix bands (n = {int((df.phase=='matrix').sum()):,})")
 ax.hist(df.loc[df.phase == "gas", "frequency_cm"], bins=bins, density=True, alpha=0.6, color="darkorange", label=f"gas-phase peaks (n = {int((df.phase=='gas').sum())})")
-ax.set_xlabel("band position (cm$^{-1}$)"); ax.set_ylabel("density (per cm$^{-1}$)")
+ax.set_xlabel("band position (cm$^{-1}$)"); ax.set_ylabel("density (per cm$^{-1}$)"); ax.invert_xaxis()
 ax.set_title("Figure 1. Where the laboratory bands lie: PAHdb matrix bands vs NIST gas-phase peaks")
 ax.legend(); plt.tight_layout(); fig.savefig(FIG / "fig1_positions_by_phase.png", dpi=140); plt.show()""")
 code("""prim = pairs[pairs.gas_role == "primary"].copy()
@@ -120,9 +123,9 @@ for sp, g in prim.groupby("species"):
 sec = pairs[pairs.gas_role == "secondary"]
 ax.scatter(sec.nu_gas_cm, sec.delta_cm, marker="o", s=60, facecolors="none", edgecolors="black", label=f"naphthalene, Coblentz 245 °C column (n = {len(sec)})")
 ax.axhline(0, color="black", lw=0.8); ax.axhspan(-8, 8, color="grey", alpha=0.15)
-ax.set_xlabel("gas-phase peak position (cm$^{-1}$)"); ax.set_ylabel("Δ = ν(matrix) − ν(gas) (cm$^{-1}$)")
+ax.set_xlabel("gas-phase peak position (cm$^{-1}$)"); ax.set_ylabel("Δ = ν(matrix) − ν(gas) (cm$^{-1}$)"); ax.invert_xaxis()
 ax.set_title("Figure 3. Every matrix−gas pair: offset against gas-phase position, by species")
-ax.legend(fontsize=8, ncol=2); plt.tight_layout(); fig.savefig(FIG / "fig3_delta_vs_position.png", dpi=140); plt.show()
+ax.legend(fontsize=8, loc="upper left"); plt.tight_layout(); fig.savefig(FIG / "fig3_delta_vs_position.png", dpi=140); plt.show()
 print(prim.groupby("species")["delta_cm"].agg(["count", "median", "mean", "std"]).round(2))""")
 md("""*Comparing the three visual models.* Figure 1 shows the two sides cover the same spectral range and that the matrix library is far denser below 1,650 cm⁻¹, while the gas records add a tail of weak overtone features and, near 2,350 and above 3,500 cm⁻¹, peaks that are most likely residual atmospheric CO₂ and water vapour in the gas records rather than PAH bands — they have no matrix counterpart and enter no pair; the histogram says nothing about offsets, because it does not pair bands. Figure 3 pairs them: almost every point lies above zero, the offsets sit inside the ±8 cm⁻¹ band of the gas resolution, no species stands apart, and the 245 °C Coblentz column of naphthalene (hollow circles) scatters around the same values as the GC-IRD column. Figure 2 is the model that answers the analytical question, because the question is asked *per family*: it shows the median offset by family, its spread, and how many pairs each family has — the two families with fewer than six pairs are visible at once as the ones the pre-registered rule will not test. The trade-off is that Figure 2 hides the species and the position inside each family, which Figure 3 keeps.""")
 
