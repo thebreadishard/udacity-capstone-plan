@@ -126,7 +126,7 @@ def table(header, rows, number, title, note=""):
     summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
 
 
-TITLE = "Matrix Versus Gas Phase: A Pre-Registered Statistical Analysis of Laboratory Infrared Band Positions of PAHs"
+TITLE = "Argon Matrix Versus Hot Vapour: A Pre-Registered Statistical Analysis of Infrared Band Positions of Four PAHs"
 
 # ---------------- title page
 for _ in range(6): para(indent_first=False)
