@@ -58,9 +58,20 @@ https://www.astrochemistry.org/pahdb/experimental/3.10) and a computed band (PAH
 v4.00, https://www.astrochemistry.org/pahdb/theoretical/4.00) of the same database entry. An entry is one molecule in one
 charge state; at least 25 of the molecules occur in more than one (most often neutral and as a positive ion).
 Target: `y_cm` = laboratory position − the library's position. It is a derived table of public
-measured and computed science data, not synthetic and not AI-generated, and distinct from the datasets of my two earlier
-projects (the course's Project 1, my Module 02: the computed library alone; Project 2, my Module 03: the laboratory bands alone): the information here
-is the *pairing*, which exists in neither.
+measured and computed science data, not synthetic and not AI-generated.
+
+**Not the dataset of Project 1 or Project 2.** The three tables differ in what a row is and in what they hold:
+
+| project | table | a row is | holds |
+|---|---|---|---|
+| Project 1 (my Module 02) | `species_pahdb_theoretical_4.00.csv`, 10,749 × 27 | an entry of the computed library (a molecule in one charge state) | nothing from the laboratory |
+| Project 2 (my Module 03) | `bands_lab.csv`, 4,218 × 31 | a laboratory band | no computed counterpart of any band |
+| this project | `training_table.csv`, 2,477 × 28 | a matched pair of a computed and a laboratory band | both, and their difference |
+
+The laboratory positions are the same published measurements Project 2 used: all 2,477 are among its 3,896 argon-matrix rows. What
+is new here is the matching of a computed band to each of them, which neither earlier project's files contain, and the difference between the
+two, the target `y_cm`. The builder script `build_training_table.py` in the planning repository made the matching (see *Where the data
+come from*).
 
 ## How to run the project
 

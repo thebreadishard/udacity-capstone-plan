@@ -120,8 +120,9 @@ para(f"Each row pairs one laboratory band with the computed band of the same mol
      f"the computed intensity, the relative intensity within the molecule, the stored scale-factor region and a "
      f"frequency-range family label; per molecule the carbon and hydrogen counts, the charge, a nitrogen flag and four "
      f"hydrogen-adjacency counts. No laboratory quantity is a feature. The table is derived from public measured and "
-     f"computed science data, is not AI-generated, and differs from the datasets of my two earlier projects — Project 1 (my Module 02), the computed "
-     f"library, and Project 2 (my Module 03), the laboratory bands: the pairing exists in neither.")
+     f"computed science data, is not AI-generated, and is not the dataset of Project 1 (my Module 02: the computed library's entries, "
+     f"nothing from the laboratory) or of Project 2 (my Module 03: laboratory bands, without a computed counterpart of any band): a row "
+     f"here is a matched pair of one computed and one laboratory band, and the target, their difference, is in neither earlier table.")
 
 heading("Modeling Approach")
 para("Preparation. The features and the target have no missing values (two descriptive columns that no model uses have gaps: the test-molecule "
