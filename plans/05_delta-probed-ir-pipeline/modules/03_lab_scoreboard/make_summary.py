@@ -213,11 +213,12 @@ para(f"Potential sources of bias. The matching rule pairs each gas peak with the
      f"under-represented, and the family labels are a frequency-range rule rather than a spectroscopic assignment, so a "
      f"band can sit in a neighbouring family. Bands of one molecule are not fully independent, which makes the "
      f"per-family p-values somewhat optimistic. Finally, there is an interest to declare: these laboratory numbers are "
-     f"the reference my own project's predictions will be scored against, which is why the analysis was pre-registered "
+     f"the reference my capstone's own predictions will be scored against, which is why the analysis was pre-registered "
      f"and why every constant is printed with the tables rather than chosen later.")
-para("Use of AI assistance. This module was planned, coded and written with Claude (Anthropic) as an assistant under my "
-     "direction; every run and decision is mine, every number traces to a named script and commit in the repository, and "
-     "the text was revised against the actual outputs.")
+para("Use of AI assistance. All code and text of this module, this report included, were written with Claude "
+     "(Anthropic), an AI assistant, under my direction. I typed none of the code by hand. What is mine: the question, the "
+     "choice of the data, the decisions along the way, and the review of the code, the outputs and the text. Every number "
+     "traces to a named script and commit, and the text was revised against the notebook's actual outputs.")
 
 page_break()
 heading("References")

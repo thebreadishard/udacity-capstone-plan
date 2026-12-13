@@ -25,7 +25,13 @@ md("""# Module 03 — the laboratory scoreboard: matrix and gas-phase infrared b
 
 **These are laboratory measurements from the public PAHdb experimental library and the NIST Chemistry WebBook. Not synthetic, not AI-generated, not the Module 02 dataset.**
 
-Plan 05 (Δ-probed IR pipeline), Module 03 of the Udacity AI Mastery Capstone. The dataset is `bands_lab.csv` in this folder: one row per laboratory band — every band of the 84 species of NASA's PAHdb *experimental* library v3.10 (argon-matrix spectra), the peaks of eight gas-phase NIST WebBook records for six PAHs, and the four benzene bands of the project's R0 scoreboard. The second file, `pairs_matrix_gas.csv`, holds the matrix–gas pairs formed under the rule frozen in `../PRE_REGISTRATION.md` **before** any pair was computed. The analytical question is that note's question: **is the offset between a band's matrix position and its gas-phase position zero, per band family?**
+Module 03 of my Udacity AI Mastery capstone. The dataset is `bands_lab.csv` in this folder: one row per laboratory band — every band of the 84 species
+of NASA's PAHdb *experimental* library v3.10 (argon-matrix spectra),
+the peaks of eight gas-phase NIST WebBook records for six molecules (five PAHs and benzene), and four more
+benzene bands of NIST's quantitative infrared record of benzene (0.125 cm⁻¹ resolution; the rows with role `R0 scoreboard`).
+The second file, `pairs_matrix_gas.csv`, holds the matrix–gas
+pairs formed under the rule frozen in `../PRE_REGISTRATION.md` **before** any pair was computed. The analytical question is that note's question: **is
+the offset between a band's matrix position and its gas-phase position zero, per band family?**
 
 Sections: **Load · Descriptive statistics · Visual models · Hypothesis test · Summary**.""")
 
@@ -135,12 +141,22 @@ print(f"\\nsecondary (declared): pooled Wilcoxon over all {len(prim)} primary pa
 sec = pairs[pairs.gas_role == "secondary"]
 print(f"labelled column, not pooled: naphthalene against the 245 °C Coblentz record — n = {len(sec)}, median Δ = {sec.delta_cm.median():.2f} cm⁻¹")
 json.dump({"alpha": ALPHA, "n_min": N_MIN, "per_family": res.round(6).to_dict(orient="records"), "pooled": {"n": int(len(prim)), "W": float(pooled.statistic), "p": float(pooled.pvalue), "median": float(prim.delta_cm.median())},
-           "secondary_naphthalene_245C": {"n": int(len(sec)), "median": float(sec.delta_cm.median())}}, open("test_results.json", "w"), indent=1)
+           "secondary_naphthalene_245C": {"n": int(len(sec)), "median": float(sec.delta_cm.median())}}, open("test_results.json", "w", newline="\\n"), indent=1)
 print("written test_results.json")""")
 
 md("""## Summary
 
-We explored 4,218 laboratory infrared bands — the whole PAHdb argon-matrix library plus the peaks of eight gas-phase NIST WebBook records and the four benzene bands of the project's quantitative scoreboard — and paired the matrix and gas bands of naphthalene, anthracene, pyrene and chrysene under a rule fixed before the pairing was run, obtaining 63 primary pairs. In the six families with at least six pairs the matrix position lies systematically *above* the hot gas-phase position, by a median of 3.3 to 5.9 cm⁻¹, and the pre-registered Wilcoxon test rejects a zero offset in all six after the Holm correction (adjusted p between 0.006 and 0.047); the C–H stretch and the low-frequency family have too few pairs and are reported as inconclusive by construction. The unexpected part is the sign's consistency: with 8 cm⁻¹ gas resolution we expected the offsets to be lost in the noise, but the pairs are precise enough (median centroid precision 0.17 cm⁻¹) for a systematic shift smaller than the resolution to show, and the 245 °C naphthalene column gives the same picture. The offset mixes two physical effects, the matrix shift and the hot-band shift of the vapour, which this data cannot separate; and four molecules carry the whole result. The challenge was the join itself: the GC-IRD records report many weak hot-band features with no counterpart in the matrix lists, so 96 of 159 primary gas peaks stay unmatched, and the matching rule had to be written down before, not after, seeing which bands it would pick.""")
+We explored 4,218 laboratory infrared bands — the whole PAHdb argon-matrix library plus the peaks of eight gas-phase NIST WebBook records and the four
+benzene bands of NIST's quantitative infrared record of benzene (0.125 cm⁻¹ resolution) — and paired the matrix and gas bands of naphthalene,
+anthracene, pyrene and chrysene under a rule fixed before the pairing was run, obtaining 63 primary pairs. In the six families with at least six pairs
+the matrix position lies systematically *above* the hot gas-phase position, by a median of 3.3 to 5.9 cm⁻¹, and the pre-registered Wilcoxon test
+rejects a zero offset in all six after the Holm correction (adjusted p between 0.006 and 0.047); the C–H stretch and the low-frequency family have too
+few pairs and are reported as inconclusive by construction. The unexpected part is the sign's consistency: with 8 cm⁻¹ gas resolution we expected the
+offsets to be lost in the noise, but the pairs are precise enough (median centroid precision 0.17 cm⁻¹) for a systematic shift smaller than the
+resolution to show, and the 245 °C naphthalene column gives the same picture. The offset mixes two physical effects, the matrix shift and the hot-band
+shift of the vapour, which this data cannot separate; and four molecules carry the whole result. The challenge was the join itself: the GC-IRD records
+report many weak hot-band features with no counterpart in the matrix lists, so 96 of 159 primary gas peaks stay unmatched, and the matching rule had
+to be written down before, not after, seeing which bands it would pick.""")
 
 nb["cells"] = cells
 nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
