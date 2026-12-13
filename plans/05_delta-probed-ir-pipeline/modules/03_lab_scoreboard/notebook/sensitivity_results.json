@@ -335,5 +335,18 @@
   "n": 11,
   "median_primary_minus_secondary": -2.6800000000000637,
   "below_zero": 9
- }
+ },
+ "position_below_2000": {
+  "n": 59,
+  "spearman": 0.4091061856437356,
+  "p": 0.0012943738923026742,
+  "spearman_nearest": 0.17031473749930154,
+  "p_nearest": 0.19716606686886273
+ },
+ "matrix_bands_ch_stretch_per_molecule": [
+  1,
+  1,
+  1,
+  1
+ ]
 }

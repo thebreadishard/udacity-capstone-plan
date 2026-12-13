@@ -38,6 +38,10 @@ if min(v["median_low"] for v in S["variants"].values()) <= 0:
 CAL = [row["series_minus_cell"] for row in S["benzene_calibration"]]
 ORIGINS = S["naphthalene_origins"]
 TWO = S["naphthalene_two_records"]
+POSITION = S["position_below_2000"]
+if POSITION["spearman"] <= 0 or POSITION["p"] >= 0.05 or POSITION["p_nearest"] < 0.05 or S["matrix_bands_ch_stretch_per_molecule"] != [1, 1, 1, 1]:
+    raise SystemExit("the report says the offset grows with position below 2,000 cm⁻¹ under the registered pairing and not with the nearest "
+                     "band, and that the library has one C–H stretch band for each of the four molecules; sensitivity_results.json says otherwise")
 matrix_shift = [row["matrix_minus_origin"] for row in ORIGINS]
 gas_shift = [row["primary_gas_minus_origin"] for row in ORIGINS]
 cal_below = sorted(c for c in CAL if c < 0)
@@ -65,6 +69,11 @@ not_positive = tested.loc[~(tested["median"] > 0), "family"].tolist()
 if not_positive or tested.empty:
     raise SystemExit(f"the Results text says every tested family's median offset is positive; not so for {not_positive or 'no tested family'}")
 med_lo, med_hi = tested["median"].min(), tested["median"].max()
+below_2000 = fam[fam.family != "CH-stretch"].assign(name=lambda f: f.family.str.split(" (", regex=False).str[0]).set_index("name")["median"]
+middle = below_2000.drop(["low / skeletal", "overtone / combination region"])
+if below_2000.idxmin() != "low / skeletal" or below_2000.idxmax() != "overtone / combination region" or len(middle) != 5:
+    raise SystemExit("the report names the low-frequency family as the lowest median below 2,000 cm⁻¹ and the overtone / combination "
+                     "region as the highest, with five families between them; test_results.json says otherwise")
 ph_lo, ph_hi = tested.p_holm.min(), tested.p_holm.max()
 pooled = T["pooled"]; sec = T["secondary_naphthalene_245C"]
 by_species = prim.groupby("species").delta_cm.agg(["count", "median"]).round(2)
@@ -257,7 +266,11 @@ para(f"Checks added after the result. None of what follows was pre-registered; t
      f"no more than the benzene difference above, and the second hot record disagrees with the first by up to {records_apart:.2f} cm⁻¹ on "
      f"these bands; over the {TWO['n']} bands paired with both, the primary record lies a median of "
      f"{abs(TWO['median_primary_minus_secondary']):.2f} cm⁻¹ below the secondary ({TWO['below_zero']} of {TWO['n']}). "
-     f"The part of the heat can therefore not be read from these records.")
+     f"The part of the heat can therefore not be read from these records. Fourth, below 2,000 cm⁻¹ the offset grows with the band position "
+     f"under the pre-registered pairing (Spearman ρ = {POSITION['spearman']:.2f}, p = {POSITION['p']:.3f}, n = {POSITION['n']}) but not "
+     f"with the nearest band (ρ = {POSITION['spearman_nearest']:.2f}, p = {POSITION['p_nearest']:.2f}), so that trend rests on the same "
+     f"three pairs. In Table 1 the low-frequency family has the lowest median of the families below 2,000 cm⁻¹ and the overtone / "
+     f"combination region the highest; the five families between them have medians of {middle.min():+.2f} to {middle.max():+.2f} cm⁻¹ without a steady rise.")
 table(["Band", "Origin (cm⁻¹)", "Matrix − origin", "Hot gas, primary − origin", "Hot gas, secondary − origin"],
       [[r["mode"], f"{r['origin']:.2f}", signed(r["matrix_minus_origin"]), signed(r["primary_gas_minus_origin"]), signed(r["secondary_gas_minus_origin"])]
        for r in ORIGINS],
@@ -293,7 +306,11 @@ para("Limitations of the dataset. The gas-phase records that could be paired are
      "is resolved; the quantity measured is the offset between the sources as they exist — a 10 K matrix against a hot "
      "vapour whose temperature the records do not state — and not the matrix shift at equal temperature; only four "
      "molecules carry the result; and the matrix library reports band lists rather than spectra, so its own centroid "
-     "precision is not measurable here. Matrix shifts of 0–15 cm⁻¹ relative to the gas phase are the published order of "
+     "precision is not measurable here. The maximum of a band in a hot vapour is the top of an unresolved envelope of rotational and "
+     "hot-band structure and need not coincide with the band's origin, so the centroid precision quoted in this report says how "
+     "finely that maximum is located given the noise, not how accurately a band centre is known. In the C–H stretch region the library lists one band per "
+     "molecule where spectra of cold molecules resolve many lines (Maltseva et al., 2015, 2016), so the four pairs there compare one "
+     "blended feature with another. Matrix shifts of 0–15 cm⁻¹ relative to the gas phase are the published order of "
      "magnitude for these molecules (Hudgins & Sandford, 1998), the same order of size as the offsets found. Gas-phase "
      "measurements on cold, isolated molecules exist for the same four molecules: in the C–H stretch region for all four "
      "(Maltseva et al., 2015, 2016) and below 2,000 cm⁻¹ for naphthalene and anthracene only, at a bandwidth of about 1 % "

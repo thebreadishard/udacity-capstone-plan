@@ -209,7 +209,7 @@ Their medians are printed above as they are.""")
 md("""## Checks added after the result (post hoc, 13 December 2026)
 
 Nothing in this section was pre-registered. The test above is the result; this section asks how much of it rests on choices and on
-features of the gas records that a second reading of the data brought up. Four checks:
+features of the gas records that a second reading of the data brought up. Five checks:
 
 1. **The matching rule.** The rule takes the *most intense* matrix band within ±20 cm⁻¹. Where a weaker band lies much nearer, the
    rule may pair a gas peak with the wrong band. The check repeats the test with the *nearest* band.
@@ -223,7 +223,9 @@ features of the gas records that a second reading of the data brought up. Four c
    heat and resolution included; it is one record, not a bound.
 4. **Argon or heat.** For four naphthalene bands the position of the cold, isolated molecule is known far more precisely than
    either source here: band origins from rotationally resolved spectra (Chawananon et al., 2022, Table 1). Against them the matrix
-   position and the hot records' positions can each be compared with the origin. The two hot naphthalene records are also compared with each other.""")
+   position and the hot records' positions can each be compared with the origin. The two hot naphthalene records are also compared with each other.
+5. **Position.** The families are ranges of the wavenumber scale. The check asks whether the offset simply grows with the band
+   position, and counts the matrix bands the library lists per molecule in the C–H stretch region.""")
 code("""def family_tests(frame, column):
     out = []
     for fam, g in frame.groupby("family"):
@@ -301,9 +303,19 @@ both = naph[naph.gas_role == "primary"].merge(naph[naph.gas_role == "secondary"]
 between = both.nu_gas_cm_primary - both.nu_gas_cm_secondary
 print(f"   the two hot naphthalene records on the {len(both)} matrix bands paired with both: primary minus secondary, "
       f"median {between.median():+.2f} cm⁻¹, {int((between < 0).sum())} of {len(both)} below zero")
+low = sens[sens.nu_gas_cm < 2000]
+trend = st.spearmanr(low.nu_gas_cm, low.delta_cm)
+trend_nearest = st.spearmanr(low.nu_gas_cm, low.delta_nearest_cm)
+print(f"5. offset against position below 2,000 cm⁻¹ (n = {len(low)}): Spearman ρ = {trend.statistic:.2f}, p = {trend.pvalue:.4f} "
+      f"with the pre-registered pairing; ρ = {trend_nearest.statistic:.2f}, p = {trend_nearest.pvalue:.4f} with the nearest band")
+stretch_bands = matrix_four[matrix_four.frequency_cm.between(2900, 3200)].groupby("uid").size()
+print(f"   matrix bands between 2,900 and 3,200 cm⁻¹ per molecule: {stretch_bands.tolist()}")
 json.dump({"moved_pairs": int(len(moved)), "doubtful_pairs": int(sens.doubtful.sum()), "variants": sensitivity, "benzene_calibration": calibration,
            "naphthalene_origins": origin_rows,
-           "naphthalene_two_records": {"n": int(len(both)), "median_primary_minus_secondary": float(between.median()), "below_zero": int((between < 0).sum())}},
+           "naphthalene_two_records": {"n": int(len(both)), "median_primary_minus_secondary": float(between.median()), "below_zero": int((between < 0).sum())},
+           "position_below_2000": {"n": int(len(low)), "spearman": float(trend.statistic), "p": float(trend.pvalue),
+                                   "spearman_nearest": float(trend_nearest.statistic), "p_nearest": float(trend_nearest.pvalue)},
+           "matrix_bands_ch_stretch_per_molecule": [int(v) for v in stretch_bands]},
           open("sensitivity_results.json", "w", newline="\\n", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("written sensitivity_results.json")""")
 md("""*What the checks say.* The direction of the offset does not depend on the doubtful choices: in every variant the median of every
@@ -318,7 +330,10 @@ direction of the offset found, so about 1 cm⁻¹ of the offset may belong to th
 included, not a bound. For naphthalene the band origins show the argon matrix raising three of the four bands by 1 to 3.5 cm⁻¹.
 The primary hot record lies below the origin on all four, by 0.5 to 5 cm⁻¹, but the second hot record disagrees with it by up to
 8 cm⁻¹ on these bands (over the 11 shared bands the primary lies a median 2.7 cm⁻¹ below the secondary), so the part of the heat
-cannot be read from these records.""")
+cannot be read from these records. Below 2,000 cm⁻¹ the offset grows with the band position under the pre-registered pairing
+(ρ = 0.41), but not with the nearest band (ρ = 0.17, not significant): the trend rests on the same three pairs of the overtone /
+combination region. In the C–H stretch region the library lists a single band per molecule, where spectra of cold molecules
+resolve many lines (Maltseva et al., 2015, 2016): the four pairs there compare one blended feature with another.""")
 
 md("""## Summary
 
