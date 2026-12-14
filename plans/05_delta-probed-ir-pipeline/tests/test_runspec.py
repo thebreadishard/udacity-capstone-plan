@@ -948,6 +948,53 @@ def test_a_stop_says_what_the_tree_tool_left_or_why_it_could_not_look(tmp_path):
             R.stop(p, StopShell(kill_out=kill_out), T0, state)
 
 
+FAKE_TREE_TOOL = """import sys
+from pathlib import Path
+Path("tool_arguments").write_text(" ".join(sys.argv[1:]))
+{body}
+"""
+
+
+@real_windows
+@pytest.mark.parametrize("body, kept, alive", [
+    ("print('tree_ended=2'); print('tree_left=0')", None, "0"),                                # nothing left: the list goes
+    ("print('tree_ended=1'); print('tree_left=2 7:70 8:80'); sys.exit(1)", "7:70 8:80", "1"),     # the tool's new list replaces it
+    ("print('tree_error=no listing'); sys.exit(2)", "5:50 6:60", "1"),                          # the tool could not look: kept
+    ("raise RuntimeError('the tool broke')", "5:50 6:60", "1"),                                 # exit 1 without a list: kept
+])
+def test_the_list_a_stop_keeps_changes_only_on_the_tree_tools_word(real_run, monkeypatch, body, kept, alive):
+    root, name = real_run
+    (root / "faketools").mkdir()
+    (root / "faketools" / "windows_tree.py").write_text(FAKE_TREE_TOOL.format(body=body), encoding="utf-8")
+    left_file = root / "w" / f"{name}.stop_left"
+    left_file.write_text("5:50 6:60\n", encoding="utf-8")
+    (root / "w" / "5colon50.txt").write_text("a file a pattern could match", encoding="utf-8")
+    monkeypatch.setattr(R, "TOOLS", root / "faketools")
+    script = R.kill_script(spec(name=name, workdir="w"))
+    monkeypatch.undo()                                                     # Shell.run needs the real tools folder and plan root
+    monkeypatch.setattr(R, "ROOT", root)
+    _, out = R.Shell().run(R.LAPTOP, script)
+    seen = R._key_values(out)
+    assert (seen["was_alive"], seen["alive"]) == ("1", alive)
+    assert (root / "w" / "tool_arguments").read_text() == "5:50 6:60"
+    assert (left_file.read_text().split() if left_file.exists() else None) == (kept.split() if kept else None)
+
+
+def test_a_pattern_in_the_kept_list_reaches_the_tool_as_a_word(real_run, monkeypatch):
+    if sys.platform != "win32" or BASH is None:
+        pytest.skip("the laptop's stop")
+    root, name = real_run
+    (root / "faketools").mkdir()
+    (root / "faketools" / "windows_tree.py").write_text(FAKE_TREE_TOOL.format(body="sys.exit(2)"), encoding="utf-8")
+    (root / "w" / f"{name}.stop_left").write_text("* 12:3\n", encoding="utf-8")
+    monkeypatch.setattr(R, "TOOLS", root / "faketools")
+    script = R.kill_script(spec(name=name, workdir="w"))
+    monkeypatch.undo()
+    monkeypatch.setattr(R, "ROOT", root)
+    R.Shell().run(R.LAPTOP, script)
+    assert (root / "w" / "tool_arguments").read_text() == "* 12:3"
+
+
 @real_windows
 def test_a_second_stop_ends_what_the_first_left_although_the_wrapper_has_gone(real_run):
     root, name = real_run

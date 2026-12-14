@@ -748,9 +748,11 @@ def kill_script(spec: RunSpec) -> str:
         tree_tool = f'{q(Path(sys.executable).as_posix())} {q((TOOLS / "windows_tree.py").as_posix())}'
         kill = [f"tree=0; ws=$(cat {left_file} 2>/dev/null)",
                 f'if alive; then echo was_alive=1; {roots}; elif [ -n "$ws" ]; then echo was_alive=1; else echo was_alive=0; fi',
-                f'if [ -n "$(echo $ws)" ]; then out=$({tree_tool} $ws 2> /dev/null); tree=$?; echo "$out"; '
-                f"""if [ "$tree" = 0 ]; then rm -f {left_file}; elif [ "$tree" = 1 ]; then echo "$out" | """
-                f"""sed -n 's/^tree_left=[0-9]* *//p' > {left_file}; fi; fi"""]
+                # set -f: the list is words for the tool, never file name patterns. The list on file changes only on the tool's own
+                # word: gone at exit 0, replaced at exit 1 with a tree_left line, kept on anything else.
+                f'set -f; if [ -n "$(echo $ws)" ]; then out=$({tree_tool} $ws 2> /dev/null); tree=$?; echo "$out"; '
+                f"""if [ "$tree" = 0 ]; then rm -f {left_file}; elif [ "$tree" = 1 ] && echo "$out" | grep -q '^tree_left='; then """
+                f"""echo "$out" | sed -n 's/^tree_left=[0-9]* *//p' > {left_file}; fi; fi; set +f"""]
         alive = 'kill -0 "$p" 2>/dev/null'
     else:                     # remote_launch.sh starts the job with setsid: its pid leads the run's own process group
         end = (f'kill -TERM -- -"$p" 2>/dev/null; for i in $(seq {2 * STOP_WAIT_S}); do kill -0 -- -"$p" 2>/dev/null || break; '

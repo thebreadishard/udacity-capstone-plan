@@ -2,7 +2,7 @@
 """Ends Windows processes together with everything they started, and says what it could not end.
 
     python tools/windows_tree.py PID[:CREATED] [...]    prints tree_ended=<n> and tree_left=<n> [PID:CREATED ...]
-                                                        exit 0: nothing left · 1: something left · 2: the listing cannot be used
+                                                        exit 0: nothing left · 1: something left · 2: tree_error=<why it could not work>
 
 `taskkill /T` walks the tree while it kills. A run's processes hang together by more than parent links: when the process
 that writes a run's log ends first, the computing process dies of its closed pipe before its own children were listed,
@@ -27,6 +27,7 @@ LISTING = ("Get-CimInstance Win32_Process | ForEach-Object { "
            '"$($_.ProcessId) $($_.ParentProcessId) $(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks } else { 0 })" }')
 SYSTEM_PIDS = frozenset({0, 4})     # Idle and System: every process descends from them
 ROUNDS = 5
+USAGE = "usage: windows_tree.py PID[:CREATED] [...]"
 TICK_ZERO = datetime(1, 1, 1, tzinfo=UTC)
 
 
@@ -86,7 +87,9 @@ def remaining(ended: dict[Process, int], processes: dict[int, Process]) -> set[P
     orphans = set()
     for child in processes.values():
         parent = by_pid.get(child.parent)
-        if parent is None or child in ended or parent.pid in processes:     # a running parent is walked by tree_of, or is a stranger
+        # A parent that still runs is walked by tree_of. Under a number that a stranger holds now nothing is taken, although a
+        # real orphan can hide there: ending a stranger's child is the worse mistake.
+        if parent is None or child in ended or parent.pid in processes:
             continue
         if parent.created <= child.created <= ended[parent]:
             orphans.add(child)
@@ -148,19 +151,20 @@ def parse_arguments(argv: list[str]) -> list[Named]:
     for argument in argv:
         fields = argument.split(":")
         if len(fields) > 2 or not all(field.isdigit() for field in fields):
-            raise SystemExit("usage: windows_tree.py PID[:CREATED] [...]")
+            raise ValueError(USAGE)
         named.append(Named(*(int(field) for field in fields)))
     if not named:
-        raise SystemExit("usage: windows_tree.py PID[:CREATED] [...]")
+        raise ValueError(USAGE)
     return named
 
 
 def main(argv: list[str]) -> int:
-    """The command line: 0 when the trees have gone, 1 when a process is left, 2 when the listing cannot be used."""
-    named = parse_arguments(argv)
-    if sys.platform != "win32":
-        raise SystemExit("windows_tree: this ends Windows processes; a server's run is ended through its process group")
+    """The command line: 0 when the trees have gone, 1 when a process is left - and only then, the caller keeps the printed
+    list for its next call - and 2 with tree_error= when this tool could not do its work."""
     try:
+        named = parse_arguments(argv)
+        if sys.platform != "win32":
+            raise ValueError("this ends Windows processes; a server's run is ended through its process group")
         ended, left = end_tree(named)
     except (ValueError, RuntimeError, OSError) as error:
         print(f"tree_error={error}")

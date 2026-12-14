@@ -77,9 +77,9 @@ def test_the_command_line_takes_numbers_with_or_without_a_creation_time():
 
 
 @pytest.mark.parametrize("arguments", [[], ["12", "x"], ["-3"], ["12:"], ["1:2:3"]])
-def test_the_command_line_refuses_anything_else(arguments):
-    with pytest.raises(SystemExit, match="usage"):
-        W.main(arguments)
+def test_the_command_line_refuses_anything_else_with_the_code_of_an_error(arguments, capsys):
+    assert W.main(arguments) == 2                                      # never 1: that is the caller's 'keep this list'
+    assert capsys.readouterr().out == f"tree_error={W.USAGE}\n"
 
 
 def test_the_clock_of_the_tool_is_the_clock_of_the_listing():
