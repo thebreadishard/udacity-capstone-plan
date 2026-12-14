@@ -734,8 +734,15 @@ def kill_script(spec: RunSpec) -> str:
     and left alone."""
     q = shlex.quote
     wrapper = q(wrapper_pattern(spec))
-    if spec.host == LAPTOP:   # the pid is Git Bash's; /T from its Windows process takes the Windows tree, python and wsl.exe included
-        end = 'w=$(cat /proc/"$p"/winpid 2>/dev/null); [ -n "$w" ] && MSYS2_ARG_CONV_EXCL="*" taskkill /PID "$w" /T /F > /dev/null 2>&1'
+    if spec.host == LAPTOP:
+        # The pid is Git Bash's. `taskkill /T` from its Windows process misses a command started through another Git Bash program
+        # (`env X=1 python ...`): Windows names a parent that has gone, while Git Bash still lists the command under the wrapper.
+        # So the roots are the processes Git Bash lists under the wrapper, and windows_tree.py ends their Windows trees from one
+        # snapshot: killed one after another, the log's reader goes first and the command dies of its pipe before its children are found.
+        tree_tool = f'{q(Path(sys.executable).as_posix())} {q((TOOLS / "windows_tree.py").as_posix())}'
+        end = ('under() { for c in $(ps -ef | awk -v q="$1" \'$3 == q { print $2 }\'); do under "$c"; echo "$c"; done; }; '
+               'ws=$(for q in $(under "$p") "$p"; do cat /proc/"$q"/winpid 2>/dev/null; done); '
+               f'[ -n "$ws" ] && {tree_tool} $ws > /dev/null 2>&1')
         alive = 'kill -0 "$p" 2>/dev/null'
     else:                     # remote_launch.sh starts the job with setsid: its pid leads the run's own process group
         end = (f'kill -TERM -- -"$p" 2>/dev/null; for i in $(seq {2 * STOP_WAIT_S}); do kill -0 -- -"$p" 2>/dev/null || break; '

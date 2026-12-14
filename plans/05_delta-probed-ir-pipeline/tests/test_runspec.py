@@ -627,7 +627,7 @@ def test_a_laptop_stop_kills_the_windows_tree_then_the_tagged_wsl_processes(tmp_
     R.stop(p, sh, T0, state)
     kill, wsl = next(s for s in sh.scripts if "was_alive" in s), next(s for s in sh.scripts if "wsl.exe" in s)
     assert sh.scripts.index(kill) < sh.scripts.index(wsl)
-    assert 'taskkill /PID "$w" /T /F' in kill and "/proc/\"$p\"/winpid" in kill
+    assert "windows_tree.py $ws" in kill and 'under "$p"' in kill and "/proc/\"$q\"/winpid" in kill   # roots from Git Bash, one snapshot
     assert "/proc/\"$p\"/cmdline" in kill and "grep -qE 'launch[\\\\/]demo_[0-9]{8}_[0-9]{6}\\.sh'" in kill   # only its own wrapper
     assert "RUNSPEC_RUN=demo" in wsl and "--list --running" in wsl
 
@@ -811,10 +811,11 @@ def real_run(tmp_path, monkeypatch):
 
 
 @real_windows
-def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run):
+@pytest.mark.parametrize("command", ["python sleeper.py", "env STOPTEST=1 python sleeper.py"])   # behind env, Windows loses the parent link
+def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run, command):
     root, name = real_run
     specs, state = root / "specs", root / "state"
-    p = write_spec(specs, spec(name=name, workdir="w", command="python sleeper.py", sources=[{"local": "w/sleeper.py"}], resumable=True))
+    p = write_spec(specs, spec(name=name, workdir="w", command=command, sources=[{"local": "w/sleeper.py"}], resumable=True))
     sh = _NoGitShell()
     for launch in (1, 2):
         R.launch(p, sh, R._now(), state)
