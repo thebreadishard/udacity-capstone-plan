@@ -735,14 +735,16 @@ def kill_script(spec: RunSpec) -> str:
     q = shlex.quote
     wrapper = q(wrapper_pattern(spec))
     if spec.host == LAPTOP:
-        # The pid is Git Bash's. `taskkill /T` from its Windows process misses a command started through another Git Bash program
-        # (`env X=1 python ...`): Windows names a parent that has gone, while Git Bash still lists the command under the wrapper.
-        # So the roots are the processes Git Bash lists under the wrapper, and windows_tree.py ends their Windows trees from one
-        # snapshot: killed one after another, the log's reader goes first and the command dies of its pipe before its children are found.
+        # The pid is Git Bash's. `taskkill /T` from its Windows process misses what Git Bash started through one of its own programs
+        # (`env X=1 python ...`, a queue script): Windows' parent link ends at a process that has gone, while Git Bash still knows
+        # the command under the wrapper. So the roots are the processes Git Bash has under the wrapper, and windows_tree.py ends their
+        # Windows trees from one snapshot: killed one after another, the log's reader goes first and the command dies of its pipe
+        # before its children are found. tree=0 only when that tool found nothing left.
         tree_tool = f'{q(Path(sys.executable).as_posix())} {q((TOOLS / "windows_tree.py").as_posix())}'
-        end = ('under() { for c in $(ps -ef | awk -v q="$1" \'$3 == q { print $2 }\'); do under "$c"; echo "$c"; done; }; '
+        # `ps -ef`, not /proc/<pid>/ppid: reading that file of a native Windows process under the wrapper does not return.
+        end = ('under() { local c; for c in $(ps -ef | awk -v q="$1" \'$3 == q { print $2 }\'); do under "$c"; echo "$c"; done; }; '
                'ws=$(for q in $(under "$p") "$p"; do cat /proc/"$q"/winpid 2>/dev/null; done); '
-               f'[ -n "$ws" ] && {tree_tool} $ws > /dev/null 2>&1')
+               f'{tree_tool} $ws 2> /dev/null; tree=$?')
         alive = 'kill -0 "$p" 2>/dev/null'
     else:                     # remote_launch.sh starts the job with setsid: its pid leads the run's own process group
         end = (f'kill -TERM -- -"$p" 2>/dev/null; for i in $(seq {2 * STOP_WAIT_S}); do kill -0 -- -"$p" 2>/dev/null || break; '
@@ -753,9 +755,9 @@ def kill_script(spec: RunSpec) -> str:
              f"""mine=0; [ -n "$p" ] && {{ tr '\\0' ' ' < /proc/"$p"/cmdline; }} 2>/dev/null | grep -qE {wrapper} && mine=1""",
              '[ "$mine" = 0 ] && [ -n "$p" ] && kill -0 "$p" 2>/dev/null && echo "stale_pid=$p"',
              f'alive() {{ [ "$mine" = 1 ] && {alive}; }}',
-             f"if alive; then echo was_alive=1; {end}; else echo was_alive=0; fi",
+             f"tree=0; if alive; then echo was_alive=1; {end}; else echo was_alive=0; fi",
              "for i in $(seq 20); do alive || break; sleep 0.5; done",
-             "if alive; then echo alive=1; else echo alive=0; fi"]
+             'if alive || [ "$tree" != 0 ]; then echo alive=1; else echo alive=0; fi']
     return "\n".join(lines) + "\n"
 
 

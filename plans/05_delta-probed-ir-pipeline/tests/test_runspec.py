@@ -628,6 +628,7 @@ def test_a_laptop_stop_kills_the_windows_tree_then_the_tagged_wsl_processes(tmp_
     kill, wsl = next(s for s in sh.scripts if "was_alive" in s), next(s for s in sh.scripts if "wsl.exe" in s)
     assert sh.scripts.index(kill) < sh.scripts.index(wsl)
     assert "windows_tree.py $ws" in kill and 'under "$p"' in kill and "/proc/\"$q\"/winpid" in kill   # roots from Git Bash, one snapshot
+    assert "under() { local c;" in kill and 'if alive || [ "$tree" != 0 ]; then echo alive=1' in kill          # stopped only when the tree has gone
     assert "/proc/\"$p\"/cmdline" in kill and "grep -qE 'launch[\\\\/]demo_[0-9]{8}_[0-9]{6}\\.sh'" in kill   # only its own wrapper
     assert "RUNSPEC_RUN=demo" in wsl and "--list --running" in wsl
 
@@ -801,6 +802,7 @@ def real_run(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "ROOT", tmp_path)
     (tmp_path / "w").mkdir()
     (tmp_path / "w" / "sleeper.py").write_text(SLEEPER, encoding="utf-8")
+    (tmp_path / "w" / "queue.sh").write_text("python sleeper.py\necho the next job of the queue started > next_job\n", encoding="utf-8", newline="\n")
     name = f"stoptest_{os.getpid()}"
     yield tmp_path, name
     left = spec(name=name, workdir="w")                    # a test that failed half-way leaves no processes behind
@@ -811,7 +813,8 @@ def real_run(tmp_path, monkeypatch):
 
 
 @real_windows
-@pytest.mark.parametrize("command", ["python sleeper.py", "env STOPTEST=1 python sleeper.py"])   # behind env, Windows loses the parent link
+# Behind env, Windows loses the parent link; behind a script, the command is two Git Bash levels under the wrapper.
+@pytest.mark.parametrize("command", ["python sleeper.py", "env STOPTEST=1 python sleeper.py", "bash queue.sh"])
 def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run, command):
     root, name = real_run
     specs, state = root / "specs", root / "state"
@@ -824,6 +827,7 @@ def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run, comma
         bash_pid = (root / "w" / f"{name}.pid").read_text().strip()
         line = R.stop(p, sh, R._now(), state, reason=f"test stop {launch}").splitlines()[0]     # a note on WSL may follow it
         assert not _windows_pid_alive(child)                                   # the tree, not only the wrapper
+        assert not (root / "w" / "next_job").exists()                          # a queue script did not go on to its next line
         assert subprocess.run([BASH, "-c", f"kill -0 {bash_pid}"], check=False).returncode != 0
         assert (root / "w" / f"{name}.exit").read_text().strip() == "143"
         assert (root / "w" / f"{name}.log").read_text().splitlines()[-1] == line
