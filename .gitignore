@@ -112,6 +112,9 @@ plans/*/modules/06_generative_candidates/out/*
 *.pt
 !plans/*/modules/06_generative_candidates/data/README.md
 !plans/*/modules/06_generative_candidates/data/*.csv.gz
+# the four trained models the notebook loads, with their per-epoch records (the user, 14 Dec 2026: ship the weights)
+!plans/*/modules/06_generative_candidates/notebook/weights/*.pt
+!plans/*/modules/06_generative_candidates/notebook/weights/*.json
 !plans/*/modules/*/notebook/results_followup2.json
 !plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/data/e9/
 !plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/data/e9/*
@@ -192,3 +195,11 @@ plans/*/modules/05_support_predictor/out/**/smoke_*
 plans/*/modules/*/*.log
 # The v1.4 search's stage trainings write their logs live; a finished stage's log is committed by name (`git add -f`).
 plans/*/modules/05_support_predictor/out/v14/E7_rungC_v14s[12]*.log
+
+# A notebook builder's pipeline check and its unfinished execution are never a result
+plans/*/modules/*/notebook/figures_quick/
+plans/*/modules/*/notebook/figures_building/
+plans/*/modules/*/notebook/*.quick.ipynb
+plans/*/modules/*/notebook/*.building.ipynb
+plans/*/modules/*/notebook/*.failed.json
+plans/*/modules/*/m06_notebook*
