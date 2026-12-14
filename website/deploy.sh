@@ -16,6 +16,6 @@ TMP="$(mktemp -d)"
 git clone -q --depth 1 --branch gh-pages "$REPO_URL" "$TMP/pages" 2>/dev/null || { git init -q "$TMP/pages" && (cd "$TMP/pages" && git checkout -q -b gh-pages && git remote add origin "$REPO_URL"); }
 (cd "$TMP/pages" && git rm -rq . 2>/dev/null || true)
 cp -r "$HERE/site/dist/." "$TMP/pages/"
-(cd "$TMP/pages" && git add -A && git -c user.name="Frederic Petrignani" -c user.email="frederic.petrignani@gmail.com" commit -qm "Publish Spectrum Atlas $(date -u +%Y-%m-%dT%H:%MZ) (built from the CapstonePlan monorepo, $(cd "$HERE" && git rev-parse --short HEAD))" && git push -q -f origin gh-pages)
+(cd "$TMP/pages" && git add -A && git commit -qm "Publish Spectrum Atlas $(date -u +%Y-%m-%dT%H:%MZ) (built from the CapstonePlan monorepo, $(cd "$HERE" && git rev-parse --short HEAD))" && git push -q -f origin gh-pages)
 echo "published: https://thebreadishard.github.io/spectrum-atlas/  (size: $(du -sh "$HERE/site/dist" | cut -f1))"
 rm -rf "$TMP"

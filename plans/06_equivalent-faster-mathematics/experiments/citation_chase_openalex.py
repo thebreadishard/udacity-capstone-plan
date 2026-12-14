@@ -23,7 +23,7 @@ SEEDS = {"Coleman & Moré 1984 (sparse Hessians, colouring)": "10.1007/bf0261233
          "Krasnoshchekov et al. 2014 (resonance criteria)": "10.1063/1.4903927", "Yagi, Hirata & Hirao 2007 (a-priori selection)": "10.1063/1.2748774"}
 KEYWORDS = ["vibrat", "hessian", "spectr", "aromatic", "pah", "polycyclic", "frequenc", "infrared", "force constant", "coupled cluster", "coupled-cluster",
             "raman", "anharmonic", "gradient", "local correlation", "pno", "lno", "dlpno", "molecul"]
-UA = {"User-Agent": "CapstonePlan citation chase (mailto:frederic.petrignani@gmail.com)"}
+UA = {"User-Agent": "CapstonePlan citation chase"}
 
 
 def oa(url):

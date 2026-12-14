@@ -1,0 +1,41 @@
+name: email-gate
+
+# The repository is public: no pushed commit adds an e-mail address, in any folder (14 Dec 2026; the user, after a contact
+# address had been published in eight scripts and four patch files). Pre-commit runs the same check on the staged lines.
+on:
+  push:
+    branches: ["**"]   # a tag names commits that a branch push has already shown the gate
+  pull_request:
+
+jobs:
+  email-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the gate reads every commit of the pushed range
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: No e-mail address in the pushed commits (tools/email_gate.py)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TRUNK: refs/remotes/origin/master
+        run: |
+          # Where the push names its start and this clone holds that commit, read from there. A new branch has no start and a
+          # force push names a commit that is gone: read what the trunk does not hold. Where that is nothing because the push
+          # is the trunk itself (a force push to it), read its last commit; a branch made at a trunk commit adds nothing.
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            RANGE="$BASE..$HEAD_SHA"
+          elif [ "$GITHUB_REF" = refs/heads/master ] || ! git rev-parse -q --verify "$TRUNK" >/dev/null; then
+            if git rev-parse -q --verify "$HEAD_SHA~1" >/dev/null; then RANGE="$HEAD_SHA~1..$HEAD_SHA"; else RANGE=""; fi
+          else
+            RANGE="$TRUNK..$HEAD_SHA"
+          fi
+          if [ -z "$RANGE" ]; then
+            echo "email-gate: a root commit without a start to read from - check it by hand" >&2
+            exit 1
+          fi
+          echo "email-gate: reading $RANGE"
+          python plans/05_delta-probed-ir-pipeline/tools/email_gate.py --range "$RANGE"

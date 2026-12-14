@@ -6,7 +6,7 @@ import json, time, urllib.parse, urllib.request
 from datetime import datetime
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-UA = {"User-Agent": "CapstonePlan literature check (mailto:frederic.petrignani@gmail.com)"}
+UA = {"User-Agent": "CapstonePlan literature check"}
 SEEDS = {"Tamblyn, Refaely-Abramson, Neaton & Kronik 2014 (scOT-RSH, vibrations)": "10.1021/jz5010939",
          "Körzdörfer, Sears, Sutton & Brédas 2011 (omega vs conjugation length)": "10.1063/1.3663856",
          "Karolewski, Kronik & Kümmel 2013 (tuning in ground-state calculations)": "10.1063/1.4807325",

@@ -1,5 +1,5 @@
 From 2f6ce655d0c9d6905752001df6049d6766aa47d5 Mon Sep 17 00:00:00 2001
-From: Frederic Petrignani <frederic.petrignani@gmail.com>
+From: Frederic Petrignani
 Date: Wed, 30 Sep 2026 09:29:13 +0200
 Subject: [PATCH] cc: RCCSD(T) lambda and response-density (T) intermediates in
  C
@@ -515,7 +515,7 @@ index 0000000..5a8fb21
 +    limitations under the License.
 +
 + *
-+ * Author: Frederic Petrignani <frederic.petrignani@gmail.com>
++ * Author: Frederic Petrignani
 + *
 + * (T) intermediates of the RCCSD(T) lambda equations and response densities
 + * (cc/ccsd_t_lambda.py make_intermediates, cc/ccsd_t_rdm.py _gamma1/_gamma2_intermediates),

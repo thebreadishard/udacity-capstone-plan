@@ -87,6 +87,11 @@ before the commit — ruff's project set is the floor, not the bar:
 Never `git add -A`: the run directories are written live and `results_vpt2/benzene_vpt2_psi4.out` is
 75 MB of psi4 scratch. Name the paths. Compile-check first.
 
+Since 14 December 2026 (the user, after a contact address had been published in eight scripts and four patch files): the
+repository is public and **no e-mail address goes into a tracked file** — a client is named without a contact, a commit takes
+git's configured identity. `tools/email_gate.py` refuses an address on an added line and in a commit message, in pre-commit and in CI on
+every commit of a push (`.github/workflows/email-gate.yml`); an exception is a reviewed change of the gate's own lists.
+
 Since 14 November 2026 (the user, after an independent review of that day's reads found six real things, two of them records
 already wrong on disk; narrowed on 16 November to code and tests): **code and tests are reviewed by an independent reviewer
 before they join the trunk.** The review is of the whole change, once, at the point where it would become part of what we

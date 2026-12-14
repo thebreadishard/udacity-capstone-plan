@@ -1,11 +1,15 @@
 # Local hooks under the plan-05 quality policy (plans/05_delta-probed-ir-pipeline/QUALITY_POLICY.md).
 # Once per clone:  pip install pre-commit && pre-commit install
+default_install_hook_types: [pre-commit, commit-msg]   # `pre-commit install` installs both; the e-mail gate reads the message too
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
       - id: check-ast              # syntax check on every staged Python file (tier 1 included)
       - id: check-added-large-files
+        # module 06's notebook loads its four trained models (12.8 MB each) instead of training 50 CPU hours at every execution
+        exclude: ^plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates/notebook/weights/[a-z0-9]+\.pt$
         args: ["--maxkb=5000"]  # release sets (data/corpus_release/*.npz) are up to 4 MB (the user, 27 Sep 2026: back them up in git); the 75 MB psi4 .out stays out
       - id: check-merge-conflict
   - repo: local
@@ -18,6 +22,18 @@ repos:
         language: system
         files: ^plans/05_delta-probed-ir-pipeline/.*\.py$
         pass_filenames: false
+      - id: email-gate
+        # 14 Dec 2026 (the user): the repository is public; a contact address in a User-Agent, an author line or a commit identity
+        # had been published in eight scripts and four patch files
+        name: no e-mail address on a staged line
+        entry: python plans/05_delta-probed-ir-pipeline/tools/email_gate.py --staged
+        language: system
+        pass_filenames: false
+      - id: email-gate-message
+        name: no e-mail address in the commit message
+        entry: python plans/05_delta-probed-ir-pipeline/tools/email_gate.py --message
+        language: system
+        stages: [commit-msg]
       - id: check-shell
         name: shell scripts parse and fail fast (bash -n; set -e or a stated reason)
         entry: python plans/05_delta-probed-ir-pipeline/tools/check_shell.py
