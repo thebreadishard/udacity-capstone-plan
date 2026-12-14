@@ -316,9 +316,10 @@ def test_the_model_cell_is_the_design_sheets_code_and_nothing_imports_the_file(w
 
 
 def test_the_model_cell_runs_on_the_setup_cells_imports_alone():
-    """The cell needs no import of its own: the names its code uses at definition time come from the setup cell."""
+    """The cell needs no import of its own: the names its code uses at definition time come from the setup cell. The plotting import is
+    left out: the model does not use it and the test environment of CI does not hold matplotlib."""
     setup = next(cell.source for cell in builder.cells if cell.cell_type == "code")
-    imports = "\n".join(line for line in setup.splitlines() if line.startswith(("import ", "from ")))
+    imports = "\n".join(line for line in setup.splitlines() if line.startswith(("import ", "from ")) and "matplotlib" not in line)
     namespace: dict = {}
     exec(imports + "\n" + model_cells(builder.cells)[0], namespace)      # the notebook's own cells, run as the kernel runs them
     cfg = namespace["DeltaHConfig"](n_families=4, n_irreps=0, n_env=13, n_layers=2)
