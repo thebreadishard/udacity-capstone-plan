@@ -1217,5 +1217,12 @@
   "version": "1.8",
   "chain": "v18_retrain",
   "note": "carried since 14 Dec 08:4x (the user, 14 Dec: 'Draag v1.8'): v1.8 — v1.7's recipe (v1.6's with the angle choice canonical_spatial) with --symmetrize, on the symmetrized corpus, 1,196 molecules without any hold-out twin (chain v18_retrain). Registered read NOT WORSE than v1.7 (out/v18/v18_read.json: composite 0.576 against 0.585, two SE 0.076, no read-out worse beyond two SE); product error (a)/(b) 0.76/0.91, 0.85/1.66, 1.21/0.85, 2.35/1.85 cm⁻¹ (out/v18/E7_rungC_v18_c07_product_error.json), all eight cells under the line of 3; invariance gate PASS, largest band change 0.000 cm⁻¹ over rotation, mirror, listing and tie swap of eleven molecules (probes/results_m1/invariance_gate_2026-12-13/gate_v18.md). Against v1.6, which it replaces because v1.6 fails that gate (its bands move with the writing of the molecule): five of the eight cells are higher — (a) CH-stretch 0.85 against 0.65, CH-oop 1.21 against 0.92, other 2.35 against 2.06 (resamples under the line 87 % against 97 %); (b) CH-stretch 1.66 against 1.43, other 1.85 against 1.84 — and three lower. It has no release networks yet: the product ships these measurement networks (TASKS 407), where v1.6's product was its release networks"
+ },
+ "v18/smoke_release_v18_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "release_v18 smoke",
+  "network_kind": "release",
+  "note": "the smoke of chain release_v18's training command on 5 molecules, 6 epochs (14 Dec 2026, 141 s); not a model"
  }
 }
