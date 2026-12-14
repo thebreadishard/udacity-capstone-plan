@@ -15,6 +15,7 @@ pytest.importorskip("pydantic")
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "tools"))
 import runspec as R  # noqa: E402
+import windows_tree as W  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 
 BASH = shutil.which("bash")
@@ -629,6 +630,8 @@ def test_a_laptop_stop_kills_the_windows_tree_then_the_tagged_wsl_processes(tmp_
     assert sh.scripts.index(kill) < sh.scripts.index(wsl)
     assert "windows_tree.py $ws" in kill and 'under "$p"' in kill and "/proc/\"$q\"/winpid" in kill   # roots from Git Bash, one snapshot
     assert "under() { local c;" in kill and 'if alive || [ "$tree" != 0 ]; then echo alive=1' in kill          # stopped only when the tree has gone
+    assert "ws=$(cat demo.stop_left 2>/dev/null)" in kill and "> demo.stop_left" in kill and "rm -f demo.stop_left" in kill
+
     assert "/proc/\"$p\"/cmdline" in kill and "grep -qE 'launch[\\\\/]demo_[0-9]{8}_[0-9]{6}\\.sh'" in kill   # only its own wrapper
     assert "RUNSPEC_RUN=demo" in wsl and "--list --running" in wsl
 
@@ -933,3 +936,33 @@ def test_the_wrapper_pattern_fits_this_run_only(name, host, cmdline, mine):
     """The pattern is an ERE for grep -E; the subset used reads the same in Python's re."""
     s = spec(name=name) if host == "laptop" else spec(name=name, host=host, workdir="/root/x", memory=None)
     assert bool(re.search(R.wrapper_pattern(s), cmdline)) is mine
+
+
+def test_a_stop_says_what_the_tree_tool_left_or_why_it_could_not_look(tmp_path):
+    for kill_out, words in (("was_alive=1\ntree_ended=3\ntree_left=1 4711:638000\nalive=1\n", "left, as pid:created: 1 4711:638000"),
+                            ("was_alive=1\ntree_error=the process listing failed: x=1\nalive=1\n", "the process listing failed: x=1")):
+        specs, state = tmp_path / str(len(words)) / "specs", tmp_path / str(len(words)) / "state"
+        p = write_spec(specs, spec())
+        R.save_state("demo", run_state(), state)
+        with pytest.raises(R.StopRefused, match=words):
+            R.stop(p, StopShell(kill_out=kill_out), T0, state)
+
+
+@real_windows
+def test_a_second_stop_ends_what_the_first_left_although_the_wrapper_has_gone(real_run):
+    root, name = real_run
+    left_file = root / "w" / f"{name}.stop_left"
+    survivor = subprocess.Popen([sys.executable, "-c", "import time\nwhile True: time.sleep(1)"])
+    try:
+        assert _wait_for(lambda: survivor.pid in W.snapshot())
+        created = W.snapshot()[survivor.pid].created
+        left_file.write_text(f"{survivor.pid}:{created} {survivor.pid + 4}:1\n", encoding="utf-8")       # and one that names nobody
+        _, out = R.Shell().run(R.LAPTOP, R.kill_script(spec(name=name, workdir="w")))
+        seen = R._key_values(out)
+        assert (seen["was_alive"], seen["tree_left"], seen["alive"]) == ("1", "0", "0")
+        assert survivor.wait(timeout=10) != 0 and not left_file.exists()
+        _, out = R.Shell().run(R.LAPTOP, R.kill_script(spec(name=name, workdir="w")))                # nothing is left to take up
+        assert R._key_values(out) == {"was_alive": "0", "alive": "0"}
+    finally:
+        survivor.kill()
+        survivor.wait()

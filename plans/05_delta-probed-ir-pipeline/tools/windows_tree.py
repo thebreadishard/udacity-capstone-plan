@@ -1,26 +1,33 @@
 #!/usr/bin/env python
 """Ends Windows processes together with everything they started, and says what it could not end.
 
-    python tools/windows_tree.py PID [PID ...]      prints tree_ended=<n> and tree_left=<n>; exit 1 when something is left
+    python tools/windows_tree.py PID[:CREATED] [...]    prints tree_ended=<n> and tree_left=<n> [PID:CREATED ...]
+                                                        exit 0: nothing left · 1: something left · 2: the listing cannot be used
 
 `taskkill /T` walks the tree while it kills. A run's processes hang together by more than parent links: when the process
 that writes a run's log ends first, the computing process dies of its closed pipe before its own children were listed,
 and they stay. So the whole set is fixed first, from one snapshot, and ended in one call; then the listing is read again,
 because a process can start a child while the first listing is taken.
 
-Two guards against a number that Windows has given out again: a process counts as a child only when it was created
-after its parent, and a root only when it existed before this tool started.
+Windows gives the number of an ended process to a new one, so a number alone names nobody for long:
+- a process counts as a child only when it was created after its parent;
+- a root counts only when it existed before this tool started, and a root named with its creation time (as tree_left
+  prints it, for a later call) only when that is still its creation time;
+- a child found under a parent that has gone counts only when it was created before that parent was ended, and while
+  nobody else has the parent's number.
 """
 import os
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 # UTC ticks: local ticks step back at the autumn clock change, and a child would look older than its parent.
 LISTING = ("Get-CimInstance Win32_Process | ForEach-Object { "
            '"$($_.ProcessId) $($_.ParentProcessId) $(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks } else { 0 })" }')
 SYSTEM_PIDS = frozenset({0, 4})     # Idle and System: every process descends from them
 ROUNDS = 5
+TICK_ZERO = datetime(1, 1, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -28,6 +35,18 @@ class Process:
     pid: int
     parent: int
     created: int      # .NET ticks, UTC; 0 where Windows gives no creation time (its own system processes)
+
+
+@dataclass(frozen=True)
+class Named:
+    """A root as the caller names it: the creation time is known when an earlier call of this tool printed it."""
+    pid: int
+    created: int | None = None
+
+
+def utc_ticks() -> int:
+    """Now, on the clock and in the unit of Process.created."""
+    return (datetime.now(UTC) - TICK_ZERO) // timedelta(microseconds=1) * 10
 
 
 def parse_listing(text: str) -> dict[int, Process]:
@@ -60,24 +79,36 @@ def tree_of(roots: set[Process], processes: dict[int, Process]) -> set[Process]:
     return found
 
 
-def remaining(ended: set[Process], processes: dict[int, Process]) -> set[Process]:
-    """What is left of processes that were told to end: those that still run, and what they started while the listing before was
-    read - also under a parent that has gone since."""
+def remaining(ended: dict[Process, int], processes: dict[int, Process]) -> set[Process]:
+    """What is left of processes that were told to end (each with the time of that call): those that still run with what they
+    started, and what one of them started before it went."""
     by_pid = {process.pid: process for process in ended}
-    orphans = {child for child in processes.values()
-               if child.parent in by_pid and child not in ended and child.created >= by_pid[child.parent].created}
-    return tree_of(ended | orphans, processes)
+    orphans = set()
+    for child in processes.values():
+        parent = by_pid.get(child.parent)
+        if parent is None or child in ended or parent.pid in processes:     # a running parent is walked by tree_of, or is a stranger
+            continue
+        if parent.created <= child.created <= ended[parent]:
+            orphans.add(child)
+    return tree_of(set(ended) | orphans, processes)
 
 
-def roots_of(pids: list[int], processes: dict[int, Process], own_pid: int) -> set[Process]:
-    """The named processes that run and are older than this tool: a number given out again since the caller read it is a stranger."""
-    refused = SYSTEM_PIDS.intersection(pids)
+def roots_of(named: list[Named], processes: dict[int, Process], own_pid: int) -> set[Process]:
+    """The named processes that run, are not this tool, and are who the caller meant (see the module's rules on numbers)."""
+    refused = SYSTEM_PIDS.intersection(name.pid for name in named)
     if refused:
         raise ValueError(f"a system process is no run's root: {sorted(refused)}")
     if own_pid not in processes:
         raise ValueError("this tool's own process is not in the listing; the listing cannot be trusted")
     started = processes[own_pid].created
-    return {processes[pid] for pid in pids if pid in processes and processes[pid].created <= started}
+    roots = set()
+    for name in named:
+        process = processes.get(name.pid)
+        if process is None or process.pid == own_pid or process.created > started:
+            continue
+        if name.created is None or name.created == process.created:
+            roots.add(process)
+    return roots
 
 
 def snapshot() -> dict[int, Process]:
@@ -89,39 +120,53 @@ def snapshot() -> dict[int, Process]:
 
 
 def end(processes: set[Process]) -> None:
-    """Asks Windows to end the processes in one call. taskkill's exit code is not read: it is 128 as soon as one of them
-    had gone by itself, and the next listing is what says whether they ended."""
-    arguments = [part for process in sorted(processes, key=lambda p: p.pid) for part in ("/PID", str(process.pid))]
+    """Asks Windows to end the processes in one call, the oldest first: a queue script goes before the job it would follow up.
+    taskkill's exit code is not read: it is 128 as soon as one of them had gone by itself, and the next listing is what says
+    whether they ended."""
+    arguments = [part for process in sorted(processes, key=lambda p: (p.created, p.pid)) for part in ("/PID", str(process.pid))]
     subprocess.run(["taskkill", "/F", *arguments], capture_output=True, check=False)
 
 
-def end_tree(pids: list[int]) -> tuple[int, set[Process]]:
+def end_tree(named: list[Named]) -> tuple[int, set[Process]]:
     """Ends the trees of the named processes; returns how many processes were ended and those that are left after ROUNDS listings."""
     listing = snapshot()
-    ended: set[Process] = set()
-    left = tree_of(roots_of(pids, listing, os.getpid()), listing)
+    ended: dict[Process, int] = {}
+    left = tree_of(roots_of(named, listing, os.getpid()), listing)
     for _ in range(ROUNDS):
         if not left:
             break
         end(left)
-        ended |= left
+        stamp = utc_ticks()
+        ended.update((process, stamp) for process in left)
         left = remaining(ended, snapshot())
-    return len(ended - left), left
+    return len(set(ended) - left), left
+
+
+def parse_arguments(argv: list[str]) -> list[Named]:
+    """PID or PID:CREATED per argument; anything else is refused with the usage."""
+    named = []
+    for argument in argv:
+        fields = argument.split(":")
+        if len(fields) > 2 or not all(field.isdigit() for field in fields):
+            raise SystemExit("usage: windows_tree.py PID[:CREATED] [...]")
+        named.append(Named(*(int(field) for field in fields)))
+    if not named:
+        raise SystemExit("usage: windows_tree.py PID[:CREATED] [...]")
+    return named
 
 
 def main(argv: list[str]) -> int:
     """The command line: 0 when the trees have gone, 1 when a process is left, 2 when the listing cannot be used."""
-    if not argv or not all(argument.isdigit() for argument in argv):
-        raise SystemExit("usage: windows_tree.py PID [PID ...]")
+    named = parse_arguments(argv)
     if sys.platform != "win32":
         raise SystemExit("windows_tree: this ends Windows processes; a server's run is ended through its process group")
     try:
-        ended, left = end_tree([int(argument) for argument in argv])
-    except (ValueError, RuntimeError) as error:
+        ended, left = end_tree(named)
+    except (ValueError, RuntimeError, OSError) as error:
         print(f"tree_error={error}")
         return 2
     print(f"tree_ended={ended}")
-    print(f"tree_left={len(left)}" + "".join(f" {process.pid}" for process in sorted(left, key=lambda p: p.pid)))
+    print(f"tree_left={len(left)}" + "".join(f" {p.pid}:{p.created}" for p in sorted(left, key=lambda p: p.pid)))
     return 1 if left else 0
 
 
