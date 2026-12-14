@@ -734,21 +734,39 @@ def kill_script(spec: RunSpec) -> str:
     and left alone."""
     q = shlex.quote
     wrapper = q(wrapper_pattern(spec))
-    if spec.host == LAPTOP:   # the pid is Git Bash's; /T from its Windows process takes the Windows tree, python and wsl.exe included
-        end = 'w=$(cat /proc/"$p"/winpid 2>/dev/null); [ -n "$w" ] && MSYS2_ARG_CONV_EXCL="*" taskkill /PID "$w" /T /F > /dev/null 2>&1'
+    if spec.host == LAPTOP:
+        # The pid is Git Bash's. `taskkill /T` from its Windows process misses what Git Bash started through one of its own programs
+        # (`env X=1 python ...`, a queue script): Windows' parent link ends at a process that has gone, while Git Bash still knows
+        # the command under the wrapper. So the roots are the processes Git Bash has under the wrapper, and windows_tree.py ends their
+        # Windows trees from one snapshot: killed one after another, the log's reader goes first and the command dies of its pipe
+        # before its children are found. tree=0 only when that tool found nothing left.
+        # `ps -ef`, not /proc/<pid>/ppid: reading that file of a native Windows process under the wrapper does not return.
+        roots = ('under() { local c; for c in $(ps -ef | awk -v q="$1" \'$3 == q { print $2 }\'); do under "$c"; echo "$c"; done; }; '
+                 'ws="$ws $(for q in $(under "$p") "$p"; do cat /proc/"$q"/winpid 2>/dev/null; done)"')
+        # What the tool could not end it prints with creation times; the file keeps that for the next stop, when the wrapper has gone.
+        left_file = q(spec.name + ".stop_left")
+        tree_tool = f'{q(Path(sys.executable).as_posix())} {q((TOOLS / "windows_tree.py").as_posix())}'
+        kill = [f"tree=0; ws=$(cat {left_file} 2>/dev/null)",
+                f'if alive; then echo was_alive=1; {roots}; elif [ -n "$ws" ]; then echo was_alive=1; else echo was_alive=0; fi',
+                # set -f: the list is words for the tool, never file name patterns. The list on file changes only on the tool's own
+                # word: gone at exit 0, replaced at exit 1 with a tree_left line, kept on anything else.
+                f'set -f; if [ -n "$(echo $ws)" ]; then out=$({tree_tool} $ws 2> /dev/null); tree=$?; echo "$out"; '
+                f"""if [ "$tree" = 0 ]; then rm -f {left_file}; elif [ "$tree" = 1 ] && echo "$out" | grep -q '^tree_left='; then """
+                f"""echo "$out" | sed -n 's/^tree_left=[0-9]* *//p' > {left_file}; fi; fi; set +f"""]
         alive = 'kill -0 "$p" 2>/dev/null'
     else:                     # remote_launch.sh starts the job with setsid: its pid leads the run's own process group
         end = (f'kill -TERM -- -"$p" 2>/dev/null; for i in $(seq {2 * STOP_WAIT_S}); do kill -0 -- -"$p" 2>/dev/null || break; '
                'sleep 0.5; done; kill -KILL -- -"$p" 2>/dev/null')
         alive = 'kill -0 -- -"$p" 2>/dev/null'
+        kill = [f"tree=0; if alive; then echo was_alive=1; {end}; else echo was_alive=0; fi"]
     lines = [f"cd {q(spec.workdir)} || exit 1",
              f"p=$(cat {q(spec.name + '.pid')} 2>/dev/null)",
              f"""mine=0; [ -n "$p" ] && {{ tr '\\0' ' ' < /proc/"$p"/cmdline; }} 2>/dev/null | grep -qE {wrapper} && mine=1""",
              '[ "$mine" = 0 ] && [ -n "$p" ] && kill -0 "$p" 2>/dev/null && echo "stale_pid=$p"',
              f'alive() {{ [ "$mine" = 1 ] && {alive}; }}',
-             f"if alive; then echo was_alive=1; {end}; else echo was_alive=0; fi",
+             *kill,
              "for i in $(seq 20); do alive || break; sleep 0.5; done",
-             "if alive; then echo alive=1; else echo alive=0; fi"]
+             'if alive || [ "$tree" != 0 ]; then echo alive=1; else echo alive=0; fi']
     return "\n".join(lines) + "\n"
 
 
@@ -801,7 +819,9 @@ def _end_tree(spec: RunSpec, shell: Shell) -> tuple[list[str], list[str]]:
     """Ends the run's processes: (what the caller should know about how it went, what is left of them - empty when nothing is)."""
     rc, out = shell.run(spec.host, kill_script(spec), timeout=4 * STOP_WAIT_S + 60)
     seen = _key_values(out)
-    left = [] if seen.get("alive") == "0" else [f"the tree behind {spec.name}.pid is still alive after the kill (rc {rc})"]
+    tree = seen.get("tree_error") or (f"left, as pid:created: {seen['tree_left']}" if seen.get("tree_left", "0") != "0" else "")
+    left = [] if seen.get("alive") == "0" else [f"the tree behind {spec.name}.pid is still alive after the kill (rc {rc})"
+                                                + (f" - {tree}" if tree else "")]
     notes = []
     if "stale_pid" in seen:
         notes.append(f"(process {seen['stale_pid']} of {spec.name}.pid is not this run's launch wrapper and was left alone: the pid file "
