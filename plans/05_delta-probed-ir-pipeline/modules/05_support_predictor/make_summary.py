@@ -306,7 +306,7 @@ para("Frederic Petrignani", center=True, indent_first=False)
 para("Udacity AI Mastery Capstone", center=True, indent_first=False)
 para("Deep Learning Systems: the course's Project 4 (my Module 05)", center=True, indent_first=False)
 para("Deep Learning Systems Analysis Report", center=True, indent_first=False)
-para("23 September 2026, revised 13 December 2026", center=True, indent_first=False)
+para(long_date(EXECUTED), center=True, indent_first=False)    # one date: the day the notebook this report reads was executed
 doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 para(TITLE, bold=True, center=True, indent_first=False)  # the template repeats the title above the text
 

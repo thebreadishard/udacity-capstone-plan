@@ -1,6 +1,7 @@
 """Module 05's notebook builder: it does exactly one thing per call and refuses anything else before writing; `--check-only` and
 `--draft-to` leave the executed notebook alone (TASKS 20); a quick check and a failed run cannot overwrite the stored figures; `--refill`
 rewrites the closing cells only from the record of the stored execution. Everything written goes to tmp_path."""
+import ast
 import importlib.util
 import json
 import os
@@ -291,3 +292,45 @@ def test_a_false_headline_leaves_the_closing_cells_as_they_were():
     assert [cell.source for cell in notebook.cells[1:]] == ["old reading", "old summary"]
     with pytest.raises(SystemExit, match="closing cells not found"):
         builder.fill_closing_cells(new_notebook(cells=[new_markdown_cell("no tags")]), record())
+
+
+def defined_names(source: str) -> dict[str, str]:
+    """Each top-level class or function of a piece of code, as its syntax tree printed: equal trees are equal code, comments apart."""
+    return {node.name: ast.dump(node) for node in ast.parse(source).body if isinstance(node, (ast.ClassDef, ast.FunctionDef))}
+
+
+def model_cells(notebook_cells: list) -> list[str]:
+    return [cell.source for cell in notebook_cells if cell.cell_type == "code" and "class DeltaHModel(" in cell.source]
+
+
+@pytest.mark.parametrize("which", ["built", "stored"])
+def test_the_model_cell_is_the_design_sheets_code_and_nothing_imports_the_file(which):
+    """The notebook defines its model in one cell; that cell holds every part the notebook uses exactly as the design sheet has it,
+    in the built notebook and in the stored, executed one, and no cell imports the model file beside it."""
+    notebook_cells = builder.cells if which == "built" else nbformat.read(NOTEBOOK, as_version=4).cells
+    (cell,) = model_cells(notebook_cells)
+    assert cell == (builder.MODEL_CELL_HEADER + builder.model_source())      # nothing beside the sheet's code
+    sheet = defined_names(builder.MODEL_FILE.read_text(encoding="utf-8"))
+    assert defined_names(cell) == {name: sheet[name] for name in builder.MODEL_PARTS}
+    assert not any("deltah_model" in c.source.replace("m05/deltah_model.py", "") for c in notebook_cells if c.cell_type == "code")
+
+
+def test_the_model_cell_runs_on_the_setup_cells_imports_alone():
+    """The cell needs no import of its own: the names its code uses at definition time come from the setup cell."""
+    setup = next(cell.source for cell in builder.cells if cell.cell_type == "code")
+    imports = "\n".join(line for line in setup.splitlines() if line.startswith(("import ", "from ")))
+    namespace: dict = {}
+    exec(imports + "\n" + model_cells(builder.cells)[0], namespace)      # the notebook's own cells, run as the kernel runs them
+    cfg = namespace["DeltaHConfig"](n_families=4, n_irreps=0, n_env=13, n_layers=2)
+    assert namespace["DeltaHModel"](cfg).n_parameters() == 135939
+
+
+def test_model_source_refuses_a_part_the_file_does_not_define(tmp_path):
+    sheet = tmp_path / "sheet.py"
+    sheet.write_text("import torch\n\n\n@decorated\nclass Present:\n    pass  # kept\n", encoding="utf-8")
+    assert builder.model_source(sheet, ("Present",)) == "@decorated\nclass Present:\n    pass  # kept"
+    with pytest.raises(ValueError, match="defines no Absent"):
+        builder.model_source(sheet, ("Present", "Absent"))
+    sheet.write_text("class Present:\n    pass\n\n\nclass Present:\n    value = 1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="defines Present twice"):
+        builder.model_source(sheet, ("Present",))

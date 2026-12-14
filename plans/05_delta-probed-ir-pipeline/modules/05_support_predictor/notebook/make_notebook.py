@@ -7,7 +7,8 @@ one controlled change · evaluation of both with a direct comparison · a readin
 cell. The follow-up experiments are the stored record `followups.ipynb`, split off on 13 December 2026 with their outputs; this builder
 does not rebuild them.
 
-Data: `data/corpus_release/<release>.npz` written by `m05/build_release.py`. Model: `m05/deltah_model.py`. Results go to
+Data: `data/corpus_release/<release>.npz` written by `m05/build_release.py`. Model: the cell of section 2,
+which `model_source` copies from `m05/deltah_model.py`. Results go to
 `notebook/results.json`; the reading and the summary are written from that record after the execution by `m05/comparison_read.py`, the
 one implementation `make_summary.py` words the report from as well.
 
@@ -23,6 +24,7 @@ Run:  python notebook/make_notebook.py   with exactly one of: no flag (execute) 
 nothing) · `--refill` (rewrite the stored notebook's two closing cells from results.json, execute nothing) · `--draft-to PATH` (write
 the unexecuted notebook to PATH and nothing else). While executing, one `[m05nb] cell i/n start|done` line per cell for the run's watch.
 """
+import ast
 import contextlib
 import hashlib
 import inspect
@@ -76,6 +78,30 @@ P3_ZERO, P3_BEST = cr.project3_errors(json.loads((HERE.parents[1] / "04_calibrat
 cells = []
 
 
+MODEL_FILE = HERE.parent / "m05" / "deltah_model.py"   # the capstone's design sheet of the model, a verbatim copy
+MODEL_PARTS = ("DeltaHConfig", "TokenEmbedding", "Backbone", "pair_features", "BlockHead", "PairHead", "DeltaHModel", "block_loss")
+MODEL_CELL_HEADER = "# the architecture definition (the design sheet m05/deltah_model.py, copied unchanged by the notebook's builder)\n\n\n"
+
+
+def model_source(path: Path = MODEL_FILE, parts: tuple[str, ...] = MODEL_PARTS) -> str:
+    """The named classes and functions of the model file, verbatim, each from its first decorator to its last line (the comments
+    inside it are kept, a banner above it is not), in the order asked for; a name the file defines twice is refused: the
+    notebook defines the model in a cell, and that cell is this text, so the sheet stays the one implementation."""
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    found = {}
+    for node in ast.parse(text).body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in parts:
+            first = min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
+            if node.name in found:
+                raise ValueError(f"{path.name} defines {node.name} twice at its top level: which one the notebook would hold is not decided")
+            found[node.name] = "\n".join(lines[first - 1:node.end_lineno])
+    missing = [part for part in parts if part not in found]
+    if missing:
+        raise ValueError(f"{path.name} defines no {', '.join(missing)} at its top level: the notebook's model cell cannot be written")
+    return "\n\n\n".join(found[part] for part in parts)
+
+
 def md(s: str) -> None:
     cells.append(new_markdown_cell(s))
 
@@ -126,13 +152,12 @@ error against the laboratory band positions was {P3_ZERO:.2f} cm⁻¹ without a 
 difference between two calculations holds no measurement conditions and no wrongly paired bands. Terms are defined in the
 [glossary]({GLOSSARY}).""")
 md("## Setup")
-code(f"""import json, hashlib, os, sys, time
+code(f"""import json, hashlib, os, time
+from dataclasses import dataclass, field
 from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn as nn
 %matplotlib inline
 import matplotlib.pyplot as plt
-sys.path.insert(0, str(Path("..") / "m05"))
-from deltah_model import DeltaHModel, DeltaHConfig, block_loss
 torch.set_num_threads(int(os.environ.get("M05_THREADS", "2")))
 QUICK = os.environ.get("M05_QUICK") == "1"          # pipeline check only: fewer epochs, one seed — never a result
 RELEASE = Path("..") / "data" / "corpus_release" / "{RELEASE}.npz"
@@ -204,8 +229,8 @@ T = dict(tokens=torch.tensor(tokens), family=torch.tensor(family).clamp_min(0), 
 
 md(f"""## 2. Baseline model (PyTorch)
 
-The model is defined in `m05/deltah_model.py`, which this notebook imports; the next cell prints, from that file, every class and
-function this notebook uses, so the architecture definition is on this page. It has three parts. A **token embedding**: two linear
+The next cell defines the model. Its code is the capstone's design sheet of the model (`m05/deltah_model.py`), copied here unchanged
+by the script that builds this notebook: the classes and functions this notebook uses. It has three parts. A **token embedding**: two linear
 layers with a GELU activation between them, followed by a LayerNorm, turn the {D_IN} features of a vibration into a vector of width 64;
 two learned molecule tokens, for the charge and for the spin multiplicity (one more than the number of unpaired electrons), join the
 sequence, so that ions can be added later without a change of architecture. An **encoder-only Transformer backbone**: 2 layers, 4
@@ -221,18 +246,15 @@ tokens without regard to their order. A recurrent network reads its input in an 
 vibrations do not have; a convolution would impose a locality in frequency that couplings do not respect. *Why small.* The corpus is
 hundreds of molecules, not millions; the second cell below prints the number of parameters.
 
-*How to read the printed source.* The file is the design sheet of the model as it stood on 22 September 2026, before this experiment
-was run. Where its comments and defaults differ from this notebook, the values this notebook passes hold: four families and no irrep
+*How to read the cell.* The code is the model as it was designed on 22 September 2026, before this experiment was run, with the
+comments inside its classes and functions. Where its comments and defaults differ from this notebook, the values this
+notebook passes hold: four families and no irrep
 one-hot (so {D_IN} input numbers per token), and batches of 8 molecules, set in the training cell. In its comments "baseline" means a
 simple rule; in this notebook the baseline is the two-layer network. Its remark that the vibrations are "a set, not a sequence" is the
 statement above that their order carries no information. The pair label and the rule the pair head is compared with are the ones of
 sections 3 and 5 of this notebook. References such as "RECIPE", "E0", "E4" and "P25" point to the capstone's design notes in the
 planning repository.""")
-code("""# the architecture definition: every class and function of the model file that this notebook uses
-import inspect, deltah_model
-for part in (deltah_model.DeltaHConfig, deltah_model.TokenEmbedding, deltah_model.Backbone, deltah_model.pair_features,
-             deltah_model.BlockHead, deltah_model.PairHead, deltah_model.DeltaHModel, deltah_model.block_loss):
-    print(inspect.getsource(part))""")
+code(MODEL_CELL_HEADER + model_source())
 code("""cfg = DeltaHConfig(n_families=4, n_irreps=0, n_env=13, n_layers=2)    # n_env 13 = 12 environment classes + the out-of-plane share
 model = DeltaHModel(cfg)
 if cfg.d_in != D: raise ValueError(f"the model expects {cfg.d_in} token features, the release holds {D}")
