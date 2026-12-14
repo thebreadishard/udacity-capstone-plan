@@ -7,8 +7,7 @@ one controlled change · evaluation of both with a direct comparison · a readin
 cell. The follow-up experiments are the stored record `followups.ipynb`, split off on 13 December 2026 with their outputs; this builder
 does not rebuild them.
 
-Data: `data/corpus_release/<release>.npz` written by `m05/build_release.py`. Model: the cell of section 2,
-which `model_source` copies from `m05/deltah_model.py`. Results go to
+Data: `data/corpus_release/<release>.npz` written by `m05/build_release.py`. Model: the cell of section 2. Results go to
 `notebook/results.json`; the reading and the summary are written from that record after the execution by `m05/comparison_read.py`, the
 one implementation `make_summary.py` words the report from as well.
 
@@ -24,7 +23,6 @@ Run:  python notebook/make_notebook.py   with exactly one of: no flag (execute) 
 nothing) · `--refill` (rewrite the stored notebook's two closing cells from results.json, execute nothing) · `--draft-to PATH` (write
 the unexecuted notebook to PATH and nothing else). While executing, one `[m05nb] cell i/n start|done` line per cell for the run's watch.
 """
-import ast
 import contextlib
 import hashlib
 import inspect
@@ -62,9 +60,7 @@ PLACEHOLDER = "*Written from `results.json` after the execution; this notebook h
 
 
 def split_of(mol_id: str) -> str:
-    """The split of a molecule, from a hash of its identifier: of the ten hash values one is test and one is validation.
-
-    The one implementation: the notebook's split cell is this function's source."""
+    """The split of a molecule, from a hash of its identifier: of the ten hash values one is test and one is validation."""
     h = int(hashlib.sha1(mol_id.encode()).hexdigest(), 16) % 10
     return "test" if h == 0 else ("val" if h == 1 else "train")
 
@@ -72,34 +68,172 @@ def split_of(mol_id: str) -> str:
 with np.load(HERE.parent / "data" / "corpus_release" / f"{RELEASE}.npz") as _release:
     N_MOL, N_MODES, D_IN = int(_release["mask"].shape[0]), int(_release["mask"].sum()), int(_release["tokens"].shape[2])
     _splits = [split_of(str(mol_id)) for mol_id in _release["ids"]]
+    _same_family = (_release["family"][:, :, None] == _release["family"][:, None, :]) & _release["mask"][:, :, None] & _release["mask"][:, None, :]
+    N_LABELS = int(_same_family.sum())
 N_SPLIT = {name: _splits.count(name) for name in ("train", "val", "test")}
 P3_ZERO, P3_BEST = cr.project3_errors(json.loads((HERE.parents[1] / "04_calibrated_harmonic" / "notebook" / "model_results.json")
                                                  .read_text(encoding="utf-8")))
 cells = []
 
 
-MODEL_FILE = HERE.parent / "m05" / "deltah_model.py"   # the capstone's design sheet of the model, a verbatim copy
-MODEL_PARTS = ("DeltaHConfig", "TokenEmbedding", "Backbone", "pair_features", "BlockHead", "PairHead", "DeltaHModel", "block_loss")
-MODEL_CELL_HEADER = "# the architecture definition (the design sheet m05/deltah_model.py, copied unchanged by the notebook's builder)\n\n\n"
+MODEL_CELL = '''# the architecture definition
+@dataclass(frozen=True)
+class DeltaHConfig:
+    # input: one token per vibration
+    n_families: int = 4          # C–H stretch, C–H out-of-plane, ring in-plane, other (one-hot)
+    n_elements: int = 4          # mass-weighted share of C, H, N, O in the motion
+    n_env: int = 13              # twelve atom-environment classes and the out-of-plane share
+    max_charge: int = 2          # the charge token has 5 classes (−2 … +2)
+    max_mult: int = 4            # the multiplicity token covers 1 … 4
+    # backbone
+    d_model: int = 64
+    n_heads: int = 4
+    n_layers: int = 2            # the one setting the controlled comparison changes
+    d_ff: int = 256              # 4 × d_model, the usual ratio
+    dropout: float = 0.1
+    # heads
+    d_pair: int = 64             # width of the two pair networks
+    # optimiser
+    lr: float = 1e-3
+    weight_decay: float = 1e-2
+
+    @property
+    def d_in(self) -> int:
+        # ω/1000 (1) + family + element shares + localisation (1) + environment features
+        return 1 + self.n_families + self.n_elements + 1 + self.n_env
 
 
-def model_source(path: Path = MODEL_FILE, parts: tuple[str, ...] = MODEL_PARTS) -> str:
-    """The named classes and functions of the model file, verbatim, each from its first decorator to its last line (the comments
-    inside it are kept, a banner above it is not), in the order asked for; a name the file defines twice is refused: the
-    notebook defines the model in a cell, and that cell is this text, so the sheet stays the one implementation."""
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    found = {}
-    for node in ast.parse(text).body:
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in parts:
-            first = min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
-            if node.name in found:
-                raise ValueError(f"{path.name} defines {node.name} twice at its top level: which one the notebook would hold is not decided")
-            found[node.name] = "\n".join(lines[first - 1:node.end_lineno])
-    missing = [part for part in parts if part not in found]
-    if missing:
-        raise ValueError(f"{path.name} defines no {', '.join(missing)} at its top level: the notebook's model cell cannot be written")
-    return "\n\n\n".join(found[part] for part in parts)
+class TokenEmbedding(nn.Module):
+    """Vibration token (d_in numbers) → vector of width d_model; charge and multiplicity → one vector each.
+
+    No positional encoding: the order of the vibrations carries no information, and the frequency is already in the token.
+    The features arrive on a fixed scale (ω/1000, shares in [0, 1]) and pass through a two-layer MLP.
+    """
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        self.mode_mlp = nn.Sequential(
+            nn.Linear(cfg.d_in, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model)
+        )
+        self.charge_emb = nn.Embedding(2 * cfg.max_charge + 1, cfg.d_model)   # index = charge + max_charge
+        self.mult_emb = nn.Embedding(cfg.max_mult + 1, cfg.d_model)           # index = multiplicity
+        self.type_emb = nn.Embedding(3, cfg.d_model)                          # 0 = vibration, 1 = charge, 2 = multiplicity
+        self.max_charge = cfg.max_charge
+        self.norm = nn.LayerNorm(cfg.d_model)
+        self.drop = nn.Dropout(cfg.dropout)
+
+    def forward(self, tokens, charge, mult, mask):
+        B = tokens.shape[0]
+        h_modes = self.mode_mlp(tokens) + self.type_emb.weight[0]                                   # (B, M, d)
+        h_charge = (self.charge_emb(charge + self.max_charge) + self.type_emb.weight[1])[:, None]   # (B, 1, d)
+        h_mult = (self.mult_emb(mult) + self.type_emb.weight[2])[:, None]                           # (B, 1, d)
+        h = torch.cat([h_charge, h_mult, h_modes], dim=1)                                           # (B, 2 + M, d)
+        full_mask = torch.cat([torch.ones(B, 2, dtype=torch.bool, device=mask.device), mask], dim=1)
+        return self.drop(self.norm(h)), full_mask
+
+
+class Backbone(nn.Module):
+    """Transformer encoder: n_layers × (multi-head self-attention → feed-forward), normalisation before each sub-layer.
+
+    Every vibration attends to every other vibration of the same molecule and to the two molecule tokens, so a ring vibration
+    can use which other ring vibrations there are and how far they lie from it in frequency.
+    """
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        layer = nn.TransformerEncoderLayer(
+            d_model=cfg.d_model, nhead=cfg.n_heads, dim_feedforward=cfg.d_ff, dropout=cfg.dropout,
+            activation="gelu", batch_first=True, norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=cfg.n_layers, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(cfg.d_model)
+
+    def forward(self, h, full_mask):
+        h = self.encoder(h, src_key_padding_mask=~full_mask)  # PyTorch masks True = ignore
+        return self.norm(h)                                    # (B, 2 + M, d): one context vector per token
+
+
+def pair_features(h, omega):
+    """Symmetric features of a pair of vibrations [h_i + h_j, |h_i − h_j|, h_i ⊙ h_j, |ω_i − ω_j|/1000] → (B, M, M, 3d + 1)."""
+    hi, hj = h[:, :, None, :], h[:, None, :, :]
+    d_omega = (omega[:, :, None] - omega[:, None, :]).abs()[..., None]
+    return torch.cat([hi + hj, (hi - hj).abs(), hi * hj, d_omega], dim=-1)
+
+
+class BlockHead(nn.Module):
+    """The correction matrix K inside each family: K_ii from the context vector of vibration i, K_ij (i ≠ j) from the pair
+    features; zero between families and outside the molecule.
+
+    The pair features are symmetric, so K_ij = K_ji in evaluation mode; with dropout on, (i, j) and (j, i) draw different
+    masks, so the block is symmetrised explicitly.
+    """
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        d = cfg.d_model
+        self.diag = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Dropout(cfg.dropout), nn.Linear(d, 1))
+        self.offdiag = nn.Sequential(nn.Linear(3 * d + 1, cfg.d_pair), nn.GELU(), nn.Dropout(cfg.dropout), nn.Linear(cfg.d_pair, 1))
+
+    def forward(self, h, omega, family, mask):
+        diag = self.diag(h).squeeze(-1)                                       # (B, M)
+        off = self.offdiag(pair_features(h, omega)).squeeze(-1)               # (B, M, M)
+        off = 0.5 * (off + off.transpose(1, 2))                               # exactly symmetric, also with dropout on
+        same_family = family[:, :, None] == family[:, None, :]
+        valid = mask[:, :, None] & mask[:, None, :]
+        eye = torch.eye(h.shape[1], dtype=torch.bool, device=h.device)[None]
+        block = torch.where(eye, torch.diag_embed(diag), off)
+        return block * (same_family & valid)                                  # (B, M, M), symmetric
+
+
+class PairHead(nn.Module):
+    """One logit per pair of vibrations: does the pair carry a large correction (the label of section 3)?"""
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        d = cfg.d_model
+        self.mlp = nn.Sequential(nn.Linear(3 * d + 1, cfg.d_pair), nn.GELU(), nn.Dropout(cfg.dropout), nn.Linear(cfg.d_pair, 1))
+
+    def forward(self, h, omega, mask):
+        logits = self.mlp(pair_features(h, omega)).squeeze(-1)                # (B, M, M)
+        valid = mask[:, :, None] & mask[:, None, :]
+        return logits.masked_fill(~valid, -1e4)
+
+
+class DeltaHModel(nn.Module):
+    """Token embedding → Transformer backbone → the block head and the pair head."""
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        self.embed = TokenEmbedding(cfg)
+        self.backbone = Backbone(cfg)
+        self.block_head = BlockHead(cfg)
+        self.pair_head = PairHead(cfg)
+        self.apply(self._init)
+
+    @staticmethod
+    def _init(m):
+        # Xavier for linear layers with zero bias; embeddings from a narrow normal distribution
+        if isinstance(m, nn.Linear):
+            nn.init.xavier_uniform_(m.weight)
+            if m.bias is not None:
+                nn.init.zeros_(m.bias)
+        elif isinstance(m, nn.Embedding):
+            nn.init.normal_(m.weight, std=0.02)
+
+    def forward(self, tokens, family, charge, mult, mask):
+        omega = tokens[..., 0]                                               # ω/1000 is the first token feature
+        h, full_mask = self.embed(tokens, charge, mult, mask)
+        ctx_modes = self.backbone(h, full_mask)[:, 2:]                       # the two molecule tokens are dropped after the encoder
+        return {"block": self.block_head(ctx_modes, omega, family, mask), "pair_logits": self.pair_head(ctx_modes, omega, mask)}
+
+    def n_parameters(self) -> int:
+        return sum(p.numel() for p in self.parameters() if p.requires_grad)
+
+
+def block_loss(pred_block, target_block, family, mask):
+    """Mean squared error over the elements of K inside the family blocks of each molecule: shifts and couplings both count."""
+    same = ((family[:, :, None] == family[:, None, :]) & mask[:, :, None] & mask[:, None, :]).float()
+    return (same * (pred_block - target_block) ** 2).sum() / same.sum().clamp_min(1.0)'''
 
 
 def md(s: str) -> None:
@@ -124,7 +258,8 @@ all.
 
 **Dataset.** My own corpus of computed molecular force fields: for each molecule the Hessian (the table of second derivatives of the
 energy, which fixes the vibrations) at two levels of density-functional theory, B3LYP/6-31G* and ωB97X/6-31G*, on the same geometry. The
-release used here, `data/corpus_release/{RELEASE}.npz`, holds **{N_MODES:,} samples (vibrations) in {N_MOL} molecules**. It is in this
+release used here, `data/corpus_release/{RELEASE}.npz`, holds **{N_MODES:,} samples (vibrations) in {N_MOL} molecules, which carry
+{N_LABELS:,} labels (elements of `K`)**. It is in this
 repository with a manifest of checksums, and public in the capstone's planning repository ([data folder]({DATA_URL})). The numbers are
 the output of the quantum-chemistry program psi4 for real molecules: computed reference data of the kind this field publishes and
 trains on, not data drawn from a generative model and not AI-generated. The dataset was not used in my earlier capstone projects,
@@ -132,7 +267,17 @@ which used NASA's PAH database and laboratory spectra from NIST.
 
 **Set-up of the experiment.** Task, split, seeds and the one controlled change were written down before the first run,
 in a recipe file that is kept in the planning repository ([RECIPE.md]({RECIPE_URL})).
-Baseline: an encoder with two layers. The one change: four layers, everything else equal.
+Baseline: an encoder with two layers. The one change: four layers, everything else equal. That file is the capstone's planning
+record and holds more than this experiment; the cells below are what ran. Beside the depth comparison the recipe planned a second
+one, a learned against a structural prior, which this module does not run. The training differs from the plan in three places. It
+planned batches of 32 molecules; the runs use batches of 8, which give
+{-(-N_SPLIT['train'] // 8)} weight updates per epoch on the {N_SPLIT['train']} training molecules where batches of 32 give
+{-(-N_SPLIT['train'] // 32)}. It planned early stopping on the pair head's validation average
+precision; the runs stop on the validation loss, which covers both heads. It planned to weight the
+two classes of the pair label by their share in the training set; the runs weight them by their share in each batch. Gradient
+clipping, weight decay and the patience of the early stopping were not in the plan and are set in the cells that use them; the token
+features and the pair features are the ones section 1 and the model cell define, and of the planned pair metrics the notebook
+reports the average precision.
 
 **After this notebook.** What I investigated after this experiment (a faulty label found by a second calculation route, why the
 couplings were not learned, and the model designs that followed) is in `followups.ipynb`, a dated record outside the graded experiment.
@@ -153,7 +298,7 @@ difference between two calculations holds no measurement conditions and no wrong
 [glossary]({GLOSSARY}).""")
 md("## Setup")
 code(f"""import json, hashlib, os, time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn as nn
 %matplotlib inline
@@ -161,11 +306,11 @@ import matplotlib.pyplot as plt
 torch.set_num_threads(int(os.environ.get("M05_THREADS", "2")))
 QUICK = os.environ.get("M05_QUICK") == "1"          # pipeline check only: fewer epochs, one seed — never a result
 RELEASE = Path("..") / "data" / "corpus_release" / "{RELEASE}.npz"
-# figures go to figures/ (a pipeline check: {QUICK_FIGURES_NAME}/); the builder that executes this notebook names a working folder instead
+# figures go to figures/ (a pipeline check: {QUICK_FIGURES_NAME}/), or to the folder the environment variable {FIGURES_VARIABLE} names
 FIG = Path(os.environ.get("{FIGURES_VARIABLE}", "{QUICK_FIGURES_NAME}" if QUICK else "{FIGURES.name}")); FIG.mkdir(exist_ok=True)
 FAMILIES = ["CH-stretch", "CH-oop", "ring-ip", "other"]
 FAMILY_WORDS = {cr.FAMILY_WORDS!r}
-THETA = 0.1                                          # a pair carries a large correction when |K_ij| >= THETA * the molecule's largest |K_kk| (RECIPE)
+THETA = 0.1                                          # a pair carries a large correction when |K_ij| >= THETA * the molecule's largest |K_kk|
 PATIENCE = {cr.PATIENCE}                                         # early stopping: epochs without a better validation loss before a run ends
 EPOCHS, SEEDS = (3, [0]) if QUICK else ({EPOCHS}, {SEEDS})
 AP_LINE = {cr.AP_LINE!r}
@@ -229,14 +374,15 @@ T = dict(tokens=torch.tensor(tokens), family=torch.tensor(family).clamp_min(0), 
 
 md(f"""## 2. Baseline model (PyTorch)
 
-The next cell defines the model. Its code is the capstone's design sheet of the model (`m05/deltah_model.py`), copied here unchanged
-by the script that builds this notebook: the classes and functions this notebook uses. It has three parts. A **token embedding**: two linear
-layers with a GELU activation between them, followed by a LayerNorm, turn the {D_IN} features of a vibration into a vector of width 64;
-two learned molecule tokens, for the charge and for the spin multiplicity (one more than the number of unpaired electrons), join the
-sequence, so that ions can be added later without a change of architecture. An **encoder-only Transformer backbone**: 2 layers, 4
-attention heads, width 64, feed-forward width 256, dropout 0.1, normalisation before each sub-layer. Two **output heads** on the
-resulting vectors: the *block head* reads the vectors of two vibrations (i, j) with their frequency difference and writes K_ij, for
-every pair inside a family; the *pair head* writes a logit for "this pair carries a large correction" (at least a tenth of the
+The next cell defines the model. It has three parts. A **token embedding**: two linear
+layers with a GELU activation between them turn the {D_IN} features of a vibration into a vector of width 64; two learned molecule
+tokens, for the charge and for the spin multiplicity (one more than the number of unpaired electrons), join the sequence, so that
+ions can be added later without a change of architecture; a learned vector per kind of token (vibration, charge, multiplicity) is
+added, and a LayerNorm follows. An **encoder-only Transformer backbone**: 2 layers, 4
+attention heads, width 64, feed-forward width 256, dropout 0.1, normalisation before each sub-layer and once more after the last
+layer. Two **output heads** on the resulting vectors: the *block head* writes a diagonal element K_ii from the vector of vibration i
+alone, and a coupling K_ij from the vectors of the two vibrations (i, j) with their frequency difference, for every pair inside a
+family; the *pair head* writes a logit for "this pair carries a large correction" (at least a tenth of the
 molecule's largest shift: THETA in the setup cell). The outputs are real numbers in cm⁻¹ (a regression) and one logit per pair (a
 binary classification).
 
@@ -244,18 +390,9 @@ binary classification).
 vibrations at once). Self-attention relates every token to every other in one layer and, without a positional encoding, treats the
 tokens without regard to their order. A recurrent network reads its input in an order and its result depends on that order, which the
 vibrations do not have; a convolution would impose a locality in frequency that couplings do not respect. *Why small.* The corpus is
-hundreds of molecules, not millions; the second cell below prints the number of parameters.
-
-*How to read the cell.* The code is the model as it was designed on 22 September 2026, before this experiment was run, with the
-comments inside its classes and functions. Where its comments and defaults differ from this notebook, the values this
-notebook passes hold: four families and no irrep
-one-hot (so {D_IN} input numbers per token), and batches of 8 molecules, set in the training cell. In its comments "baseline" means a
-simple rule; in this notebook the baseline is the two-layer network. Its remark that the vibrations are "a set, not a sequence" is the
-statement above that their order carries no information. The pair label and the rule the pair head is compared with are the ones of
-sections 3 and 5 of this notebook. References such as "RECIPE", "E0", "E4" and "P25" point to the capstone's design notes in the
-planning repository.""")
-code(MODEL_CELL_HEADER + model_source())
-code("""cfg = DeltaHConfig(n_families=4, n_irreps=0, n_env=13, n_layers=2)    # n_env 13 = 12 environment classes + the out-of-plane share
+hundreds of molecules, not millions; the second cell below prints the number of parameters.""")
+code(MODEL_CELL)
+code("""cfg = DeltaHConfig(n_layers=2)
 model = DeltaHModel(cfg)
 if cfg.d_in != D: raise ValueError(f"the model expects {cfg.d_in} token features, the release holds {D}")
 print(model); print("parameters:", f"{model.n_parameters():,}")""")
@@ -325,7 +462,7 @@ with every other; one attention layer sees pairs, two layers see pairs of pairs.
 interaction (a substituent changing a ring vibration changing a C–H bend), depth should help; if the tokens already carry what matters, the
 deeper model should only overfit (fit the training molecules more closely without a gain on unseen ones) on a corpus of this size. Either
 outcome is informative for the design of the larger system.""")
-code("""cfg4 = DeltaHConfig(n_families=4, n_irreps=0, n_env=13, n_layers=4)
+code("""cfg4 = DeltaHConfig(n_layers=4)
 t0 = time.time(); runs["4 layers"] = [train(cfg4, s) for s in SEEDS]
 print(f"4 layers: parameters {DeltaHModel(cfg4).n_parameters():,} (baseline {model.n_parameters():,}); "
       f"best epochs (counted from 1) {[r[2] + 1 for r in runs['4 layers']]}, {time.time() - t0:.0f} s")
@@ -336,7 +473,7 @@ md("""## 5. Evaluation and comparison
 Metrics fit for the task, on the held-out test molecules. **Block head:** root-mean-square error of the predicted family-block elements in
 cm⁻¹, per family and separately for the diagonal (band shifts) and the couplings, against two rules that need no learning — the *zero rule*
 (no correction) and the *family-median rule* (each mode gets the training-set median shift of its family, couplings zero). **Pair head:**
-average precision of its ranking of the pairs, against the *resonance rule* of the recipe, which also needs no learning: two vibrations
+average precision of its ranking of the pairs, against the *resonance rule*, which also needs no learning: two vibrations
 of nearly equal frequency mix most easily, so the rule ranks the pairs of one family by how close their frequencies lie (score
 1/|ω_i² − ω_j²|) and gives a pair of two different families the score zero. The learned head has to beat a free physical rule, not
 chance.""")

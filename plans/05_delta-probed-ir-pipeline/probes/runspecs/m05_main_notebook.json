@@ -3,7 +3,7 @@
  "host": "laptop",
  "workdir": "modules/05_support_predictor",
  "command": "env M05_THREADS=8 PYTHONUTF8=1 C:/Users/thebr/AppData/Local/Temp/claude/6e282d7a6878e314/a98f6ae6-a06a-4b5a-ac48-06ddd4d42d17/scratchpad/venv_m05/Scripts/python.exe notebook/make_notebook.py",
- "sources": [{"local": "modules/05_support_predictor/notebook/make_notebook.py"}, {"local": "modules/05_support_predictor/m05/deltah_model.py"}],
+ "sources": [{"local": "modules/05_support_predictor/notebook/make_notebook.py"}],
  "progress": {"regex": "^\\[m05nb\\] cell [0-9]+/[0-9]+ (start|done)", "max_gap_minutes": 40},
  "marker_regex": "^executed and written|Traceback|CellExecutionError",
  "end_regex": "^executed and written: ",

@@ -1,7 +1,6 @@
 """Module 05's notebook builder: it does exactly one thing per call and refuses anything else before writing; `--check-only` and
 `--draft-to` leave the executed notebook alone (TASKS 20); a quick check and a failed run cannot overwrite the stored figures; `--refill`
 rewrites the closing cells only from the record of the stored execution. Everything written goes to tmp_path."""
-import ast
 import importlib.util
 import json
 import os
@@ -294,44 +293,61 @@ def test_a_false_headline_leaves_the_closing_cells_as_they_were():
         builder.fill_closing_cells(new_notebook(cells=[new_markdown_cell("no tags")]), record())
 
 
-def defined_names(source: str) -> dict[str, str]:
-    """Each top-level class or function of a piece of code, as its syntax tree printed: equal trees are equal code, comments apart."""
-    return {node.name: ast.dump(node) for node in ast.parse(source).body if isinstance(node, (ast.ClassDef, ast.FunctionDef))}
-
-
 def model_cells(notebook_cells: list) -> list[str]:
     return [cell.source for cell in notebook_cells if cell.cell_type == "code" and "class DeltaHModel(" in cell.source]
 
 
 @pytest.mark.parametrize("which", ["built", "stored"])
-def test_the_model_cell_is_the_design_sheets_code_and_nothing_imports_the_file(which):
-    """The notebook defines its model in one cell; that cell holds every part the notebook uses exactly as the design sheet has it,
-    in the built notebook and in the stored, executed one, and no cell imports the model file beside it."""
+def test_the_model_is_defined_in_one_cell_and_no_cell_imports_a_model_file(which):
+    """The notebook defines its model in one cell, the builder's text to the letter, in the built notebook and in the stored, executed
+    one; no code cell reaches for a model file beside it."""
     notebook_cells = builder.cells if which == "built" else nbformat.read(NOTEBOOK, as_version=4).cells
     (cell,) = model_cells(notebook_cells)
-    assert cell == (builder.MODEL_CELL_HEADER + builder.model_source())      # nothing beside the sheet's code
-    sheet = defined_names(builder.MODEL_FILE.read_text(encoding="utf-8"))
-    assert defined_names(cell) == {name: sheet[name] for name in builder.MODEL_PARTS}
-    assert not any("deltah_model" in c.source.replace("m05/deltah_model.py", "") for c in notebook_cells if c.cell_type == "code")
+    assert cell == builder.MODEL_CELL
+    assert not any("deltah_model" in c.source or "sys.path" in c.source for c in notebook_cells if c.cell_type == "code")
 
 
-def test_the_model_cell_runs_on_the_setup_cells_imports_alone():
-    """The cell needs no import of its own: the names its code uses at definition time come from the setup cell. The plotting import is
-    left out: the model does not use it and the test environment of CI does not hold matplotlib."""
+def model_namespace() -> dict:
+    """The setup cell's imports and the model cell, run as the kernel runs them. The plotting import is left out: the model does not use
+    it and the test environment of CI does not hold matplotlib."""
     setup = next(cell.source for cell in builder.cells if cell.cell_type == "code")
     imports = "\n".join(line for line in setup.splitlines() if line.startswith(("import ", "from ")) and "matplotlib" not in line)
     namespace: dict = {}
-    exec(imports + "\n" + model_cells(builder.cells)[0], namespace)      # the notebook's own cells, run as the kernel runs them
-    cfg = namespace["DeltaHConfig"](n_families=4, n_irreps=0, n_env=13, n_layers=2)
-    assert namespace["DeltaHModel"](cfg).n_parameters() == 135939
+    exec(imports + "\n" + model_cells(builder.cells)[0], namespace)
+    return namespace
 
 
-def test_model_source_refuses_a_part_the_file_does_not_define(tmp_path):
-    sheet = tmp_path / "sheet.py"
-    sheet.write_text("import torch\n\n\n@decorated\nclass Present:\n    pass  # kept\n", encoding="utf-8")
-    assert builder.model_source(sheet, ("Present",)) == "@decorated\nclass Present:\n    pass  # kept"
-    with pytest.raises(ValueError, match="defines no Absent"):
-        builder.model_source(sheet, ("Present", "Absent"))
-    sheet.write_text("class Present:\n    pass\n\n\nclass Present:\n    value = 1\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="defines Present twice"):
-        builder.model_source(sheet, ("Present",))
+def test_the_model_cell_runs_on_the_setup_cells_imports_alone_with_the_releases_token_width():
+    """The cell needs no import of its own, its defaults are the experiment's configuration (the release's token width, the stored
+    run's parameter counts), and the comparison's one change is one argument."""
+    namespace = model_namespace()
+    config, model = namespace["DeltaHConfig"], namespace["DeltaHModel"]
+    assert config().d_in == builder.D_IN
+    assert config() == config(n_layers=2)
+    assert model(config()).n_parameters() == 135939
+    assert model(config(n_layers=4)).n_parameters() == 235907
+
+
+def test_the_model_cell_writes_a_symmetric_block_inside_the_families_and_the_loss_counts_only_those_elements():
+    namespace = model_namespace()
+    torch = namespace["torch"]
+    torch.manual_seed(0)
+    cfg = namespace["DeltaHConfig"]()
+    model = namespace["DeltaHModel"](cfg).eval()
+    tokens = torch.rand(2, 5, cfg.d_in)
+    family = torch.tensor([[0, 0, 1, 1, 3], [2, 2, 2, 0, 0]])
+    mask = torch.tensor([[True, True, True, True, True], [True, True, True, False, False]])
+    with torch.no_grad():
+        out = model(tokens, family, torch.zeros(2, dtype=torch.long), torch.ones(2, dtype=torch.long), mask)
+    assert set(out) == {"block", "pair_logits"}
+    block = out["block"]
+    assert torch.allclose(block, block.transpose(1, 2))
+    with torch.no_grad():
+        dropped = model.train()(tokens, family, torch.zeros(2, dtype=torch.long), torch.ones(2, dtype=torch.long), mask)["block"]
+    assert torch.equal(dropped, dropped.transpose(1, 2))                     # with dropout on, only the explicit symmetrisation gives this
+    padded = ~(mask[:, :, None] & mask[:, None, :])
+    assert torch.all(out["pair_logits"][padded] == -1e4)                     # a pair with a padded vibration can never be ranked first
+    inside = (family[:, :, None] == family[:, None, :]) & mask[:, :, None] & mask[:, None, :]
+    assert torch.all(block[~inside] == 0) and torch.all(block[inside] != 0)
+    target = block + inside.float()                                          # off by one on every counted element, and by five elsewhere
+    assert float(namespace["block_loss"](block, target + 5 * (~inside).float(), family, mask)) == pytest.approx(1.0)

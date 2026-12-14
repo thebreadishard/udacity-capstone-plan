@@ -54,11 +54,10 @@ REPEATED_EXECUTION = ("Repeated in the same environment, the later execution rep
                       "Python environments, and the cause of the difference between them was not established.")
 # What the text says about the architecture, the training and the evaluation is in no result record; these lines of the sources carry it.
 SOURCE_FACTS = {
-    HERE / "m05" / "deltah_model.py": [
+    NB / "make_notebook.py": [
         "nn.Linear(cfg.d_in, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model)", "self.norm = nn.LayerNorm(cfg.d_model)",
         "d_model: int = 64", "n_heads: int = 4", "d_ff: int = 256", "dropout: float = 0.1", "lr: float = 1e-3", "weight_decay: float = 1e-2",
-        'activation="gelu", batch_first=True, norm_first=True'],
-    NB / "make_notebook.py": [
+        'activation="gelu", batch_first=True, norm_first=True',
         f"def train(cfg, seed, epochs=EPOCHS, bs={BATCH_MOLECULES}, patience=PATIENCE)", "PATIENCE = {cr.PATIENCE} ",
         "nn.utils.clip_grad_norm_(m.parameters(), 1.0)", "torch.optim.AdamW(", "THETA = 0.1 ", "n_layers=2)", "n_layers=4)",
         "hashlib.sha1(mol_id.encode())", '["block"] for m, _, _ in models]).mean(0)',
@@ -326,7 +325,8 @@ para("A molecule absorbs infrared light at particular frequencies. Each is calle
      "molecule (a normal mode). An inexpensive calculation gives that table with systematic errors. An expensive one, of the kind called coupled "
      "cluster, is far more accurate but affordable only for small molecules. My capstone trains a network to predict the difference between "
      "two such tables, so that the expensive calculation is needed for a few molecules only. In this project both tables are inexpensive ones, "
-     "two variants of density-functional theory (DFT) named B3LYP and ωB97X: such differences can be computed for hundreds of molecules, and "
+     "two variants of density-functional theory (DFT) named B3LYP (Becke, 1993; Stephens et al., 1994) and ωB97X (Chai & Head-Gordon, 2008): "
+     "such differences can be computed for hundreds of molecules, and "
      "they show whether a difference of this kind can be learned at all. Every error of this experiment is therefore measured against another "
      "calculation, not against a laboratory, on molecules the network never saw and per kind of vibration (a family: C–H stretch, C–H "
      "out-of-plane bend, ring in-plane, other). The correction has two parts: how far each band shifts, and the couplings. A coupling says "
@@ -339,7 +339,7 @@ para("This project follows the course's Project 3 (my Module 04), in which three
 
 heading("Dataset and Task Description")
 para(f"What the data represent. Each of the {R['n_molecules']} molecules was computed twice on the same geometry with the quantum-chemistry "
-     "program psi4: its Hessian at the B3LYP/6-31G* level and at the ωB97X/6-31G* level. The first calculation gives the molecule's "
+     "program psi4 (Smith et al., 2020): its Hessian at the B3LYP/6-31G* level and at the ωB97X/6-31G* level. The first calculation gives the molecule's "
      f"vibrations and with them the input, one token of {MAN['d_in']} numbers per vibration: its frequency, its family, the shares of carbon, "
      "hydrogen, nitrogen and oxygen in the motion, how localised and how far out of the molecular plane the motion is, and twelve classes for "
      "the kinds of hydrogen and carbon atoms that move. The difference between the two Hessians gives the label: a correction matrix K in cm⁻¹ "
@@ -376,8 +376,9 @@ para("The backbone is an encoder-only Transformer (Vaswani et al., 2017) with tw
      "in an order and its result depends on that order, which the vibrations do not have, and a convolution would impose a locality in "
      "frequency that couplings do not respect. An encoder alone is enough, because the output is one value per pair of input tokens and no new "
      "sequence is generated.")
-para("Two output heads read the resulting vectors. The block head takes the vectors of two vibrations with their frequency difference and "
-     "writes K_ij in cm⁻¹ for every pair inside a family, the diagonal included: a regression, so its last layer is linear with no activation. "
+para("Two output heads read the resulting vectors. The block head writes the correction matrix in cm⁻¹ inside each family: a diagonal element "
+     "K_ii from the vector of vibration i alone, and a coupling K_ij from the vectors of the two vibrations with their frequency difference. It "
+     "is a regression, so its last layers are linear with no activation. "
      "The pair head writes one logit per pair for 'this pair carries a large correction' (at least a tenth of the molecule's largest shift): a "
      "binary classification. The loss is the mean squared error over the family-block elements plus a binary cross-entropy in which the rare "
      "positive class is weighted by its rarity, the standard losses for a regression and for a binary classification (Goodfellow et al., "
@@ -401,7 +402,10 @@ para(f"Exactly one aspect was changed: the depth of the backbone, from two to fo
      f"already carry what matters, the added layers only add parameters that fit the {SPLITS['train']} training molecules more closely without "
      "a gain on unseen ones, the overfitting that dropout and early stopping are meant to limit (Goodfellow et al., 2016; Prechelt, 1998; "
      "Srivastava et al., 2014). Each layer also adds parameters and computing time, so the answer matters for the design of the larger system. "
-     "Task, split, seeds and this one change were pre-registered, that is, written down before the first run.")
+     "Task, split, seeds and this one change were pre-registered, that is, written down before the first run. The training departs from "
+     f"that plan in three places, which the notebook names: batches of {BATCH_MOLECULES} molecules instead of 32, early stopping on the "
+     "validation loss instead of the pair head's average precision, and class weights taken per batch instead of over the training set. "
+     "The plan also held a second comparison, a learned against a structural prior, which this experiment does not run.")
 figure("figure3_4layers.png", 2, "Training and Validation Loss per Epoch for Four Layers", "One pair of curves per seed.",
        width=LOSS_FIGURE_INCHES)
 
@@ -530,8 +534,8 @@ para(f"Two checks on the experiment itself. A screen of the {len(SCREENED)} mole
      "is notebook/followups.ipynb, outside the graded experiment.")
 
 heading("Use of AI Assistance")
-para("All code and text of this module, this report included, were written with Claude (Anthropic), an AI assistant, under my direction. I "
-     "typed none of the code by hand. What is mine: the question, the choice of the data, the decisions along the way, and the review of the "
+para("All code and text of this module, this report included, were written with Claude (Anthropic), an AI assistant, under my direction. "
+     "What is mine: the question, the choice of the data, the decisions along the way, and the review of the "
      "code, the outputs and the text. Every number in this report is read from a result file by the script that builds it, and the text was "
      "revised against the notebook's actual outputs.")
 
@@ -544,6 +548,12 @@ REFS = {
         "Batzner, S., Musaelian, A., Sun, L., Geiger, M., Mailoa, J. P., Kornbluth, M., Molinari, N., Smidt, T. E., & Kozinsky, B. (2022). "
         "E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials. Nature Communications, 13(1), Article 2453. "
         "https://doi.org/10.1038/s41467-022-29939-5",
+    "Becke, 1993":
+        "Becke, A. D. (1993). Density-functional thermochemistry. III. The role of exact exchange. The Journal of Chemical Physics, 98(7), "
+        "5648–5652. https://doi.org/10.1063/1.464913",
+    "Chai & Head-Gordon, 2008":
+        "Chai, J.-D., & Head-Gordon, M. (2008). Systematic optimization of long-range corrected hybrid density functionals. The Journal of "
+        "Chemical Physics, 128(8), Article 084106. https://doi.org/10.1063/1.2834918",
     "Goodfellow et al., 2016":
         "Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT Press. https://www.deeplearningbook.org",
     "Hendrycks & Gimpel, 2016":
@@ -553,19 +563,19 @@ REFS = {
         "Advances in Neural Information Processing Systems, 30. "
         "https://proceedings.neurips.cc/paper/2017/hash/9ef2ed4b7fd2c810847ffa5fa85bce38-Abstract.html",
     "Loshchilov & Hutter, 2019":
-        "Loshchilov, I., & Hutter, F. (2019). Decoupled weight decay regularization. International Conference on Learning Representations "
-        "(ICLR 2019). https://arxiv.org/abs/1711.05101",
+        "Loshchilov, I., & Hutter, F. (2019, May 6–9). Decoupled weight decay regularization [Conference paper]. 7th International Conference on "
+        "Learning Representations, New Orleans, LA, United States. https://arxiv.org/abs/1711.05101",
     "Mitchell et al., 2019":
         "Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., & Gebru, T. (2019). Model cards "
         "for model reporting. In Proceedings of the Conference on Fairness, Accountability, and Transparency (pp. 220–229). ACM. "
         "https://doi.org/10.1145/3287560.3287596",
     "Pascanu et al., 2013":
-        "Pascanu, R., Mikolov, T., & Bengio, Y. (2013). On the difficulty of training recurrent neural networks. Proceedings of the 30th "
-        "International Conference on Machine Learning, Proceedings of Machine Learning Research, 28(3), 1310–1318. "
+        "Pascanu, R., Mikolov, T., & Bengio, Y. (2013). On the difficulty of training recurrent neural networks. In Proceedings of the 30th "
+        "International Conference on Machine Learning (pp. 1310–1318). PMLR. "
         "https://proceedings.mlr.press/v28/pascanu13.html",
     "Paszke et al., 2019":
         "Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., Killeen, T., Lin, Z., Gimelshein, N., Antiga, L., Desmaison, A., "
-        "Kopf, A., Yang, E., DeVito, Z., Raison, M., Tejani, A., Chilamkurthy, S., Steiner, B., Fang, L., . . . Chintala, S. (2019). PyTorch: An "
+        "Köpf, A., Yang, E., DeVito, Z., Raison, M., Tejani, A., Chilamkurthy, S., Steiner, B., Fang, L., . . . Chintala, S. (2019). PyTorch: An "
         "imperative style, high-performance deep learning library. Advances in Neural Information Processing Systems, 32. "
         "https://proceedings.neurips.cc/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html",
     "Prechelt, 1998":
@@ -578,9 +588,18 @@ REFS = {
     "Saito & Rehmsmeier, 2015":
         "Saito, T., & Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers "
         "on imbalanced datasets. PLOS ONE, 10(3), Article e0118432. https://doi.org/10.1371/journal.pone.0118432",
+    "Smith et al., 2020":
+        "Smith, D. G. A., Burns, L. A., Simmonett, A. C., Parrish, R. M., Schieber, M. C., Galvelis, R., Kraus, P., Kruse, H., Di Remigio, R., "
+        "Alenaizan, A., James, A. M., Lehtola, S., Misiewicz, J. P., Scheurer, M., Shaw, R. A., Schriber, J. B., Xie, Y., Glick, Z. L., "
+        "Sirianni, D. A., . . . Sherrill, C. D. (2020). Psi4 1.4: Open-source software for high-throughput quantum chemistry. The Journal of "
+        "Chemical Physics, 152(18), Article 184108. https://doi.org/10.1063/5.0006002",
     "Srivastava et al., 2014":
         "Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., & Salakhutdinov, R. (2014). Dropout: A simple way to prevent neural networks "
         "from overfitting. Journal of Machine Learning Research, 15(56), 1929–1958. https://jmlr.org/papers/v15/srivastava14a.html",
+    "Stephens et al., 1994":
+        "Stephens, P. J., Devlin, F. J., Chabalowski, C. F., & Frisch, M. J. (1994). Ab initio calculation of vibrational absorption and "
+        "circular dichroism spectra using density functional force fields. The Journal of Physical Chemistry, 98(45), 11623–11627. "
+        "https://doi.org/10.1021/j100096a001",
     "Strubell et al., 2019":
         "Strubell, E., Ganesh, A., & McCallum, A. (2019). Energy and policy considerations for deep learning in NLP. In Proceedings of the 57th "
         "Annual Meeting of the Association for Computational Linguistics (pp. 3645–3650). Association for Computational Linguistics. "
@@ -590,9 +609,9 @@ REFS = {
         "need. Advances in Neural Information Processing Systems, 30. "
         "https://proceedings.neurips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html",
     "Xiong et al., 2020":
-        "Xiong, R., Yang, Y., He, D., Zheng, K., Zheng, S., Xing, C., Zhang, H., Lan, Y., Wang, L., & Liu, T. (2020). On layer normalization in the "
-        "Transformer architecture. Proceedings of the 37th International Conference on Machine Learning, Proceedings of Machine Learning "
-        "Research, 119, 10524–10533. https://proceedings.mlr.press/v119/xiong20b.html",
+        "Xiong, R., Yang, Y., He, D., Zheng, K., Zheng, S., Xing, C., Zhang, H., Lan, Y., Wang, L., & Liu, T.-Y. (2020). On layer normalization in the "
+        "Transformer architecture. In Proceedings of the 37th International Conference on Machine Learning (pp. 10524–10533). PMLR. "
+        "https://proceedings.mlr.press/v119/xiong20b.html",
 }
 # A citation in the text: 'Name et al., 2017', 'Name & Name, 2016' or 'Name, 1998' (a line break of the source inside it is a space here).
 CITATION = re.compile(r"[A-Z][A-Za-zÀ-ž-]+(?: et al\.| & [A-Z][A-Za-zÀ-ž-]+)?, \d{4}")
