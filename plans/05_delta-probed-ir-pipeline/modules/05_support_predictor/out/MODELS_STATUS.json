@@ -1224,5 +1224,29 @@
   "chain": "release_v18 smoke",
   "network_kind": "release",
   "note": "the smoke of chain release_v18's training command on 5 molecules, 6 epochs (14 Dec 2026, 141 s); not a model"
+ },
+ "v18/E7_rungC_v18_c07_release_model_n1253_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "release_v18",
+  "note": "release networks of the recipe of out/v18/E7_rungC_v18_c07 (decision 66); not shipped until release checks pass",
+  "network_kind": "release"
+ },
+ "v18/E7_rungC_v18_c07_release_model_n1253_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "release_v18",
+  "note": "release networks of the recipe of out/v18/E7_rungC_v18_c07 (decision 66); not shipped until release checks pass",
+  "network_kind": "release"
+ },
+ "v18/E7_rungC_v18_c07_release_model_n1253_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "release_v18",
+  "note": "release networks of the recipe of out/v18/E7_rungC_v18_c07 (decision 66); not shipped until release checks pass",
+  "network_kind": "release"
  }
 }
