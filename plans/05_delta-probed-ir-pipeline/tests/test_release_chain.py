@@ -74,7 +74,8 @@ def test_the_training_is_the_measurement_command_with_the_kind(tmp_path):
     # and release check 1 finds the two checkpoints' arguments the same recipe
     saved = torch.load(tmp_path / "m05" / f"{PREFIX}_model_n1080_seed0.pt", weights_only=False)["args"]
     kw = {"train_ids": frozenset(), "record": {NK.FIELD: None, "pool": 1080}}
-    nets = [RC.Net(Path(f"{kind}_model_n1_seed{s}.pt"), kind, s, 1080, args, kw["train_ids"], {"pool": 1080} | ({NK.FIELD: kind} if kind == NK.RELEASE else {}))
+    nets = [RC.Net(Path(f"{kind}_model_n1_seed{s}.pt"), kind, s, 1080, args, kw["train_ids"], {"pool": 1080} | ({NK.FIELD: kind} if kind == NK.RELEASE else {}),
+                   symmetrized=False)
             for kind, args in ((NK.RELEASE, cfg.resolved().model_dump(exclude={"event_log"})), (NK.MEASUREMENT, saved)) for s in (0, 1)]
     assert RC.same_recipe(tuple(nets[:2]), tuple(nets[2:])).refusal is None
 

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -269,7 +270,7 @@ def test_every_molecule_is_read_as_its_networks_read_it(tmp_path, monkeypatch):
     cfg = config(release, measurement, tmp_path, previous=previous, sample=2)
     assert RC.nets_read_symmetrized(release) and not RC.nets_read_symmetrized(previous)
     agreement = RC.pool_agreement(cfg)
-    assert asked and all(way is True for _, way in asked) and agreement.numbers["read_symmetrized"] is True
+    assert asked and all(way is True for _, way in asked) and agreement.numbers["read_symmetrized"] == {"release": True, "measurement": True}
     asked.clear()
     learnt = RC.holdouts_learnt(cfg)
     assert {name for name, _ in asked} == set(HELD_ANALYTIC) and all(way is True for _, way in asked)
@@ -285,12 +286,27 @@ def test_every_molecule_is_read_as_its_networks_read_it(tmp_path, monkeypatch):
         RC.nets_read_symmetrized(())
 
 
-def test_kinds_that_read_two_ways_fail_check_two_without_losing_the_record(tmp_path):
-    """Check 1 names the setting that differs; check 2 must not end the run before the record is written."""
+def test_kinds_that_read_two_ways_fail_check_two_without_losing_the_record(tmp_path, monkeypatch):
+    """Check 1 names the setting that differs; no later check ends the run before the record is written, and the record renders.
+    Seeds of one kind that read two ways are refused before any molecule is read."""
     require_frozen_corpus()
-    release = tuple(net("V_rel", NK.RELEASE, s, args={"symmetrize": True}) for s in (0, 1))
-    check = RC.pool_agreement(config(release, pair()[1], tmp_path))
+    scaled_corrections(monkeypatch, {"V_meas0": 0.0, "V_meas1": 0.0, "V_rel0": 0.01, "V_rel1": 0.01})
+    everything = [*POOL_ANALYTIC, *HELD_ANALYTIC]
+    release = tuple(net("V_rel", NK.RELEASE, s, args={"symmetrize": True}, train_ids=everything) for s in (0, 1))
+    cfg = config(release, pair()[1], tmp_path)
+    check = RC.pool_agreement(cfg)
     assert not check.passed and "read molecules two ways" in check.refusal and check.numbers["families"] == {}
+    assert check.numbers["read_symmetrized"] == {"release": True, "measurement": False}
+    checks = [RC.same_recipe(release, pair()[1]), check, RC.holdouts_learnt(cfg), RC.early_stopping(release), RC.benzene(cfg)]
+    record = {"date": "-", "passed": False, NK.RELEASE: [n.path.name for n in release], NK.MEASUREMENT: [],
+              "checks": {c.name: {"passed": c.passed, "refusal": c.refusal, "numbers": c.numbers} for c in checks}}
+    written = RC.markdown(record)
+    assert written.count("Molecules read: ") == 3 and "release networks symmetrized" in written and "measurement networks as they are" in written
+    mixed = (release[0], net("V_rel", NK.RELEASE, 1, train_ids=everything))
+    with pytest.raises(SystemExit, match="the release networks read molecules two ways"):
+        config(mixed, pair()[1], tmp_path)
+    with pytest.raises(SystemExit, match="the previous release networks read molecules two ways"):
+        config(release, pair()[1], tmp_path, previous=mixed)
     assert RC.same_recipe(release, pair()[1]).refusal == "2 setting(s) differ beside the kind: symmetrize"      # one per seed
 
 
@@ -310,6 +326,37 @@ def test_a_symmetrized_reading_runs_on_the_symmetric_copy(monkeypatch):
     errors = RC.family_errors([BENZENE], PIN_CORPUS / "molecules", nets)
     assert on_a_symmetric_copy and all(on_a_symmetric_copy)
     assert sum(v["n_bands"] for v in errors.values()) == 30 and all(np.isfinite(v["rms"]) for v in errors.values())
+
+
+def test_a_column_of_another_reading_is_placed_on_the_shared_modes(tmp_path, monkeypatch):
+    """Shared mode k gets the position of the own-reading mode that overlaps it; a 3-cycle tells the direction from its inverse."""
+    @contextmanager
+    def as_it_is(folder, symmetrize):
+        yield folder
+
+    monkeypatch.setattr(RC.P.RI, "molecule_as_read", as_it_is)
+    monkeypatch.setattr(RC, "low_hessian", lambda folder: (np.zeros((3, 3)), np.ones(3)))
+    monkeypatch.setattr(RC.P, "correction", lambda models, folder: (np.zeros((3, 3)), []))
+    monkeypatch.setattr(RC, "normal_modes", lambda H, masses: (None, None, np.eye(3), None))
+    monkeypatch.setattr(RC, "band_positions", lambda lo, masses, dH: np.array([10.0, 20.0, 30.0]))
+    nets = (net("V_prev", NK.RELEASE, 0),)
+    shared = np.eye(3)[:, [1, 2, 0]]                 # shared mode 0 is the own reading's mode 1, and so on
+    assert RC.positions_as_read(tmp_path, nets, shared).tolist() == [20.0, 30.0, 10.0]
+    with pytest.raises(SystemExit, match=r"has 3 modes as V_prev_model_n21_seed0\.pt reads it and 2 as the release does"):
+        RC.positions_as_read(tmp_path, nets, np.eye(3)[:, :2])
+
+
+def test_a_checkpoint_whose_record_and_arguments_read_two_ways_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(RC.P.MR, "result_record", lambda path: {})
+    tolerance = RC.P.RI.MS.SYMMETRIZE_TOL_BOHR
+    saved = {"seed": 0, "n": 2, "train_ids": ["A"], "args": {"symmetrize": False}, "symmetrize": True, "symmetrize_tol_bohr": tolerance}
+    path = tmp_path / "V_model_n2_seed0.pt"
+    RC.torch.save(saved, path)
+    with pytest.raises(SystemExit, match=r"V_model_n2_seed0\.pt: its model record reads molecules symmetrized and its saved arguments say otherwise"):
+        RC.load_net(path)
+    RC.torch.save(saved | {"args": {"symmetrize": True}, "symmetrize_tol_bohr": 2 * tolerance}, path)
+    with pytest.raises(SystemExit, match=r"V_model_n2_seed0\.pt: the model was trained on molecules symmetrized at"):
+        RC.load_net(path)
 
 
 @pytest.fixture(scope="module")

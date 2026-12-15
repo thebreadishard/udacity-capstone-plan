@@ -125,7 +125,8 @@ def test_check_1_reads_an_absent_setting_by_the_table_and_says_so():
 
     def measurement(extra: dict) -> tuple[RC.Net, ...]:
         nets = tuple(net("V_meas", NK.MEASUREMENT, s, args=extra) for s in (0, 1))
-        return tuple(RC.Net(n.path, n.kind, n.seed, n.n, {k: v for k, v in n.args.items() if k not in older}, n.train_ids, n.record) for n in nets)
+        return tuple(RC.Net(n.path, n.kind, n.seed, n.n, {k: v for k, v in n.args.items() if k not in older}, n.train_ids, n.record, n.symmetrized)
+                     for n in nets)
 
     today = {"weight_decay": 1e-4, "lr_schedule": "constant", "holdout_twins": "keep", "symmetrize": False}
     release = tuple(net("V_rel", NK.RELEASE, s, args=today) for s in (0, 1))
