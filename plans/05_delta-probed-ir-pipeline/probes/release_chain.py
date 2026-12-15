@@ -107,6 +107,7 @@ def steps(measured: Measured, cfg: TrainConfig, name: str) -> list[dict]:
                       "--note", f"release networks of the recipe of {measured.prefix} (decision 66); not shipped until release checks pass"])]
     out += [step(f"in-sample read seed {s}", f"{rel}_insample_seed{s}.log", glob_args=True,
                  argv=["{python}", "../../probes/rungC_eval_saved.py", model, f"{rel}_insample_seed{s}", *labels, "--threads", str(cfg.threads),
+                       "--molecules", cfg.molecules,     # the corpus the recipe trained on: a symmetrized recipe reads the symmetrized one
                        "--allow-any-model", "--holdout-b-file", chain_runner.HOLDOUT_B, "--eval-ids-file", f"a8={CLEAN_A}", "--insample-read"])
             for s, model in zip(measured.seeds, release, strict=True)]
     # a checkpoint's own name is no pattern; the release ones are known by pattern only

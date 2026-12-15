@@ -90,10 +90,21 @@ def test_registration_and_reads_name_the_release_kind(tmp_path):
         argv = read["argv"]
         assert read["glob_args"] and argv[1:4] == ["../../probes/rungC_eval_saved.py", release[s], f"{PREFIX}_release_insample_seed{s}"]
         assert "--insample-read" in argv and "--use-analytic" in argv and "--allow-any-model" in argv
+        assert argv[argv.index("--molecules") + 1] == steps[0]["argv"][2]       # the corpus of the training step, not the reader's default
         assert argv[argv.index("--holdout-b-file") + 1] == chain_runner.HOLDOUT_B and argv[argv.index("--eval-ids-file") + 1] == f"a8={RL.CLEAN_A}"
         assert "_eval_" not in argv[3]                                           # the accuracy's glob for evaluation records must not find it
     measured = [f"{PREFIX}_model_n1080_seed{s}.pt" for s in (0, 1, 2)]
     assert checks["glob_args"] and checks["argv"][1:] == ["../../probes/release_checks.py", *release, "--measurement", *measured, "--threads", "2"]
+
+
+def test_the_reads_load_the_corpus_the_recipe_trained_on(tmp_path):
+    """A symmetrized recipe trained on the symmetrized corpus; the reader's default folder is refused by the loader for such a
+    model (release_v18 stopped there after its training, 15 Dec 2026)."""
+    measurement(tmp_path / "m05", molecules="corpus/molecules_symmetrized")
+    steps = written(tmp_path)[0]["steps"]
+    assert steps[0]["argv"][2] == "corpus/molecules_symmetrized"
+    for read in steps[2:5]:
+        assert read["argv"][read["argv"].index("--molecules") + 1] == "corpus/molecules_symmetrized"
 
 
 def test_the_run_spec_is_valid_and_names_the_chain(tmp_path):
