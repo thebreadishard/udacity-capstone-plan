@@ -1226,27 +1226,27 @@
   "note": "the smoke of chain release_v18's training command on 5 molecules, 6 epochs (14 Dec 2026, 141 s); not a model"
  },
  "v18/E7_rungC_v18_c07_release_model_n1253_seed0.pt": {
-  "status": "candidate",
+  "status": "carried",
   "network": "ΔH-network",
-  "version": "",
+  "version": "1.8",
   "chain": "release_v18",
-  "note": "release networks of the recipe of out/v18/E7_rungC_v18_c07 (decision 66); not shipped until release checks pass",
+  "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
   "network_kind": "release"
  },
  "v18/E7_rungC_v18_c07_release_model_n1253_seed1.pt": {
-  "status": "candidate",
+  "status": "carried",
   "network": "ΔH-network",
-  "version": "",
+  "version": "1.8",
   "chain": "release_v18",
-  "note": "release networks of the recipe of out/v18/E7_rungC_v18_c07 (decision 66); not shipped until release checks pass",
+  "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
   "network_kind": "release"
  },
  "v18/E7_rungC_v18_c07_release_model_n1253_seed2.pt": {
-  "status": "candidate",
+  "status": "carried",
   "network": "ΔH-network",
-  "version": "",
+  "version": "1.8",
   "chain": "release_v18",
-  "note": "release networks of the recipe of out/v18/E7_rungC_v18_c07 (decision 66); not shipped until release checks pass",
+  "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
   "network_kind": "release"
  }
 }
