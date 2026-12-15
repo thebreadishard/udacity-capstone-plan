@@ -182,8 +182,9 @@ def test_the_hold_outs_must_be_learnt_and_never_leaked(tmp_path, monkeypatch):
     release = tuple(net("V_rel", NK.RELEASE, s, train_ids=everything) for s in (0, 1))
     measurement = tuple(net("V_meas", NK.MEASUREMENT, s) for s in (0, 1))
     errors = {"V_rel": 1.0, "V_meas": 2.0}
-    monkeypatch.setattr(RC, "family_errors", lambda ids, molecules, models: {
-        f: {"rms": errors[models[0].name.partition("_model_")[0]] + (1.5 if f == "CH-oop" and "V_rel" in models[0].name else 0.0), "n_bands": 7}
+    monkeypatch.setattr(RC, "family_errors", lambda ids, molecules, nets: {
+        f: {"rms": errors[nets[0].path.name.partition("_model_")[0]] + (1.5 if f == "CH-oop" and "V_rel" in nets[0].path.name else 0.0),
+            "n_bands": 7}
         for f in RC.FAMILIES})
     check = RC.holdouts_learnt(config(release, measurement, tmp_path))
     assert check.refusal == ("1 hold-out reading(s) not below the measurement networks' or not readable: (a8) CH-oop: 2.500 in-sample against "
@@ -245,6 +246,39 @@ def test_benzene_is_reported_by_name_and_refused_when_the_release_did_not_train_
     assert RC.benzene(config(half, measurement, tmp_path)).refusal == f"1 release network(s) did not train on {BENZENE}"
     empty = config(release, measurement, tmp_path, molecules=tmp_path)
     assert RC.benzene(empty).refusal.endswith("0 bands reported")
+
+
+def test_every_molecule_is_read_as_its_networks_read_it(tmp_path, monkeypatch):
+    """Networks saved with `symmetrize` get their B3LYP Hessian, labels and families from the symmetrized molecule, as the accuracy
+    read does; a previous version that reads molecules as they are keeps its own reading; a mixed set is refused."""
+    require_frozen_corpus()
+    scaled_corrections(monkeypatch, {f"{stem}{s}": 0.0 for stem in ("V_meas", "V_rel", "V_prev") for s in (0, 1)})
+    asked: list[tuple[str, bool]] = []
+    real = RC.P.RI.molecule_as_read
+
+    def recording(folder, symmetrize):
+        asked.append((folder.name, symmetrize))
+        return real(folder, False)             # the test corpus is read as it is: what is pinned here is who was asked for what
+
+    monkeypatch.setattr(RC.P.RI, "molecule_as_read", recording)
+    symmetric = {"args": {"symmetrize": True}, "train_ids": [*POOL_ANALYTIC, *HELD_ANALYTIC]}
+    release = tuple(net("V_rel", NK.RELEASE, s, **symmetric) for s in (0, 1))
+    measurement = tuple(net("V_meas", NK.MEASUREMENT, s, args={"symmetrize": True}) for s in (0, 1))
+    previous = tuple(net("V_prev", NK.RELEASE, s) for s in (0, 1))
+    cfg = config(release, measurement, tmp_path, previous=previous, sample=2)
+    assert RC.reads_symmetrized(release) and not RC.reads_symmetrized(previous)
+    RC.pool_agreement(cfg)
+    assert asked and all(way is True for _, way in asked)
+    asked.clear()
+    RC.holdouts_learnt(cfg)
+    assert {name for name, _ in asked} == set(HELD_ANALYTIC) and all(way is True for _, way in asked)
+    asked.clear()
+    RC.benzene(cfg)
+    assert {name for name, _ in asked} == {BENZENE} and sorted(way for _, way in asked) == [False, False, True, True, True, True, True]
+    with pytest.raises(SystemExit, match="read molecules two ways"):
+        RC.reads_symmetrized((*release, *previous))
+    with pytest.raises(SystemExit, match="no networks named"):
+        RC.reads_symmetrized(())
 
 
 @pytest.fixture(scope="module")

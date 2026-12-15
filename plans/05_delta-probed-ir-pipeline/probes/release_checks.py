@@ -143,10 +143,13 @@ class Config:
     def models(self, kind: str) -> tuple[Path, ...]:
         return tuple(n.path for n in (self.release if kind == NK.RELEASE else self.measurement))
 
-    def compared(self) -> dict[str, tuple[Path, ...]]:
+    def nets(self, kind: str) -> tuple[Net, ...]:
+        return self.release if kind == NK.RELEASE else self.measurement
+
+    def compared(self) -> dict[str, tuple[Net, ...]]:
         """Check 5's columns: both kinds and, when given, the previous version's release networks."""
-        both = {kind: self.models(kind) for kind in NK.KINDS}
-        return both | ({PREVIOUS: tuple(n.path for n in self.previous)} if self.previous else {})
+        both = {kind: self.nets(kind) for kind in NK.KINDS}
+        return both | ({PREVIOUS: self.previous} if self.previous else {})
 
 
 def load_net(path: Path) -> Net:
@@ -206,6 +209,20 @@ def early_stopping(release: tuple[Net, ...]) -> Check:
     return Check("early_stopping", not bad, {"seeds": rows, "cap_margin": V14.CAP_MARGIN}, refusal)
 
 
+def reads_symmetrized(nets: tuple[Net, ...]) -> bool:
+    """Whether these networks read symmetrized molecules, by the setting they were saved with; networks that read molecules two
+    ways cannot be read on one molecule and are refused."""
+    ways = {bool(n.args.get("symmetrize")) for n in nets}
+    if len(ways) != 1:
+        raise SystemExit("release checks: " + ("the networks read molecules two ways (symmetrized and as they are): "
+                                               f"{', '.join(n.path.name for n in nets)}" if ways else "no networks named"))
+    return ways.pop()
+
+
+def paths_of(nets: tuple[Net, ...]) -> tuple[Path, ...]:
+    return tuple(n.path for n in nets)
+
+
 def low_hessian(folder: Path) -> tuple[np.ndarray, np.ndarray]:
     """(the analytic B3LYP Hessian, the masses) of a corpus folder."""
     with np.load(folder / P.RI.LOW_HESSIAN) as z:
@@ -248,10 +265,13 @@ def pool_agreement(cfg: Config) -> Check:
     ids, n_candidates = pool_sample((*cfg.release, *cfg.measurement), cfg.molecules, cfg.sample)
     difference: dict[str, list] = {f: [] for f in FAMILIES}
     spread: dict[str, list] = {f: [] for f in FAMILIES}
+    symmetrized = reads_symmetrized((*cfg.release, *cfg.measurement))
     for done, i in enumerate(ids, 1):
         folder = cfg.molecules / i
-        lo, masses = low_hessian(folder)
-        family = np.array(molecule_features(folder, lo=lo, hi=lo)["family"])         # the families follow the B3LYP modes alone
+        # the Hessian a correction is added to is the one of the molecule as the networks read it; `P.correction` reads it that way itself
+        with P.RI.molecule_as_read(folder, symmetrized) as read_folder:
+            lo, masses = low_hessian(read_folder)
+            family = np.array(molecule_features(read_folder, lo=lo, hi=lo)["family"])    # the families follow the B3LYP modes alone
         V_low = normal_modes(lo, masses)[2]
         release_mean = spectrum(lo, masses, P.correction(cfg.models(NK.RELEASE), folder)[0])
         mean, seeds = P.correction(cfg.models(NK.MEASUREMENT), folder)
@@ -275,9 +295,13 @@ def pool_agreement(cfg: Config) -> Check:
     return Check("pool_agreement", refusal is None, {"families": rows, "sample": ids, "drawn_from": n_candidates, "sample_seed": SAMPLE_SEED}, refusal)
 
 
-def family_errors(ids: list[str], molecules: Path, models: tuple[Path, ...]) -> dict[str, dict]:
-    """Per family the product's error over a set of molecules (`product_error_read.molecule_read`), with its number of bands."""
-    reads = [PE.molecule_read(molecules / i, models) for i in ids]
+def family_errors(ids: list[str], molecules: Path, nets: tuple[Net, ...]) -> dict[str, dict]:
+    """Per family the product's error over a set of molecules (`product_error_read.molecule_read`), with its number of bands; each
+    molecule as these networks read it, which is how `product_error_read.read_holdouts` reads the accuracy."""
+    symmetrized, reads = reads_symmetrized(nets), []
+    for i in ids:
+        with P.RI.molecule_as_read(molecules / i, symmetrized) as read_folder:
+            reads.append(PE.molecule_read(read_folder, paths_of(nets)))
     return {f: {"rms": PE.rms([r.band[r.band_family == f] for r in reads]), "n_bands": int(sum((r.band_family == f).sum() for r in reads))}
             for f in FAMILIES}
 
@@ -297,7 +321,7 @@ def holdout_set(name: str, path: Path, cfg: Config, keys: dict) -> tuple[dict, l
     if leaked:
         return numbers, [f"({name}) {len(leaked)} molecule(s) are in a measurement network's training data ({', '.join(leaked[:5])}): its "
                          "error there is not a held-out one (TASKS 157, 253)"]
-    errors = {kind: family_errors(ids, cfg.molecules, cfg.models(kind)) for kind in NK.KINDS}
+    errors = {kind: family_errors(ids, cfg.molecules, cfg.nets(kind)) for kind in NK.KINDS}
     numbers["families"] = {f: {NK.RELEASE: errors[NK.RELEASE][f]["rms"], NK.MEASUREMENT: errors[NK.MEASUREMENT][f]["rms"],
                                "n_bands": errors[NK.RELEASE][f]["n_bands"]} for f in FAMILIES}
     not_below = [f"({name}) {f}: {v[NK.RELEASE]:.3f} in-sample against {v[NK.MEASUREMENT]:.3f} cm⁻¹ held out"
@@ -317,6 +341,14 @@ def holdouts_learnt(cfg: Config) -> Check:
     return Check("holdouts_learnt", refusal is None, {"sets": sets}, refusal)
 
 
+def positions_as_read(folder: Path, nets: tuple[Net, ...]) -> np.ndarray:
+    """The band positions these networks give a molecule, on the B3LYP Hessian of the molecule as they read it (a previous version
+    may read it another way than this one)."""
+    with P.RI.molecule_as_read(folder, reads_symmetrized(nets)) as read_folder:
+        lo, masses = low_hessian(read_folder)
+    return band_positions(lo, masses, P.correction(paths_of(nets), folder)[0])
+
+
 def benzene(cfg: Config) -> Check:
     """Check 5: benzene's bands under both kinds, by name; refused only when it cannot be reported as a molecule the release trained on."""
     folder = cfg.molecules / BENZENE
@@ -324,17 +356,18 @@ def benzene(cfg: Config) -> Check:
         return Check("benzene", False, {"molecule": BENZENE}, f"{BENZENE} has no analytic B3LYP and ωB97X Hessians under {cfg.molecules}: 0 bands reported")
     in_training = {kind: sorted(n.path.name for n in nets if BENZENE in n.train_ids)
                    for kind, nets in ((NK.RELEASE, cfg.release), (NK.MEASUREMENT, cfg.measurement))}
-    lo, masses = low_hessian(folder)
-    hi = PE.label_hessians(folder)[1]
+    with P.RI.molecule_as_read(folder, reads_symmetrized(cfg.release)) as read_folder:     # the shared columns: as this release reads it
+        lo, masses = low_hessian(read_folder)
+        hi = PE.label_hessians(read_folder)[1]
+        family = molecule_features(read_folder, lo=lo, hi=hi)["family"]
     _, w_low, V_low, _ = normal_modes(lo, masses)
     _, w_ref, V_ref, _ = normal_modes(hi, masses)
-    family = molecule_features(folder, lo=lo, hi=hi)["family"]
     compared = cfg.compared()
-    position = {name: band_positions(lo, masses, P.correction(models, folder)[0]) for name, models in compared.items()}
+    position = {name: positions_as_read(folder, nets) for name, nets in compared.items()}
     truth = w_ref[RINT.match_modes(V_low, V_ref)]
     bands = [{"b3lyp": round(float(w_low[k]), 2), "family": family[k], "wb97x": round(float(truth[k]), 2),
               **{name: round(float(position[name][k]), 2) for name in compared}} for k in range(len(w_low))]
-    errors = {name: {f: v["rms"] for f, v in family_errors([BENZENE], cfg.molecules, models).items()} for name, models in compared.items()}
+    errors = {name: {f: v["rms"] for f, v in family_errors([BENZENE], cfg.molecules, nets).items()} for name, nets in compared.items()}
     fitted = sorted(r.path.name for r in cfg.release if BENZENE in r.train_ids and BENZENE not in seed_entry(r)["inner_val_ids"])
     missing = len(cfg.release) - len(in_training[NK.RELEASE])
     refusal = f"{missing} release network(s) did not train on {BENZENE}" if missing else None
