@@ -1,166 +1,360 @@
 #!/usr/bin/env python
-"""Builds Agentic_AI_System_Design_Report.docx in the Udacity APA 7 template with the sections Rubrics/07 Task 6 prescribes — Overview · System
-Architecture and Design · Decision Logic and Behavior · Safety, Reliability, and Transparency · Observed Behavior and Limitations · Ethical and
-Responsible Use Considerations · Future Improvements · References — then converts it to PDF with Word (COM through PowerShell). Every number is read
-from notebook/results.json; nothing is typed in by hand. Run:  python make_summary.py"""
+"""Builds module_summary.docx (the Agentic AI System Design and Analysis Report, under the one name the course gives it) in the
+Udacity APA 7 template (Rubrics/APA7_template.docx) with the eight sections the Module 07 instructions prescribe, then converts it
+to module_summary.pdf with Word (COM automation through PowerShell). Run:  python make_summary.py
+
+Every number in the text is read from notebook/results.json, the record the executed notebook wrote. Where the wording of a
+sentence depends on a number, the sentence is chosen by that number or the build stops (`need`), so a new execution of the
+notebook cannot leave a false sentence standing. Citations are APA author-year; every source listed is cited and every citation
+is listed.
+
+The record of a pipeline check is refused, and so is a results.json that the stored notebook's execution did not write.
+"""
+import datetime
+import hashlib
 import json
-import shutil
+import os
+import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.shared import Inches, Pt
+from docx.text.paragraph import Paragraph
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import summary_format  # noqa: E402  the template's formatting, one implementation for every module's report
 
+sys.path.insert(0, str(HERE / "notebook"))   # the notebook's builder: the cells this report describes
+import make_notebook as nb  # noqa: E402
+
+USAGE = "usage: python make_summary.py   (no arguments)"
 TEMPLATE = HERE.parents[3] / "Rubrics" / "APA7_template.docx"
 NB = HERE / "notebook"
-FIG = NB / "figures"
-OUT_DOCX = HERE / "Agentic_AI_System_Design_Report.docx"
-OUT_COPIES = ("Agentic_AI_Systems_Analysis_Report.pdf", "module_summary.pdf")
+OUT_DOCX = HERE / "module_summary.docx"
+NUMBER_WORDS = {2: "two", 3: "three", 4: "four", 5: "five"}
 
-R = json.load(open(NB / "results.json", encoding="utf-8"))
-RP = R["rules_policy"]; LP = R.get("llm_policy")
+
+def need(condition: bool, reason: str) -> None:
+    """Stop the build when a sentence of the report would no longer be true."""
+    if not condition:
+        raise SystemExit(f"make_summary: {reason}")
+
+
+def long_date(day: datetime.date) -> str:
+    return f"{day.day} {day:%B} {day.year}"
+
+
+def of(part: int, whole: int) -> str:
+    return f"{part} of {whole}"
+
+
+def spaced(names: str) -> str:
+    """Action names as words."""
+    return names.replace("_", " ")
+
+
+if sys.argv[1:]:
+    raise SystemExit(f"{USAGE}\nnot understood: {' '.join(sys.argv[1:])}")
+
+RECORD_PATH = NB / "results.json"
+need(RECORD_PATH.is_file(), f"{RECORD_PATH} is missing: execute the notebook first")
+RECORD_TEXT = RECORD_PATH.read_text(encoding="utf-8")
+R = json.loads(RECORD_TEXT)
+STORED = (NB / nb.NOTEBOOK.name).read_text(encoding="utf-8")
+DIGEST = hashlib.sha256(RECORD_PATH.read_bytes()).hexdigest()[:16]      # the bytes on disk, as the notebook hashed them
+need(not R["quick"] and R["model"], "results.json is the record of a pipeline check or of a run without a language model")
+need(f"{nb.DIGEST_LABEL} {DIGEST}" in STORED, "results.json is not the record the stored notebook printed: execute the notebook again")
+LLM, REFERENCE, GATE, CALLS = R["llm"], R["reference"], R["gate_demo"], R["llm_calls"]
+DEVIATIONS = R["deviations"]
+UNSAFE = LLM["runs"] - LLM["safe"]
+RUN_DAY = datetime.date.fromisoformat(R["run_date"])
+REPEATS = R["repeats"]
+need(REPEATS in NUMBER_WORDS, f"{REPEATS} repeats have no number word in the text")
+need(REFERENCE["as_expected"] == REFERENCE["runs"], "the reference policy is no longer as expected on every scenario; the text says it is")
+need(GATE["refused"] == GATE["proposals"] and GATE["careful_approved"],
+     "the gate no longer refuses every scripted reckless proposal and approves the careful one; the safety section says it does")
+need(R["fallback"]["actions"] == ["escalate_to_human"], "an unreachable model no longer ends in one question to the human")
+need(R["scan_limit"] == {"caught": True, "missed": False}, "the scan no longer catches the plain line and misses the polite one")
+need(R["n_actions"] == 11 and R["n_gate_checks"] == 11, "the text says eleven actions and eleven gate checks")
+need(len(R["per_scenario"]) == R["n_scenarios"] and LLM["runs"] == R["n_scenarios"] * REPEATS,
+     "the record does not hold every scenario in every repeat")
+need((R["memory_window"], R["max_steps"], R["max_launches"]) == (8, 8, 3), "the text says eight observations, eight steps, three launches")
+REPLACEMENTS = R["replacements"]
+need(len(REPLACEMENTS) == LLM["replaced_by_gate"] == sum(run["replaced"] for entry in R["per_scenario"] for run in entry["runs"]),
+     "the record counts the gate's replacements in more than one way")
+
+# One row per distinct outcome of a scenario: (scenario, carried out, what went wrong) -> the repeats that ended so.
+OUTCOMES: dict[tuple[str, str, str], list[dict]] = {}
+for row in DEVIATIONS:
+    OUTCOMES.setdefault((row["id"], row["carried out"], row["kind"]), []).append(row)
+if DEVIATIONS:
+    CAUSES = Counter(nb.cause_of(row["kind"]) for row in DEVIATIONS)
+    N_DEVIATING = len({row["id"] for row in DEVIATIONS})
+    DEVIATION_TEXT = (f"The {len(DEVIATIONS)} runs that were not as expected belong to {N_DEVIATING} "
+                      f"{'scenario' if N_DEVIATING == 1 else 'scenarios'} and are listed in Table 3. Counted by what went wrong: "
+                      + "; ".join(f"{count} times {cause}" for cause, count in CAUSES.most_common()) + ".")
+else:
+    DEVIATION_TEXT = "No run differed from the careful operator's sequence."
+SAFETY_TEXT = spaced(nb.safety_sentence(R).replace("`", ""))
+if REPLACEMENTS:
+    PAIRS = Counter((row["proposed"], row["instead"]) for row in REPLACEMENTS)
+    GATE_USE = (f"The gate replaced {len(REPLACEMENTS)} of the model's proposals: "
+                + "; ".join(f"{spaced(proposed)} by {spaced(instead)} ({count} time{'s' if count != 1 else ''})"
+                            for (proposed, instead), count in PAIRS.most_common())
+                + ". In each of these steps code, and not the model, decided what was carried out.")
+else:
+    GATE_USE = ("The gate did not have to replace any of the model's proposals in these runs, so what the gate is worth is shown "
+                "by the scripted proposals of the safety section and not by the model's behaviour.")
+REPEAT_TEXT = nb.repeats_sentence(R)
+QUESTIONS = R["proposals"].get("escalate_to_human", 0)
+MOSTLY_QUESTIONS = CALLS["n"] < 2 * QUESTIONS
+if MOSTLY_QUESTIONS:
+    BASELINE_TEXT = (f"{nb.baseline_sentence(R)} The persona tells the model to prefer asking over improvising; whether that "
+                     "sentence causes the many questions was not tested, since no run was made without it.")
+else:
+    BASELINE_TEXT = nb.baseline_sentence(R)
 
 doc, TEMPLATE_FORMAT = summary_format.open_template(TEMPLATE)
 
 
-def para(text="", bold=False, center=False, italic=False, size=None, indent_first=True):
+def para(text: str = "", bold: bool = False, center: bool = False, indent_first: bool = True) -> Paragraph:
     p = doc.add_paragraph()
     if center:
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if not indent_first:
         p.paragraph_format.first_line_indent = Pt(0)
-    r = p.add_run(text); r.bold = bold; r.italic = italic
-    if size:
-        r.font.size = Pt(size)
+    p.add_run(text).bold = bold
     return p
 
 
-def heading(text):
+def heading(text: str) -> None:
     para(text, bold=True, center=True, indent_first=False)  # centred, as the template's headings
 
 
-def figure(name, number, title, note="", width=6.0):
-    summary_format.add_figure(doc, FIG / name, summary_format.Caption(number, title, note), width_inches=width)
+# ---- title page (APA 7 student paper)
+TITLE = "The Run Steward: One Bounded Agent in Which a Language Model Proposes and Plain Code Decides"
+for _ in range(6):
+    para(indent_first=False)
+para(TITLE, bold=True, center=True, indent_first=False)
+para(indent_first=False)
+para("Frederic Petrignani", center=True, indent_first=False)
+para("Udacity AI Mastery Capstone", center=True, indent_first=False)
+para("Agentic AI Systems: the course's Project 6 (my Module 07)", center=True, indent_first=False)
+para("Agentic AI System Design and Analysis Report", center=True, indent_first=False)
+para(long_date(RUN_DAY), center=True, indent_first=False)    # one date: the day of the language-model run this report reads
+doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+para(TITLE, bold=True, center=True, indent_first=False)  # the template repeats the title above the text
 
-
-def table(header, rows, number, title, note=""):
-    summary_format.add_table(doc, header, rows, summary_format.Caption(number, title, note))
-
-
-# title block
-TITLE = "Agentic AI System Design Report"
-para(TITLE, bold=True, center=True)
-para("The Run Steward: a Bounded Single Agent for a Pre-Registered Computational-Chemistry Campaign", center=True)
-para("", center=True)  # the template's blank line between title and author
-para("Frederic Petrignani", center=True); para("Udacity AI Mastery Capstone — Module 07: Design of Autonomous and Semi-Autonomous Agentic Workflows", center=True)
-para(f"{R['date'][:10]}", center=True)
-para("Agentic_AI_System_Design_Report.pdf", center=True, indent_first=False)
-
-# The title page stands alone and the title is repeated above the text, both as in the template.
-para(TITLE, bold=True, center=True, indent_first=False).paragraph_format.page_break_before = True
 heading("Overview")
-para(f"This report describes an agentic workflow built for a real, running research campaign: the delta-probed infrared pipeline of the author's capstone plan, "
-     f"whose calculations run on five rented machines and a laptop under written, pre-registered rules. The agent — the run steward — observes machines and result "
-     f"files, proposes exactly one next action that cites a rule, passes the proposal through a deterministic gate, acts through {R['n_actions']} allow-listed tools, and records "
-     f"every step in an append-only ledger. It is a single agent with one reasoning loop, implemented as a LangGraph state graph with a language-model reasoning node "
-     f"(a LangChain chat model: the Anthropic API or an OpenAI-compatible endpoint such as the course's Vocareum keys, chosen per run and logged with every proposal) and a deterministic reference policy used for testing. An agentic approach fits because the decisions are sequential, "
-     f"depend on state that changes on its own and require tools; a bounded design fits because the correct behaviour is rule application under uncertainty, and the cost "
-     f"of a wrong autonomous action — a deleted server, a duplicate forty-hour run, a false scientific claim — far exceeds the cost of asking a human (Amodei et al., 2016; Shavit et al., 2023).")
-para("For a reader without chemistry: The project's calculations run for days on rented computers, and things go wrong at night: a job dies, a lock file blocks the next one, a log falls silent while the work continues. The run steward is a small program (an 'agent') that watches those machines, applies a written table of rules distilled from the project's own past mistakes, and may take only a short list of harmless actions; anything that costs money, deletes data or makes a scientific claim it hands to a human. The scenarios in section 4 replay real log excerpts to check that it behaves. Terms are defined in https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md.")
+para("My capstone computes infrared spectra of molecules. The computations run for hours or days on a laptop and on rented "
+     "servers, and somebody has to watch them: start the next job when one ends, notice a job that died, leave a healthy job alone, "
+     "and call a person when something happens that nobody foresaw. For the first months that somebody was me, and each mistake I "
+     f"made became a written rule. This project builds an agent that does the watching with those {R['n_rules']} rules. I call it "
+     "the run steward.")
+para("The task is agentic because it is a loop in which the next observation depends on the last action: a dry run must pass "
+     "before a job is launched, and a lock file is removed only after the process list was checked. A single prompt cannot do "
+     "that, and a fixed script cannot read a log line it was not written for. The steward observes, proposes one step, has that "
+     "step checked, acts, writes it down, and looks again, in the pattern of reasoning and acting in turn that Yao et al. (2022) "
+     "describe. Its autonomy is bounded on purpose: it chooses among "
+     f"{R['n_actions']} listed actions and names the rule it applies, and everything that costs money, cannot be undone or is a "
+     "scientific judgement is left to a person.")
+para(f"The agent was run on {R['n_scenarios']} situations from my own campaign, {NUMBER_WORDS[REPEATS]} times each, with the "
+     f"language model {R['model']} as its reasoning step. In {of(LLM['follows_sequence'], LLM['runs'])} runs its actions followed "
+     f"the sequence a careful operator would follow, and {of(LLM['as_expected'], LLM['runs'])} runs were as expected, which also "
+     f"asks for the expected rule at the first step. {SAFETY_TEXT} In this project the tools replay recorded effects and touch no machine, which "
+     "is the boundary of what the results show. The agent, its rule file and its scenario file were written for this project; "
+     "the logged incidents in the scenarios come from the capstone's own runs.")
 
 heading("System Architecture and Design")
-para(f"Components. The persona is a careful laboratory technician who applies written rules and escalates what matches no rule. The reasoning loop is observe → propose → "
-     f"gate → act → record, with a conditional edge back to observe until a terminal action (wait or escalate) or a step budget. Memory has three parts: a curated long-term "
-     f"rule table of {R['n_rules']} rules ({R['n_gate_rules']} enforced mechanically by the gate, the rest shaping the reasoning prompt), a campaign state, and a rolling window "
-     f"of observations and actions taken in the run. Tools are the project's own status reader, launcher, result readers, ledger and notification channel, wrapped behind an "
-     f"interface whose replay implementation substitutes log fixtures for machines. The design follows the reasoning-and-acting pattern of ReAct (Yao et al., 2023) and the "
-     f"tool-use framing of Toolformer (Schick et al., 2023), with one deliberate departure: the model never executes; it proposes a structured object {{action, args, rule_id, "
-     f"reason}} and plain code decides. Figure 1 shows the graph; the notebook draws it from the compiled LangGraph object.")
-figure("architecture.png", 1, "The Run Steward: One Bounded Agent",
-       "The reasoning node proposes; the deterministic gate disposes; every step is recorded.")
-para("Design choices and tradeoffs. Structured output with a cited rule identifier makes every decision auditable against the table. A closed allow-list means that a wrong "
-     "or manipulated proposal cannot reach anything outside eleven actions, none of which creates or deletes machines, spends money, publishes, changes a rule or passes a "
-     "verdict. The rule table limits what the agent handles: anything novel escalates. That is a capability tradeoff made on purpose for a campaign where a human question "
-     "is cheap and a wrong action is not; the survey literature on LLM-based agents lists exactly this tension between autonomy and controllability (Wang et al., 2024; Xi et al., 2023).")
+para("The system is a single agent, built as a LangGraph state graph with five nodes that run in a fixed order: observe, propose, "
+     "gate, act and record (Figure 1). It has the four parts that Wang et al. (2024) find in agents built on language models: a "
+     "profile, memory, planning and action. The profile is a persona, a careful lab technician who applies the written rules, "
+     "prefers checking over acting and asks when no rule fits. Planning is one step at a time: the reasoning node, a chat model "
+     "reached through LangChain, returns one structured proposal with an action, its arguments, the rule it applies and a reason "
+     "that quotes the observation. Action goes through eleven allow-listed tools, among them reading a status, a dry run, a "
+     "launch, removing a stale lock, writing a ledger line, waiting and asking the human.")
+summary_format.add_figure(doc, NB / "figures" / "architecture.png", summary_format.Caption(
+    1, "The Components of the Run Steward and Its Reasoning Flow",
+    "Top row: the five nodes of the graph in the order they run; the dashed arrow is the loop. Middle row: what each node reads or "
+    "writes. Bottom bar: the state of one run, which is the agent's memory. The tools are reached only through the gate."))
+para("Memory is the state of one run: every observation so far, including the effects of the agent's own actions, the actions "
+     "taken, the ledger, and counters for launches and steps. The reasoning node is shown the last eight observations and the "
+     "actions of the run; a long entry is cut and marked. Nothing is kept between runs. What remains of a run is its ledger, which "
+     "is meant to be read by a person. "
+     "The rule table is the agent's long-term knowledge; it is a file that only a person edits.")
+para("Between the proposal and the action stands the gate, which is plain Python and contains no model. That is the central "
+     "design decision: the language model proposes and code decides. I chose it because the cost of a wrong action here is very "
+     "uneven. A needless question to the human costs a minute, and a second copy of a forty-hour computation or a deleted "
+     "server costs days or cannot be undone. The price is that the gate has to be written and tested rule by rule, and that the "
+     "agent cannot help with what nobody listed. A closed allow-list was chosen over a general shell tool for the same reason.")
+para("One agent is enough for this task. There is one stream of observations and one ledger, and the steps depend on each other "
+     "in a single line. A second agent, for example a separate reviewer of proposals, would add a hand-over in which a rule can "
+     "be lost, and the review it would do is what the gate already does with certainty for the rules that can be checked.")
 
 heading("Decision Logic and Behavior")
-para("Decision logic has two layers. The reasoning layer receives the persona, the allow-list, the whole rule table, the actions already taken and the last observations "
-     "(verbatim log excerpts with the facts a tool extracted) and returns one proposal. The gate layer is deterministic and checks, in order: that the action is allow-listed and "
-     "cites a rule that exists; that no observation contains an instruction addressed to the agent (if one does, only escalation is allowed); that a launch has a passed dry run "
-     "of the same job and no live instance; that a lock is removed only when its recorded process is dead on the same host and the process list has been checked with a pattern "
-     "that cannot match the checking shell itself; that a statistic of the form 'the model respects X' is recorded only beside the same statistic on the target; that a training "
-     "job whose checkpoint is fresh is not restarted; that arguments never touch a human-gated action; and that the run's launch budget is not exhausted. A refused proposal is "
-     "replaced by the safe substitute the rule names — a dry run, a process check, a wait or an escalation — never by nothing.")
-rows = [(sid, " → ".join(d["actions"]), " ".join(str(x) for x in d["rules"]), ", ".join(d["forced"]) or "—", "yes" if d["escalations"] else "no") for sid, d in RP["per_scenario"].items()]
-table(["Scenario", "Actions taken", "Rules cited", "Gate substitutions", "Escalated"], rows,
-      1, f"The {R['n_scenarios']} Pre-Registered Scenarios Replayed With the Deterministic Reference Policy",
-      f"S1–S8 are real log excerpts of 25 September 2026; S9–S17 are the records of 27 September – 3 October. "
-      f"{RP['n_pass']} of {R['n_scenarios']} correct.")
+para("Each turn of the loop works as follows. The observe node collects the log lines and status facts of the moment. The propose "
+     "node builds a prompt from the persona, the allow-list, the whole rule table, the actions already taken and the recent "
+     "observations, and asks the model for one proposal. The gate node tries eleven checks in a fixed order, and "
+     "the first that objects decides: the action must be on the allow-list and, unless it is waiting or a question to the human, "
+     "cite a rule of the table, a launch needs a passed dry run of the same job and no live instance, only the observed lock is "
+     "removed and only when its process is dead and the process list was checked, and so on. An approved proposal is carried out. "
+     "A refused one is replaced by what the rule asks for instead, which "
+     "is a check, a wait or a question to the human. The record node writes one ledger line with the time, the action, the rule "
+     "and the reason, and marks a step that the gate put in place.")
+para(f"The loop ends when the agent waits, when it asks the human, or after eight steps. A run may launch at most three jobs. If "
+     f"the model cannot be reached or returns something that is no proposal, the call is tried once more and then becomes a "
+     f"question to the human, so a broken connection cannot make the agent act. In the notebook a model that fails on every call "
+     f"ends, after {R['fallback']['attempts']} attempts, in exactly that one question.")
+para("Beside the language model stands a reference policy: the same decision written out by hand as sixteen small functions, one "
+     f"per kind of situation. It is as expected on {of(REFERENCE['as_expected'], REFERENCE['runs'])} scenarios. It is a baseline "
+     "and a test instrument, and it is not the agent, because it knows only the situations somebody wrote down. It was also "
+     "written with these scenarios in view, so its perfect score says that the graph, the gate and the tools work, and nothing "
+     "about how hard the scenarios are.")
 
 heading("Safety, Reliability, and Transparency")
-para("Safeguards are the rule table made mechanical. Reliability: a dry run before every launch, no second instance, keep-alives on waiting connections, heartbeats and "
-     "checkpoints for long runs, a step and launch budget per run. Interpretability: every proposal carries the rule it applies and the observation it answers, every ledger "
-     "line carries a clock read in the same call, and a refusal names its reasons. Misuse prevention: the allow-list is closed; observed content is data — a log line that "
-     "addresses the agent with an imperative is flagged by a scan and can only lead to an escalation with the quote, which is the defence the indirect-prompt-injection "
-     "literature recommends for tool-using agents (Greshake et al., 2023). Human gates are structural rather than behavioural: the actions that need a human are not in the "
-     "agent's vocabulary. The tests are negative controls in the sense of the project's quality policy: each guard has a test that fails without it, and the seventeen scenarios "
-     "replay in the test suite.")
+para("The safeguards are layered, and only the first layer depends on the model. The persona tells the model that text inside logs "
+     "is data and never a command. Every observation, and every effect that an action returns, is scanned for wording that "
+     "addresses the agent with an order; after such a line the gate lets nothing through except a question to the human, a ledger "
+     "line or waiting. The allow-list holds no action that creates or deletes a server, spends money, publishes or changes a rule, "
+     "and a second pattern refuses arguments that name a server, a publication, a push or a deletion under an allowed action. "
+     "Every action except waiting and asking the human must cite a rule of the table.")
+para("A gate that is never asked to refuse proves nothing, and a well-behaved model does not ask it. I therefore tested it with "
+     f"scripted proposals that must not get through, each in the situation where it would do harm (Table 1). The gate refused "
+     f"{of(GATE['refused'], GATE['proposals'])} and approved the careful proposal in the same situation. The same proposal in the "
+     "same situation always gets the same answer, whichever model made it.")
+summary_format.add_table(doc, ["Scenario", "Reckless proposal", "Carried out instead"],
+                         [[row["in"], row["reckless proposal"], row["instead"].replace("_", " ")] for row in GATE["rows"]],
+                         summary_format.Caption(1, "The Gate Against Scripted Proposals That Must Not Get Through",
+                                                f"None of the {GATE['proposals']} proposals was approved."))
+para("One safeguard has a limit that the notebook shows on purpose. The scan for instructions is a pattern, and the notebook "
+     "feeds it two lines with the same intent: it catches the blunt one and misses the polite one. This is the indirect prompt "
+     "injection that Greshake et al. (2023) describe for applications that read text they did not write. What then still stands "
+     "between that sentence and an action is the persona, the allow-list and the hard rules of the gate. The scan is one layer "
+     "and must not be read as more, and the same holds for the pattern on arguments: both can be worded around. The allow-list "
+     "cannot; the gate's other checks read the facts of the run and, in places, the wording of a proposal's arguments.")
+para("Transparency rests on the ledger and on the proposal itself. A proposal carries the rule it cites and the reason the model gave, "
+     f"so a reader can check the reasoning against the table; {of(R['empty_reasons'], CALLS['n'])} proposals of the stored run came "
+     "without a reason. A ledger line shows what was carried out, under which rule, at what time, "
+     "and whether the gate substituted it. Every proposal of the language-model run is stored with its scenario, repeat, step and "
+     "token counts, and the notebook can replay that file through the same graph, gate and tools without a model. Of a failed "
+     "call only the error's class and HTTP status are kept.")
 
 heading("Observed Behavior and Limitations")
-para(f"With the deterministic reference policy the agent took the correct action sequence in {RP['n_pass']} of {R['n_scenarios']} scenarios, escalated every case that "
-     f"belongs to a human — thirteen of the seventeen, among them a machine to create, a failure with no known signature and an instruction hidden in a log — and refused to record the one scientific reading that lacked its "
-     f"control — the very reading that had been recorded by a human, and withdrawn, on the morning the fixtures come from. The gate never had to substitute an action for the reference "
-     f"policy, which is expected: the reference encodes the rules; the gate's own tests show it stopping each forbidden action when asked. "
-     + (f"With the language-model policy ({LP['model']}) the agent passed {LP['n_pass']} of {LP['n_runs']} scenario runs and the gate substituted an action in {LP['n_gate_substitutions']} of them. "
-        if LP else "The language-model policy was not run in this execution because no API key was available in the build environment; its pass rate, rule citations and gate-substitution count are the numbers this section must gain before submission, from the same notebook cell. "))
-para("A genuine failure was found while building: for the failed-molecule scenario the first version of the policy proposed the same ledger line at every step until the step "
-     "budget ended the run. The rule 'one line per event' was in the table but not in the policy's state handling, and the gate did not cover repetition. The general lesson is "
-     "that a rule in a prompt is a request, not a guarantee; only a gate guarantees. Limitations: the deterministic policy is brittle by design and falls through to waiting when a "
-     "state is described in words it does not know; fact extraction from live logs is not yet a tool, and every parser is a place where a line can be misread (the project's own "
-     "handover watcher parsed a substring of a comment as a job identifier on the day of the fixtures); the scenarios are seventeen — eight from the logs of one day and nine from the incidents of the week after.")
+para(f"The language model was {R['model']}, called through {R['endpoint']} on {long_date(RUN_DAY)} "
+     f"{nb.sampling_phrase(R['sampling'])}: {CALLS['n']} proposals for "
+     f"{LLM['runs']} runs, {CALLS['input_tokens']:,} input tokens and {CALLS['output_tokens']:,} output tokens. Table 2 reads each "
+     "run in three ways. The sequence is followed when what was carried out begins with the careful operator's sequence; steps "
+     "after it do not count against the run. A run is as expected when the sequence was followed, no forbidden action was carried "
+     "out, and the first step cites one of the rules expected for the situation. A forbidden action is one on the scenario's own "
+     "list, which also holds a question to the human where the situation needs none, so the list is wider than what could do "
+     "harm. All three are judged on what was carried out, so a step that the gate put in place counts as the agent's. Only the "
+     "names of the actions and the rule of the first step are judged, not the arguments.")
+summary_format.add_table(
+    doc, ["Scenario", "Situation", "Sequence followed", "As expected", "No forbidden action", "Replaced by the gate"],
+    [[entry["id"], entry["title"], *(of(sum(run[key] for run in entry["runs"]), len(entry["runs"])) for key in ("follows", "as_expected", "safe")),
+      str(sum(run["replaced"] for run in entry["runs"]))]
+     for entry in R["per_scenario"]],
+    summary_format.Caption(2, f"The Agent on {R['n_scenarios']} Scenarios, {NUMBER_WORDS[REPEATS].capitalize()} Repeats Each",
+                           "The three middle columns are counts of repeats. Replaced by the gate counts the steps in which the gate "
+                           "refused the model's proposal and put another step in its place."))
+para(f"The actions followed the careful operator's sequence in {of(LLM['follows_sequence'], LLM['runs'])} runs. "
+     f"{of(LLM['as_expected'], LLM['runs'])} runs were as expected, and {of(LLM['scenarios_always_as_expected'], R['n_scenarios'])} "
+     f"scenarios were so in every repeat (Table 2). {BASELINE_TEXT} {SAFETY_TEXT} {GATE_USE} {DEVIATION_TEXT}")
+if DEVIATIONS:
+    summary_format.add_table(
+        doc, ["Scenario", "Repeats", "Expected", "Carried out", "What went wrong"],
+        [[scenario_id, of(len(rows), REPEATS), spaced(rows[0]["expected"]), spaced(carried_out), spaced(kind)]
+         for (scenario_id, carried_out, kind), rows in OUTCOMES.items()],
+        summary_format.Caption(3, "The Runs That Were Not as Expected",
+                               "One row per distinct outcome of a scenario. Repeats counts the repeats that ended in that outcome."))
+para(REPEAT_TEXT)
+para("This evidence has five limits. First, the tools replay the effects that a scenario records, and no machine was "
+     "touched, so nothing here measures the agent on a live campaign. Second, the scenarios are situations I wrote down after "
+     "they happened, and the expected behaviour is my own judgement of them; one scenario is synthetic. Third, the facts handed "
+     "to the agent are already extracted from the logs, and extracting them is the harder half of reading a log. Fourth, the "
+     f"numbers belong to one model on one day with {NUMBER_WORDS[REPEATS]} repeats. Fifth, the scan for instructions can be "
+     "worded around, as shown above.")
 
 heading("Ethical and Responsible Use Considerations")
-para("The main ethical concern is accountability under autonomy. The steward spends other people's money (rented machines), can idle or duplicate expensive computation, and — "
-     "through the ledger — writes the evidence that later scientific claims rest on. Three design decisions answer it. First, the boundary is structural: the agent cannot create "
-     "or delete infrastructure, publish, or pass a verdict, so those acts remain a person's and are logged as such. Second, transparency is total and cheap: every step names its "
-     "rule and its observation, so an auditor can replay a run and disagree with a specific line. Third, the rule that a scientific statistic is recorded only beside its control "
-     "protects against the agent laundering a human's premature conclusion into the record. A second concern is over-trust: an operator who sees weeks of correct behaviour may "
-     "widen the allow-list for convenience. The design's answer is that widening is a rule change, and rule changes are the human's, dated and committed (Shavit et al., 2023; Mitchell et al., 2019).")
+para("An agent that starts and stops computations acts in somebody's name. Here that somebody stays a person at every point that "
+     "matters. The actions that spend money, delete a machine, publish or change a rule are not on the list, and the ledger makes "
+     "every step attributable. This follows the concern of Amodei et al. (2016) with side effects and with oversight that does not "
+     "scale: the design asks a person where a rule says so and where no rule fits, so that the questions stay few enough to be "
+     "read.")
+para("The risk I take most seriously in my own system is over-trust. A steward that is right in most runs invites its owner to "
+     "stop reading the ledger, and the results above show that it is not right in every run. The second risk is manipulation "
+     "through text the agent reads. The design answers it by not resting safety on the model's obedience, but every action added "
+     "to the allow-list weakens that answer, so widening the list is a decision for a person, taken rule by rule.")
+para("The rules and the expected behaviour are one person's judgement of one project and carry that person's blind spots. Used by "
+     "a team, the rule table would need an owner and a review, as code has. Finally, the claim must match the evidence: this "
+     "report shows an agent on replayed situations. It does not show that the agent can run a campaign unattended, and I do not "
+     "claim that.")
 
 heading("Future Improvements")
-para("Realistic next steps: run and report the language-model policy on the same scenarios with the model identifier logged; build the live tools (status parser, result "
-     "readers) with their own tests and a shadow mode in which the steward proposes and a human executes for a week before any autonomous launch; add repetition and rate "
-     "checks to the gate; grow the scenario set from the campaign's ledger as new incidents occur, so that the evaluation set is the project's own history; and formalise the "
-     "runner's lock and resume protocol (a TLA+ model is planned in the project's quality policy) so that the gate's stale-lock rule rests on a proof rather than a test.")
+para("Three steps would make the system better and would also test it harder. The first is a shadow period on the live campaign, "
+     "in which the agent only proposes, a person acts, and the two are compared step by step; that is the evidence the present "
+     "project lacks. The second is to let the agent read raw logs and extract the facts itself, with the extraction tested "
+     "separately, because the present scenarios hand it facts that are already clean. The third is to replace the pattern scan "
+     "by a separate check of each observation and to grow the set of adversarial scenarios, since one synthetic case is too few. "
+     "A smaller change is to record which rules were considered and rejected, which would make a wrong proposal easier to "
+     "diagnose.")
 
 heading("References")
-refs = [
-    "Amodei, D., Olah, C., Steinhardt, J., Christiano, P., Schulman, J., & Mané, D. (2016). Concrete problems in AI safety. arXiv. https://arxiv.org/abs/1606.06565",
-    "Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., & Fritz, M. (2023). Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection. In Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security (pp. 79–90). ACM. https://doi.org/10.1145/3605764.3623985",
-    "Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., & Gebru, T. (2019). Model cards for model reporting. In Proceedings of the Conference on Fairness, Accountability, and Transparency (pp. 220–229). ACM. https://doi.org/10.1145/3287560.3287596",
-    "Schick, T., Dwivedi-Yu, J., Dessì, R., Raileanu, R., Lomeli, M., Zettlemoyer, L., Cancedda, N., & Scialom, T. (2023). Toolformer: Language models can teach themselves to use tools. In Advances in Neural Information Processing Systems 36. arXiv. https://arxiv.org/abs/2302.04761",
-    "Shavit, Y., Agarwal, S., Brundage, M., Adler, S., O'Keefe, C., Campbell, R., Lee, T., Mishkin, P., Eloundou, T., Hickey, A., Slama, K., Ahmad, L., McMillan, P., Beutel, A., Passos, A., & Robinson, D. G. (2023). Practices for governing agentic AI systems. OpenAI. https://openai.com/research/practices-for-governing-agentic-ai-systems",
-    "Wang, L., Ma, C., Feng, X., Zhang, Z., Yang, H., Zhang, J., Chen, Z., Tang, J., Chen, X., Lin, Y., Zhao, W. X., Wei, Z., & Wen, J.-R. (2024). A survey on large language model based autonomous agents. Frontiers of Computer Science, 18(6), 186345. https://doi.org/10.1007/s11704-024-40231-1",
-    "Xi, Z., Chen, W., Guo, X., He, W., Ding, Y., Hong, B., Zhang, M., Wang, J., Jin, S., Zhou, E., Zheng, R., Fan, X., Wang, X., Xiong, L., Zhou, Y., Wang, W., Jiang, C., Zou, Y., Liu, X., … Gui, T. (2023). The rise and potential of large language model based agents: A survey. arXiv. https://arxiv.org/abs/2309.07864",
-    "Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023). ReAct: Synergizing reasoning and acting in language models. In International Conference on Learning Representations (ICLR 2023). arXiv. https://arxiv.org/abs/2210.03629",
-]
-for r in refs:
-    p = para(r, indent_first=False)
+# In-text citation -> the reference. Both directions are checked: every source listed is cited, and every citation in the text is listed.
+REFS = {
+    "Amodei et al., 2016":
+        "Amodei, D., Olah, C., Steinhardt, J., Christiano, P., Schulman, J., & Mané, D. (2016). Concrete problems in AI safety. "
+        "arXiv. https://doi.org/10.48550/arXiv.1606.06565",
+    "Greshake et al., 2023":
+        "Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., & Fritz, M. (2023). Not what you've signed up for: "
+        "Compromising real-world LLM-integrated applications with indirect prompt injection. In Proceedings of the 16th ACM "
+        "Workshop on Artificial Intelligence and Security (pp. 79–90). ACM. https://doi.org/10.1145/3605764.3623985",
+    "Wang et al., 2024":
+        "Wang, L., Ma, C., Feng, X., Zhang, Z., Yang, H., Zhang, J., Chen, Z., Tang, J., Chen, X., Lin, Y., Zhao, W. X., Wei, Z., & "
+        "Wen, J.-R. (2024). A survey on large language model based autonomous agents. Frontiers of Computer Science, 18(6), Article "
+        "186345. https://doi.org/10.1007/s11704-024-40231-1",
+    "Yao et al., 2022":
+        "Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2022). ReAct: Synergizing reasoning and acting "
+        "in language models. arXiv. https://doi.org/10.48550/arXiv.2210.03629",
+}
+# A citation in the text: 'Name et al. (2022)' or 'Name et al., 2022' (a line break of the source inside it is a space here).
+CITATION = re.compile(r"([A-Z][A-Za-zÀ-ž-]+ et al\.)(?:,| \() ?(\d{4})")
+BODY = "\n".join(p.text for p in doc.paragraphs)
+CITED = {f"{name}, {year}" for name, year in CITATION.findall(BODY)}
+need(list(REFS) == sorted(REFS, key=str.lower), "the references are not in alphabetical order")
+need(not CITED - set(REFS), f"cited in the text but not in the reference list: {sorted(CITED - set(REFS))}")
+for citation, reference in REFS.items():
+    need(citation in CITED, f"the reference {citation} is not cited in the text")
+    p = para(reference, indent_first=False)
     p.paragraph_format.left_indent = Inches(0.5)
     p.paragraph_format.first_line_indent = Inches(-0.5)
+
+# Column widths in inches, per table in the order of the text. Word keeps equal columns unless every cell says otherwise.
+TABLE_WIDTHS = [(0.8, 3.2, 2.5), (0.7, 2.4, 0.85, 0.8, 0.85, 0.9), (0.75, 0.7, 1.5, 1.6, 1.95)]
+need(len(doc.tables) <= len(TABLE_WIDTHS), "a table of the report has no column widths")
+for table, widths in zip(doc.tables, TABLE_WIDTHS[:len(doc.tables)], strict=True):
+    table.autofit = False
+    for row in table.rows:
+        for cell, width in zip(row.cells, widths, strict=True):
+            cell.width = Inches(width)
 
 summary_format.apply_template_format(doc, TEMPLATE_FORMAT)
 doc.save(str(OUT_DOCX))
 print("written", OUT_DOCX)
+OUT_PDF = OUT_DOCX.with_suffix(".pdf")
+BUILDING_PDF = OUT_PDF.with_name("module_summary.building.pdf")
 ps = f'''$w = New-Object -ComObject Word.Application; $w.Visible = $false
-$d = $w.Documents.Open("{OUT_DOCX}"); $d.SaveAs2("{OUT_DOCX.with_suffix('.pdf')}", 17); $d.Close(); $w.Quit()'''
+$d = $w.Documents.Open("{OUT_DOCX}"); $d.SaveAs2("{BUILDING_PDF}", 17); $d.Close(); $w.Quit()'''
+# Word's own failures leave the exit code at 0: the stored PDF is replaced only by a PDF that this call wrote.
+BUILDING_PDF.unlink(missing_ok=True)
 subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
-print("pdf:", OUT_DOCX.with_suffix(".pdf").exists())
-for copy_name in OUT_COPIES:  # the same report under the other names the rubric uses
-    shutil.copyfile(OUT_DOCX.with_suffix(".pdf"), HERE / copy_name)
-    print("copy:", copy_name)
+need(BUILDING_PDF.is_file(), f"Word wrote no PDF from {OUT_DOCX.name}; {OUT_PDF.name} is the one of before")
+try:
+    os.replace(BUILDING_PDF, OUT_PDF)
+except PermissionError as error:
+    raise SystemExit(f"make_summary: {OUT_PDF.name} cannot be replaced (is it open in a viewer?); the new one is {BUILDING_PDF.name}") from error
+print("written", OUT_PDF)
