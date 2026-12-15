@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,7 +37,7 @@ def net(name: str, kind: str, seed: int, **kw) -> RC.Net:
               "curve": {str(n): {"per_seed": [{"seed": seed, "best_epoch": kw.get("best_epoch", 120), "inner_val_ids": kw.get("stopped_on", [])}]}}}
     record |= kw.get("record", {NK.FIELD: kind})
     return RC.Net(path=Path(f"{name}_model_n{n}_seed{seed}.pt"), kind=kind, seed=seed, n=n, args=args,
-                  train_ids=frozenset(kw.get("train_ids", POOL_ANALYTIC)), record=record)
+                  train_ids=frozenset(kw.get("train_ids", POOL_ANALYTIC)), record=record, symmetrized=bool(args.get("symmetrize")))
 
 
 def pair(**release_kw) -> tuple[tuple[RC.Net, ...], tuple[RC.Net, ...]]:
@@ -266,19 +267,49 @@ def test_every_molecule_is_read_as_its_networks_read_it(tmp_path, monkeypatch):
     measurement = tuple(net("V_meas", NK.MEASUREMENT, s, args={"symmetrize": True}) for s in (0, 1))
     previous = tuple(net("V_prev", NK.RELEASE, s) for s in (0, 1))
     cfg = config(release, measurement, tmp_path, previous=previous, sample=2)
-    assert RC.reads_symmetrized(release) and not RC.reads_symmetrized(previous)
-    RC.pool_agreement(cfg)
-    assert asked and all(way is True for _, way in asked)
+    assert RC.nets_read_symmetrized(release) and not RC.nets_read_symmetrized(previous)
+    agreement = RC.pool_agreement(cfg)
+    assert asked and all(way is True for _, way in asked) and agreement.numbers["read_symmetrized"] is True
     asked.clear()
-    RC.holdouts_learnt(cfg)
+    learnt = RC.holdouts_learnt(cfg)
     assert {name for name, _ in asked} == set(HELD_ANALYTIC) and all(way is True for _, way in asked)
+    assert learnt.numbers["read_symmetrized"] == {"release": True, "measurement": True}
     asked.clear()
-    RC.benzene(cfg)
-    assert {name for name, _ in asked} == {BENZENE} and sorted(way for _, way in asked) == [False, False, True, True, True, True, True]
+    named = RC.benzene(cfg)
+    # the shared columns once; then the positions and the family errors of each column, the previous version's in its own reading
+    assert {name for name, _ in asked} == {BENZENE} and Counter(way for _, way in asked) == {True: 5, False: 2}
+    assert named.numbers["read_symmetrized"] == {"release": True, "measurement": True, "previous_release": False}
     with pytest.raises(SystemExit, match="read molecules two ways"):
-        RC.reads_symmetrized((*release, *previous))
+        RC.nets_read_symmetrized((*release, *previous))
     with pytest.raises(SystemExit, match="no networks named"):
-        RC.reads_symmetrized(())
+        RC.nets_read_symmetrized(())
+
+
+def test_kinds_that_read_two_ways_fail_check_two_without_losing_the_record(tmp_path):
+    """Check 1 names the setting that differs; check 2 must not end the run before the record is written."""
+    require_frozen_corpus()
+    release = tuple(net("V_rel", NK.RELEASE, s, args={"symmetrize": True}) for s in (0, 1))
+    check = RC.pool_agreement(config(release, pair()[1], tmp_path))
+    assert not check.passed and "read molecules two ways" in check.refusal and check.numbers["families"] == {}
+    assert RC.same_recipe(release, pair()[1]).refusal == "2 setting(s) differ beside the kind: symmetrize"      # one per seed
+
+
+def test_a_symmetrized_reading_runs_on_the_symmetric_copy(monkeypatch):
+    """The real route for networks saved with symmetrize: the copy holds every file the read opens, and the correction is asked
+    for on that copy."""
+    require_frozen_corpus()
+    on_a_symmetric_copy = []
+
+    def correction(models, folder):
+        on_a_symmetric_copy.append(RC.P.RI.MS.is_symmetrized(folder))
+        lo, _ = RC.low_hessian(folder)
+        return 0.0 * lo, [0.0 * lo for _ in models]
+
+    monkeypatch.setattr(RC.P, "correction", correction)
+    nets = tuple(net("V_rel", NK.RELEASE, s, args={"symmetrize": True}) for s in (0, 1))
+    errors = RC.family_errors([BENZENE], PIN_CORPUS / "molecules", nets)
+    assert on_a_symmetric_copy and all(on_a_symmetric_copy)
+    assert sum(v["n_bands"] for v in errors.values()) == 30 and all(np.isfinite(v["rms"]) for v in errors.values())
 
 
 @pytest.fixture(scope="module")
