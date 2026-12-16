@@ -4,7 +4,7 @@
 # final run and the build have made them, so the script cannot pass before those steps are done:
 #   out/scenario_results_submitted.json   python run_scenarios.py --with-catalog --submitted
 #   snapshot/                             python -m m08.make_snapshot
-#   steward/, rules/                      module 07's October package and its rule tables, which m08/officer.py imports
+#   rules/                                the rule table of module 07 (41 rules), which m08/run_gate.py reads
 README.md
 requirements.txt
 Reflective_Synthesis_Paper.pdf
@@ -27,6 +27,5 @@ out/s6_accessibility_2026-10-11.json
 out/scenario_results_2026-09-28.json
 out/scenario_results_submitted.json
 snapshot/
-steward/
 rules/
 run: notebook/integrated_system.ipynb
