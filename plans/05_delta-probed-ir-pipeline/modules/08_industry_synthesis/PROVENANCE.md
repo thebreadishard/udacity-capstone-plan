@@ -188,3 +188,12 @@ read with it:
   73 packages): the notebook executed and `run_scenarios.py --no-candidate` gave 8 of 8 with S7 6 of 6. A test repeats that copy in a
   new Python process and compares its decisions with the plan's (`tests/test_m08_snapshot_mode.py`). The module's tests themselves read
   the plan's folders and run in the plan's repository; the README says so.
+- **16 December 2026, after the user's read.** The paper describes S3's candidate in words; its SMILES and how it was drawn are in the
+  README (`make_summary.candidate_words` refuses a candidate the record does not show drawn by the generator's rule). The paper names
+  the software the pipeline is built on — RDKit, Psi4, PySCF, PyTorch — with references looked up at Crossref (Psi4, PySCF), DataCite
+  and the NeurIPS proceedings (PyTorch) and Zenodo (RDKit's concept DOI), and ends with the pipeline's continuation in aromir. Removed
+  on the user's word: the dated notes `DESIGN_2026-09-27.md`, `RUBRIC_CHECKLIST_2026-09-28.md`, `PIPELINE_BUILD_NOTE_2026-10-29.md`
+  and `STANDALONE_PLAN_2026-10-18.md`, the logs `pipeline_benzene.log`, `pipeline_benzene.20261029-224441.log` and
+  `pipeline_phenanthrene.20261030-010620.log`, and `Reflective_Synthesis_Paper.docx` (the paper under its former name). The last
+  commit that holds them is 5eb8a5bd; the mentions of them above, in `PRE_REGISTRATION.md` and in the code's docstrings refer to
+  them there.

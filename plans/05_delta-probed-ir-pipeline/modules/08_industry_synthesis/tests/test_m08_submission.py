@@ -264,7 +264,7 @@ def _text(summary: ModuleType, record: dict) -> str:
 
 
 def test_the_paper_builds_from_todays_results_with_headroom(summary: ModuleType, results: dict) -> None:
-    """Thirty words of headroom: the final run's record has a longer S3 source line and an S5 sentence."""
+    """Thirty words of headroom: a later run's record may write longer sentences than today's."""
     paper = summary.blocks(results)
     assert summary.WORD_RANGE[0] <= summary.checked_words(paper) <= summary.WORD_RANGE[1] - 30
     text = _text(summary, results)
@@ -273,6 +273,15 @@ def test_the_paper_builds_from_todays_results_with_headroom(summary: ModuleType,
     assert f"version {results['pipeline_version']}" in text
     for stale in ("1,200", "layer-B", "live worker would", "azulene", "this week", "honest", "transferable", "not yet run"):
         assert stale not in text
+
+
+def test_s3s_candidate_is_named_in_words_only_when_the_record_shows_the_generators_rule(summary: ModuleType, results: dict) -> None:
+    """The paper says 'drew, not in the corpus' only for a candidate whose source carries that rule; its SMILES stays in the README."""
+    candidate = results["s3"]["candidate"]
+    text = _text(summary, results)
+    assert summary.candidate_words(candidate) in text and candidate["smiles"] not in text
+    with pytest.raises(ValueError, match="generator's rule"):
+        summary.candidate_words(candidate | {"source": "typed by hand"})
 
 
 def test_the_paper_says_which_requests_passed_and_reports_the_mechanical_checks_apart(summary: ModuleType, results: dict) -> None:

@@ -50,12 +50,24 @@ REFERENCES = (
     "Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., & Gebru, T. (2019). Model cards "
     "for model reporting. In Proceedings of the Conference on Fairness, Accountability, and Transparency (pp. 220–229). ACM. "
     "https://doi.org/10.1145/3287560.3287596",
+    "Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., Killeen, T., Lin, Z., Gimelshein, N., Antiga, L., Desmaison, A., "
+    "Köpf, A., Yang, E., DeVito, Z., Raison, M., Tejani, A., Chilamkurthy, S., Steiner, B., Fang, L., . . . Chintala, S. (2019). PyTorch: An "
+    "imperative style, high-performance deep learning library. Advances in Neural Information Processing Systems, 32. "
+    "https://papers.nips.cc/paper_files/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html",
+    "RDKit. (2026). RDKit: Open-source cheminformatics [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.591637",
     "Ricca, A., Boersma, C., Maragkoudakis, A., Roser, J. E., Shannon, M. J., Allamandola, L. J., & Bauschlicher, C. W. (2026). The NASA Ames "
     "PAH IR Spectroscopic Database: Computational version 4.00, software tools, website, and documentation. The Astrophysical Journal "
     "Supplement Series, 282(1), 7. https://doi.org/10.3847/1538-4365/ae1c38",
     "Shavit, Y., Agarwal, S., Brundage, M., Adler, S., O'Keefe, C., Campbell, R., Lee, T., Mishkin, P., Eloundou, T., Hickey, A., Slama, K., "
     "Ahmad, L., McMillan, P., Beutel, A., Passos, A., & Robinson, D. G. (2023). Practices for governing agentic AI systems. OpenAI. "
     "https://cdn.openai.com/papers/practices-for-governing-agentic-ai-systems.pdf",
+    "Smith, D. G. A., Burns, L. A., Simmonett, A. C., Parrish, R. M., Schieber, M. C., Galvelis, R., Kraus, P., Kruse, H., Di Remigio, R., "
+    "Alenaizan, A., James, A. M., Lehtola, S., Misiewicz, J. P., Scheurer, M., Shaw, R. A., Schriber, J. B., Xie, Y., Glick, Z. L., "
+    "Sirianni, D. A., . . . Sherrill, C. D. (2020). Psi4 1.4: Open-source software for high-throughput quantum chemistry. The Journal of "
+    "Chemical Physics, 152(18), 184108. https://doi.org/10.1063/5.0006002",
+    "Sun, Q., Zhang, X., Banerjee, S., Bao, P., Barbry, M., Blunt, N. S., Bogdanov, N. A., Booth, G. H., Chen, J., Cui, Z.-H., Eriksen, J. J., "
+    "Gao, Y., Guo, S., Hermann, J., Hermes, M. R., Koh, K., Koval, P., Lehtola, S., Li, Z., . . . Chan, G. K.-L. (2020). Recent developments "
+    "in the PySCF program package. The Journal of Chemical Physics, 153(2), 024109. https://doi.org/10.1063/5.0006074",
 )
 
 
@@ -176,6 +188,14 @@ def anchor_price_sentence(results: dict[str, Any]) -> str:
     return "The one anchor price above includes one-off checks and a lost first attempt; " + ", ".join(said) + "."
 
 
+def candidate_words(candidate: dict[str, Any]) -> str:
+    """S3's candidate in words; its SMILES and how it was drawn are in the README. Written only when the record says it was drawn by
+    the generator's rule."""
+    if "first valid fused-aromatic string not in the corpus" not in candidate["source"]:
+        raise ValueError(f"S3's candidate was not drawn by the generator's rule: {candidate['source']}")
+    return "a fused-ring molecule the generator drew, not in the corpus and never computed"
+
+
 def context(results: dict[str, Any]) -> list[Block]:
     """Section 1: the industry problem, the constraint that shapes the design, and what the system delivers."""
     anchor, cheap = results["prices"]["anchor"], results["prices"]["steps"][CHEAP_STEP]
@@ -218,11 +238,11 @@ def integration(results: dict[str, Any]) -> list[Block]:
                  "the two agree by construction. From the deep-learning module (05) come the network and the licence. A family of vibrations is "
                  "licensed when the error of the corrected harmonic band positions, measured against ωB97X, is within "
                  f"{licence['line_cm']:g} cm⁻¹ on both test sets: test set (a), unseen molecules, and test set (b), molecules of held-out "
-                 f"scaffolds. The officer reads that error from the network's evaluation records. {licence_sentence(licence, version)} The error "
+                 f"scaffolds. {licence_sentence(licence, version)} The error "
                  "is measured on networks that never saw the test sets, and the printed spectrum is made by networks of the same recipe trained "
-                 "on all data. Modules 02 and 04 belong to the story, but no code here reads their output."),
-        ("para", "From the generative module (06) comes the candidate of scenario S3: a molecule from that module's generator, listed in the "
-                 f"catalogue but not computed ({candidate['smiles']}; {candidate['source']}). The officer refused it under its budget. "
+                 "on all data."),
+        ("para", f"From the generative module (06) comes the candidate of scenario S3: {candidate_words(candidate)}. The officer "
+                 "refused it under its budget. "
                  "From the agentic module (07) come the gate and a decision about what to leave out. That module "
                  "built an agent in which a language model proposes the next action for a long computation and a deterministic gate checks every "
                  "proposal against a rule table. In "
@@ -253,13 +273,15 @@ def design(results: dict[str, Any]) -> list[Block]:
             "pipeline's six steps.")),
         ("para", "The module also holds the pipeline the service points to: one molecule in, its corrected infrared spectrum out "
                  "with a certificate, computed on a laptop in six fixed steps — a start geometry, the B3LYP optimisation, the Hessian and dipole "
-                 "derivatives, the network's correction, the spectrum with each band's own spread, and an optional anharmonic step. It stands at "
+                 "derivatives, the network's correction, the spectrum with each band's own spread, and an optional anharmonic step. The steps "
+                 "use RDKit (RDKit, 2026), "
+                 "Psi4 (Smith et al., 2020), PySCF (Sun et al., 2020) and PyTorch (Paszke et al., 2019). It stands at "
                  f"version {results['pipeline_version']}. {stored_run_sentence(results['pipeline_run'])}"),
         ("para", "The site is static: an export of repository files with a mechanical builder that fails "
                  "when an invariant breaks; the request officer is the one dynamic piece. This trades live queries for a site whose every "
-                 "number can be traced to a file at a commit. The first design had a live worker that rents a server per job. I no longer promise it: "
-                 "under the proxy proof there is no coupled-cluster job to launch, and a new molecule is served by running the pipeline on a "
-                 "laptop. A refusal is an output in its own right. The officer names the gate (cap, closed rung, invalid input, an instruction "
+                 "number can be traced to a file at a commit. A live worker that rents a server per job was dropped: under the proxy proof there "
+                 "is no coupled-cluster job to launch, and a new molecule runs through the pipeline on a laptop. A refusal is an output in its "
+                 "own right. The officer names the gate (cap, closed rung, invalid input, an instruction "
                  "hidden in the request) and prices the missing step from a table in which every entry names the record it comes from. "
                  "The pipeline certificate prints each corrected band with its family's measured "
                  "error, and it licenses a band only if the band's own position stayed within the line when the networks were "
@@ -311,7 +333,9 @@ def evaluation(results: dict[str, Any]) -> list[Block]:
                  "tested on the officer's own calls. The trade-off between performance, complexity and responsible use shows on the certificate. "
                  "Printing an error beside every band makes it harder to read, and withholding a licence where the evidence is thin makes the "
                  "product look weaker than its average error; I chose both. Next, the anharmonic step's error bars need more target "
-                 "molecules, cations need open-shell input, and the stored run should be of a molecule the networks have not seen."),
+                 "molecules, cations need open-shell input, and the stored run should be of a molecule the networks have not seen. "
+                 "The pipeline continues in the public repository aromir (https://github.com/thebreadishard/aromir), which takes over this "
+                 "module's pipeline; at the time of writing it still builds the inputs of an earlier network version."),
     ]
 
 

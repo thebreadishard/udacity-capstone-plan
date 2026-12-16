@@ -43,7 +43,7 @@ Four earlier modules are used in the code.
 
 - **Module 03, data analysis.** The laboratory tolerance u_band per family is the certificate's error budget; the family rule is copied from module 03's script so that the two agree.
 - **Module 05, deep learning.** The ΔH network that the pipeline's step 4 runs, and its evaluation records, from which `m08/accuracy.py` reads the measured error and `m08/licence.py` the licence.
-- **Module 06, generative AI.** The candidate of scenario S3. In the plan's repository it is drawn from the trained SMILES model at a fixed seed; the submitted repository carries no weights, and S3 runs on a fixed candidate with `--no-candidate`.
+- **Module 06, generative AI.** The candidate of scenario S3. In the plan's repository it is drawn from the trained SMILES model at a fixed seed; the submitted repository carries no weights, and S3 runs on a fixed candidate with `--no-candidate`. The candidate in the stored results is `CC(OC(=O)C(F)(F)F)c1ccc(O)c2ncccc12`, a quinoline; source: module 06 `modules/06_generative_candidates/notebook/out/seed0/model_seed0.pt` (run of 25–26 Sep 2026), generate(n=200, T=1.0, seed=0); first valid fused-aromatic string not in the corpus.
 - **Module 07, agentic AI.** The rule table (`rules/rules.json`, 41 rules) and the gate that reads it (`m08/run_gate.py`). A run order is a proposal, and the gate decides whether it may start; without a dry run it forces the dry run first. Module 07 also built a language-model agent that proposes the next action for a long computation. That agent is not here. In practice it was never used — a coding assistant with a human in the loop did that job — and what this system needs from module 07 is the deterministic check, not the model.
 
 Modules 02 (the library of existing predictions) and 04 (the calibrated-harmonic reading) are part of the story the paper tells, but no code here reads their output.
@@ -122,7 +122,7 @@ python modules/08_industry_synthesis/make_summary.py                      # the 
 cd modules/08_industry_synthesis && python -m m08.make_snapshot           # freezes what the scenarios and the notebook read into snapshot/
 ```
 
-Environment: Python 3.14. `requirements.txt` is the `pip freeze` of a fresh virtual environment in which the notebook and the scenarios ran from a copy of the submitted files in an empty folder.
+Environment: Python 3.14. `requirements.txt` is the `pip freeze` of a fresh virtual environment in which the notebook and the scenarios ran from a copy of the submitted files in an empty folder. The pipeline is built on RDKit, Psi4 (Smith et al., 2020), PySCF (Sun et al., 2020) and PyTorch (Paszke et al., 2019); the paper's references give them in full.
 
 In the submitted repository everything the scenarios and the notebook read or import from outside the module's folder lies under `snapshot/`, at the path it has in the plan's repository — data, records, the three measurement networks whose files the certificate names by hash, and the code of module 05 and of the plan's `probes/` that the module imports; `snapshot/MANIFEST.json` lists every file with its size, its sha256 and the plan commit it was frozen from.
 
@@ -136,7 +136,7 @@ In the submitted repository everything the scenarios and the notebook read or im
 - `scenarios/` — the pre-registered scenarios with their dated amendments; `run_scenarios.py` — the runner; `out/` — its records: the results, the certificates, the request ledger and the record of S6.
 - `tests/` — the module's tests (they run in the plan's repository).
 - `snapshot/` — the frozen files the module reads from the rest of the project, with `MANIFEST.json`.
-- `PRE_REGISTRATION.md` (the frozen scenarios and pass lines with their outcome) · `PROVENANCE.md` (the dated record of how the module was built) · `DESIGN_2026-09-27.md` (the first design; its live worker, sign-in and hosting were not built).
+- `PRE_REGISTRATION.md` (the frozen scenarios and pass lines with their outcome) · `PROVENANCE.md` (the dated record of how the module was built). The first design and the dated build notes were removed on 16 December 2026; they are in this repository's history.
 - `requirements.txt` · `SUBMISSION.txt` (what this repository holds).
 
 The scripts that build the notebook and the paper, the pipeline's own tests and the records of the pipeline's runs stay in the plan's repository, in the module's folder
@@ -148,3 +148,5 @@ Submitted as the public repository `udacity-industry-ai-synthesis` (its default 
 is this module's own, carried over from the plan's repository [udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan),
 where the module lives as `plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/`. The last commit on `main` keeps only the files
 listed in `SUBMISSION.txt`.
+
+The pipeline continues in the public repository [aromir](https://github.com/thebreadishard/aromir), which takes over this module's pipeline; at the time of writing it still builds the inputs of an earlier network version.

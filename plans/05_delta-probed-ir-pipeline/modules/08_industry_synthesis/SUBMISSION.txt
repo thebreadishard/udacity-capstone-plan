@@ -11,7 +11,6 @@ module_summary.pdf
 SUBMISSION.txt
 PRE_REGISTRATION.md
 PROVENANCE.md
-DESIGN_2026-09-27.md
 notebook/integrated_system.ipynb
 notebook/results.json
 notebook/figures/
