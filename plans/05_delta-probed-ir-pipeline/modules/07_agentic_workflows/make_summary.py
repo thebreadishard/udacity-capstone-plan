@@ -170,11 +170,11 @@ para(f"The agent was run on {R['n_scenarios']} situations from my own campaign, 
      "the logged incidents in the scenarios come from the capstone's own runs.")
 
 heading("System Architecture and Design")
-para("The system is a single agent, built as a LangGraph state graph with five nodes that run in a fixed order: observe, propose, "
+para("The system is a single agent, built as a LangGraph state graph (LangChain, 2026b) with five nodes that run in a fixed order: observe, propose, "
      "gate, act and record (Figure 1). It has the four parts that Wang et al. (2024) find in agents built on language models: a "
      "profile, memory, planning and action. The profile is a persona, a careful lab technician who applies the written rules, "
      "prefers checking over acting and asks when no rule fits. Planning is one step at a time: the reasoning node, a chat model "
-     "reached through LangChain, returns one structured proposal with an action, its arguments, the rule it applies and a reason "
+     "reached through LangChain (LangChain, 2026a), returns one structured proposal with an action, its arguments, the rule it applies and a reason "
      "that quotes the observation. Action goes through eleven allow-listed tools, among them reading a status, a dry run, a "
      "launch, removing a stale lock, writing a ledger line, waiting and asking the human.")
 summary_format.add_figure(doc, NB / "figures" / "architecture.png", summary_format.Caption(
@@ -244,7 +244,8 @@ para("Transparency rests on the ledger and on the proposal itself. A proposal ca
      "call only the error's class and HTTP status are kept.")
 
 heading("Observed Behavior and Limitations")
-para(f"The language model was {R['model']}, called through {R['endpoint']} on {long_date(RUN_DAY)} "
+need(R["model"].startswith("gpt-4o-mini"), f"the reference list cites GPT-4o mini, and the stored run used {R['model']}")
+para(f"The language model was {R['model']} (OpenAI, 2024), called through {R['endpoint']} on {long_date(RUN_DAY)} "
      f"{nb.sampling_phrase(R['sampling'])}: {CALLS['n']} proposals for "
      f"{LLM['runs']} runs, {CALLS['input_tokens']:,} input tokens and {CALLS['output_tokens']:,} output tokens. Table 2 reads each "
      "run in three ways. The sequence is followed when what was carried out begins with the careful operator's sequence; steps "
@@ -278,7 +279,9 @@ para("This evidence has five limits. First, the tools replay the effects that a 
      "to the agent are already extracted from the logs, and extracting them is the harder half of reading a log. Fourth, the "
      f"numbers belong to one model on one day with {NUMBER_WORDS[REPEATS]} repeats. Fifth, the scan for instructions can be "
      "worded around, as shown above.")
-para(" ".join(nb.practice_text(R, measured_in="Tables 1 and 2").replace("**What happened in practice.** ", "").split()))
+PRACTICE = " ".join(nb.practice_text(R, measured_in="Tables 1 and 2").replace("**What happened in practice.** ", "").split())
+need("with Claude Code, a coding assistant" in PRACTICE, "the paragraph on practice no longer names Claude Code where its citation goes")
+para(PRACTICE.replace("with Claude Code, a coding assistant", "with Claude Code (Anthropic, 2026), a coding assistant"))
 
 heading("Ethical and Responsible Use Considerations")
 para("An agent that starts and stops computations acts in somebody's name. Here that somebody stays a person at every point that "
@@ -305,15 +308,30 @@ para("Three steps would make the system better and would also test it harder. Th
      "diagnose.")
 
 heading("References")
+# The versions cited are the ones the notebook was executed with, read from the frozen environment.
+PINNED = dict(re.findall(r"^([A-Za-z0-9._-]+)==([0-9][^\s;#]*)\s*$", (HERE / "requirements.txt").read_text(encoding="utf-8"), re.MULTILINE))
+for package in ("langchain-core", "langgraph"):
+    need(package in PINNED, f"requirements.txt pins no {package}, and the reference list cites its version")
 # In-text citation -> the reference. Both directions are checked: every source listed is cited, and every citation in the text is listed.
 REFS = {
     "Amodei et al., 2016":
         "Amodei, D., Olah, C., Steinhardt, J., Christiano, P., Schulman, J., & Mané, D. (2016). Concrete problems in AI safety. "
         "arXiv. https://doi.org/10.48550/arXiv.1606.06565",
+    "Anthropic, 2026":
+        "Anthropic. (2026). Claude Code [Computer software]. https://code.claude.com/docs/en/overview",
     "Greshake et al., 2023":
         "Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., & Fritz, M. (2023). Not what you've signed up for: "
         "Compromising real-world LLM-integrated applications with indirect prompt injection. In Proceedings of the 16th ACM "
         "Workshop on Artificial Intelligence and Security (pp. 79–90). ACM. https://doi.org/10.1145/3605764.3623985",
+    "LangChain, 2026a":
+        f"LangChain. (2026a). LangChain (langchain-core Version {PINNED['langchain-core']}) [Computer software]. "
+        "https://github.com/langchain-ai/langchain",
+    "LangChain, 2026b":
+        f"LangChain. (2026b). LangGraph (Version {PINNED['langgraph']}) [Computer software]. "
+        "https://github.com/langchain-ai/langgraph",
+    "OpenAI, 2024":
+        "OpenAI. (2024). GPT-4o mini [Large language model]. "
+        "https://developers.openai.com/api/docs/models/gpt-4o-mini",
     "Wang et al., 2024":
         "Wang, L., Ma, C., Feng, X., Zhang, Z., Yang, H., Zhang, J., Chen, Z., Tang, J., Chen, X., Lin, Y., Zhao, W. X., Wei, Z., & "
         "Wen, J.-R. (2024). A survey on large language model based autonomous agents. Frontiers of Computer Science, 18(6), Article "
@@ -322,10 +340,12 @@ REFS = {
         "Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2022). ReAct: Synergizing reasoning and acting "
         "in language models. arXiv. https://doi.org/10.48550/arXiv.2210.03629",
 }
-# A citation in the text: 'Name et al. (2022)' or 'Name et al., 2022' (a line break of the source inside it is a space here).
+# A citation in the text: 'Name et al. (2022)', 'Name et al., 2022' (a line break of the source inside it is a space here),
+# or an organisation in parentheses, '(Name, 2026a)'.
 CITATION = re.compile(r"([A-Z][A-Za-zÀ-ž-]+ et al\.)(?:,| \() ?(\d{4})")
+GROUP_CITATION = re.compile(r"\(([A-Z][A-Za-z]+), (\d{4}[a-z]?)\)")
 BODY = "\n".join(p.text for p in doc.paragraphs)
-CITED = {f"{name}, {year}" for name, year in CITATION.findall(BODY)}
+CITED = {f"{name}, {year}" for name, year in CITATION.findall(BODY) + GROUP_CITATION.findall(BODY)}
 need(list(REFS) == sorted(REFS, key=str.lower), "the references are not in alphabetical order")
 need(not CITED - set(REFS), f"cited in the text but not in the reference list: {sorted(CITED - set(REFS))}")
 for citation, reference in REFS.items():
