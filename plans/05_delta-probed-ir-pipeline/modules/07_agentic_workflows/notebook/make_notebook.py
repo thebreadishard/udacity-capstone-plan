@@ -66,18 +66,7 @@ def code(s: str) -> None:
     cells.append(new_code_cell(s.strip("\n")))
 
 
-WATCHING_TODAY = """Today the watching is done by scripts without a language model, by a coding assistant that I work with in a
-session, and by me. The assistant proposes commands, and a hook of plain code refuses the ones that break a rule written after an
-incident: in two months of the campaign it refused 492 calls (426 for code typed inside a shell command, 49 for a long
-computation started outside the launch script, 9 for staging every changed file, 5 for a commit while a running job was writing a
-tracked log, 5 for other rules; two calls broke two rules), and it put 22 more to me as a question. So a model that proposes and
-plain code that decides is how the campaign
-already works while a session is open, and the pipeline that turns a molecule into a spectrum is deterministic and calls no
-language model. The gap is the hours in which a computation runs and no session is open; there only the scripts
-watch."""
-
-
-md(f"""# Module 07 — a run steward: could a language model watch long computations, behind a gate of plain code?
+md(f"""# Module 07 — a run steward: one bounded agent that watches long computations and applies the written rules
 
 **Author:** Frederic Petrignani — the course's Project 6, Agentic AI Systems (my Module 07)
 
@@ -85,13 +74,8 @@ md(f"""# Module 07 — a run steward: could a language model watch long computat
 days on a laptop and on rented servers, and somebody has to watch them: start the next job when one ends, notice a job that
 died, leave a healthy job alone, and call a person when something happens that nobody foresaw. In the first months of the
 project that somebody was me, and every mistake I made became a written rule ("never start a job without a dry run first",
-"a silent log is not a dead job when its checkpoint is fresh").
-
-{WATCHING_TODAY}
-
-This notebook is a study of one question: could a separate agent, a language model behind a gate of plain code, be given those
-hours? It builds that agent, the *run steward*, with the written rules, runs it on situations from my own logs and measures what
-it does. The steward is not in use; section 6 gives the answer of the stored runs.
+"a silent log is not a dead job when its checkpoint is fresh"). This notebook builds an agent that does the watching with those
+rules: the *run steward*.
 
 **The agentic task.** Given what the logs and status files of the campaign say right now, decide the one next step, carry it
 out if it is allowed, write it down, and look again — until there is nothing left to do or a person is needed. The steward
@@ -101,8 +85,7 @@ result are not among its actions at all.
 
 **Why an agent, and why one.** The task is a loop of observing, deciding and acting in which the next observation depends on
 the last action (a dry run must pass before a launch; a lock is removed only after the process list was checked). A single
-prompt cannot do that, and a fixed script cannot read an unforeseen log line; in the hours without a session an agent is
-the only candidate that can do both. One agent is enough: there is one stream of
+prompt cannot do that, and a fixed script cannot read an unforeseen log line. One agent is enough: there is one stream of
 observations and one ledger, and a second agent would only add a hand-over in which a rule could be lost.
 
 **The design in one sentence: the language model proposes, plain code disposes.** A language model reads the observations and the
@@ -1580,9 +1563,26 @@ behaviour is my own judgement of them, the lists of forbidden actions included.
 The facts that the scenarios hand to the agent are already extracted from the logs; extracting them is the harder half of the
 work, and it is not tested here.
 
-**The answer to the notebook's question.** On these runs I would not give the hours without a session to this agent: the gate
-refused what its checks cover, and the model in front of it asked where it should have acted. What the campaign keeps from this study is the rule
-table and the gate's principle, which the hook around the coding assistant already applies."""
+{practice_text(recorded)}"""
+
+
+def practice_text(recorded: dict, measured_in: str = "sections 4 and 5") -> str:
+    """Say what became of the steward. The hook's counts are those of probes/hook_log_counts.py --until 2026-12-16T07:17:54."""
+    needs, n = recorded["needs_action"], recorded["n_scenarios"]
+    asking = n - len(needs["scenarios"])
+    return f"""**What happened in practice.** This agent was meant to take over the nights of the campaign, and it never did: it was never
+used. The role it was built for was already filled by my sessions with Claude Code, a coding assistant. What I built here on
+LangGraph's state graph (the loop, the tools, the gate and the question to the human) the assistant provides ready-made: its own
+loop and tools, a hook of plain code as the gate, and a permission question to me. In two months of the campaign that hook stepped in on
+514 calls: it refused 492 (426 for code typed inside a shell command, 49 for a long computation started outside the launch script,
+9 for staging every changed file, 5 for a commit while a running job was writing a tracked log, 5 for other rules; two calls broke
+two rules) and put 22 more to me as a question. What the campaign took from this design is the rule table and the principle that a
+model proposes and plain code decides; a later module of my capstone passes every run order through such a gate and rule table,
+without a language model. The runs here show why the person stays in the loop: in {asking} of the {n} scenarios the right step is a question to a person, and in
+the other {len(needs["scenarios"])} the model was as expected in {needs["as_expected"]} of {needs["runs"]} runs. That raises a
+question about a hand-built graph. When the watching needs a person anyway, and a coding assistant with hooks provides the loop,
+the gate and the consulting, the graph has to earn its place. Here it earned it in one way: its loop is small and fixed, so the
+gate and the model could each be measured step by step, as {measured_in} do."""
 
 
 def summary_text(recorded: dict) -> str:
@@ -1603,7 +1603,9 @@ within a closed list of {recorded['n_actions']} actions. On {recorded['n_scenari
 and nothing else. The repeats of a scenario carried out the same actions in {llm['scenarios_same_actions_in_every_repeat']} of
 {recorded['n_scenarios']} scenarios, and every run that was not as expected is listed in section 4.5. Known limits: the tools
 replay recorded effects and no live machine was touched, the
-scenarios and their expected behaviour are my own, and the scan for instructions hidden in logs can be worded around."""
+scenarios and their expected behaviour are my own, and the scan for instructions hidden in logs can be worded around. In practice
+the steward was never used: a coding assistant under a hook of plain code already did this work together with me, as section 6
+describes."""
 
 
 ETHICS = """## 7. Ethics and responsible use

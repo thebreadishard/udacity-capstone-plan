@@ -776,8 +776,46 @@ def test_a_host_made_of_several_names_is_matched_by_each_of_them(nb: dict) -> No
     assert not nb["gate_check"](reading, state_after_first_observation(nb, "S3")).approved
 
 
-def test_the_notebook_says_that_the_steward_is_a_study_and_not_in_use() -> None:
-    opening = builder.cells[0].source
-    assert builder.WATCHING_TODAY in opening and "The steward is not in use" in opening
-    assert "calls no language model" in " ".join(builder.WATCHING_TODAY.split())
-    assert "I would not give the hours without a session to this agent" in builder.reading_text(a_record([]))
+def test_the_reading_ends_on_what_happened_in_practice() -> None:
+    record = a_record([])
+    practice = builder.practice_text(record)
+    assert builder.reading_text(record).endswith(practice)
+    flat = " ".join(practice.split())
+    assert "it was never used" in flat and "Claude Code" in flat and "492" in flat and "22 more" in flat
+    asking = record["n_scenarios"] - len(record["needs_action"]["scenarios"])
+    assert f"in {asking} of the {record['n_scenarios']} scenarios" in flat
+    assert "Tables 1 and 2 do." in " ".join(builder.practice_text(record, measured_in="Tables 1 and 2").split())
+
+
+def test_the_hook_log_is_counted_per_call(tmp_path: Path) -> None:
+    script = Path(__file__).resolve().parents[1] / "probes" / "hook_log_counts.py"
+    counts_spec = importlib.util.spec_from_file_location("hook_log_counts", script)
+    counts = importlib.util.module_from_spec(counts_spec)
+    counts_spec.loader.exec_module(counts)
+
+    def line(time: str, rule: str, decision: str, acted: bool = True, excerpt: str = "x") -> str:
+        return json.dumps({"time": f"2026-12-0{time[1]}T00:00:00", "tool": "Bash", "excerpt": excerpt, "rule": rule,
+                           "decision": decision, "acted": acted})
+
+    log = tmp_path / "hooks.log"
+    log.write_text("\n".join([
+        line("t1", "inline_code", "deny"), line("t1", "git_add_all", "deny"),      # one call, two rules
+        line("t2", "github_post", "ask"), line("t2", "inline_code", "deny"),       # asked and refused: a refusal
+        line("t3", "destructive", "ask"),
+        line("t4", "inline_code", "deny", acted=False),                            # logged only: not counted
+        line("t5", "inline_code", "deny"),                                         # after --until
+    ]) + "\n", encoding="utf-8")
+    summary = counts.summarise(counts.acted_calls(log, until="2026-12-03T00:00:00"))    # the bound is inclusive
+    assert summary["refused_calls"] == 2 and summary["calls_refused_by_two_rules"] == 1
+    assert summary["refusals_by_rule"] == {"inline_code": 2, "git_add_all": 1}
+    assert summary["asked_calls"] == 1 and summary["questions_by_rule"] == {"destructive": 1}
+    assert counts.summarise(counts.acted_calls(log, until=None))["refused_calls"] == 3
+    for refused in ("2026-11-30T00:00:00", "2026-12-03", "2026-12-03T00:00:00+01:00", "soon"):
+        with pytest.raises(SystemExit):
+            counts.acted_calls(log, until=refused)
+    log.write_text(line("t1", "inline_code", "deny") + "\n" + line("t1", "inline_code", "deny") + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="two calls would count as one"):
+        counts.acted_calls(log, until=None)
+    log.write_text("not json\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"hooks\.log:1: not a hook record"):
+        counts.acted_calls(log, until=None)
