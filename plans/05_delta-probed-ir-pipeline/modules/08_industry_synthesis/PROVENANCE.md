@@ -195,5 +195,6 @@ read with it:
   on the user's word: the dated notes `DESIGN_2026-09-27.md`, `RUBRIC_CHECKLIST_2026-09-28.md`, `PIPELINE_BUILD_NOTE_2026-10-29.md`
   and `STANDALONE_PLAN_2026-10-18.md`, the logs `pipeline_benzene.log`, `pipeline_benzene.20261029-224441.log` and
   `pipeline_phenanthrene.20261030-010620.log`, and `Reflective_Synthesis_Paper.docx` (the paper under its former name). The last
-  commit that holds them is 5eb8a5bd; the mentions of them above, in `PRE_REGISTRATION.md` and in the code's docstrings refer to
-  them there.
+  commit that holds them is 5eb8a5bd; the mentions of them above, in `PRE_REGISTRATION.md`, in the scenarios' frozen fields and in the code's
+  docstrings refer to them there. The paper's S3 sentence said the officer refused the candidate under its budget; the record says
+  the cheap level was within it and nothing existed to certify, and the sentence now says that (`make_summary.s3_outcome`).

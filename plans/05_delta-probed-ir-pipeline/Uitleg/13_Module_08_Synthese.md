@@ -197,8 +197,8 @@ coupled-cluster-niveau niet gemeten.
 
 **Voor de module** in `modules/08_industry_synthesis/`: de code `m08/` met tests, de scenario's
 en hun uitslagen, het notebook `integrated_system.ipynb`, het paper
-`Reflective_Synthesis_Paper.pdf` (1.852 woorden, vier bronnen), `requirements.txt`,
-`PROVENANCE.md` en de rubriekchecklist. De show staat als `out/pipeline_show.html` in de map en
+`module_summary.pdf` (1.969 woorden, acht bronnen), `requirements.txt` en
+`PROVENANCE.md`. De show staat als `out/pipeline_show.html` in de map en
 als openbare pagina op de Atlas.
 
 **De demonstratie.** Op de afspraak met de begeleider (gepland op woensdag 25 november 2026)

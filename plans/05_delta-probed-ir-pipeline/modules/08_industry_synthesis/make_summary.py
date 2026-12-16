@@ -189,11 +189,20 @@ def anchor_price_sentence(results: dict[str, Any]) -> str:
 
 
 def candidate_words(candidate: dict[str, Any]) -> str:
-    """S3's candidate in words; its SMILES and how it was drawn are in the README. Written only when the record says it was drawn by
-    the generator's rule."""
+    """Say S3's candidate in words; its SMILES and how it was drawn are in the README. Refuse a candidate the record does not show
+    drawn by the generator's rule."""
     if "first valid fused-aromatic string not in the corpus" not in candidate["source"]:
         raise ValueError(f"S3's candidate was not drawn by the generator's rule: {candidate['source']}")
-    return "a fused-ring molecule the generator drew, not in the corpus and never computed"
+    return "a fused-ring molecule the generator drew, not in the corpus"
+
+
+def s3_outcome(reasons: list[str]) -> str:
+    """Say what the officer did with S3's candidate, only as its recorded reasons have it."""
+    wanted = ("nothing exists to certify", "reachable within it — rung 1 (cheap level)")
+    missing = [w for w in wanted if not any(w in r for r in reasons)]
+    if missing:
+        raise ValueError(f"S3's record lacks {missing}: the outcome sentence is not written")
+    return "The officer refused it, having nothing to certify, and offered the cheap level its budget buys."
 
 
 def context(results: dict[str, Any]) -> list[Block]:
@@ -241,8 +250,8 @@ def integration(results: dict[str, Any]) -> list[Block]:
                  f"scaffolds. {licence_sentence(licence, version)} The error "
                  "is measured on networks that never saw the test sets, and the printed spectrum is made by networks of the same recipe trained "
                  "on all data."),
-        ("para", f"From the generative module (06) comes the candidate of scenario S3: {candidate_words(candidate)}. The officer "
-                 "refused it under its budget. "
+        ("para", f"From the generative module (06) comes the candidate of scenario S3: {candidate_words(candidate)}. "
+                 f"{s3_outcome(results['s3']['reasons'])} "
                  "From the agentic module (07) come the gate and a decision about what to leave out. That module "
                  "built an agent in which a language model proposes the next action for a long computation and a deterministic gate checks every "
                  "proposal against a rule table. In "

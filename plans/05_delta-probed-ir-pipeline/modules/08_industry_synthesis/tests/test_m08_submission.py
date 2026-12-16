@@ -284,6 +284,13 @@ def test_s3s_candidate_is_named_in_words_only_when_the_record_shows_the_generato
         summary.candidate_words(candidate | {"source": "typed by hand"})
 
 
+def test_s3s_outcome_is_said_only_as_its_reasons_record_it(summary: ModuleType, results: dict) -> None:
+    """S3 was refused for want of anything to certify, not for its budget; a record without those reasons writes no sentence."""
+    assert summary.s3_outcome(results["s3"]["reasons"]) in _text(summary, results)
+    with pytest.raises(ValueError, match="not written"):
+        summary.s3_outcome([r for r in results["s3"]["reasons"] if "reachable within it" not in r])
+
+
 def test_the_paper_says_which_requests_passed_and_reports_the_mechanical_checks_apart(summary: ModuleType, results: dict) -> None:
     scenarios = results["scenarios"]
     sentence = summary.scenario_sentences(scenarios, results["outcome"])
