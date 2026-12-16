@@ -70,7 +70,7 @@ One line per change; the numbered section below the register carries every origi
 | 57 | 2026-11-12 | A+C | pyscf 2.15.0 `grad/rks.py` (`get_vxc_full_response`, `grids_response_becke`); ours `corpus/grid_response_blocked.py` | the grid-response gradient evaluates each atom's whole grid at once and ignores max_memory; OOM above 12 GB at (150, 974) on 38 atoms; our blocked version equals pyscf's to 1e-10 | in use; pr-candidate |
 | 58 | 2026-11-14 | C | pyscf 2.14.0 (`soscf/newton_ah.py`: `mf.newton()`, `SecondOrderSCF.kernel`) | the second-order solver inherits the caller's `conv_tol_grad` and spends its whole budget above its own stall floor | pr-candidate |
 | 59 | 2026-11-17 | C | pyscf 2.15.1 source distribution (`pyscf/lib/libxcfun.patch`) | the sdist lacks the libxcfun patch file, so every build from it fails | pr-candidate |
-| 60 | 2026-11-26 | B | pyscf master (`pyscf/df/grad/mp2.py`, new) | analytic nuclear gradients for restricted DF-MP2 | pr-open |
+| 60 | 2026-11-26 | B | pyscf master (`pyscf/df/grad/mp2.py`, new) | analytic nuclear gradients for restricted DF-MP2, with the relaxed density and dipole | pr-open (approved 16 Dec) |
 | 61 | 2026-11-26 | C | Basis Set Exchange (`ano-pVTZ` for H, C, N) | the file served as ano-pVTZ holds the double-zeta set | pr-candidate |
 | 62 | 2026-11-26 | C | pyscf 2.14.0 (`gto.M(basis=<file path>)`) | a basis file given by its path is used for an element it does not hold, without an error | pr-candidate |
 | 63 | 2026-11-27 | C | pyscf master (`df/grad/rhf.py::get_jk`) | the DF-RHF gradient crashes for `only_dfj` with `auxbasis_response = False` | pr-candidate |
@@ -917,7 +917,7 @@ The user marked the bug 'affects me' on 1 Nov (16:4x); the comment was not poste
 
 ### 60 — analytic nuclear gradients for restricted DF-MP2
 
-**Group:** B, own code filling a gap upstream. **Date:** 2026-11-26 (draft), 2026-12-02 (submitted). **Status:** pr-open, https://github.com/pyscf/pyscf/pull/3711 (opened by the user on 2 Dec, head `0b195a33f`, branch `df-mp2-grad-v2` of his fork).
+**Group:** B, own code filling a gap upstream. **Date:** 2026-11-26 (draft), 2026-12-02 (submitted). **Status:** pr-open, https://github.com/pyscf/pyscf/pull/3711 (opened by the user on 2 Dec, head `0b195a33f`, branch `df-mp2-grad-v2` of his fork). *Status note (16 Dec 20:0x):* **approved by jeanwsr, 16 Dec 10:45 UTC**; head `40160a218` (four commits, 9 files, +911/−2), its CI 9 of 9 green; waits for a maintainer's merge. On jeanwsr's two suggestions of 4 Dec: the relaxed density was added in this PR (5 Dec, `40160a218`: `make_rdm1_relaxed` and `dip_moment()` on the MP2 and DF-MP2 gradients; density against `dfmp2_native` 1.1e-8, dipole against finite fields ≤ 2.7e-8 a.u.), the SCS-MP2 gradient goes to a later PR (TASKS 373; the user's reply of 5 Dec, 11:56 UTC).
 
 **What.** `DFMP2.nuc_grad_method()` and `DFMP2.Gradients()` raised `NotImplementedError`. New `pyscf/df/grad/mp2.py` in the shape of `df/grad/ccsd.py` (#3426): the three-index integral and metric derivatives instead of the four-index ERI derivatives, the two-particle density kept in three-index form and contracted per block of auxiliary functions; RHF reference, frozen orbitals, a separate fitting basis, DF or conventional SCF, `only_dfj`, the scanner, symmetry, Cartesian GTOs, ECPs and QM/MM charges. 17 tests (47 in the four neighbouring files) and an example.
 
