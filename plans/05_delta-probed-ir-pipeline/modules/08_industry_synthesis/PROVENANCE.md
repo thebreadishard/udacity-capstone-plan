@@ -8,7 +8,7 @@
   proof-of-learning rule and the latest layer-B table, parsed), `officer.py` (the decision: instruction scan → validity and charge → corpus lookup →
   rung vs target → licence → budget → run order through module 07's gate), `certify.py` (certificate JSON + Markdown: ladder, spectrum, per-band
   budget, anchor coverage parsed from the evidence files, cost record, provenance with commit), `replay.py` (the replay worker), `candidates.py`
-  (one module-06 sample at a fixed seed). Module 07 is imported from its own folder (`steward/`); pydantic 2.13.5 was installed into the system
+  (one module-06 sample at a fixed seed). Module 07's October package is imported from `steward/` (since 16 December 2026 in this module's folder, with its rule tables under `rules/`); pydantic 2.13.5 was installed into the system
   Python 3.14 for it (28 Sep 20:0x).
 - **Scenarios** `scenarios/scenarios.json`; **runner** `run_scenarios.py` → `out/scenario_results_2026-09-28.json` (8/8; S7 4/4 lines; S5 exit 0 in 3 s;
   S6 in `out/s6_accessibility_2026-10-11.json`, run 11 Oct with `website/tools/a11y_audit.js`), `out/certificates/certificate_naphthalene_A_01f3186607.{json,md}`, `…benzene_A_8448043181.{json,md}`, `out/requests_ledger.csv`.

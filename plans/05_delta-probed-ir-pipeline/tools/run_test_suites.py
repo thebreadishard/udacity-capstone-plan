@@ -41,7 +41,9 @@ MAX_ERROR_LINES = 40
 SUITES = [
     ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests"]),
     ("module 06", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates", ["m06/tests"]),
-    ("module 07", VENV_PY, "plans/05_delta-probed-ir-pipeline/modules/07_agentic_workflows", ["tests"]),
+    ("module 07", VENV_PY, "plans/05_delta-probed-ir-pipeline", ["tests/test_m07_make_notebook.py"]),
+    ("module 08 steward", VENV_PY, "plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis",
+     ["tests/test_steward_gate.py", "tests/test_steward_gate_v2.py", "tests/test_steward_policy_provider.py"]),
     ("module 08", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis", ["tests"]),
     ("website export", SYSTEM_PY, "website/export", ["tests"]),
 ]

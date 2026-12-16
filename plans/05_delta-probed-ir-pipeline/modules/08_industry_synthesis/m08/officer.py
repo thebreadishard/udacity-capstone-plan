@@ -7,18 +7,19 @@ import re
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from . import positions as POS
 from . import prices
-from .catalog import PLAN, RUNG_LABELS, Catalog
+from .catalog import RUNG_LABELS, Catalog
 from .licence import state as licence_state
 from .molecule import canonical, from_smiles
 from .seen import CATION_LAYER
 
-sys.path.insert(0, str(PLAN / "modules" / "07_agentic_workflows"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # the steward package lies beside m08
 from steward.gate import check as gate_check  # noqa: E402
 from steward.rules import by_id, load_rules  # noqa: E402
 from steward.schema import Proposal  # noqa: E402

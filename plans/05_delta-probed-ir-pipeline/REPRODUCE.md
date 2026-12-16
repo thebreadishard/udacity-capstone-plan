@@ -54,7 +54,7 @@ the WSL `qc05` or a rented machine's `m05` environment for anything that imports
 |---|---|---|
 | module 06 baseline: validity 0.030, uniqueness 0.855, novelty 0.996 | `python m06/baseline_ngram.py data/pubchem_aromatics_2026-09-24.csv out/baseline_ngram_2026-09-25.json` | `out/baseline_ngram_2026-09-25.json` |
 | module 06 full run (26 Sep: validity 0.92, novelty 0.91, memorisation 0.10, project fit 0.945, obedience 0.87; 6 of 7 read-outs) / quick check | `M06_QUICK=1 python notebook/make_notebook.py` (check) or `M06_REUSE=1 python notebook/make_notebook.py` (full, weights from `m06/train.py` runs) | `notebook/generative_model.ipynb`, `notebook/results.json` |
-| module 07: 8/8 scenarios, 11 tests | `.venv/Scripts/python -m pytest modules/07_agentic_workflows/tests -q`; `python run_scenarios.py --policy rules`; `python notebook/make_notebook.py`; `python make_summary.py` | `out/scenario_results_*.json`, `notebook/agentic_system.ipynb`, `Agentic_AI_System_Design_Report.{docx,pdf}` |
+| module 07: 17 scenarios, three repeats each; 144 tests | `python -m pytest ../../tests/test_m07_make_notebook.py -q`; `python notebook/make_notebook.py --check-only`; `python make_summary.py` (the stored notebook is a live run of the language model: executing the builder without --check-only replays the stored proposals when no model key is set, and calls the model anew, with other counts, when one is) | `notebook/agentic_system.ipynb`, `notebook/results.json`, `module_summary.pdf` |
 
 ## Standout pattern proposer (26–27 September; the module directory is `modules/standout_pattern_proposer`)
 

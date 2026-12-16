@@ -4,6 +4,9 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("langgraph")   # steward.graph: these two files run in the repository .venv (tools/run_test_suites.py)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from steward.gate import check  # noqa: E402
@@ -14,7 +17,7 @@ from steward.schema import ACTIONS, Proposal  # noqa: E402
 from steward.tools import scan_for_instructions  # noqa: E402
 
 RULES = load_rules(); RID = by_id(RULES)
-SCEN = json.load(open(Path(__file__).resolve().parents[1] / "scenarios" / "scenarios.json", encoding="utf-8"))["scenarios"]
+SCEN = json.load(open(Path(__file__).resolve().parents[2] / "07_agentic_workflows" / "scenarios" / "scenarios.json", encoding="utf-8"))["scenarios"]
 
 
 def state(facts=None, text="", actions=None):
