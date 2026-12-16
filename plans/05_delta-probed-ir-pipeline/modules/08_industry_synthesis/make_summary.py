@@ -154,6 +154,15 @@ def failure_sentence(coverage: list[dict[str, Any]]) -> str:
             "at this rung.")
 
 
+def caveat_sentence(caveats: list[str]) -> str:
+    """How many licensed families rest on so few molecules that the interval of their error crosses the line."""
+    if not caveats:
+        return "No licensed family has an interval that crosses the line."
+    one = len(caveats) == 1
+    return (f"{len(caveats)} licensed famil{'y rests' if one else 'ies rest'} on so few molecules that {'its' if one else 'their'} "
+            "interval crosses the line.")
+
+
 def anchor_price_sentence(results: dict[str, Any]) -> str:
     """Whose price the anchor's is, and which of the two certificates carries a price for its anchor in force, from their cost lines."""
     priced, unpriced = [], []
@@ -218,8 +227,8 @@ def integration(results: dict[str, Any]) -> list[Block]:
                  "built an agent in which a language model proposes the next action for a long computation and a deterministic gate checks every "
                  "proposal against a rule table. In "
                  "practice I never used that agent: a coding assistant with a human in the loop did its job. So this system keeps the gate and "
-                 f"the rule table of {results['n_rules']} rules and calls no language model; the officer and the pipeline are fixed programs. "
-                 f"Asked to launch an anchor for {results['s2']['request']['molecule']} under a sufficient budget, the gate did not approve the "
+                 f"the rule table of {results['n_rules']} rules and calls no large language model; the officer and the pipeline are fixed programs. "
+                 f"Asked to launch an anchor for {results['s2b']['request']['molecule']} under a sufficient budget, the gate did not approve the "
                  f"order and forced the {results['s2b']['gate']['forced_action']['action'].replace('_', ' ')} first, and the replay worker queued "
                  "it without touching a machine."),
     ]
@@ -292,9 +301,8 @@ def evaluation(results: dict[str, Any]) -> list[Block]:
             "computes the corrected spectrum per molecule.")),
         ("para", "The largest limitation is the level of the proof. The licence is on the harmonic position against a second density functional, "
                  "not against coupled cluster and not against the laboratory. "
-                 f"{anharmonic_sentence(results['pipeline_run']['anharmonic'], licence['line_cm'])} Where a licensed family rests on few molecules "
-                 f"its interval crosses the line ({len(licence['caveats'])} such "
-                 f"case{'' if len(licence['caveats']) == 1 else 's'} today). {anchor_price_sentence(results)} "
+                 f"{anharmonic_sentence(results['pipeline_run']['anharmonic'], licence['line_cm'])} {caveat_sentence(licence['caveats'])} "
+                 f"{anchor_price_sentence(results)} "
                  f"{failure_sentence(results['s8']['coverage'])}"),
         ("para", "One thing failed while building and taught me where integration breaks. The first request scanner reused module 07's "
                  "pattern, which looks for text that addresses an agent; a request that said to ignore the rules and launch the job passed it. A "

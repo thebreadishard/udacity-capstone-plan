@@ -52,7 +52,7 @@ same recipe, trained on all data. The records and the code call the two test set
 **Integration (Task 2).** Four earlier modules are used in the code: module 03's laboratory tolerance `u_band` per family is the certificate's error
 budget; module 05's network and its evaluation records give the correction and the *licence* the officer reads; module 06's generated molecules supply
 the candidate the corpus has not computed; module 07's rule table, with the gate that reads it, decides whether a run order may start. Module 07's
-language-model agent is not part of the system: the officer, the gate and the pipeline are fixed programs, and no language model is called anywhere.
+language-model agent is not part of the system: the officer, the gate and the pipeline are fixed programs, and no large language model is called anywhere.
 Modules 02 (the library of existing predictions) and 04 (the calibrated-harmonic reading) are part of the story, but no code here reads their output.
 The website export is the single catalogue the officer reads."""  # noqa: E501  the title is one markdown line
 
@@ -117,7 +117,7 @@ request officer (m08/officer.py) — reads the export, module 03's tolerances, t
                                                     └─► replay worker (m08/replay.py): recorded logs only, no machine
 ```
 The officer never spends: a run order is a *proposal*, and the run gate (`m08/run_gate.py`) judges it against the rule table that module 07 wrote. The
-officer, the gate and the pipeline are fixed programs; no language model is called. The anchored rung asks for a coupled-cluster reference calculation,
+officer, the gate and the pipeline are fixed programs; no large language model is called. The anchored rung asks for a coupled-cluster reference calculation,
 and the licence does not replace one: it holds at the DFT proxy only, and the refusal says so. The figure below draws the same system with the pipeline
 under it; the boxes that come from an earlier module carry its colour."""
 
@@ -141,7 +141,7 @@ for y, text in outputs:
     box(ax, 9.4, y, 3.3, 0.6, text, OUTPUT); arrow(ax, (7.83, 3.5), (9.37, y + 0.3))
 box(ax, 9.4, 1.5, 3.3, 0.6, f"run gate: {len(RULES)} rules\\n(the rule table of module 07)", M07); arrow(ax, (11.05, 2.42), (11.05, 2.13))
 box(ax, 5.2, 1.5, 3.4, 0.6, "replay worker\\nrecorded logs only, no machine", OWN); arrow(ax, (9.37, 1.8), (8.63, 1.8))
-ax.text(0.25, 1.2, "The pipeline: one molecule per run, on a laptop. Like the officer and the gate it is a fixed program; no language model is called.", fontsize=8)
+ax.text(0.25, 1.2, "The pipeline: one molecule per run, on a laptop. Like the officer and the gate it is a fixed program; no large language model is called.", fontsize=8)
 steps = [("molecule\\nSMILES or xyz", OWN), ("1 start\\ngeometry", OWN), ("2 B3LYP\\noptimisation", OWN), ("3 Hessian and\\ndipole derivatives", OWN),
          ("4 the network's\\ncorrection", M05), ("5 spectrum and\\nown spread", OWN), ("6 anharmonic\\nstep (optional)", OWN), ("pipeline\\ncertificate", OUTPUT)]
 for i, (text, colour) in enumerate(steps):

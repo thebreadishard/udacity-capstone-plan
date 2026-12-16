@@ -898,6 +898,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if paths.snapshot_mode():
+        raise SystemExit("the pipeline runs in the plan's repository: a submitted copy holds neither its quantum-chemistry steps nor "
+                         "the release networks; the notebook shows a stored run")
     from .live_certificate import certificate, write  # that module imports this one
     from .runtime import announce
 

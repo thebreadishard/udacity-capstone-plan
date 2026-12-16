@@ -126,8 +126,9 @@ def test_a_copy_outside_the_plan_runs_the_scenarios_on_its_snapshot_alone(tmp_pa
         "the snapshot holds no imported code: a cached import was not recorded"
     for entry in submitted_entries():
         source = MODULE / entry
-        if entry.rstrip("/") == "snapshot" or not source.exists():
-            continue                                    # the snapshot is the one just built; a file the build makes later is not needed here
+        if entry.rstrip("/") == "snapshot":
+            continue                                    # the snapshot is the one just built
+        assert source.exists(), f"SUBMISSION.txt lists {entry}, which the module does not hold"
         if source.is_dir():
             shutil.copytree(source, copy / entry, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
         else:
@@ -140,3 +141,12 @@ def test_a_copy_outside_the_plan_runs_the_scenarios_on_its_snapshot_alone(tmp_pa
     fresh = decisions(json.loads(sorted((tmp_path / "fresh_out").glob("scenario_results_*.json"))[-1].read_text(encoding="utf-8")))
     here = decisions(run_scenarios_here(tmp_path / "plan_out"))
     assert fresh == here, "the copy outside the plan decides differently from the module in the plan"
+
+
+def test_the_pipeline_refuses_in_a_submitted_copy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A submitted repository carries no quantum-chemistry steps and no release networks: the pipeline says so before it starts."""
+    from m08 import paths, pipeline
+
+    monkeypatch.setenv(paths.MODE_ENV, "1")
+    with pytest.raises(SystemExit, match="plan's repository"):
+        pipeline.main(["--name", "benzene", "--smiles", "c1ccccc1", "--out", "unused"])

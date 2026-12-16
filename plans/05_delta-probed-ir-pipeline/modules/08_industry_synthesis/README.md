@@ -8,11 +8,11 @@
 
 The module has two parts.
 
-The first is a **request service**. A **request officer** (`m08/officer.py`) answers a request (molecule, target rung, budget, free text) with one of three outputs: a **certificate**; a **refusal that names the gate or the cap, the price of each missing step and the rung the budget does reach**; or a **run order**, which can start nothing until a deterministic gate has approved it. The officer reads the catalogue of the project's public Spectrum Atlas and nothing else. A ladder is on every output — listed · cheap level done · correction predicted · spectrum predicted · anchored · validated — and a rung not reached shows "—" and why. The worker behind a run order replays recorded run logs, so the officer spends no money and touches no machine; no live worker exists or is promised.
+The first is a **request service**. A **request officer** (`m08/officer.py`) answers a request (molecule, target rung, budget, free text) with one of three outputs: a **certificate**; a **refusal that names the gate or the cap, the price of each missing step and the rung the budget does reach**; or a **run order**, which can start nothing until a deterministic gate has approved it. The officer's list of molecules is the catalogue of the project's public Spectrum Atlas; beside it, it reads module 03's tolerances, the licence from module 05's evaluation records, the price table and the rule table. A ladder is on every output — listed · cheap level done · correction predicted · spectrum predicted · anchored · validated — and a rung not reached shows "—" and why. The worker behind a run order replays recorded run logs, so the officer spends no money and touches no machine; no live worker exists or is promised.
 
 The second is the **pipeline** the service points to (`m08/pipeline.py`, version 0.15): one molecule in, as a SMILES or an xyz file, and its corrected infrared spectrum out with a certificate, computed on a laptop. The two predicted rungs are empty in the catalogue because a catalogue record is the cheap level: the corrected spectrum is not stored per molecule, it is computed by the pipeline for the molecule asked for.
 
-Both parts are fixed programs. **No language model is called anywhere in this system**: the officer follows a decision list, the gate checks a rule table, and the pipeline runs six steps in order.
+Both parts are fixed programs. **No large language model is called anywhere in this system**: the officer follows a decision list, the gate checks a rule table, and the pipeline runs six steps in order. The one generative model the module touches is module 06's small SMILES model, which in the plan's repository draws the candidate of scenario S3.
 
 The notebook `notebook/integrated_system.ipynb` runs the scenarios' evidence end to end, draws the architecture and shows one stored pipeline run; `module_summary.pdf` is the reflective synthesis paper.
 
@@ -107,7 +107,7 @@ jupyter nbconvert --to notebook --execute notebook/integrated_system.ipynb --out
 python run_scenarios.py --no-candidate     # the scenarios again: S1–S4 and S8, and the cost check S7; S3 on a fixed candidate
 ```
 
-`--no-candidate` is needed there because the fresh candidate of S3 is drawn from module 06's trained model, whose weights are not in this repository. S5 (`--with-catalog`) rebuilds the website export and S6 needs the built site and a browser; both belong to the plan's repository, and S6's status is read from the record of its run (`out/s6_accessibility_2026-10-11.json`). The pipeline itself needs psi4, pyscf and the release networks' weights, which are in the plan's repository; the notebook shows a stored run of it. The tests in `tests/` check the module against the plan's own folders and run in the plan's repository.
+`--no-candidate` is needed there because the fresh candidate of S3 is drawn from module 06's trained model, whose weights are not in this repository. S5 (`--with-catalog`) rebuilds the website export and S6 needs the built site and a browser; both belong to the plan's repository, and S6's status is read from the record of its run (`out/s6_accessibility_2026-10-11.json`). The pipeline itself needs psi4, pyscf and the release networks' weights, which are in the plan's repository; in a submitted copy `python -m m08.pipeline` says so and stops, and the notebook shows a stored run of it. The tests in `tests/` check the module against the plan's own folders and run in the plan's repository.
 
 In the plan's repository (from `plans/05_delta-probed-ir-pipeline`):
 
@@ -124,7 +124,7 @@ cd modules/08_industry_synthesis && python -m m08.make_snapshot           # free
 
 Environment: Python 3.14. `requirements.txt` is the `pip freeze` of a fresh virtual environment in which the notebook and the scenarios ran from a copy of the submitted files in an empty folder.
 
-In the submitted repository everything the module reads or imports from outside its own folder lies under `snapshot/`, at the path it has in the plan's repository — data, records, the three measurement networks whose files the certificate names by hash, and the code of module 05 and of the plan's `probes/` that the module imports; `snapshot/MANIFEST.json` lists every file with its size, its sha256 and the plan commit it was frozen from.
+In the submitted repository everything the scenarios and the notebook read or import from outside the module's folder lies under `snapshot/`, at the path it has in the plan's repository — data, records, the three measurement networks whose files the certificate names by hash, and the code of module 05 and of the plan's `probes/` that the module imports; `snapshot/MANIFEST.json` lists every file with its size, its sha256 and the plan commit it was frozen from.
 
 ## Files
 
