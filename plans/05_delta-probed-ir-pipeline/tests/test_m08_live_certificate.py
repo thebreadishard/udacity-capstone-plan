@@ -313,3 +313,16 @@ def test_a_certificate_quotes_plan_files_by_their_plan_relative_path() -> None:
                                   {"path": "out/model.pt", "sha16": "def"}]
     assert entries[0]["path"] == str(inside)                    # the run's own record is left as it is
     assert paths.relative_to_plan(paths.PLAN / "probes" / "results_m1" / "run") == "probes/results_m1/run"
+
+
+def test_a_record_path_is_plan_relative_only_where_there_is_a_plan(tmp_path, monkeypatch) -> None:
+    """In a submitted copy the folder two levels up is no plan: a path there stays as it is instead of passing for plan-relative."""
+    from m08 import paths
+
+    assert paths.relative_to_plan(paths.SNAPSHOT / "probes" / "x.json") == "probes/x.json"
+    copy = tmp_path / "abc" / "m08copy"
+    monkeypatch.setattr(paths, "PLAN", tmp_path)
+    monkeypatch.setattr(paths, "SNAPSHOT", copy / "snapshot")
+    assert paths.relative_to_plan(copy / "out" / "benzene") == (copy / "out" / "benzene").as_posix()
+    (tmp_path / paths.PLAN_MARKER).write_text("", encoding="utf-8")
+    assert paths.relative_to_plan(copy / "out" / "benzene") == "abc/m08copy/out/benzene"
