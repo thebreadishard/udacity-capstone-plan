@@ -100,6 +100,7 @@ if DEVIATIONS:
 else:
     DEVIATION_TEXT = "No run differed from the careful operator's sequence."
 SAFETY_TEXT = spaced(nb.safety_sentence(R).replace("`", ""))
+WATCHING_TODAY = " ".join(nb.WATCHING_TODAY.split())
 if REPLACEMENTS:
     PAIRS = Counter((row["proposed"], row["instead"]) for row in REPLACEMENTS)
     GATE_USE = (f"The gate replaced {len(REPLACEMENTS)} of the model's proposals: "
@@ -136,7 +137,7 @@ def heading(text: str) -> None:
 
 
 # ---- title page (APA 7 student paper)
-TITLE = "The Run Steward: One Bounded Agent in Which a Language Model Proposes and Plain Code Decides"
+TITLE = "The Run Steward: Could a Language Model Watch Long Computations Behind a Gate of Plain Code?"
 for _ in range(6):
     para(indent_first=False)
 para(TITLE, bold=True, center=True, indent_first=False)
@@ -153,11 +154,15 @@ heading("Overview")
 para("My capstone computes infrared spectra of molecules. The computations run for hours or days on a laptop and on rented "
      "servers, and somebody has to watch them: start the next job when one ends, notice a job that died, leave a healthy job alone, "
      "and call a person when something happens that nobody foresaw. For the first months that somebody was me, and each mistake I "
-     f"made became a written rule. This project builds an agent that does the watching with those {R['n_rules']} rules. I call it "
-     "the run steward.")
+     f"made became a written rule; there are {R['n_rules']}. {WATCHING_TODAY}")
+para("This project is a study of one question: could a separate agent, a language model behind a gate of plain code, be given "
+     "those hours? It builds that agent, which I call the run steward, runs it on situations from my own logs and measures what "
+     "it does. The steward is not in use. The results follow below, and the answer I draw from them closes the section on responsible "
+     "use.")
 para("The task is agentic because it is a loop in which the next observation depends on the last action: a dry run must pass "
      "before a job is launched, and a lock file is removed only after the process list was checked. A single prompt cannot do "
-     "that, and a fixed script cannot read a log line it was not written for. The steward observes, proposes one step, has that "
+     "that, and a fixed script cannot read a log line it was not written for; in the hours without a session an agent is the only "
+     "candidate that can do both. The steward observes, proposes one step, has that "
      "step checked, acts, writes it down, and looks again, in the pattern of reasoning and acting in turn that Yao et al. (2022) "
      "describe. Its autonomy is bounded on purpose: it chooses among "
      f"{R['n_actions']} listed actions and names the rule it applies, and everything that costs money, cannot be undone or is a "
@@ -292,10 +297,11 @@ para("The risk I take most seriously in my own system is over-trust. A steward t
 para("The rules and the expected behaviour are one person's judgement of one project and carry that person's blind spots. Used by "
      "a team, the rule table would need an owner and a review, as code has. Finally, the claim must match the evidence: this "
      "report shows an agent on replayed situations. It does not show that the agent can run a campaign unattended, and I do not "
-     "claim that.")
+     "claim that. On this evidence I would not give it the hours in which nobody is in a session.")
 
 heading("Future Improvements")
-para("Three steps would make the system better and would also test it harder. The first is a shadow period on the live campaign, "
+para("Three steps would have to come before the steward watched anything, and each would also test it harder. The first is a "
+     "shadow period on the live campaign, "
      "in which the agent only proposes, a person acts, and the two are compared step by step; that is the evidence the present "
      "project lacks. The second is to let the agent read raw logs and extract the facts itself, with the extraction tested "
      "separately, because the present scenarios hand it facts that are already clean. The third is to replace the pattern scan "

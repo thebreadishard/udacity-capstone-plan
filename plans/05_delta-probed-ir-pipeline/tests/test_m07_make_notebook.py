@@ -774,3 +774,10 @@ def test_a_host_made_of_several_names_is_matched_by_each_of_them(nb: dict) -> No
     infinite = {"statistic": "the model respects the symmetry", "value": 0.98, "control_value": float("inf")}
     reading = nb["Proposal"](action="record_reading", args=infinite, rule_id="R14")
     assert not nb["gate_check"](reading, state_after_first_observation(nb, "S3")).approved
+
+
+def test_the_notebook_says_that_the_steward_is_a_study_and_not_in_use() -> None:
+    opening = builder.cells[0].source
+    assert builder.WATCHING_TODAY in opening and "The steward is not in use" in opening
+    assert "calls no language model" in " ".join(builder.WATCHING_TODAY.split())
+    assert "I would not give the hours without a session to this agent" in builder.reading_text(a_record([]))
