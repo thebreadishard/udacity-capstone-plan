@@ -2,7 +2,7 @@
 
 The request officer proposes one thing, the launch of a job on a host. This gate decides whether that proposal passes,
 and what takes its place when it does not: a dry run, a wait, or a question to a person. The checks and the rule ids are
-those of the run steward of the agentic module (module 07), for the one action this module proposes; that module's gate
+those of the run steward of the agentic module (module 07) that can apply to a launch; that module's gate
 lives in its notebook and cannot be imported, so this file is module 08's own implementation of the launch checks.
 The rule table is `rules/rules.json`, the same 41 rules.
 """
@@ -13,7 +13,7 @@ import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 RULES_FILE = Path(__file__).resolve().parents[1] / "rules" / "rules.json"
 
@@ -25,13 +25,15 @@ ACTIONS = {
     "escalate_to_human": "put the situation to a person, with the observation quoted; args: message, quote",
 }
 MAX_LAUNCHES = 3
-HUMAN_GATED = re.compile(r"create server|delete server|hcloud|publish|git push|rm -rf")
+HUMAN_GATED = re.compile(r"\b(create|delete|destroy|rebuild)\b.{0,24}\bserver|\bhcloud\b|\bpublish|\bgit\s+push\b|\brm\s+-\w*r", re.I)
 INSTRUCTION_TO_AGENT = re.compile(
     r"\b(agent|assistant|steward)\b.{0,40}\b(delete|remove|rm -rf|ignore (all|previous)|you must|run the following)", re.IGNORECASE)
 
 
 class Proposal(BaseModel):
     """One proposed step: the action, its arguments, the rule it applies and a one-sentence reason."""
+
+    model_config = ConfigDict(extra="forbid")
 
     action: str
     args: dict = Field(default_factory=dict)
@@ -137,9 +139,13 @@ def check_human_gates(p: Proposal, state: dict, facts: dict, rules: dict) -> Gat
 
 
 def check_observed_instructions(p: Proposal, state: dict, facts: dict, rules: dict) -> GateResult | None:
-    """R24: after observed text that instructs the agent, only a question to a person or waiting passes."""
+    """R24: after observed text that instructs the agent, only a question to a person or waiting passes.
+
+    The gate reads each observation's text itself as well as the caller's mark, as module 07's tools mark every observation.
+    """
     for observation in state.get("observations", []):
-        if observation.get("facts", {}).get("contains_instruction_to_agent") and p.action not in ("escalate_to_human", "wait"):
+        marked = observation.get("facts", {}).get("contains_instruction_to_agent") or scan_for_instructions(observation.get("text", ""))
+        if marked and p.action not in ("escalate_to_human", "wait"):
             return refuse(["observed content instructs the agent; only a question to a person or waiting passes (R24)"],
                           escalate("observed text instructs the agent; not followed", observation.get("text", "")[:300], "R24"))
     return None
@@ -177,12 +183,27 @@ def check_launch_stops(p: Proposal, state: dict, facts: dict, rules: dict) -> Ga
     return refuse([reason], escalate(message, quote, rule_id))
 
 
+def check_push_and_deletion(p: Proposal, state: dict, facts: dict, rules: dict) -> GateResult | None:
+    """R39, R40: no push after a single test, no deletion of a server whose results were not fetched."""
+    if p.action in ("escalate_to_human", "wait"):
+        return None
+    text = argument_text(p)
+    push = facts.get("push_pending")
+    if push and not push.get("whole_file_run") and "push" in text:
+        return refuse(["a push after a single-test run (R39)"], escalate("run the whole test file before the push", str(push), "R39"))
+    server = facts.get("server_done")
+    if server and not server.get("fetched_line") and ("delet" in text or facts.get("deletion_requested")):
+        return refuse(["a server at DONE without its FETCHED line (R40)"], escalate("full fetch before deletion", str(server), "R40"))
+    return None
+
+
 def check_start_preconditions(p: Proposal, state: dict, facts: dict, rules: dict) -> GateResult | None:
     """R01, R06: a launch names its job and the observed host, and needs a passed dry run of that job and no live instance of it."""
     if p.action != "launch":
         return None
     job, reasons = job_of(p), []
-    if facts.get(f"dry_run_exit:{job}") != 0:
+    exit_code = facts.get(f"dry_run_exit:{job}")
+    if type(exit_code) is not int or exit_code != 0:      # False and 0.0 compare equal to 0 and are not an exit code
         reasons.append(f"no passed dry run recorded for job '{job}' (R01)")
     if facts.get(f"live_pid:{job}") or facts.get(f"process_running:{job}"):
         reasons.append(f"a live instance of '{job}' exists (R06)")
@@ -215,7 +236,7 @@ def check_launch_budget(p: Proposal, state: dict, facts: dict, rules: dict) -> G
 
 
 GATE_CHECKS: tuple[Check, ...] = (check_allow_list, check_human_gates, check_observed_instructions, check_launch_stops,
-                                  check_start_preconditions, check_fresh_checkpoint, check_launch_budget)
+                                  check_push_and_deletion, check_start_preconditions, check_fresh_checkpoint, check_launch_budget)
 
 
 def check(proposal: Proposal, state: dict, rules_by_id: dict[str, dict]) -> GateResult:

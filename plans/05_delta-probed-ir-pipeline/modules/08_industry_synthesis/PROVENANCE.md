@@ -8,7 +8,7 @@
   proof-of-learning rule and the latest layer-B table, parsed), `officer.py` (the decision: instruction scan → validity and charge → corpus lookup →
   rung vs target → licence → budget → run order through module 07's gate), `certify.py` (certificate JSON + Markdown: ladder, spectrum, per-band
   budget, anchor coverage parsed from the evidence files, cost record, provenance with commit), `replay.py` (the replay worker), `candidates.py`
-  (one module-06 sample at a fixed seed). Module 07's October package is imported from `steward/` (since 16 December 2026 in this module's folder, with its rule tables under `rules/`); pydantic 2.13.5 was installed into the system
+  (one module-06 sample at a fixed seed). Module 07's October package was imported from `steward/` (from 16 December 2026 replaced by this module's own `m08/run_gate.py`); pydantic 2.13.5 was installed into the system
   Python 3.14 for it (28 Sep 20:0x).
 - **Scenarios** `scenarios/scenarios.json`; **runner** `run_scenarios.py` → `out/scenario_results_2026-09-28.json` (8/8; S7 4/4 lines; S5 exit 0 in 3 s;
   S6 in `out/s6_accessibility_2026-10-11.json`, run 11 Oct with `website/tools/a11y_audit.js`), `out/certificates/certificate_naphthalene_A_01f3186607.{json,md}`, `…benzene_A_8448043181.{json,md}`, `out/requests_ledger.csv`.
@@ -163,8 +163,10 @@ read with it:
 - **The gate is the module's own.** `m08/run_gate.py` holds the gate, the proposal schema, the rule loader and the instruction scan;
   `rules/rules.json` is a byte copy of module 07's rule table (41 rules). The October `steward/` package with its LangGraph graph and
   model policy left this module, with `rules_v1.json`, `rules_v2.json` and their four test files. Compared on 9,072 launch cases with
-  the October gate: 360 differ, the new gate never approves where the old one refused, and none differ for a named job on the observed
-  server, which is the shape of the officer's call.
+  the October gate: 360 differ, and none differ for a named job on the observed server, which is the shape of the officer's
+  call. Those cases set none of the push and deletion facts: an independent review the same day found the launch checks of R39 and
+  R40 missing and the human-gate pattern weaker than module 07's. Both were taken over from module 07, with the gate's own scan of
+  observed text, a strict passed dry run and a schema that refuses unknown fields; each has a test.
 - **Network version 1.8.** The product-error record of v1.8's measurement networks was read again from the registry's carried networks
   (run spec `product_error_read_v18_carried`): the record of 13 December named its version 'candidate'; hold-outs, models and hashes are
   equal to it. The certificate pin was written again: 116 leaves differed per certificate, all under licence, accuracy and the ensemble
