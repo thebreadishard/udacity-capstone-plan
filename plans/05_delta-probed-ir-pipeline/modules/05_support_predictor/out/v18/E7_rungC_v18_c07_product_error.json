@@ -1,7 +1,7 @@
 {
  "kind": "product error read",
  "network": "ΔH-network",
- "network_version": "candidate (read with --models; not a carried version)",
+ "network_version": "1.8",
  "network_kind": "measurement",
  "models": [
   "E7_rungC_v18_c07_model_n1196_seed0.pt",
@@ -21,9 +21,12 @@
   ]
  },
  "sets_from": [
-  "eval_v18_seed0.json",
-  "eval_v18_seed1.json",
-  "eval_v18_seed2.json"
+  "E7_rungC_v18_c07_eval_v18_seed0.json",
+  "E7_rungC_v18_c07_eval_v18_seed1.json",
+  "E7_rungC_v18_c07_eval_v18_seed2.json",
+  "E7_rungC_v18_c07_a8read_seed0.json",
+  "E7_rungC_v18_c07_a8read_seed1.json",
+  "E7_rungC_v18_c07_a8read_seed2.json"
  ],
  "line_cm": 3.0,
  "definitions": {
@@ -650,18 +653,18 @@
  },
  "data_root": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor",
  "provenance": {
-  "timestamp_utc": "2026-12-13 20:01:07",
+  "timestamp_utc": "2026-12-16 10:08:41",
   "host": "Asus18",
   "python": "3.14.6",
   "numpy": "2.5.1",
-  "command": "product_error_read.py --threads 2 --out out/v18/E7_rungC_v18_c07_product_error.json --models out/v18/E7_rungC_v18_c07_model_n1196_seed0.pt out/v18/E7_rungC_v18_c07_model_n1196_seed1.pt out/v18/E7_rungC_v18_c07_model_n1196_seed2.pt --records out/v18/eval_v18_seed0.json out/v18/eval_v18_seed1.json out/v18/eval_v18_seed2.json",
-  "commit": "20caf360584a46a30557477a3f8bd4a76b2e21bd",
+  "command": "product_error_read.py --threads 2",
+  "commit": "4f9b7e073674efc0484fb8c8fa3dbbf18977b003",
   "dirty": "yes"
  },
  "run": {
-  "started": "2026-12-13 20:58:31",
-  "ended": "2026-12-13 21:01:07",
-  "seconds": 156.1,
+  "started": "2026-12-16 11:07:01",
+  "ended": "2026-12-16 11:08:41",
+  "seconds": 99.5,
   "peak_memory_gb": 0.42,
   "threads": 2
  }
