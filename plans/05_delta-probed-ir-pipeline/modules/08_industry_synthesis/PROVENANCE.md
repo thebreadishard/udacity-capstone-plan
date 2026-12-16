@@ -177,3 +177,12 @@ read with it:
   sentences that placed new coupled-cluster work after July 2027 are gone: decision 69 of 1 December replaced that order.
 - **References checked** against Crossref and the publisher's PDF: Ricca et al. carries its full title and issue, and Shavit et al.
   the address of the paper itself (the old address returned 404).
+- **Standalone (the standalone plan's row 12, option (a)).** A first trial in an empty folder failed at `import model_registry`: the
+  module imports code of module 05, `probes/` and `src/` that a submitted repository does not hold. Now `m08/make_snapshot.py` records
+  the source of every module the scenarios import (an import from a cached .pyc never opens the source, so the audit hook alone missed
+  them), `m08/pipeline.py` puts those folders on the path through `paths.resolve`, and module 05's folder is resolved the same way, so
+  the evaluation records are found in the snapshot. Snapshot: 65 files, 15.5 MB (35 of them code). Trial of 16 December: the files
+  `SUBMISSION.txt` lists copied to an empty folder, a fresh virtual environment (Python 3.14; `requirements.txt` is its `pip freeze`,
+  73 packages): the notebook executed and `run_scenarios.py --no-candidate` gave 8 of 8 with S7 6 of 6. A test repeats that copy in a
+  new Python process and compares its decisions with the plan's (`tests/test_m08_snapshot_mode.py`). The module's tests themselves read
+  the plan's folders and run in the plan's repository; the README says so.

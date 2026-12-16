@@ -12,6 +12,9 @@ It builds a snapshot and runs the scenarios twice, in about twelve seconds, so i
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -102,3 +105,38 @@ def test_the_output_folder_does_not_change_what_the_snapshot_records(tmp_path: P
     assert with_option.plan == by_default_plan
     assert with_option.repo == by_default_repo
     assert by_default_plan, "the recorder saw no plan file: the comparison would hold vacuously"
+
+
+def submitted_entries() -> list[str]:
+    """The paths SUBMISSION.txt lists, without its comments and its `run:` lines."""
+    lines = (MODULE / "SUBMISSION.txt").read_text(encoding="utf-8").splitlines()
+    return [line.strip() for line in lines if line.strip() and not line.startswith(("#", "run:"))]
+
+
+def test_a_copy_outside_the_plan_runs_the_scenarios_on_its_snapshot_alone(tmp_path: Path) -> None:
+    """The real path of a submitted repository: the listed files in a folder with no plan around it, and a new Python process.
+
+    Inside the plan the code of module 05 and of probes/ is always importable, so only a copy outside it shows whether the snapshot
+    holds the code the module imports."""
+    from m08.make_snapshot import main as build
+
+    copy = tmp_path / "fresh" / "clone" / "repo"       # two parents up there is no TASKS.md: the copy reads its snapshot
+    assert build(["--snapshot", str(copy / "snapshot"), "--out", str(tmp_path / "build_out")]) == 0
+    assert (copy / "snapshot" / "modules" / "05_support_predictor" / "m05" / "model_registry.py").is_file(), \
+        "the snapshot holds no imported code: a cached import was not recorded"
+    for entry in submitted_entries():
+        source = MODULE / entry
+        if entry.rstrip("/") == "snapshot" or not source.exists():
+            continue                                    # the snapshot is the one just built; a file the build makes later is not needed here
+        if source.is_dir():
+            shutil.copytree(source, copy / entry, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+        else:
+            (copy / entry).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, copy / entry)
+    environment = {key: value for key, value in os.environ.items() if key not in (paths.MODE_ENV, "PYTHONPATH")}
+    run = subprocess.run([sys.executable, "run_scenarios.py", "--no-candidate", "--out", str(tmp_path / "fresh_out")], cwd=copy,
+                         env=environment | {"PYTHONUTF8": "1"}, capture_output=True, text=True, encoding="utf-8", timeout=600, check=False)
+    assert run.returncode == 0, run.stdout[-1500:] + run.stderr[-3000:]
+    fresh = decisions(json.loads(sorted((tmp_path / "fresh_out").glob("scenario_results_*.json"))[-1].read_text(encoding="utf-8")))
+    here = decisions(run_scenarios_here(tmp_path / "plan_out"))
+    assert fresh == here, "the copy outside the plan decides differently from the module in the plan"

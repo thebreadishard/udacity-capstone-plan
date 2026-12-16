@@ -105,10 +105,9 @@ In the submitted repository. It reads its frozen `snapshot/`; no other folder is
 pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute notebook/integrated_system.ipynb --output executed.ipynb   # the notebook, from stored records
 python run_scenarios.py --no-candidate     # the scenarios again: S1–S4 and S8, and the cost check S7; S3 on a fixed candidate
-python -m pytest tests -q                  # the module's tests
 ```
 
-`--no-candidate` is needed there because the fresh candidate of S3 is drawn from module 06's trained model, whose weights are not in this repository. S5 (`--with-catalog`) rebuilds the website export and S6 needs the built site and a browser; both belong to the plan's repository, and S6's status is read from the record of its run (`out/s6_accessibility_2026-10-11.json`). The pipeline itself needs psi4, pyscf and the networks' weights, which are in the plan's repository; the notebook shows a stored run of it.
+`--no-candidate` is needed there because the fresh candidate of S3 is drawn from module 06's trained model, whose weights are not in this repository. S5 (`--with-catalog`) rebuilds the website export and S6 needs the built site and a browser; both belong to the plan's repository, and S6's status is read from the record of its run (`out/s6_accessibility_2026-10-11.json`). The pipeline itself needs psi4, pyscf and the release networks' weights, which are in the plan's repository; the notebook shows a stored run of it. The tests in `tests/` check the module against the plan's own folders and run in the plan's repository.
 
 In the plan's repository (from `plans/05_delta-probed-ir-pipeline`):
 
@@ -123,9 +122,9 @@ python modules/08_industry_synthesis/make_summary.py                      # the 
 cd modules/08_industry_synthesis && python -m m08.make_snapshot           # freezes what the scenarios and the notebook read into snapshot/
 ```
 
-Environment: Python 3.14 with torch, rdkit, pydantic and nbclient (`requirements.txt` is its `pip freeze`).
+Environment: Python 3.14. `requirements.txt` is the `pip freeze` of a fresh virtual environment in which the notebook and the scenarios ran from a copy of the submitted files in an empty folder.
 
-In the submitted repository everything the module reads from outside its own folder lies under `snapshot/`, at the path it has in the plan's repository; `snapshot/MANIFEST.json` lists every file with its size, its sha256 and the plan commit it was frozen from.
+In the submitted repository everything the module reads or imports from outside its own folder lies under `snapshot/`, at the path it has in the plan's repository — data, records, the three measurement networks whose files the certificate names by hash, and the code of module 05 and of the plan's `probes/` that the module imports; `snapshot/MANIFEST.json` lists every file with its size, its sha256 and the plan commit it was frozen from.
 
 ## Files
 
@@ -135,7 +134,7 @@ In the submitted repository everything the module reads from outside its own fol
 - `m08/` — the code. The service: `officer.py` (the decision), `run_gate.py` (the gate a run order must pass), `certify.py` (the catalogue certificate), `licence.py` and `accuracy.py` (the licence and the measured error, read from the network's records), `prices.py` (the measured price table), `catalog.py`, `replay.py`, `candidates.py`, `spectrum.py`, `stored_run.py`. The pipeline: `pipeline.py`, `live_certificate.py`, `own_spread.py`, `domain.py`, `molecule.py`, `seen.py` and the modules they import.
 - `rules/rules.json` — the rule table the gate reads (module 07's, 41 rules).
 - `scenarios/` — the pre-registered scenarios with their dated amendments; `run_scenarios.py` — the runner; `out/` — its records: the results, the certificates, the request ledger and the record of S6.
-- `tests/` — the module's tests.
+- `tests/` — the module's tests (they run in the plan's repository).
 - `snapshot/` — the frozen files the module reads from the rest of the project, with `MANIFEST.json`.
 - `PRE_REGISTRATION.md` (the frozen scenarios and pass lines with their outcome) · `PROVENANCE.md` (the dated record of how the module was built) · `DESIGN_2026-09-27.md` (the first design; its live worker, sign-in and hosting were not built).
 - `requirements.txt` · `SUBMISSION.txt` (what this repository holds).

@@ -65,14 +65,18 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import domain as DOMAIN
 from . import molecule as M
+from . import paths
 from . import reuse as R
 from .catalog import PLAN, Catalog
 from .progress import Progress
 from .spectrum import cheap_apt, series
 
-M05 = PLAN / "modules" / "05_support_predictor"
-for _p in (M05 / "m05", M05 / "corpus", PLAN / "probes", PLAN / "src"):
-    sys.path.insert(0, str(_p))
+M05 = paths.resolve("modules/05_support_predictor", must_exist=False)   # module 05: live in the plan, its copy in a submitted snapshot
+# the code imported from outside this module's folder: the live folders in the plan repository, their copies under snapshot/ in a
+# submitted one (m08/make_snapshot.py copies the source of every module the scenarios import)
+CODE_FOLDERS = ("modules/05_support_predictor/m05", "modules/05_support_predictor/corpus", "probes", "src")
+for _p in CODE_FOLDERS:
+    sys.path.insert(0, str(paths.resolve(_p)))
 import model_registry as MR  # noqa: E402  (module 05's code is not a package)
 import molecular_symmetry as MS  # noqa: E402
 import network_kind as NK  # noqa: E402
