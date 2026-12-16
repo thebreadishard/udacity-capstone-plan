@@ -47,6 +47,7 @@ import torch
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 from m08 import accuracy as A  # noqa: E402  module 08 puts module 05's code and probes/ on the path
+from m08 import paths  # noqa: E402
 from m08 import pipeline as P  # noqa: E402
 
 # isort: split
@@ -413,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
               "model_sha16": {m.name: P.sha16(m) for m in models}, "labels": {"kind": "analytic", "files": list(LABELS)},
               "sets_from": sources, "line_cm": A.LICENCE_LINE_CM, "definitions": DEFINITIONS,
               "bootstrap": {"seed": BOOTSTRAP_SEED, "draws": BOOTSTRAP_DRAWS, "unit": "molecule"}, "holdouts": holdouts, "checks": checks,
-              "data_root": str(cfg.m05), "provenance": P.provenance(),
+              "data_root": paths.relative_to_plan(cfg.m05.resolve()), "provenance": P.provenance(),
               "run": {"started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)), "ended": time.strftime("%Y-%m-%d %H:%M:%S"),
                       "seconds": round(time.time() - started, 1), "peak_memory_gb": round(peak_memory_gb(), 2), "threads": cfg.threads}}
     write_record(out, record)

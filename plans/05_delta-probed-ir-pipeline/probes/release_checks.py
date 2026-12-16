@@ -52,7 +52,8 @@ import torch
 
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-from m08 import pipeline as P  # noqa: E402  module 08 puts module 05's code and probes/ on the path
+from m08 import paths  # noqa: E402  module 08 puts module 05's code and probes/ on the path
+from m08 import pipeline as P  # noqa: E402
 
 # isort: split
 import holdout_twins as HT  # noqa: E402
@@ -500,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
               **{kind: [n.path.name for n in nets] for kind, nets in ((NK.RELEASE, cfg.release), (NK.MEASUREMENT, cfg.measurement))},
               "model_sha16": {n.path.name: P.sha16(n.path) for n in (*cfg.release, *cfg.measurement)},
               "checks": {c.name: {k: v for k, v in asdict(c).items() if k != "name"} for c in checks}, "definitions": DEFINITIONS,
-              "data_root": str(cfg.molecules), "provenance": P.provenance(),
+              "data_root": paths.relative_to_plan(cfg.molecules.resolve()), "provenance": P.provenance(),
               "run": {"seconds": round(time.time() - started, 1), "peak_memory_gb": round(PE.peak_memory_gb(), 2), "threads": cfg.threads}}
     write_record(cfg.out, record)
     for line in refusals:

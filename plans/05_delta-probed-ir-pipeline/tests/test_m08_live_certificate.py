@@ -301,3 +301,15 @@ def test_the_cation_clause_says_the_cation_layer_was_left_out():
     text = S.TEXT["cation_trained"]
     assert "training without the cation layer (about 50 cations, benzene's among them)" in text and "from 5.4 to 1.5" in text
     assert "training on benzene's cation raised" not in text
+
+
+def test_a_certificate_quotes_plan_files_by_their_plan_relative_path() -> None:
+    """A published record names no folder of the machine it ran on (TASKS 421); a path outside the plan stays as it was."""
+    from m08 import paths
+
+    inside = paths.PLAN / "modules" / "05_support_predictor" / "out" / "v18" / "model.pt"
+    entries = [{"path": str(inside), "sha16": "abc"}, {"path": "out/model.pt", "sha16": "def"}]
+    assert LC.quoted(entries) == [{"path": "modules/05_support_predictor/out/v18/model.pt", "sha16": "abc"},
+                                  {"path": "out/model.pt", "sha16": "def"}]
+    assert entries[0]["path"] == str(inside)                    # the run's own record is left as it is
+    assert paths.relative_to_plan(paths.PLAN / "probes" / "results_m1" / "run") == "probes/results_m1/run"
