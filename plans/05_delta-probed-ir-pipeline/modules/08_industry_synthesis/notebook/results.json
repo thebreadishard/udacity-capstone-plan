@@ -1,5 +1,5 @@
 {
- "date": "2026-12-16 11:14",
+ "date": "2026-12-16 11:28",
  "catalogue": {
   "n": 14258,
   "built_utc": "2026-12-16T10:14:08Z",
@@ -620,13 +620,13 @@
   }
  },
  "pipeline_run": {
-  "folder": "probes/results_m1/pipeline_benzene_anharmonic_v3_2026-11-19/benzene",
+  "folder": "probes/results_m1/pipeline_benzene_v18_release_2026-12-16/benzene",
   "molecule": "benzene",
-  "date": "2026-11-19 19:47",
-  "pipeline_version": "0.14",
-  "network_version": "1.4",
+  "date": "2026-12-16 11:24",
+  "pipeline_version": "0.15",
+  "network_version": "1.8",
   "network_kind": "release",
-  "trained_on_molecules": 1132,
+  "trained_on_molecules": 1253,
   "seen": {
    "role": "release_trained",
    "ids": [
@@ -636,7 +636,7 @@
   },
   "n_bands": 30,
   "n_licensed": 30,
-  "has_own_spread": false,
+  "has_own_spread": true,
   "anharmonic": {
    "status": "applied",
    "model": "x2*",

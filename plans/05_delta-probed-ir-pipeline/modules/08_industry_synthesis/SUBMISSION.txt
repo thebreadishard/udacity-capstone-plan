@@ -7,7 +7,7 @@
 #   rules/                                the rule table of module 07 (41 rules), which m08/run_gate.py reads
 README.md
 requirements.txt
-Reflective_Synthesis_Paper.pdf
+module_summary.pdf
 SUBMISSION.txt
 PRE_REGISTRATION.md
 PROVENANCE.md

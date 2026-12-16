@@ -157,3 +157,23 @@ read with it:
 
 - **Run.** `python run_scenarios.py --with-catalog --submitted` through the run door after merge f1ec732e, record of 2026-11-20 10:47: 8 of 8 request cases, S5 exit 0 with no problems on 14,258 molecules; S3 at its amended budget of €2.
 - **Rebuilt** on that record: notebook, `results.json`, paper (1,945 body words); the certificates and the request ledger in `out/` are this run's. 125 tests pass (module 08's and the price script's).
+
+## 16 December 2026 — the module's own gate, network version 1.8, one report file (TASKS 418, 419)
+
+- **The gate is the module's own.** `m08/run_gate.py` holds the gate, the proposal schema, the rule loader and the instruction scan;
+  `rules/rules.json` is a byte copy of module 07's rule table (41 rules). The October `steward/` package with its LangGraph graph and
+  model policy left this module, with `rules_v1.json`, `rules_v2.json` and their four test files. Compared on 9,072 launch cases with
+  the October gate: 360 differ, the new gate never approves where the old one refused, and none differ for a named job on the observed
+  server, which is the shape of the officer's call.
+- **Network version 1.8.** The product-error record of v1.8's measurement networks was read again from the registry's carried networks
+  (run spec `product_error_read_v18_carried`): the record of 13 December named its version 'candidate'; hold-outs, models and hashes are
+  equal to it. The certificate pin was written again: 116 leaves differed per certificate, all under licence, accuracy and the ensemble
+  notes. Scenarios run again with `--with-catalog --submitted`: 8 of 8 requests, S7 6 of 6 cost lines, S5 no problems on 14,258 molecules.
+- **The stored run** is benzene on v1.8's release networks, pipeline 0.15 (run spec `benzene_v18_release_2026-12-16`): 28 of 30 bands
+  stepped, the force field 491.7 s, and the record carries the own-spread measurement. The run of 19 November (v1.4, pipeline 0.14) stays
+  in the plan's repository.
+- **Text.** README, notebook text and paper rewritten as one account without dated asides. The paper is `module_summary.pdf`: the
+  rubric's six sections, an architecture figure the notebook draws (`notebook/figures/architecture.png`), 1,967 body words. The
+  sentences that placed new coupled-cluster work after July 2027 are gone: decision 69 of 1 December replaced that order.
+- **References checked** against Crossref and the publisher's PDF: Ricca et al. carries its full title and issue, and Shavit et al.
+  the address of the paper itself (the old address returned 404).

@@ -1,5 +1,5 @@
 """Module 08 tests (no network, no machine): the price table is sourced and arithmetic; the officer answers the pre-registered scenarios as
-registered; a run order never passes module 07's gate without a dry run; the certificate carries a source for every number and resolves its
+registered; a run order never passes the run gate without a dry run; the certificate carries a source for every number and resolves its
 evidence; the replay worker touches no machine. Run: python -m pytest modules/08_industry_synthesis/tests -q"""
 import json
 import re
