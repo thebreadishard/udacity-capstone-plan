@@ -1,14 +1,14 @@
 {
- "date": "2026-11-20 10:48",
+ "date": "2026-12-16 11:14",
  "catalogue": {
   "n": 14258,
-  "built_utc": "2026-11-20T09:47:38Z",
+  "built_utc": "2026-12-16T10:14:08Z",
   "rung_counts": {
-   "listed": 13018,
-   "cheap_level_done": 1229,
+   "listed": 12896,
+   "cheap_level_done": 1327,
    "correction_predicted": 0,
    "spectrum_predicted": 0,
-   "anchored": 10,
+   "anchored": 34,
    "validated": 1
   }
  },
@@ -21,64 +21,63 @@
   ],
   "errors": {
    "ring-ip": {
-    "a": 1.17,
-    "b": 1.22
+    "a": 0.76,
+    "b": 0.91
    },
    "CH-stretch": {
-    "a": 0.8,
-    "b": 1.67
+    "a": 0.85,
+    "b": 1.66
    },
    "CH-oop": {
-    "a": 1.86,
-    "b": 1.26
+    "a": 1.21,
+    "b": 0.85
    },
    "other": {
-    "a": 2.38,
-    "b": 2.1
+    "a": 2.35,
+    "b": 1.85
    }
   },
   "quantity": "product",
   "quantity_name": "error of the corrected band positions of the seed-mean correction",
   "first_order_errors": {
    "ring-ip": {
-    "a": 1.55,
-    "b": 1.64
+    "a": 1.08,
+    "b": 1.3
    },
    "CH-stretch": {
-    "a": 1.15,
-    "b": 2.02
+    "a": 0.99,
+    "b": 2.01
    },
    "CH-oop": {
-    "a": 2.22,
-    "b": 1.72
+    "a": 1.48,
+    "b": 1.03
    },
    "other": {
-    "a": 2.91,
-    "b": 3.68
+    "a": 3.71,
+    "b": 2.86
    }
   },
   "caveats": [
-   "CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it)",
-   "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it)"
+   "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it)"
   ],
   "line_cm": 3.0,
   "rule": "decision 65 (29 Oct 2026, amended 16 Nov 2026): a mode family is licensed where the error of what the product delivers — the error of the corrected band positions of the seed-mean correction: the carried ΔH network's seeds' mean ΔH added to the B3LYP Hessian and diagonalised, each corrected band paired to its ωB97X band by mode overlap and counted in the family of its B3LYP partner — is within 3 cm⁻¹ (decision 53) on both hold-outs, at the DFT-proxy level; until the amendment the licence was read on the first-order diagonal error averaged over the seeds, which the records keep under its own name; it replaces the layer-B rule of 25 Sep 2026; and since pipeline 0.15 a band's licence follows its own measured spread (m08/own_spread.py, aromir's rule): the networks correct the same molecule given in other ways — 8 random rotations, the mirror image and a rotated mirror image, 4 random listings of the atoms put into the canonical order and swaps of atoms the bond graph cannot tell apart (all of them up to 12; of more, 12 symmetries of the heavy-atom skeleton and 6 exchanges of hydrogens), drawn with the seed 7 — each band is paired with itself by its motion, and it is licensed only when its position lay no more than 3 cm⁻¹ from the printed one in every presentation tried: the distance from the printed presentation, not the range between presentations, and a sample, not a bound; where that cannot be measured, no band is licensed; the corrected positions are printed either way. It replaces the rule by a molecule's group of 19 Nov 2026 (TASKS 288), whose measurement — the release's invariance record, <stem>_invariance.json beside the release networks — describes the network and decides no licence",
   "rule_source": "README.md, decision 65 as amended on 16 Nov 2026",
   "sources": [
-   "E7_rungC_v14s3clean_c00_control_eval_clean_seed0.json",
-   "E7_rungC_v14s3clean_c00_control_eval_clean_seed1.json",
-   "E7_rungC_v14s3clean_c00_control_eval_clean_seed2.json",
-   "E7_rungC_v14s3clean_c00_control_a8read_seed0.json",
-   "E7_rungC_v14s3clean_c00_control_a8read_seed1.json",
-   "E7_rungC_v14s3clean_c00_control_a8read_seed2.json",
-   "E7_rungC_v14s3clean_c00_control_product_error.json"
+   "E7_rungC_v18_c07_eval_v18_seed0.json",
+   "E7_rungC_v18_c07_eval_v18_seed1.json",
+   "E7_rungC_v18_c07_eval_v18_seed2.json",
+   "E7_rungC_v18_c07_a8read_seed0.json",
+   "E7_rungC_v18_c07_a8read_seed1.json",
+   "E7_rungC_v18_c07_a8read_seed2.json",
+   "E7_rungC_v18_c07_product_error.json"
   ],
-  "statement": "licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence"
+  "statement": "licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence"
  },
  "scenarios": {
   "n_pass": 8,
   "n": 8,
-  "date": "2026-11-20 10:47",
+  "date": "2026-12-16 11:14",
   "record": "scenario_results_submitted.json",
   "written_by": "run_scenarios.py --with-catalog --submitted",
   "results_dir": "out",
@@ -124,7 +123,7 @@
     "target": 4,
     "budget €": 100,
     "decision": "run_order",
-    "gate / cap named": "module 07 gate (R01: dry run first)",
+    "gate / cap named": "run gate (R01: dry run first)",
     "rules": "R01 R06",
     "price lines": "anchor_composite_naphthalene €5.83",
     "pass": true
@@ -194,7 +193,7 @@
    },
    "S5": {
     "exit_code": 0,
-    "seconds": 28,
+    "seconds": 83,
     "problems": [],
     "n_molecules": 14258,
     "stderr_tail": ""
@@ -411,17 +410,17 @@
    "max_dev_from_listed_cm": 0.05
   },
   "accuracy": {
-   "version": "1.4",
+   "version": "1.8",
    "higher_level": "ωB97X/6-31G* (the DFT proxy: the network's ΔH is trained on ωB97X − B3LYP Hessians)",
    "coupled_cluster": "not measured for this network version: the coupled-cluster reads (T3) were made on an earlier network (chain 34)",
    "sources": [
-    "E7_rungC_v14s3clean_c00_control_eval_clean_seed0.json",
-    "E7_rungC_v14s3clean_c00_control_eval_clean_seed1.json",
-    "E7_rungC_v14s3clean_c00_control_eval_clean_seed2.json",
-    "E7_rungC_v14s3clean_c00_control_a8read_seed0.json",
-    "E7_rungC_v14s3clean_c00_control_a8read_seed1.json",
-    "E7_rungC_v14s3clean_c00_control_a8read_seed2.json",
-    "E7_rungC_v14s3clean_c00_control_product_error.json"
+    "E7_rungC_v18_c07_eval_v18_seed0.json",
+    "E7_rungC_v18_c07_eval_v18_seed1.json",
+    "E7_rungC_v18_c07_eval_v18_seed2.json",
+    "E7_rungC_v18_c07_a8read_seed0.json",
+    "E7_rungC_v18_c07_a8read_seed1.json",
+    "E7_rungC_v18_c07_a8read_seed2.json",
+    "E7_rungC_v18_c07_product_error.json"
    ],
    "test_sets": {
     "a": {
@@ -429,11 +428,11 @@
      "n_molecules": 8,
      "cheap": {
       "spectrum_overlap": 0.277,
-      "intensity_error": 0.227
+      "intensity_error": 0.226
      },
      "corrected": {
-      "spectrum_overlap": 0.977,
-      "intensity_error": 0.109
+      "spectrum_overlap": 0.981,
+      "intensity_error": 0.078
      }
     },
     "b": {
@@ -441,11 +440,11 @@
      "n_molecules": 31,
      "cheap": {
       "spectrum_overlap": 0.366,
-      "intensity_error": 0.511
+      "intensity_error": 0.508
      },
      "corrected": {
-      "spectrum_overlap": 0.975,
-      "intensity_error": 0.216
+      "spectrum_overlap": 0.979,
+      "intensity_error": 0.177
      }
     }
    }
@@ -485,7 +484,7 @@
   "worker": {
    "executed": false,
    "queued": true,
-   "reason": "the module 07 gate did not approve the launch (no passed dry run recorded for job 'anchor_e8:A_fdc27f1bd1' (R01))",
+   "reason": "the run gate did not approve the launch (no passed dry run recorded for job 'anchor_e8:A_fdc27f1bd1' (R01))",
    "forced_action": {
     "action": "dry_run",
     "args": {
