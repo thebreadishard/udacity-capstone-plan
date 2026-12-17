@@ -1,0 +1,115 @@
+{
+ "written": "2026-12-17 07:51",
+ "commit": "aced719d9323b233bddeb69bef1189959287e4ed",
+ "script": "probes/anharmonic_pooled_bar.py",
+ "sources": [
+  "probes/results_m1/anharmonic_step_substituted_2026-11-20/prior/prior.json",
+  "probes/results_m1/anharmonic_step_substituted_2026-11-20/read/label_read.json"
+ ],
+ "families": {
+  "ring-ip": {
+   "parts": [
+    {
+     "source": "scaffold-left-out read, substituted",
+     "molecules": 7,
+     "modes": 104,
+     "rms_cm": 3.9541558646852173
+    },
+    {
+     "source": "scaffold-left-out read, unsubstituted",
+     "molecules": 31,
+     "modes": 633,
+     "rms_cm": 2.9636237932600102
+    },
+    {
+     "source": "benzonitrile, its own GVPT2 label",
+     "molecules": 1,
+     "modes": 12,
+     "rms_cm": 4.431786411498512
+    }
+   ],
+   "pooled_cm": 3.1477726023210617,
+   "molecules": 39,
+   "modes": 749,
+   "printed_until_now_cm": 3.37
+  },
+  "other": {
+   "parts": [
+    {
+     "source": "scaffold-left-out read, substituted",
+     "molecules": 7,
+     "modes": 46,
+     "rms_cm": 4.540384239839413
+    },
+    {
+     "source": "scaffold-left-out read, unsubstituted",
+     "molecules": 31,
+     "modes": 269,
+     "rms_cm": 3.1210574222993945
+    },
+    {
+     "source": "benzonitrile, its own GVPT2 label",
+     "molecules": 1,
+     "modes": 3,
+     "rms_cm": 3.909949314004113
+    }
+   ],
+   "pooled_cm": 3.37139560829979,
+   "molecules": 39,
+   "modes": 318,
+   "printed_until_now_cm": 3.84
+  },
+  "CH-oop": {
+   "parts": [
+    {
+     "source": "scaffold-left-out read, substituted",
+     "molecules": 4,
+     "modes": 22,
+     "rms_cm": 6.465630677529723
+    },
+    {
+     "source": "scaffold-left-out read, unsubstituted",
+     "molecules": 31,
+     "modes": 233,
+     "rms_cm": 5.78505689541958
+    },
+    {
+     "source": "benzonitrile, its own GVPT2 label",
+     "molecules": 1,
+     "modes": 6,
+     "rms_cm": 3.793130994010677
+    }
+   ],
+   "pooled_cm": 5.807844880499795,
+   "molecules": 36,
+   "modes": 261,
+   "printed_until_now_cm": 8.38
+  },
+  "CH-stretch": {
+   "parts": [
+    {
+     "source": "scaffold-left-out read, substituted",
+     "molecules": 7,
+     "modes": 41,
+     "rms_cm": 11.216179290388778
+    },
+    {
+     "source": "scaffold-left-out read, unsubstituted",
+     "molecules": 31,
+     "modes": 258,
+     "rms_cm": 8.522894776880573
+    },
+    {
+     "source": "benzonitrile, its own GVPT2 label",
+     "molecules": 1,
+     "modes": 5,
+     "rms_cm": 17.758143428301445
+    }
+   ],
+   "pooled_cm": 9.15432738668745,
+   "molecules": 39,
+   "modes": 304,
+   "printed_until_now_cm": 6.21
+  }
+ }
+}

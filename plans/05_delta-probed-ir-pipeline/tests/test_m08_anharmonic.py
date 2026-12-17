@@ -26,7 +26,7 @@ from m08 import positions as POS
 import anharmonic_step as AS  # probes/, on the path through m08.pipeline
 
 SETTINGS = AN.FieldSettings.of(4, 2, 1536, 120)
-BARS = {"ring-ip": 3.37, "other": 3.84, "CH-oop": 8.38, "CH-stretch": 6.21}
+BARS = {"ring-ip": 3.37, "other": 3.84, "CH-oop": 8.38, "CH-stretch": 9.15}     # CH-stretch: amendment 2, pooled (TASKS 211)
 BENZENE = "c1ccccc1"
 SWAPPED, SCRAMBLED = (13, 18), (4, 5, 10)      # the scrambled three are modes without a degenerate partner (TASKS 255):
 #                                                 a member of a pair is read against its pair's partners, and two of three
@@ -102,6 +102,19 @@ def any_host(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---------------------------------------------------------------- the step
+
+def test_an_amended_bar_is_said_with_what_it_rests_on(result, artefact, monkeypatch):  # noqa: F811
+    """TASKS 211, amendment 2: the certificate's caution on what the bars rest on names the CH-stretch bar's own basis and that a
+    substituted molecule can fare worse; a result written before the amendment states none and is not given one."""
+    summary = stepped(result, artefact, monkeypatch)["anharmonic"]
+    said = POS.cautions(summary)["targets"]
+    assert "The CH-stretch bar printed here is not the targets' (6.21)" in said and "39 molecules and 304 CH-stretch modes" in said
+    assert "on a substituted molecule the step's error can be larger (benzonitrile: 17.76 cm⁻¹)" in said
+    older = json.loads(json.dumps(summary))
+    del older["artefact"]["bar_amendments"]
+    assert "not the targets'" not in POS.cautions(older)["targets"] and POS.cautions(older)["targets"] in said.replace(
+        POS.amended_sentence(summary["artefact"]), "")
+
 
 def test_the_step_gives_every_band_its_position_and_its_reason(result, artefact, monkeypatch):  # noqa: F811
     out = stepped(result, artefact, monkeypatch)

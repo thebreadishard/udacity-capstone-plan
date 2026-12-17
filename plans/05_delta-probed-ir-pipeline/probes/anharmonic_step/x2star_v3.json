@@ -36,6 +36,22 @@
   },
   "note": "A certificate prints the registered bars (printed_cm), read with the one-to-one match. This table is matched set-wise and its own bars (own_cm) are not printed until a dated amendment of the registration (GoalGathering/notes/PreRegistration_2026-11-14_Printed_Band_Position.md) names them."
  },
+ "bar_amendments": [
+  {
+   "family": "CH-stretch",
+   "registered_cm": 6.21,
+   "printed_cm": 9.15,
+   "molecules": 39,
+   "modes": 304,
+   "basis": "the scaffold-left-out read of the training molecules and coronene (x2* fitted without the molecule's scaffold) and benzonitrile's own GVPT2 label",
+   "larger_on": {
+    "molecule": "benzonitrile",
+    "rms_cm": 17.76
+   },
+   "record": "probes/results_m1/anharmonic_pooled_bar_2026-12-17/pooled_bar.json",
+   "registration": "GoalGathering/notes/PreRegistration_2026-11-14_Printed_Band_Position.md, amendment 2 (17 Dec 2026)"
+  }
+ ],
  "sets_file": "probes/results_m1/labels_domain_2026-11-13/sets.json",
  "targets_file": "probes/results_m1/labels_domain_2026-11-13/S3_targets/targets.json",
  "tolerance_cm": 0.01,

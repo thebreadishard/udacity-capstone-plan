@@ -6,7 +6,8 @@ harmonic position ω where it does not. Three statements about such a band must 
 - the **licence** (decision 65) is a claim about the harmonic position ω of the ΔH-corrected Hessian against the DFT proxy (ωB97X);
 - the **bar beside a step** is the step's error and nothing more: the rms of Δ_anh against its B3LYP VPT2 label over a family's
   target modes. It is not the error of ν: ν carries ω's error too, and neither is an error against experiment;
-- the **anharmonic position ν** carries no licence at all, and the bars rest on two target molecules.
+- the **anharmonic position ν** carries no licence at all, and the bars rest on two target molecules — except where a dated
+  amendment pooled a family's bar over more molecules (the CH stretches since 17 Dec 2026), which the certificate says.
 
 Every sentence a certificate or a page prints about positions is built here, from the pipeline record's own fields, so that the
 live certificate, the export certificate, the demo and show pages and the request officer cannot say different things.
@@ -101,7 +102,18 @@ def targets_sentence(artefact: dict) -> str:
             f"target modes: {rows}; the step's rms per "
             f"molecule, {' / '.join(names)}, in cm⁻¹: {per}{carries}. They are the best numbers there are and they are thin: nothing "
             "here says the step helps a molecule unlike the targets, and a bar is a family's rms, not a prediction interval for one band. "
-            + FIELD_SCATTER)
+            + amended_sentence(artefact) + FIELD_SCATTER)
+
+
+def amended_sentence(artefact: dict) -> str:
+    """Each family whose printed bar a dated amendment replaced: what it rests on instead, and that a substituted molecule can
+    fare worse. A result written before amendment 2 of the registration (17 Dec 2026) states no amendment: it printed the
+    registered bars, and none is invented for it."""
+    return "".join(
+        f"The {a['family']} bar printed here is not the targets' ({a['registered_cm']}): it is the step's rms pooled over "
+        f"{a['molecules']} molecules and {a['modes']} {a['family']} modes — {a['basis']} — and on a substituted molecule the "
+        f"step's error can be larger ({a['larger_on']['molecule']}: {a['larger_on']['rms_cm']} cm⁻¹). "
+        for a in artefact.get("bar_amendments", []))
 
 
 def seen_sentence(summary: dict) -> str:

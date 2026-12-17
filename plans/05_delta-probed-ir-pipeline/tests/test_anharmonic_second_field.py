@@ -100,9 +100,25 @@ def test_a_reference_needs_the_runs_files_and_a_field_that_is_not_noisy(tmp_path
         SF.ReferenceConfig(run, x_dir, label, tmp_path / "out")
 
 
+def as_registered(spectra: dict) -> dict:
+    """A result's spectra as a result written before amendment 2 of the printed-band registration (17 Dec 2026) holds them: each
+    amended bar back at the registered one, and the artefact without its amendments and its file hash (the file gained them)."""
+    out = json.loads(json.dumps(spectra))
+    artefact = out["anharmonic"]["artefact"]
+    registered = {a["family"]: a["registered_cm"] for a in artefact.pop("bar_amendments")}
+    del artefact["sha16"]
+    artefact["bars_cm"] |= registered
+    for stick in out["network"]["sticks"]:
+        a = stick["anharmonic"]
+        if a and a["bar_cm"] is not None and a["family"] in registered:
+            a["bar_cm"] = registered[a["family"]]
+    return out
+
+
 def test_on_benzenes_inputs_the_reference_is_the_one_of_19_november(tmp_path: Path) -> None:
     """The benzene reference the first-run checks read was built by the 16 Nov demo script on the run's steps 1-5; this tool on
-    the same run and the same stored field must give every band the same position, step, bar and reason."""
+    the same run and the same stored field must give every band the same position, step, bar and reason — the CH stretches'
+    bar as registered then: amendment 2 (TASKS 211) prints 9.15 where the reference printed 6.21."""
     cfg_paths = (RESULTS / "pipeline_benzene_anharmonic_v3_2026-11-19" / "benzene", RESULTS / "s2_xtb_2026-10-18" / "xtb" / "A_8448043181" / "X",
                  RESULTS / "labels_domain_2026-11-13" / "S2" / "gvpt2_x" / "A_8448043181.json")
     stored = RESULTS / "anharmonic_reference_v14release_v3_2026-11-19" / "benzene" / "pipeline.json"
@@ -113,7 +129,9 @@ def test_on_benzenes_inputs_the_reference_is_the_one_of_19_november(tmp_path: Pa
     assert built == (tmp_path / "reference" / "benzene").resolve()
     mine = json.loads((built / "pipeline.json").read_text(encoding="utf-8"))["spectra"]
     theirs = json.loads(stored.read_text(encoding="utf-8"))["spectra"]
-    assert mine["network"]["sticks"] == theirs["network"]["sticks"] and len(mine["network"]["sticks"]) == 30
-    assert mine["anharmonic"]["bands"] == theirs["anharmonic"]["bands"] and mine["anharmonic"]["artefact"] == theirs["anharmonic"]["artefact"]
+    assert as_registered(mine)["network"]["sticks"] == theirs["network"]["sticks"] and len(mine["network"]["sticks"]) == 30
+    assert mine["anharmonic"]["bands"] == theirs["anharmonic"]["bands"]
+    assert as_registered(mine)["anharmonic"]["artefact"] == {k: v for k, v in theirs["anharmonic"]["artefact"].items() if k != "sha16"}
+    assert sum(s["anharmonic"]["bar_cm"] == 9.15 for s in mine["network"]["sticks"] if s["anharmonic"]) == 6     # the six CH stretches
     with pytest.raises(ValueError, match="never overwritten"):
         SF.build(SF.ReferenceConfig(*cfg_paths, tmp_path / "reference"))

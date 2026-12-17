@@ -356,7 +356,7 @@ def prior(modes_json: Path) -> dict[str, Any]:
     missing = sorted(set(SUBSTITUTED) - set(artefact.header["training_molecules"]) | set(SUBSTITUTED) - set(stored))
     if missing:
         raise ValueError(f"{missing}: not among the artefact's training molecules, or not in {modes_json}")
-    bars = AS.bars(artefact)
+    bars = AS.registered_bars(artefact)      # the bars this read's registration (20 Nov) judges against, not amendment 2's print
     molecules = {}
     for mol, name in SUBSTITUTED.items():
         fams = stored[mol]["families"]
