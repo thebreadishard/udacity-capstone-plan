@@ -4,6 +4,18 @@
 the corpus or touches a network; section 8 says what is the author's decision. Paths are relative to
 `plans/05_delta-probed-ir-pipeline`.
 
+> **Status (17 Dec 2026, 08:4x): superseded the day it was written, never run.** The xtb pre-screen registered here failed its own positive
+> control on 20 November (`probes/results_m1/coverable_oop_screen_2026-11-20/RESULT.md`, in the data mirror): no candidate field
+> was computed and the night's timetable below did not happen. The note is kept as written, as the record of that decision; the
+> route TASKS 210 now names is the B3LYP mode-quartic scan of section 7, which is not registered here and needs its own note before
+> it runs. Read the rest with three corrections: (1) since the five-ring merge of 17 Dec the corpus holds perylene (P3_018f8ce9da),
+> benzo[a]pyrene (P3_a48efac7c7) and benzo[e]pyrene (P3_2b5a6c3201) with B3LYP minima, and triphenylene as a pending row
+> (R4_fc33a5dc93) — `probes/coverable_oop_candidates.py` starts the first three from those minima; only anthanthrene and
+> triphenylene start from RDKit; (2) section 6's prediction was written after the same day's control read had shown 0 of 186 modes
+> reaching 0.08 at xtb, so it is not an independent prediction; (3) the read script `probes/anharmonic_coverage_screen.py` has no
+> test on synthetic records with the regime's edge cases (a mode at exactly 0.08, at 2,000 cm⁻¹, a NOISY field): the scan's
+> registration owes one before its first run.
+
 ## 1. The question
 
 The pipeline's anharmonic step cannot state the fundamental of a strongly anharmonic out-of-plane mode, and the corpus holds no

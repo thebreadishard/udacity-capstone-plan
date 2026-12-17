@@ -12,13 +12,15 @@ pattern of its hydrogens (how many CH groups stand alone, in twos, threes or fou
     <out>/g_none/            an empty folder: the screen's sets file names a B3LYP side, and this candidate has none
     <out>/sets.json          the sets file `probes/anharmonic_coverage_screen.py` reads this candidate's field with
 
-A candidate the corpus holds starts from its stored B3LYP minimum. Any other starts from an RDKit embedding relaxed with MMFF94,
+A candidate the corpus holds starts from its stored B3LYP minimum, once the manifest row of its corpus id is done and holds the
+candidate's own molecule (canonical SMILES). Any other starts from an RDKit embedding relaxed with MMFF94,
 which is a start and nothing more: the runner re-optimises it with the xtb binary (`--opt extreme`) before any Hessian. Such a
 start is refused unless it is planar, because every candidate is a planar aromatic and a buckled start could end in another minimum.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from dataclasses import dataclass
@@ -35,6 +37,8 @@ from s2_read import write_atomic  # noqa: E402
 
 PLAN = HERE.parent
 CORPUS = PLAN / "modules" / "05_support_predictor" / "corpus" / "molecules"
+MANIFEST = PLAN / "modules" / "05_support_predictor" / "corpus" / "manifest.csv"
+DONE = "done"
 BOHR_PER_ANGSTROM = 1.0 / 0.529177210903
 PLANAR_MAX_ANGSTROM = 0.02     # largest distance of an atom from the molecule's best plane in an RDKit start
 EMBED_SEED = 20261120
@@ -60,11 +64,11 @@ CANDIDATES = (
     Candidate("anthanthrene", "anthanthrene", "C1=CC2=C3C(=C1)C=C4C=CC5=C6C4=C3C(=CC6=CC=C5)C=C2", "C22H12", 6, (2, 2, 2, 0),
               None, "the other compact C22H12, with two lone CH groups: the 11.2 µm kind of hydrogen coronene lacks"),
     Candidate("perylene", "perylene", "c1cc2cccc3c4cccc5cccc(c(c1)c23)c54", "C20H12", 5, (0, 0, 4, 0),
-              None, "two naphthalenes joined at their peri positions; its central ring is not aromatic: a contrast"),
+              "P3_018f8ce9da", "two naphthalenes joined at their peri positions; its central ring holds no Clar sextet: a contrast"),
     Candidate("benzo_e_pyrene", "benzo[e]pyrene", "c1ccc2c(c1)c1cccc3ccc4cccc2c4c31", "C20H12", 5, (0, 1, 2, 1),
-              None, "pyrene with a ring added on its side: a contrast between a compact core and an attached ring"),
+              "P3_2b5a6c3201", "pyrene with a ring added on its side: a contrast between a compact core and an attached ring"),
     Candidate("benzo_a_pyrene", "benzo[a]pyrene", "c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34", "C20H12", 5, (1, 2, 1, 1),
-              None, "the less symmetric isomer of benzo[e]pyrene, with one lone CH group"),
+              "P3_a48efac7c7", "the less symmetric isomer of benzo[e]pyrene, with one lone CH group"),
     Candidate("triphenylene", "triphenylene", "c1ccc2c(c1)c1ccccc1c1ccccc21", "C18H12", 4, (0, 0, 0, 3),
               None, "threefold symmetric and compact, yet with no interior carbon: separates symmetry from compactness"),
     Candidate("peropyrene", "peropyrene", "c1cc2ccc3c4ccc5cccc6ccc(c7ccc(c1)c2c37)c4c56", "C26H14", 7, (0, 4, 2, 0),
@@ -130,8 +134,10 @@ def embedded(c: Candidate) -> tuple[list[str], np.ndarray]:
     mol = Chem.AddHs(checked(c))
     if AllChem.EmbedMolecule(mol, randomSeed=EMBED_SEED) != 0:
         raise RuntimeError(f"{c.key}: RDKit's embedding failed")
-    if AllChem.MMFFOptimizeMolecule(mol, maxIters=5000) != 0:
-        raise RuntimeError(f"{c.key}: MMFF94 did not converge")
+    relaxed = AllChem.MMFFOptimizeMolecule(mol, maxIters=5000)
+    if relaxed != 0:
+        why = "MMFF94 has no parameters for it" if relaxed == -1 else "MMFF94 did not converge"
+        raise RuntimeError(f"{c.key}: {why}")
     xyz = np.asarray(mol.GetConformer().GetPositions(), float)
     centred = xyz - xyz.mean(axis=0)
     normal = np.linalg.svd(centred)[2][-1]
@@ -141,9 +147,23 @@ def embedded(c: Candidate) -> tuple[list[str], np.ndarray]:
     return [a.GetSymbol() for a in mol.GetAtoms()], xyz * BOHR_PER_ANGSTROM
 
 
+def manifest_rows() -> dict[str, dict[str, str]]:
+    """The corpus manifest's rows by id."""
+    with MANIFEST.open(encoding="utf-8", newline="") as fh:
+        return {row["id"]: row for row in csv.DictReader(fh)}
+
+
 def corpus_minimum(c: Candidate) -> tuple[list[str], np.ndarray]:
-    """The corpus molecule's stored B3LYP minimum in bohr, refused when its formula is not the candidate's."""
-    record = json.loads((CORPUS / str(c.corpus_id) / "geometry.json").read_text(encoding="utf-8"))
+    """The corpus molecule's stored B3LYP minimum in bohr, refused unless the manifest row is done and holds the candidate's
+    molecule (two C22H12 isomers share a formula), and unless the stored atoms are the candidate's formula."""
+    if c.corpus_id is None:
+        raise ValueError(f"{c.key}: no corpus id")
+    row = manifest_rows().get(c.corpus_id)
+    if row is None or row["status"] != DONE:
+        raise ValueError(f"{c.key}: corpus {c.corpus_id} is not a done row of the manifest ({row and row['status']})")
+    if Chem.MolToSmiles(Chem.MolFromSmiles(row["smiles"])) != Chem.MolToSmiles(checked(c)):
+        raise ValueError(f"{c.key}: corpus {c.corpus_id} holds {row['smiles']}, another molecule")
+    record = json.loads((CORPUS / c.corpus_id / "geometry.json").read_text(encoding="utf-8"))
     symbols = [s.capitalize() for s in record["symbols"]]
     formula = f"C{symbols.count('C')}H{symbols.count('H')}"
     if formula != c.formula or len(symbols) != symbols.count("C") + symbols.count("H"):
