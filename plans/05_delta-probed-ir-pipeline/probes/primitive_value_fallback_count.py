@@ -1,4 +1,4 @@
-"""Count how often rung B's primitive-value fallback is taken under a saved model's recipe (TASKS 351 (a)): it reads every molecule of
+"""Count how often rung B's primitive-value fallback is taken under a saved model's recipe (TASKS 351 (b)): it reads every molecule of
 the corpus that recipe trains on, one at a time.
 
 `e7_rungB_pairs._primitive_vector` reads each geomeTRIC primitive's value inside `except Exception` and writes 0.0 when the call fails;
@@ -38,7 +38,7 @@ sys.path.insert(0, str(M05 / "m05"))
 
 import e7_rungB_pairs as E7  # noqa: E402
 import internal_coords as IC  # noqa: E402
-from rungC_train import record_primitives, record_symmetrize  # noqa: E402
+from rungC_train import check_corpus_kind, record_primitives, record_symmetrize  # noqa: E402
 
 CARRIED_RECORD = M05 / "out" / "v18" / "E7_rungC_v18_c07_release.json"   # the v1.8 release networks' record (carried 15 Dec 2026)
 CORPUS = M05 / "corpus" / "molecules"
@@ -68,10 +68,15 @@ class Tally:
     by_kind: Counter = field(default_factory=Counter)
 
 
-def recipe(record_path: Path) -> tuple[IC.PrimitiveSettings, Path]:
-    """The primitive settings a model record was trained with, and the corpus folder its molecules are read from."""
+def recipe(record_path: Path, molecules: Path | None) -> tuple[IC.PrimitiveSettings, Path]:
+    """The primitive settings a model record was trained with, and the corpus folder its molecules are read from: `molecules` when
+    given, refused unless it is of the kind the record reads (symmetrized or as stored)."""
     record = json.loads(record_path.read_text(encoding="utf-8"))
-    return record_primitives(record), (SYMMETRIZED_CORPUS if record_symmetrize(record) else CORPUS)
+    symmetrized = record_symmetrize(record)
+    if molecules is None:
+        return record_primitives(record), (SYMMETRIZED_CORPUS if symmetrized else CORPUS)
+    check_corpus_kind(molecules, symmetrized)
+    return record_primitives(record), molecules
 
 
 def _label(p: object, order: np.ndarray | None) -> str:
@@ -134,8 +139,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--recipe", type=Path, default=CARRIED_RECORD, help="a model record (rungC_train's result json) to take the settings from")
     ap.add_argument("--molecules", type=Path, default=None, help="folder of molecule folders, each with geometry.json (default: the recipe's)")
     a = ap.parse_args(argv)
-    settings, corpus = recipe(a.recipe)
-    folder = a.molecules or corpus
+    settings, folder = recipe(a.recipe, a.molecules)
     dirs = sorted(d for d in folder.iterdir() if (d / "geometry.json").is_file())
     if not dirs:
         raise SystemExit(f"no molecule folder with geometry.json under {folder}")
