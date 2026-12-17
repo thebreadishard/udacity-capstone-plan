@@ -1,6 +1,6 @@
-"""The equivariant body needs equal scalar and vector widths (TASKS 229): its update adds the n_v-wide vector-vector product to the n_s-wide
-scalars. The trainer's settings carry one width for both, and the body refuses unequal widths when it is built, before any data is
-loaded; nothing here reads a molecule beyond synthetic water."""
+"""The equivariant body needs equal scalar and vector widths: its update adds the n_v-wide vector-vector product to the n_s-wide
+scalars. The trainer's config carries one width for both, so a run cannot ask for unequal ones; the body refuses them when it is built,
+for every other builder. Nothing here reads a molecule beyond synthetic water."""
 import sys
 from pathlib import Path
 

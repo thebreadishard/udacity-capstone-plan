@@ -270,10 +270,11 @@ def aggregate(messages: torch.Tensor, index: torch.Tensor, n: int, inv_degree: t
 
 
 def require_equal_body_widths(n_s: int, n_v: int) -> None:
-    """Refuse a body whose scalar and vector widths differ, when the body is built, before any data is loaded.
+    """Refuse a body whose scalar and vector widths differ, when the body is built.
 
-    The update adds the n_v-wide vector-vector product to the n_s-wide scalars, so such a body would fail with a shape error at its first
-    forward pass, after the data had loaded (TASKS 229).
+    The update adds the n_v-wide vector-vector product to the n_s-wide scalars. Unequal widths fail with a shape error at the first forward
+    pass, or, when one width is 1, broadcast silently into a wrong body. The trainer's config carries one width for both, so a run
+    cannot ask for unequal widths before its data loads; this guard is for every other builder.
     """
     if n_s != n_v:
         raise ValueError(f"the body needs equal scalar and vector widths (n_s == n_v): the update adds the n_v-wide vector-vector "
