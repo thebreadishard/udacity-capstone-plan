@@ -277,12 +277,13 @@ def main():
     from pyscf import lib
     lib.num_threads(min(8, os.cpu_count() or 1))
     t0 = time.time()
-    results, paths = {}, {"rhf": True, "uhf": True}
+    results, paths, not_run = {}, {"rhf": True, "uhf": True}, {}
     missing = OS.blocked_open_shell_t_missing()
     for check, path in CHECKS:
         if path == "uhf" and missing is not None:
             print(f"gate 1 not run ({path} path) {check.__name__}: {missing}", flush=True)
             paths[path] = False
+            not_run[path] = missing
             continue
         t1 = time.time()
         try:
@@ -298,7 +299,7 @@ def main():
         print("GATE 1 FAIL — no stamp written", flush=True)
         return 1
     stamp = {"paths": paths, "host": socket.gethostname(), "pyscf": pyscf.__version__, "fingerprint": E.gate1_fingerprint(), "time": time.strftime("%F %T"),
-             "seconds": round(time.time() - t0), "results": results}
+             "seconds": round(time.time() - t0), "results": results, "not_run": not_run}
     with open(E.GATE1_STAMP + ".tmp", "w") as f:
         json.dump(stamp, f, indent=1)
     os.replace(E.GATE1_STAMP + ".tmp", E.GATE1_STAMP)

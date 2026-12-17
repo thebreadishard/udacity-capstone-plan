@@ -79,7 +79,10 @@ class Point:
 
 
 def blocked_open_shell_t_missing() -> str | None:
-    """Why the installed pyscf cannot run this path's (T) gradient, or None when it carries the blocked open-shell (T) code."""
+    """Why the installed pyscf cannot run this path's (T) gradient, or None when it carries the blocked open-shell (T) code.
+
+    Only #3548 is probed: `stable_uhf` also reads #3601's `scf_summary["stability_eigenvalue"]`, merged on master before it, so a
+    release cut from master carries both."""
     if importlib.util.find_spec(BLOCKED_MODULE) is not None:
         return None
     import pyscf

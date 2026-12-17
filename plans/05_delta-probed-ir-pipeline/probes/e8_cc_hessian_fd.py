@@ -327,6 +327,8 @@ def gate1_problem(fast_used: bool, open_shell: bool = False, fast_lambda_used: b
         return "the stamp does not cover the (T) density C kernel"
     if fast_lambda_used and not s.get("results", {}).get("fast_lambda"):
         return "the stamp does not cover the (T) lambda C kernel"
+    if open_shell and not s.get("paths", {}).get("uhf") and s.get("not_run", {}).get("uhf"):
+        return f"gate 1 did not run the UHF checks on this machine: {s['not_run']['uhf']}"
     if open_shell and not s.get("paths", {}).get("uhf"):
         return "the UHF-CCSD(T) gradient failed gate 1 on this machine (before the dvvVV fix of 30 Sep 2026 it was 4.9e-3 a.u. off on H2O⁺)"
     return None

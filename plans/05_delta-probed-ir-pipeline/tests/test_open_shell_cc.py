@@ -250,14 +250,6 @@ def test_the_dipole_is_nuclei_minus_electrons_with_half_the_symmetrised_correlat
 
 # ---- with pyscf (slow)
 
-@pytest.fixture
-def needs_pull_request_3548() -> None:
-    """The tests on real pyscf that run the open-shell (T) need pyscf's blocked code, in no release yet (TASKS 233)."""
-    missing = C.blocked_open_shell_t_missing()
-    if missing is not None:
-        pytest.skip(f"{missing} (TASKS 233)")
-
-
 WATER_BOHR = [("O", (0.0, 0.0, 0.2217)), ("H", (0.0, 1.4309, -0.8867)), ("H", (0.0, -1.4309, -0.8867))]
 OPEN_SHELLS = {
     "water⁺": dict(atoms=WATER_BOHR, charge=1, spin=1, frozen=1),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -73,3 +74,26 @@ def plain_console_env(monkeypatch):
     now make their own console safe, and this fixture keeps the tests honest about it."""
     monkeypatch.delenv("PYTHONUTF8", raising=False)
     monkeypatch.delenv("PYTHONIOENCODING", raising=False)
+
+
+# ---- pyscf pieces on master and in no release yet (TASKS 233): the open-shell tests on real pyscf skip without them
+
+@pytest.fixture
+def needs_pull_request_3548() -> None:
+    """The open-shell (T) path needs pyscf's blocked code (and, from the same master, #3601's stability summary)."""
+    if str(PROBES) not in sys.path:
+        sys.path.insert(0, str(PROBES))
+    import open_shell_cc
+
+    missing = open_shell_cc.blocked_open_shell_t_missing()
+    if missing is not None:
+        pytest.skip(f"{missing} (TASKS 233)")
+
+
+@pytest.fixture
+def needs_pull_request_3651() -> None:
+    """The ROHF route's (T) needs pyscf to rotate ROHF orbitals to semicanonical ones in `UCCSD.kernel()`."""
+    from pyscf import cc
+
+    if not hasattr(cc.uccsd.UCCSD, "semicanonical"):
+        pytest.skip("this pyscf does not rotate ROHF orbitals to semicanonical ones in UCCSD.kernel(): pull request 3651 (TASKS 233)")

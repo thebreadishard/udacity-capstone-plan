@@ -216,15 +216,6 @@ def water_rohf() -> object:
     return scf.ROHF(mol).run(conv_tol=1e-12)
 
 
-@pytest.fixture
-def needs_pull_request_3651() -> None:
-    """The ROHF route's (T) needs pyscf to rotate ROHF orbitals to semicanonical ones in `UCCSD.kernel()`, in no release yet (TASKS 233)."""
-    from pyscf import cc
-
-    if not hasattr(cc.uccsd.UCCSD, "semicanonical"):
-        pytest.skip("this pyscf does not rotate ROHF orbitals to semicanonical ones in UCCSD.kernel(): pull request 3651 (TASKS 233)")
-
-
 @pytest.mark.slow
 @pytest.mark.usefixtures("needs_pull_request_3651")
 def test_the_rohf_energy_is_pyscfs_own_semicanonical_one_and_not_the_unrotated_one() -> None:
@@ -248,17 +239,16 @@ def test_the_rohf_energy_is_pyscfs_own_semicanonical_one_and_not_the_unrotated_o
 
 
 @pytest.mark.slow
-@pytest.mark.usefixtures("needs_pull_request_3651")
 def test_orbitals_that_are_not_semicanonical_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     from pyscf import cc
 
-    monkeypatch.setattr(cc.uccsd.UCCSD, "semicanonical", False)                 # as a pyscf without the rotation behaves
+    monkeypatch.setattr(cc.uccsd.UCCSD, "semicanonical", False, raising=False)  # as a pyscf without the rotation behaves; a release has no such attribute
     with pytest.raises(C.OpenShellRefusal, match="ROHF orbitals are not semicanonical"):
         R.ccsd_t_energy(water_rohf(), 1, R.ENERGY_TOLERANCES, "ROHF")
 
 
 @pytest.mark.slow
-@pytest.mark.usefixtures("needs_pull_request_3651")
+@pytest.mark.usefixtures("needs_pull_request_3548", "needs_pull_request_3651")
 def test_uhf_and_rohf_energies_give_water_cations_stretch_within_the_rules_line() -> None:
     molecule = R.Molecule(WATER["symbols"], X0, MASSES, 1, 1, "6-31g", 1)
     zero = R.energies(molecule, X0, SETTINGS, 2000)
