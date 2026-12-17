@@ -1,11 +1,13 @@
-"""The anharmonic step's error pooled per family over every measurement of it beyond the two targets (TASKS 211, amendment 2 of
+"""The anharmonic step's error pooled per family over the two wider measurements of it (TASKS 211, amendment 2 of
 `GoalGathering/notes/PreRegistration_2026-11-14_Printed_Band_Position.md`).
 
 The printed bars are the step's rms on two target molecules, coronene and tetracene. Two later reads measured the same step on more
 molecules: the scaffold-left-out read of the training molecules (x2* fitted without the molecule's scaffold; 31 unsubstituted
 molecules and 7 substituted ones, `anharmonic_step_substituted_2026-11-20/prior`) and benzonitrile's own GVPT2 label
-(`anharmonic_step_substituted_2026-11-20/read`). Each group's record holds its rms over every mode of the family and the number of
-modes, so the rms over all modes together is exact from them: sqrt(Σ nᵢ rmsᵢ² / Σ nᵢ).
+(`anharmonic_step_substituted_2026-11-20/read`). Coronene, a target, is in the unsubstituted group with x2* fitted on every
+training molecule; tetracene, the other target, is in neither read (it has no corpus row). Each group's record holds its rms
+over every mode of the family and the number of modes, so the rms over all modes together is exact from them:
+sqrt(Σ nᵢ rmsᵢ² / Σ nᵢ).
 
 Usage: python probes/anharmonic_pooled_bar.py [--out DIR]
 """
@@ -79,7 +81,9 @@ def write(out: Path) -> dict:
     lines = ["# The anharmonic step's error pooled per family", "",
              f"Written {record['written']} at {commit[:8]} by `probes/anharmonic_pooled_bar.py` from `{PRIOR.as_posix()}` and "
              f"`{READ.as_posix()}`. rms over every mode of the parts together, cm⁻¹.", "",
-             "| family | pooled | molecules | modes | printed until now | parts (molecules / modes / rms) |", "|---|---|---|---|---|---|"]
+             "Molecules: the substituted ones holding a mode of the family, the whole unsubstituted group (31; a molecule of it may "
+             "hold none of a family's modes — the record says how many held four or more, not how many held one), and benzonitrile.",
+             "", "| family | pooled | molecules | modes | printed until now | parts (molecules / modes / rms) |", "|---|---|---|---|---|---|"]
     for fa, f in record["families"].items():
         parts = "; ".join(f"{p['source']}: {p['molecules']} / {p['modes']} / {p['rms_cm']:.2f}" for p in f["parts"])
         lines.append(f"| {fa} | {f['pooled_cm']:.2f} | {f['molecules']} | {f['modes']} | {f['printed_until_now_cm']} | {parts} |")

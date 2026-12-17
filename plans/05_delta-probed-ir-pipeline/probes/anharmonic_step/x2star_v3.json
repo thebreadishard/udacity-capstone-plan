@@ -43,7 +43,7 @@
    "printed_cm": 9.15,
    "molecules": 39,
    "modes": 304,
-   "basis": "the scaffold-left-out read of the training molecules and coronene (x2* fitted without the molecule's scaffold) and benzonitrile's own GVPT2 label",
+   "basis": "the scaffold-left-out read of 38 molecules (x2* fitted without the molecule's scaffold; coronene, a target, fitted on every training molecule) and benzonitrile's own GVPT2 label; tetracene, the other target, is in neither read",
    "larger_on": {
     "molecule": "benzonitrile",
     "rms_cm": 17.76

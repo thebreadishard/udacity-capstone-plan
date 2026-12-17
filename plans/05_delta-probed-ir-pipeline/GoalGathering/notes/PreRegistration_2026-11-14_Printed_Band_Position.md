@@ -96,14 +96,15 @@ now reads against the format-3 bars to 0.01 (`acceptance.md`: pass in all four f
 `probes/results_m1/anharmonic_step_2026-11-17/first_run_checks.py` (0.3 × the family's bar, at most 2 cm⁻¹, plus 0.1, rounded to
 0.01) stays at 1.96 cm⁻¹ for CH-stretch with either bar.
 
-## Amendment 2 (17 December 2026, 07:5x — the CH-stretch bar pooled over every measurement; TASKS 211; the user: 'Ja, gepoolde balk met die zin')
+## Amendment 2 (17 December 2026, 07:5x — the CH-stretch bar pooled over the wider measurements; TASKS 211; the user: 'Ja, gepoolde balk met die zin')
 
 **Why the CH-stretch bar changes.** The bar of amendment 1, 6.21 cm⁻¹, is the step's rms on the 20 CH-stretch modes of coronene
 and tetracene, two hydrocarbons. Two later reads measured the same step on more molecules, and both lie above it:
 
 - the scaffold-left-out read of the training molecules (x2* fitted without the molecule's scaffold;
   `probes/results_m1/anharmonic_step_substituted_2026-11-20/prior/`): 31 unsubstituted molecules (the bare ring systems of the
-  training table and coronene) 8.52 on 258 modes, above 6.21 for 22 of them; 7 substituted training molecules 11.22 on 41 modes;
+  training table and coronene, which as a target was fitted on every training molecule) 8.52 on 258 modes, above 6.21 for 22 of
+  them; 7 substituted training molecules 11.22 on 41 modes;
 - benzonitrile's own B3LYP/6-31G* GVPT2 label (`.../read/RESULT.md`, read 21 Nov): 17.76 on 5 modes, beyond the registered line of 9.24.
 
 The bar the certificate printed was therefore smaller than every wider measurement of it. Section 5 says a later read replaces a bar
@@ -111,7 +112,9 @@ only here, before a certificate carries it.
 
 **The new printed bar: CH-stretch 9.15 cm⁻¹**, the rms over all 304 CH-stretch modes of those 39 molecules together
 (`probes/anharmonic_pooled_bar.py` → `probes/results_m1/anharmonic_pooled_bar_2026-12-17/pooled_bar.json`; each group's record
-holds its rms over every mode and the number of modes, so the pooled rms is exact from them). The certificate says what it rests
+holds its rms over every mode and the number of modes, so the pooled rms is exact from them). Tetracene, the other target
+(CH-stretch rms 5.67), is in neither read, having no corpus row; with its target modes the pooled bar would be lower, so 9.15
+is the cautious side. The certificate says what it rests
 on and adds that **on a substituted molecule the step's error can be larger** (benzonitrile: 17.76 cm⁻¹). The artefact names the
 amendment (`probes/anharmonic_step/x2star_v3.json`, `bar_amendments`); its fit, its registered bars and its acceptance against the
 targets do not change, and neither does any shift: this is a statement about the error, not another model.
@@ -120,5 +123,7 @@ targets do not change, and neither does any shift: this is a statement about the
 5.81 (8.38): below their printed bars, so the printed bars stay the more cautious statement. Changing them was not decided.
 
 **Not changed.** No licence for ν in any family. The 20 November reads (the prior table and benzonitrile's label read) keep judging
-against the registered bars of their own registration (`anharmonic_step.registered_bars`). The step stays off by default and is
+against the registered bars of their own registration (`anharmonic_step.registered_bars`, and `registered_bars_of` for a
+run's record), and so does the first-run checks' run-to-run tolerance (0.3 × the registered bar, at most 2 cm⁻¹): it bounds
+the noise of two force fields, not the step's error, and stays 1.96 cm⁻¹ for CH-stretch. The step stays off by default and is
 chosen at the start of a run (the user, 20 Nov). A result written before this amendment printed 6.21 and says so in its own record.

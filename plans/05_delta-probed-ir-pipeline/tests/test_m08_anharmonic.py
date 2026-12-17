@@ -112,8 +112,9 @@ def test_an_amended_bar_is_said_with_what_it_rests_on(result, artefact, monkeypa
     assert "on a substituted molecule the step's error can be larger (benzonitrile: 17.76 cm⁻¹)" in said
     older = json.loads(json.dumps(summary))
     del older["artefact"]["bar_amendments"]
-    assert "not the targets'" not in POS.cautions(older)["targets"] and POS.cautions(older)["targets"] in said.replace(
-        POS.amended_sentence(summary["artefact"]), "")
+    assert said.startswith("the bars (all but the CH-stretch bar, below) rest on 2 target molecules")
+    then = POS.cautions(older)["targets"]
+    assert then.startswith("the bars rest on 2 target molecules") and "not the targets'" not in then
 
 
 def test_the_step_gives_every_band_its_position_and_its_reason(result, artefact, monkeypatch):  # noqa: F811

@@ -362,6 +362,14 @@ def test_the_committed_artefact_holds_the_registered_bars():
     assert all(m.per_target_rms_cm["coronene"] > m.per_target_rms_cm["tetracene"] for w in art.windows for m in w.families.values())
 
 
+def test_a_records_registered_bars_put_the_amended_one_back():
+    """The 20 Nov reads and the first-run tolerance judge with the registered bars: a result's record printed the amended one."""
+    record = {"bars_cm": {"ring-ip": 3.37, "CH-stretch": 9.15},
+              A.AMENDMENTS: [{"family": "CH-stretch", "registered_cm": 6.21, "printed_cm": 9.15}]}
+    assert A.registered_bars_of(record) == {"ring-ip": 3.37, "CH-stretch": 6.21}
+    assert A.registered_bars_of({"bars_cm": {"CH-stretch": 6.21}}) == {"CH-stretch": 6.21}     # written before amendment 2
+
+
 def test_the_committed_amendment_is_its_records_number():
     """Amendment 2 (17 Dec 2026): the CH-stretch bar the artefact prints is the pooled rms its record holds, on the molecules
     and modes it names, and benzonitrile — the molecule it names as faring worse — is the record's own part."""

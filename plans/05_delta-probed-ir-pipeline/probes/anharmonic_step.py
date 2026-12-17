@@ -326,6 +326,13 @@ def registered_bars(artefact: Artefact) -> dict[str, float]:
     return {fa: m.bar_cm for w in artefact.windows for fa, m in w.families.items()}
 
 
+def registered_bars_of(artefact_record: dict[str, Any]) -> dict[str, float]:
+    """The registered bars of a result's artefact record (`m08.anharmonic.artefact_record`): its printed bars with each amended
+    one put back — what a read or a check registered against the targets' bars judges with. A record written before
+    amendment 2 of the registration (17 Dec 2026) printed the registered bars and names no amendment."""
+    return dict(artefact_record["bars_cm"]) | {a["family"]: a["registered_cm"] for a in artefact_record.get(AMENDMENTS, [])}
+
+
 def bars(artefact: Artefact) -> dict[str, float]:
     """Each modelled family's error bar in cm⁻¹ as the certificate prints it: the registered bar, or the amended one."""
     amended = {a["family"]: a["printed_cm"] for a in artefact.header[AMENDMENTS]}

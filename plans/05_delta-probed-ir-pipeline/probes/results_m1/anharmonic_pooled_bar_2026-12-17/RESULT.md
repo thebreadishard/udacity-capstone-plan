@@ -1,6 +1,8 @@
 # The anharmonic step's error pooled per family
 
-Written 2026-12-17 07:51 at aced719d by `probes/anharmonic_pooled_bar.py` from `probes/results_m1/anharmonic_step_substituted_2026-11-20/prior/prior.json` and `probes/results_m1/anharmonic_step_substituted_2026-11-20/read/label_read.json`. rms over every mode of the parts together, cm⁻¹.
+Written 2026-12-17 08:13 at 72d92df5 by `probes/anharmonic_pooled_bar.py` from `probes/results_m1/anharmonic_step_substituted_2026-11-20/prior/prior.json` and `probes/results_m1/anharmonic_step_substituted_2026-11-20/read/label_read.json`. rms over every mode of the parts together, cm⁻¹.
+
+Molecules: the substituted ones holding a mode of the family, the whole unsubstituted group (31; a molecule of it may hold none of a family's modes — the record says how many held four or more, not how many held one), and benzonitrile.
 
 | family | pooled | molecules | modes | printed until now | parts (molecules / modes / rms) |
 |---|---|---|---|---|---|

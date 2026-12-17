@@ -140,7 +140,7 @@ def load_bands(run: Path) -> Bands:
     with np.load(run / P.CORRECTION) as z:
         dH = np.asarray(z["dH"], float)
     omega, q = AN.corrected_modes(AN.low_hessian(run) + dH, masses, sticks)
-    return Bands(symbols, coords, omega, q, sticks, dict(summary["artefact"]["bars_cm"]))
+    return Bands(symbols, coords, omega, q, sticks, AS.registered_bars_of(summary["artefact"]))   # this read's registration's bars
 
 
 def load_label(g_dir: Path, label_file: Path, bands: Bands) -> Label:
