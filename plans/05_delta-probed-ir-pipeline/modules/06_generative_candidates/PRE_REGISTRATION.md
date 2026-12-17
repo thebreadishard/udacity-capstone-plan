@@ -154,3 +154,22 @@ reproduced `results.json` exactly (validity 0.9239, uniqueness 0.99167); the 10,
 Wasserstein-1, n_C / H/C: G–P 0.28 / 0.010; G–A 34.4 / 0.55; P–A 34.2 / 0.54. As expected: the generator sits on its training
 distribution, and that distribution is far from the astrochemical one — half the size, more than twice the hydrogen per carbon, and nearly
 always a heteroatom, where PAHdb's species are bare or nitrogen-substituted carbon frameworks. The bias the ethics cell names, measured.
+
+## Read-out of 2026-12-14 19:00 — the notebook rebuilt for submission; memorisation and obedience read as registered
+
+The notebook was rewritten to define and run everything in its own cells (`notebook/generative_model.ipynb`, builder
+`notebook/make_notebook.py`), with the four models of September loaded from `notebook/weights/` and every sample generated and
+measured anew (10,000 per model and temperature). Two read-outs above used another denominator than the registration's
+"fraction of samples": memorisation was counted among the valid samples, and obedience among the valid samples. Both are now
+counted among all samples. `count_obeyed` also no longer takes a molecule with fewer than two aromatic rings for `<r2>`.
+
+Read-outs at T = 1.0, mean of seeds 0–2 (`notebook/results.json`):
+- validity 0.925, spread 0.003; uniqueness 0.992; novelty 0.907; scaffold novelty 0.538: met, as before
+- memorisation 0.091 of all samples (≤ 0.10: met); among the valid samples 0.099, the figure of 26 September
+- project fit 0.945 against 0.30–0.60: not met, as before
+- conditioning: obedience 0.711 of all samples (≥ 0.80: **not met**); among the valid samples 0.861 (0.869 on 26 September, on other samples and before
+  the ring correction)
+- baseline: validity 0.030, beaten by the rule
+
+**Verdict: 6 of 8 thresholds met** (the seed spread counted as its own threshold); not met: project fit and obedience. The
+"obedience … met" of 26 September does not stand under the registered denominator.

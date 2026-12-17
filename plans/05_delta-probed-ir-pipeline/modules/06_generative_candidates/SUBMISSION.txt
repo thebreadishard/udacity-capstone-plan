@@ -1,37 +1,25 @@
-# What module 06's submission repository holds (read by tools/make_module_repo.sh, 18 Oct 2026).
+# What module 06's submission repository holds (read by tools/make_module_repo.sh).
 # The notebook must run in a fresh clone of that repository alone; the scripts that made its data stay in the plan repository.
-# The standalone check runs the notebook's labelled pipeline check (M06_QUICK=1: 2,000 molecules, one seed, never a result); the stored
-# notebook is the full run of 26 September 2026.
+# The standalone check executes the graded notebook in full (about 42 minutes with four threads): it trains a small demonstration
+# model, loads the four fully trained models from notebook/weights/ and generates and evaluates every sample anew.
 README.md
 requirements.txt
-Generative_AI_Analysis_Report.pdf
 module_summary.pdf
-PRE_REGISTRATION.md
-MODELS.md
-MODEL_CARD.md
 SUBMISSION.txt
 notebook/generative_model.ipynb
 notebook/results.json
-notebook/pahdb_comparison.json
-notebook/figures/
-# Under notebook/out/: the per-epoch logs, the stored samples and the registry's status file. The four console logs (*.log) stay in the
-# plan repository: they hold paths of the server they were written on (20 Nov 2026).
-notebook/out/MODELS_STATUS.json
-notebook/out/samples_seed0_T1.0.txt
-notebook/out/seed0/train_log_seed0.json
-notebook/out/seed1/train_log_seed1.json
-notebook/out/seed2/train_log_seed2.json
-notebook/out/cond_seed0/train_log_seed0.json
-notebook/out/seed2_repro_2026-11-14/train_log_seed2.json
-m06/data.py
-m06/model.py
-m06/train.py
-m06/evaluate.py
-m06/baseline_ngram.py
-m06/tests/test_m06.py
-m06/pahdb_compare.py
+notebook/figures/dataset.png
+notebook/figures/training_curves.png
+notebook/figures/distribution_match.png
+notebook/weights/seed0.pt
+notebook/weights/seed0.json
+notebook/weights/seed1.pt
+notebook/weights/seed1.json
+notebook/weights/seed2.pt
+notebook/weights/seed2.json
+notebook/weights/conditioned.pt
+notebook/weights/conditioned.json
 data/README.md
-data/pahdb_theoretical_4.00_neutral_chno.csv
 data/pubchem_aromatics_2026-09-24.part1.csv.gz
 data/pubchem_aromatics_2026-09-24.part2.csv.gz
-run: notebook/generative_model.ipynb M06_QUICK=1
+run: notebook/generative_model.ipynb M06_THREADS=4

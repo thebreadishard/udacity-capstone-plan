@@ -34,7 +34,7 @@ def get(url, data=None, tries=4):
         if dt < 0.22:
             time.sleep(0.22 - dt)
         try:
-            req = urllib.request.Request(url, data=data, headers={"User-Agent": "spectrum-atlas-module06/0.1 (academic; frederic.petrignani@gmail.com)"})
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": "spectrum-atlas-module06/0.1 (academic)"})
             with urllib.request.urlopen(req, timeout=120) as r:
                 _last[0] = time.time(); return r.read()
         except Exception as e:  # noqa: BLE001 — network retry loop: any failure is retried, the last one re-raised

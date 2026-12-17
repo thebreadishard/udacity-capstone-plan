@@ -74,7 +74,8 @@ def test_the_training_is_the_measurement_command_with_the_kind(tmp_path):
     # and release check 1 finds the two checkpoints' arguments the same recipe
     saved = torch.load(tmp_path / "m05" / f"{PREFIX}_model_n1080_seed0.pt", weights_only=False)["args"]
     kw = {"train_ids": frozenset(), "record": {NK.FIELD: None, "pool": 1080}}
-    nets = [RC.Net(Path(f"{kind}_model_n1_seed{s}.pt"), kind, s, 1080, args, kw["train_ids"], {"pool": 1080} | ({NK.FIELD: kind} if kind == NK.RELEASE else {}))
+    nets = [RC.Net(Path(f"{kind}_model_n1_seed{s}.pt"), kind, s, 1080, args, kw["train_ids"], {"pool": 1080} | ({NK.FIELD: kind} if kind == NK.RELEASE else {}),
+                   symmetrized=False)
             for kind, args in ((NK.RELEASE, cfg.resolved().model_dump(exclude={"event_log"})), (NK.MEASUREMENT, saved)) for s in (0, 1)]
     assert RC.same_recipe(tuple(nets[:2]), tuple(nets[2:])).refusal is None
 
@@ -90,10 +91,21 @@ def test_registration_and_reads_name_the_release_kind(tmp_path):
         argv = read["argv"]
         assert read["glob_args"] and argv[1:4] == ["../../probes/rungC_eval_saved.py", release[s], f"{PREFIX}_release_insample_seed{s}"]
         assert "--insample-read" in argv and "--use-analytic" in argv and "--allow-any-model" in argv
+        assert argv[argv.index("--molecules") + 1] == steps[0]["argv"][2]       # the corpus of the training step is named
         assert argv[argv.index("--holdout-b-file") + 1] == chain_runner.HOLDOUT_B and argv[argv.index("--eval-ids-file") + 1] == f"a8={RL.CLEAN_A}"
         assert "_eval_" not in argv[3]                                           # the accuracy's glob for evaluation records must not find it
     measured = [f"{PREFIX}_model_n1080_seed{s}.pt" for s in (0, 1, 2)]
     assert checks["glob_args"] and checks["argv"][1:] == ["../../probes/release_checks.py", *release, "--measurement", *measured, "--threads", "2"]
+
+
+def test_the_reads_load_the_corpus_the_recipe_trained_on(tmp_path):
+    """A symmetrized recipe trained on the symmetrized corpus; the loader refuses the reader's default corpus for such a model,
+    because its folders are not symmetrized (release_v18 stopped there after its training, 15 Dec 2026)."""
+    measurement(tmp_path / "m05", molecules="corpus/molecules_symmetrized")
+    steps = written(tmp_path)[0]["steps"]
+    assert steps[0]["argv"][2] == "corpus/molecules_symmetrized"
+    for read in steps[2:5]:
+        assert read["argv"][read["argv"].index("--molecules") + 1] == "corpus/molecules_symmetrized"
 
 
 def test_the_run_spec_is_valid_and_names_the_chain(tmp_path):
@@ -150,7 +162,7 @@ def test_an_earlier_release_of_the_recipe_is_refused_by_name_and_nothing_is_writ
 
 
 def test_a_pool_that_lost_its_hold_out_twins_was_trained_on_whole(tmp_path):
-    """`--sizes all` is read against the pool before the twins leave it: v1.4's n1082 on a pool of 1080 is the whole pool."""
+    """v1.4's records read `--sizes all` against the pool before the twins left it: n1082 on a pool of 1080 is the whole pool."""
     measurement(tmp_path / "m05", n=1082, pool=1080)
     assert written(tmp_path)[0]["steps"][0]["label"] == "train release E7_carried_release"
     assert NK.trained_on_whole_pool({"pool": 972}, 972) and not NK.trained_on_whole_pool({"pool": 972}, 750)    # v1.3: 750 of 972

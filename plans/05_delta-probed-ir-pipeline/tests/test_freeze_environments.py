@@ -1,6 +1,6 @@
 """tools/freeze_environments.py (3 Oct 2026): the listing is normalised (comments, blanks, editable and local-file installs dropped; sorted), the
 header is ignored by the comparison, an unreachable environment is skipped and never fails the check, a changed package makes --check fail, and
-module 05's requirements.txt follows the Windows listing."""
+no file outside the listings folder is written (a module's requirements.txt is its own clean environment's freeze)."""
 import sys
 from pathlib import Path
 
@@ -30,7 +30,6 @@ def test_header_is_not_compared():
 
 def test_check_skips_unreachable_and_fails_on_drift(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(FE, "ENV_DIR", tmp_path / "environments")
-    monkeypatch.setattr(FE, "M05_REQ", tmp_path / "m05_requirements.txt")
     monkeypatch.setattr(FE, "ENVIRONMENTS", {"fake": ("a test env", ["fake-list"], ["fake-ver"]), "gone": ("absent", ["none"], ["none"])})
     state = {"pkgs": "alpha==2.0\nbeta==1.0\n"}
 
@@ -51,14 +50,13 @@ def test_check_skips_unreachable_and_fails_on_drift(tmp_path, monkeypatch, capsy
     assert "STALE: fake" in capsys.readouterr().err
 
 
-def test_module05_requirements_follow_the_windows_listing(tmp_path, monkeypatch):
+def test_only_the_listings_folder_is_written(tmp_path, monkeypatch):
     monkeypatch.setattr(FE, "ENV_DIR", tmp_path / "environments")
-    monkeypatch.setattr(FE, "M05_REQ", tmp_path / "requirements.txt")
     monkeypatch.setattr(FE, "ENVIRONMENTS", {"windows-python314": ("w", ["l"], ["v"])})
-    monkeypatch.setattr(FE, "run", lambda cmd, timeout=300: "torch==2.14.0+cpu\nrdkit==2026.3.6\ngeometric==1.1.1\n" if cmd == ["l"] else "Python 3.14.6")
+    monkeypatch.setattr(FE, "run", lambda cmd, timeout=300: "torch==2.14.0+cpu\nrdkit==2026.3.6\n" if cmd == ["l"] else "Python 3.14.6")
     assert FE.main([]) == 0
-    req = (tmp_path / "requirements.txt").read_text(encoding="utf-8")
-    assert req.startswith("# Module 05") and FE.body_of(req) == ["geometric==1.1.1", "rdkit==2026.3.6", "torch==2.14.0+cpu"]
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()) == ["environments/windows-python314.txt"]
+    assert not hasattr(FE, "M05_REQ")
     assert FE.main(["--check"]) == 0
 
 

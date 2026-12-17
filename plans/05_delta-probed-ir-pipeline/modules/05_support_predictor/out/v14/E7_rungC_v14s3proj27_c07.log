@@ -1,0 +1,4 @@
+analytic second-route Hessians substituted for 1276 molecules
+atomic polar tensors found for 879 molecules: intensity read-outs on (lever 5, registered 2 Oct 2026 06:5x)
+hold-out twins: 7 pool molecules are hold-out molecules under another id or charge and leave the pool (P3c_311e979a14, P3c_331729cd47, B_3100da3761, P3c_097651503c, B_07cadc7923, P3c_07cadc7923, P3c_8448043181)
+selection set: 192 molecules of 17 scaffold cores (seed, fraction (27, 0.15)); pool 1004

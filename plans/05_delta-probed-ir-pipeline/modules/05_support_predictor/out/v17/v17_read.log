@@ -1,0 +1,3 @@
+v1.7 against v1.6: composite 0.5852 vs 0.5699, difference +0.0153 (two SE 0.0993); read-outs worse beyond two SE: none → NOT WORSE
+for information, decision 57's promotion: - Composite (each read-out over its line, mean over hold-outs × read-outs, per seed): 0.585 against 0.570, difference +0.015; the line is −0.138 (t 2.789 at 4.0 degrees of freedom × combined SE 0.0496): **not below it**.; - Guard (no read-out worse beyond two SE): none.; - Beside them, deciding nothing — the rule of 26 Oct (none worse at the reported precision, one better): not promoted, worse on (a8) ring-ip, (a8) CH-oop, (a8) other, (a8) coupling_ratio, (b) CH-oop, (b) other, better on 3.
+decision: v1.7's hold-out error is NOT WORSE than v1.6's (TASKS 382)

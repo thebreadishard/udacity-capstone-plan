@@ -1,6 +1,6 @@
 # The pipeline's backlog
 
-Action items for `m08/pipeline.py` (decision 64, TASKS 146; the build note `PIPELINE_BUILD_NOTE_2026-10-29.md`). One line per item: what,
+Action items for `m08/pipeline.py` (decision 64, TASKS 146; the build note of 29 October 2026, kept at [5eb8a5bd](https://github.com/thebreadishard/udacity-capstone-plan/blob/5eb8a5bd/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/PIPELINE_BUILD_NOTE_2026-10-29.md)). One line per item: what,
 why (the evidence that asks for it), its TASKS row, and whether it comes before or after the demonstration of 25 November. A done item
 leaves this list; the pipeline version that carries it is named in `modules/PIPELINE.md`.
 

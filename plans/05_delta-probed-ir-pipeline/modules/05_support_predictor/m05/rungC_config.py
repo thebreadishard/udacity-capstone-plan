@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal
 
-from internal_coords import PrimitiveSettings
+from internal_coords import ANGLE_CHOICES, PrimitiveSettings
 from learning_curve_layerA import FAMILIES
 from network_kind import MEASUREMENT, RELEASE
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -36,6 +36,7 @@ SMOKE_HOLDOUT = 3
 NAMED_SIZES = ("all", "half")
 RELEASE_LAYERS = frozenset({"A", "A2"})   # hold-out (a) is drawn from layer A, hold-out (b) from layer A2 (`e6_learning_curve.splits`)
 HYBRID_ONLY = {"sqm_scale": "--sqm-scale", "pair_features": "--pair-features", "parity_odd_mixed": "--parity-odd-mixed",
+               "sign_carrier": "--sign-carrier",
                "hinge_feature": "--hinge-feature", "save_model": "--save-model"}
 
 
@@ -97,10 +98,13 @@ class TrainConfig(BaseModel):
     sqm_scale: bool = False
     pair_features: bool = False
     parity_odd_mixed: bool = False
+    sign_carrier: bool = False                                          # TASKS 349: on sign pairs |F_pq| in, ΔF_pq = F_low,pq · h out
     hybrid_hidden: int = Field(HYBRID_HIDDEN, ge=1)
     pattern: Literal["c", "d", "e", "f"] = "c"
-    angle_choice: Literal["geometric", "canonical"] = "geometric"      # TASKS 149: v1.5's candidate is canonical with dihedral cos
+    angle_choice: str = "geometric"                                     # TASKS 149, 382: one of ANGLE_CHOICES
+    symmetrize: bool = False                                            # TASKS 388: train on a symmetrized corpus, read symmetrized
     dihedral_encoding: Literal["raw", "cos", "cossin"] = "raw"
+    linear_reference: Literal["lab", "molecule"] = "lab"               # TASKS 349: "molecule" turns linear bends with the molecule
     aux_target: Literal["projected", "ls", "kfit"] = "projected"
     ls_lam: float = Field(LAM_REL, ge=0)
     body_blocks: int = Field(N_BLOCKS, ge=1)
@@ -149,6 +153,13 @@ class TrainConfig(BaseModel):
             raise ValueError(f"sizes {v!r}: positive integers or {NAMED_SIZES}, not {bad}")
         return v
 
+    @field_validator("angle_choice")
+    @classmethod
+    def _known_angle_choice(cls, v: str) -> str:
+        if v not in ANGLE_CHOICES:
+            raise ValueError(f"angle_choice must be one of {ANGLE_CHOICES}, got {v!r}")
+        return v
+
     @field_validator("seeds")
     @classmethod
     def _seed_list(cls, v: str) -> str:
@@ -170,7 +181,8 @@ class TrainConfig(BaseModel):
     @property
     def primitives(self) -> PrimitiveSettings:
         """How the primitives are built and how a dihedral enters the pair features (`internal_coords`)."""
-        return PrimitiveSettings(angle_choice=self.angle_choice, dihedral_encoding=self.dihedral_encoding)
+        return PrimitiveSettings(angle_choice=self.angle_choice, dihedral_encoding=self.dihedral_encoding,
+                                 linear_reference=self.linear_reference, sign_free=self.sign_carrier and self.pair_features)
 
     def missing_files(self) -> list[str]:
         """Input files the run names that do not exist — checked before the corpus is loaded."""
@@ -304,6 +316,10 @@ CONFLICTS: tuple[tuple[Callable[[TrainConfig], object], str], ...] = (   # (trut
      "--hybrid-hidden sets the width of the hybrid head; the Cartesian head has none"),
     (lambda c: c.parity_odd_mixed and c.pair_features,
      "--parity-odd-mixed with --pair-features: rung B's pair features carry signed primitive values (parity-odd)"),
+    (lambda c: c.sign_carrier and c.parity_odd_mixed,
+     "--sign-carrier with --parity-odd-mixed: the carrier replaces the sine factor"),
+    (lambda c: c.sign_carrier and c.pair_features and c.dihedral_encoding != "cos",
+     "--sign-carrier with --pair-features needs --dihedral-encoding cos: raw and cossin carry a dihedral's sign"),
     (lambda c: c.head == "hybrid" and c.scale == "class",
      "--scale class sets the Cartesian head's output scale; the hybrid head has none"),
     (lambda c: c.aux != "both" and (c.kdiag_weight or c.kring_weight != KRING_WEIGHT),
@@ -384,6 +400,24 @@ def _holdout_arguments(ap: argparse.ArgumentParser) -> None:
                          "the pipeline ships once probes/release_checks.py has passed; --holdout-twins has no hold-out to act for then")
 
 
+def _add_primitive_options(ap: argparse.ArgumentParser) -> None:
+    """How the primitives are built and encoded (`internal_coords.PrimitiveSettings`)."""
+    ap.add_argument("--angle-choice", default="geometric", choices=list(ANGLE_CHOICES),
+                    help="TASKS 149: 'canonical' builds the primitives on the atoms in canonical order (v1.5, v1.6); 'canonical_spatial' "
+                         "breaks that order's graph ties by interatomic distances, so twisted rings no longer depend on the writing (TASKS "
+                         "382); 'geometric' = geomeTRIC's own choice (the carried models)")
+    ap.add_argument("--dihedral-encoding", default="raw", choices=["raw", "cos", "cossin"],
+                    help="TASKS 149: a dihedral's value in rung B's pair features — 'cos' = cos φ, continuous across ±π and reflection-even "
+                         "(v1.5's candidate, with --angle-choice canonical); 'cossin' adds sin φ; 'raw' = φ (the carried models)")
+    ap.add_argument("--linear-reference", default="lab", choices=["lab", "molecule"],
+                    help="TASKS 349: the reference vector of a linear centre's two bends — 'molecule' = from the atoms around it, so the "
+                         "bends turn with the molecule; 'lab' = geomeTRIC's lab axis (the carried models)")
+    ap.add_argument("--symmetrize", action="store_true",
+                    help="TASKS 388: the molecules are averaged over their symmetries before their inputs are built — the corpus "
+                         "must be a symmetrized one (m05/symmetrize_corpus.py; refused otherwise) and a saved model symmetrizes "
+                         "what it reads, so the inputs no longer depend on the decimals of a symmetric molecule")
+
+
 def build_parser(description: str) -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=description)
     ap.add_argument("molecules")
@@ -436,15 +470,15 @@ def build_parser(description: str) -> argparse.ArgumentParser:
     ap.add_argument("--pair-features", action="store_true", help="hybrid head: rung B's 66 pair features beside the encoder's features")
     ap.add_argument("--parity-odd-mixed", action="store_true", help="hybrid head (TASKS 52): reflection-equivariant — a pair of a parity-odd "
                     "primitive (dihedral, wag) and an even one gets ΔF = r · sin(odd value) and |F_pq| as input; off = the carried models' head")
+    ap.add_argument("--sign-carrier", action="store_true", help="hybrid head (TASKS 349): on every pair holding a dihedral, "
+                    "out-of-plane, linear or other row, |F_pq| in and ΔF_pq = F_low,pq · h out, covariant under every row-sign "
+                    "convention (mirror, atom order, the sign of a molecule linear "
+                    "reference; the lab reference is not a sign convention); replaces "
+                    "--parity-odd-mixed; off = the carried models' head")
     ap.add_argument("--hybrid-hidden", type=int, default=HYBRID_HIDDEN, help="hybrid head: width of its MLP")
     ap.add_argument("--pattern", default="c", choices=["c", "d", "e", "f"], help="'c' = the registered pattern; 'd' = (c) + disjoint pairs one bond "
                     "apart; 'e' / 'f' = up to two / three bonds apart")
-    ap.add_argument("--angle-choice", default="geometric", choices=["geometric", "canonical"],
-                    help="TASKS 149: 'canonical' builds the primitives on the atoms in canonical order, so the answer does not depend on how the "
-                         "molecule was written; 'geometric' = geomeTRIC's own choice (the carried models)")
-    ap.add_argument("--dihedral-encoding", default="raw", choices=["raw", "cos", "cossin"],
-                    help="TASKS 149: a dihedral's value in rung B's pair features — 'cos' = cos φ, continuous across ±π and reflection-even "
-                         "(v1.5's candidate, with --angle-choice canonical); 'cossin' adds sin φ; 'raw' = φ (the carried models)")
+    _add_primitive_options(ap)
     ap.add_argument("--aux-target", default="projected", choices=["projected", "ls", "kfit"],
                     help="target of the pattern term — 'projected' = B⁺ᵀ ΔH B⁺ on the pattern (registered), 'ls' = the mass-weighted least-squares "
                          "ΔF supported on the pattern, 'kfit' = the same in the read-out's metric, the mode-basis K; both ridge-anchored by --ls-lam")

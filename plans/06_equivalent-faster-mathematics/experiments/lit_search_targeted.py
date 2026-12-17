@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-UA = {"User-Agent": "CapstonePlan literature check (mailto:frederic.petrignani@gmail.com)"}
+UA = {"User-Agent": "CapstonePlan literature check"}
 TITLE_QUERIES = {
  "A: optimally tuned range-separated hybrid (title)": "optimally tuned range-separated hybrid",
  "A: tuned range-separated vibrational (title)": "range-separated hybrid vibrational frequencies",

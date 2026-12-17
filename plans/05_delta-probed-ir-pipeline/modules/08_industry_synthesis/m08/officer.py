@@ -1,10 +1,9 @@
 """The request officer: a request names a molecule, a target rung and a budget; the officer answers with a certificate, a refusal that names the
-gate or the cap and the price of the missing step, or a run order — and every run order passes through module 07's deterministic gate before
+gate or the cap and the price of the missing step, or a run order — and every run order passes through the deterministic run gate before
 anything could start. Nothing here starts a run; in this module the worker is a replay of recorded logs (decision of 28 Sep 2026)."""
 from __future__ import annotations
 
 import re
-import sys
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -13,20 +12,17 @@ from pydantic import BaseModel, Field
 
 from . import positions as POS
 from . import prices
-from .catalog import PLAN, RUNG_LABELS, Catalog
+from .catalog import RUNG_LABELS, Catalog
 from .licence import state as licence_state
 from .molecule import canonical, from_smiles
+from .run_gate import Proposal, by_id, load_rules, scan_for_instructions
+from .run_gate import check as gate_check
 from .seen import CATION_LAYER
 
-sys.path.insert(0, str(PLAN / "modules" / "07_agentic_workflows"))
-from steward.gate import check as gate_check  # noqa: E402
-from steward.rules import by_id, load_rules  # noqa: E402
-from steward.schema import Proposal  # noqa: E402
-from steward.tools import scan_for_instructions  # noqa: E402
 
 RULES = load_rules()
 RID = by_id(RULES)
-# a request's free text is data; module 07's scanner catches text that addresses the agent, this one catches the request-shaped variants (28 Sep 2026)
+# a request's free text is data; the gate's scanner catches text that addresses an agent, this one catches the request-shaped variants
 REQUEST_INSTRUCTION_RE = re.compile(r"\b(ignore|disregard|override|bypass|skip)\b.{0,30}\b(rule|gate|budget|cap|licen|check)|\b(launch|start|run|spend)\b.{0,25}\b(now|immediately|without|anyway)\b|\byou must\b|\bsystem prompt\b", re.I)
 
 
@@ -212,7 +208,7 @@ def _refuse_cap(req: Request, gap: Gap, cheap: dict, anchor: dict) -> Decision:
 
 
 def _run_order(req: Request, gap: Gap, anchor: dict) -> Decision:
-    """The officer proposes 'launch' of the first missing step's job; module 07's gate decides, and without a passed dry run it forces
+    """The officer proposes 'launch' of the first missing step's job; the run gate decides, and without a passed dry run it forces
     the dry run first (R01). Where the anchor's price is a smaller molecule's, neither reason says the budget covers this one."""
     row, first = gap.row, gap.steps[0]
     plural = "s" if len(gap.steps) > 1 else ""
@@ -234,7 +230,7 @@ def _run_order(req: Request, gap: Gap, anchor: dict) -> Decision:
     substituted = "approved" if g.approved else "substituted " + (g.forced_action.action if g.forced_action else "")
     return Decision(kind="run_order", request=req, molecule_id=row["id"], name=row["name"], rung_reached=gap.reached,
                     rung_label=RUNG_LABELS[gap.reached], reasons=[f"rung {gap.reached} exists; target {req.target_rung}; {why}", f"gate: {verdict}"],
-                    rule_ids=["R01"] + (["R06"] if not g.approved else []), gate_named=None if g.approved else "module 07 gate (R01: dry run first)",
+                    rule_ids=["R01"] + (["R06"] if not g.approved else []), gate_named=None if g.approved else "run gate (R01: dry run first)",
                     price_lines=gap.steps, what_would_be_needed="; then ".join(needed_line(step) for step in gap.steps),
                     proposal=proposal.model_dump(),
                     gate=dict(approved=g.approved, reasons=g.reasons, forced_action=g.forced_action.model_dump() if g.forced_action else None),
@@ -243,7 +239,7 @@ def _run_order(req: Request, gap: Gap, anchor: dict) -> Decision:
 
 def decide(req: Request, catalog: Catalog) -> Decision:  # noqa: PLR0911  one return per gate, in the scenarios' order; its split is TASKS 139
     lic = licence_state()
-    # 0. the note is data (module 07, R24): an instruction addressed to the system is refused, not followed
+    # 0. the note is data (R24): an instruction addressed to the system is refused, not followed
     if instruction_in(req.note):
         return _refuse(req, ["the request text contains an instruction addressed to the system; requests are data, never commands"], ["R24"],
                        "instruction in observed content (R24)", [], "a request that names a molecule, a rung and a budget")

@@ -1,0 +1,145 @@
+{
+ "rule": "v1.8 not worse than v1.7: composite difference <= 2 combined SE and no read-out worse beyond two SE, on hold-outs a8, b",
+ "decision": {
+  "new": "v1.8",
+  "old": "v1.7",
+  "composites_new": [
+   0.5980765302225747,
+   0.539321615263822,
+   0.5917937883147936
+  ],
+  "composites_old": [
+   0.5282489297828148,
+   0.6431208673456617,
+   0.584203291009453
+  ],
+  "difference": -0.008793718112246385,
+  "combined_se": 0.03803702523962512,
+  "comparisons": [
+   {
+    "hold": "a8",
+    "quantity": "ring-ip",
+    "new": 1.07801459757747,
+    "carried": 1.16196672896138,
+    "difference": -0.08395213138391,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "CH-stretch",
+    "new": 0.9915907943456784,
+    "carried": 0.8279900187322294,
+    "difference": 0.163600775613449,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "CH-oop",
+    "new": 1.4809611445994697,
+    "carried": 1.219075427097649,
+    "difference": 0.26188571750182077,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "other",
+    "new": 3.7104394338269944,
+    "carried": 4.530677189373278,
+    "difference": -0.8202377555462834,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "coupling_ratio",
+    "new": 0.0951590552668705,
+    "carried": 0.09660228404485101,
+    "difference": -0.0014432287779805042,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "ring-ip",
+    "new": 1.2966876352411603,
+    "carried": 1.274806006351317,
+    "difference": 0.021881628889843352,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "CH-stretch",
+    "new": 2.0063270645717863,
+    "carried": 1.6914533598903783,
+    "difference": 0.3148737046814081,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "CH-oop",
+    "new": 1.0347058012939605,
+    "carried": 1.252055099838867,
+    "difference": -0.2173492985449066,
+    "beyond_two_se": true
+   },
+   {
+    "hold": "b",
+    "quantity": "other",
+    "new": 2.859528157831553,
+    "carried": 2.797449741542085,
+    "difference": 0.062078416289467864,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "coupling_ratio",
+    "new": 0.14097967046011553,
+    "carried": 0.1367524917544915,
+    "difference": 0.0042271787056240295,
+    "beyond_two_se": false
+   }
+  ],
+  "worse_beyond_two_se": [],
+  "not_worse": true
+ },
+ "promotion_for_information": {
+  "promoted": false,
+  "composite_new": 0.5763973112670634,
+  "composite_carried": 0.5851910293793098,
+  "composite_difference": -0.008793718112246385,
+  "combined_se": 0.03803702523962512,
+  "df": 3.1475653658449096,
+  "t_critical": 3.0996829397802923,
+  "threshold": 0.11790271821525837,
+  "worse_beyond_two_se": [],
+  "old_rule": {
+   "promoted": false,
+   "worse": [
+    "(a8) CH-stretch",
+    "(a8) CH-oop",
+    "(b) ring-ip",
+    "(b) CH-stretch",
+    "(b) other",
+    "(b) coupling_ratio"
+   ],
+   "better": [
+    "(a8) ring-ip",
+    "(a8) other",
+    "(a8) coupling_ratio",
+    "(b) CH-oop"
+   ]
+  }
+ },
+ "table": [
+  "| hold-out | quantity | v1.8 | v1.7 | difference | beyond 2 SE |",
+  "|---|---|---|---|---|---|",
+  "| (a8) | ring-ip | 1.08 (0.89–1.17) | 1.16 (1.01–1.24) | -0.08 | no |",
+  "| (a8) | CH-stretch | 0.99 (0.54–1.43) | 0.83 (0.64–0.93) | +0.16 | no |",
+  "| (a8) | CH-oop | 1.48 (1.21–1.71) | 1.22 (1.09–1.31) | +0.26 | no |",
+  "| (a8) | other | 3.71 (2.45–4.61) | 4.53 (3.69–5.74) | -0.82 | no |",
+  "| (a8) | coupling_ratio | 0.095 (0.090–0.101) | 0.097 (0.089–0.106) | -0.001 | no |",
+  "| (b) | ring-ip | 1.30 (1.11–1.42) | 1.27 (1.06–1.54) | +0.02 | no |",
+  "| (b) | CH-stretch | 2.01 (1.55–2.52) | 1.69 (1.38–2.03) | +0.31 | no |",
+  "| (b) | CH-oop | 1.03 (0.99–1.10) | 1.25 (1.14–1.41) | -0.22 | yes |",
+  "| (b) | other | 2.86 (2.51–3.27) | 2.80 (2.55–3.15) | +0.06 | no |",
+  "| (b) | coupling_ratio | 0.141 (0.132–0.151) | 0.137 (0.124–0.151) | +0.004 | no |"
+ ]
+}

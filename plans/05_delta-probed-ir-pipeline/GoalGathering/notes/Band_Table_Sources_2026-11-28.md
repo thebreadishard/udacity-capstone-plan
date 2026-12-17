@@ -14,7 +14,7 @@ not that none exists).
 
 | ring | role | original sources | access |
 |---|---|---|---|
-| pyridine | anchor | [Klots 1998](https://doi.org/10.1016/S1386-1425(98)00054-7) (all 27 values in the compilation) | closed — asked for on 28 Nov |
+| pyridine | anchor | [Klots 1998](https://doi.org/10.1016/S1386-1425(98)00054-7) — the compilation's 27 values are not his: seven are the earlier assignments he revises (9 Dec, TASKS 376) | in `Papers/` since 9 Dec |
 | | | [Johnson et al. 2018](https://doi.org/10.1016/j.jqsrt.2017.11.023), quantitative gas FTIR, some modes reassigned | **open** (bronze) |
 | pyrrole | test | [Mellouki, Liévin & Herman 2001](https://doi.org/10.1016/S0301-0104(01)00447-5) (most values) | closed |
 | | | [Hegelund, Wugt Larsen & Palmer 2008](https://doi.org/10.1016/j.jms.2008.06.010), [Held & Herman 1995](https://doi.org/10.1016/0301-0104(94)00377-M), [Tokaryk & van Wijngaarden 2009](https://doi.org/10.1139/P09-013), [Mellouki et al. 1999](https://doi.org/10.1006/jmsp.1998.7724) (rotationally resolved bands) | closed |

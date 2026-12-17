@@ -16,8 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[1] / "src"))
-from m08 import prices  # noqa: E402
+from m08 import prices  # noqa: E402  (m08.pipeline puts the plan's code folders, src/ among them, on the path)
 from m08.catalog import REPO, Catalog  # noqa: E402
 from m08.certify import certificate, write  # noqa: E402
 from m08.officer import Request, decide  # noqa: E402

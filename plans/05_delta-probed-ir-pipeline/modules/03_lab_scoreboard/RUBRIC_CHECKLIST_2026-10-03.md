@@ -51,3 +51,18 @@ Open:
 - The fresh-clone check with `tools/make_module_repo.sh` (the last one was on 18 October), then the repository
   `udacity-statistical-analysis` — the author's action.
 - The author's own pass over notebook, README and report.
+
+## Status on 13 December 2026 (before submission)
+
+The sections above are the states of 3 October and 20 November and are left as written. Since then:
+
+- **Requirements.** `requirements.txt` is a new `pip freeze` from a clean virtual environment that holds only pandas, NumPy, SciPy,
+  Matplotlib, nbconvert, ipykernel and what they install (58 packages, was 71). The notebook was executed in that environment.
+- **README.** It says which capstone the module belongs to, the Python version, the run time and that nothing is downloaded, and
+  carries a statement on the use of AI assistance.
+- **Report.** In the Udacity template's form with figures and tables in APA 7 form since 12 December; the statement on AI
+  assistance has the wording of module 02's report.
+- **Repository.** `udacity-statistical-analysis` exists on GitHub (created by the author, 13 December).
+
+Open: the author's own read of notebook, README and report, then the build with `tools/make_module_repo.sh` and its fresh-clone
+check, the push and the submission.

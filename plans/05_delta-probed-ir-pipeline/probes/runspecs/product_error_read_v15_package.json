@@ -1,0 +1,19 @@
+{
+ "name": "product_error_read_v15_package",
+ "purpose": "The second route for v1.5 (carried 6 Dec 2026), as product_error_read_v14_package was for v1.4: the registry's carried measurement networks read on hold-out (a)'s eight clean molecules and hold-out (b), checked against aromir's own read (`--package`: probes/results_m1/aromir_v15_release_2026-12-06/product_error.json, aromir's code on the stored Hessians in the corpus atom order) to 0.01 cm-1 in every family and set. The carried record is rewritten with that check; the record of 3 Dec without it is kept beside it as E7_rungC_v14s3win_c07_product_error_2026-12-03.json. Needs the evaluation records named by the model's stem (E7_rungC_v14s3win_c07_eval_winner_seed*.json, E7_rungC_v14s3win_c07_a8read_seed*.json, 9 Dec), which m08.accuracy finds.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/product_error_read_v15_package",
+ "command": "PYTHONUTF8=1 python ../../product_error_read.py --threads 2 --package ../aromir_v15_release_2026-12-06/product_error.json",
+ "sources": [
+  {"local": "probes/product_error_read.py"},
+  {"local": "modules/08_industry_synthesis/m08/accuracy.py"},
+  {"local": "modules/08_industry_synthesis/m08/pipeline.py"}
+ ],
+ "progress": {"regex": "^product-error [0-9]+/[0-9]+ ", "max_gap_minutes": 20},
+ "marker_regex": "^STOP: ",
+ "end_regex": "^product error read: [0-9]+ molecules, record ",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.1, "basis": "the record of 3 Dec read the same 48 molecules with the same three checkpoints in 86 s (its run.seconds)"},
+ "memory": {"peak_gb": 1.0, "basis": "the record of 3 Dec peaked at 0.42 GB (its run.peak_memory_gb); the read holds one molecule at a time"}
+}

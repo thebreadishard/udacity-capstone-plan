@@ -1,5 +1,5 @@
 From 055e8c92408e5a1755e384a052b7140dc77c402e Mon Sep 17 00:00:00 2001
-From: Frederic Petrignani <frederic.petrignani@gmail.com>
+From: Frederic Petrignani
 Date: Mon, 21 Sep 2026 07:21:28 +0200
 Subject: [PATCH] quartic: report the disagreement between the two
  finite-difference routes to phi_iijj (Hessian route)

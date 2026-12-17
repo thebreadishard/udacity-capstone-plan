@@ -7,6 +7,7 @@ What goes in is not a list somebody keeps up to date: the builder runs the scena
 file opened for reading, and copies exactly those that lie under the plan or the repository. The one read the notebook makes that no
 scenario makes, the stored pipeline run (`m08/stored_run.py`), is made under the same hook. A file the scenarios never open is a
 file the submitted module does not need; a file they open is in the snapshot by construction, so the two cannot drift apart.
+The code the scenarios import from module 05, probes/ and src/ is recorded from the interpreter's list of loaded modules.
 
     python -m m08.make_snapshot --dry-run     # what would be copied, with its size
     python -m m08.make_snapshot               # copy, and write snapshot/MANIFEST.json
@@ -63,6 +64,19 @@ class Recorder:
             return
 
 
+def note_imported_code(recorder: Recorder) -> None:
+    """Record the source file of every module this process has imported from the plan.
+
+    The audit hook does not see them all: an import that finds a cached .pyc opens that and never the source, and the recorder
+    skips .pyc files. The submitted module imports the same code from snapshot/ (m08/pipeline.py's CODE_FOLDERS), so every one of
+    these files has to be there.
+    """
+    for module in list(sys.modules.values()):
+        source = getattr(module, "__file__", None)     # built-in and namespace modules have no file
+        if source and source.endswith(".py"):
+            recorder.note(Path(source).resolve())
+
+
 def run_scenarios(recorder: Recorder, out: Path | None = None) -> int:
     """Run module 08's scenarios in this process with the recorder watching; returns their exit code.
 
@@ -73,6 +87,7 @@ def run_scenarios(recorder: Recorder, out: Path | None = None) -> int:
     sys.addaudithook(recorder.hook)
     code = scenarios.main(["--no-candidate"] + (["--out", str(out)] if out is not None else []))
     stored_run.certificate()      # the notebook's pipeline section reads it and no scenario does: opened here, it enters the snapshot
+    note_imported_code(recorder)
     return code
 
 

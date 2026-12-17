@@ -8,7 +8,7 @@
   proof-of-learning rule and the latest layer-B table, parsed), `officer.py` (the decision: instruction scan → validity and charge → corpus lookup →
   rung vs target → licence → budget → run order through module 07's gate), `certify.py` (certificate JSON + Markdown: ladder, spectrum, per-band
   budget, anchor coverage parsed from the evidence files, cost record, provenance with commit), `replay.py` (the replay worker), `candidates.py`
-  (one module-06 sample at a fixed seed). Module 07 is imported from its own folder (`steward/`); pydantic 2.13.5 was installed into the system
+  (one module-06 sample at a fixed seed). Module 07's October package was imported from `steward/` (from 16 December 2026 replaced by this module's own `m08/run_gate.py`); pydantic 2.13.5 was installed into the system
   Python 3.14 for it (28 Sep 20:0x).
 - **Scenarios** `scenarios/scenarios.json`; **runner** `run_scenarios.py` → `out/scenario_results_2026-09-28.json` (8/8; S7 4/4 lines; S5 exit 0 in 3 s;
   S6 in `out/s6_accessibility_2026-10-11.json`, run 11 Oct with `website/tools/a11y_audit.js`), `out/certificates/certificate_naphthalene_A_01f3186607.{json,md}`, `…benzene_A_8448043181.{json,md}`, `out/requests_ledger.csv`.
@@ -157,3 +157,44 @@ read with it:
 
 - **Run.** `python run_scenarios.py --with-catalog --submitted` through the run door after merge f1ec732e, record of 2026-11-20 10:47: 8 of 8 request cases, S5 exit 0 with no problems on 14,258 molecules; S3 at its amended budget of €2.
 - **Rebuilt** on that record: notebook, `results.json`, paper (1,945 body words); the certificates and the request ledger in `out/` are this run's. 125 tests pass (module 08's and the price script's).
+
+## 16 December 2026 — the module's own gate, network version 1.8, one report file (TASKS 418, 419)
+
+- **The gate is the module's own.** `m08/run_gate.py` holds the gate, the proposal schema, the rule loader and the instruction scan;
+  `rules/rules.json` is a byte copy of module 07's rule table (41 rules). The October `steward/` package with its LangGraph graph and
+  model policy left this module, with `rules_v1.json`, `rules_v2.json` and their four test files. Compared on 9,072 launch cases with
+  the October gate: 360 differ, and none differ for a named job on the observed server, which is the shape of the officer's
+  call. Those cases set none of the push and deletion facts: an independent review the same day found the launch checks of R39 and
+  R40 missing and the human-gate pattern weaker than module 07's. Both were taken over from module 07, with the gate's own scan of
+  observed text, a strict passed dry run and a schema that refuses unknown fields; each has a test.
+- **Network version 1.8.** The product-error record of v1.8's measurement networks was read again from the registry's carried networks
+  (run spec `product_error_read_v18_carried`): the record of 13 December named its version 'candidate'; hold-outs, models and hashes are
+  equal to it. The certificate pin was written again: 116 leaves differed per certificate, all under licence, accuracy and the ensemble
+  notes. Scenarios run again with `--with-catalog --submitted`: 8 of 8 requests, S7 6 of 6 cost lines, S5 no problems on 14,258 molecules.
+- **The stored run** is benzene on v1.8's release networks, pipeline 0.15 (run spec `benzene_v18_release_2026-12-16`): 28 of 30 bands
+  stepped, the force field 491.7 s, and the record carries the own-spread measurement. The run of 19 November (v1.4, pipeline 0.14) stays
+  in the plan's repository.
+- **Text.** README, notebook text and paper rewritten as one account without dated asides. The paper is `module_summary.pdf`: the
+  rubric's six sections, an architecture figure the notebook draws (`notebook/figures/architecture.png`), 1,967 body words. The
+  sentences that placed new coupled-cluster work after July 2027 are gone: decision 69 of 1 December replaced that order.
+- **References checked** against Crossref and the publisher's PDF: Ricca et al. carries its full title and issue, and Shavit et al.
+  the address of the paper itself (the old address returned 404).
+- **Standalone (the standalone plan's row 12, option (a)).** A first trial in an empty folder failed at `import model_registry`: the
+  module imports code of module 05, `probes/` and `src/` that a submitted repository does not hold. Now `m08/make_snapshot.py` records
+  the source of every module the scenarios import (an import from a cached .pyc never opens the source, so the audit hook alone missed
+  them), `m08/pipeline.py` puts those folders on the path through `paths.resolve`, and module 05's folder is resolved the same way, so
+  the evaluation records are found in the snapshot. Snapshot: 65 files, 15.5 MB (35 of them code). Trial of 16 December: the files
+  `SUBMISSION.txt` lists copied to an empty folder, a fresh virtual environment (Python 3.14; `requirements.txt` is its `pip freeze`,
+  73 packages): the notebook executed and `run_scenarios.py --no-candidate` gave 8 of 8 with S7 6 of 6. A test repeats that copy in a
+  new Python process and compares its decisions with the plan's (`tests/test_m08_snapshot_mode.py`). The module's tests themselves read
+  the plan's folders and run in the plan's repository; the README says so.
+- **16 December 2026, after the user's read.** The paper describes S3's candidate in words; its SMILES and how it was drawn are in the
+  README (`make_summary.candidate_words` refuses a candidate the record does not show drawn by the generator's rule). The paper names
+  the software the pipeline is built on — RDKit, Psi4, PySCF, PyTorch — with references looked up at Crossref (Psi4, PySCF), DataCite
+  and the NeurIPS proceedings (PyTorch) and Zenodo (RDKit's concept DOI), and ends with the pipeline's continuation in aromir. Removed
+  on the user's word: the dated notes `DESIGN_2026-09-27.md`, `RUBRIC_CHECKLIST_2026-09-28.md`, `PIPELINE_BUILD_NOTE_2026-10-29.md`
+  and `STANDALONE_PLAN_2026-10-18.md`, the logs `pipeline_benzene.log`, `pipeline_benzene.20261029-224441.log` and
+  `pipeline_phenanthrene.20261030-010620.log`, and `Reflective_Synthesis_Paper.docx` (the paper under its former name). The last
+  commit that holds them is 5eb8a5bd; the mentions of them above, in `PRE_REGISTRATION.md`, in the scenarios' frozen fields and in the code's
+  docstrings refer to them there. The paper's S3 sentence said the officer refused the candidate under its budget; the record says
+  the cheap level was within it and nothing existed to certify, and the sentence now says that (`make_summary.s3_outcome`).

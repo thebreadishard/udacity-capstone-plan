@@ -1,0 +1,124 @@
+{
+ "release": "layerA2_2026-09-23.npz",
+ "n_molecules": 224,
+ "n_modes_total": 14607,
+ "splits": {
+  "train": 186,
+  "val": 18,
+  "test": 20
+ },
+ "quick": false,
+ "epochs": 30,
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "parameters": {
+  "baseline": 135939,
+  "4 layers": 235907
+ },
+ "best_epochs": {
+  "baseline": [
+   29,
+   29,
+   29
+  ],
+  "4 layers": [
+   29,
+   28,
+   27
+  ]
+ },
+ "test_rms": {
+  "CH-stretch": {
+   "zero": {
+    "diag": 43.78,
+    "coup": 0.47
+   },
+   "family-median": {
+    "diag": 2.71,
+    "coup": 0.47
+   },
+   "baseline": {
+    "diag": 3.22,
+    "coup": 0.47
+   },
+   "4 layers": {
+    "diag": 2.62,
+    "coup": 0.47
+   }
+  },
+  "CH-oop": {
+   "zero": {
+    "diag": 24.08,
+    "coup": 3.21
+   },
+   "family-median": {
+    "diag": 8.12,
+    "coup": 3.21
+   },
+   "baseline": {
+    "diag": 4.22,
+    "coup": 3.23
+   },
+   "4 layers": {
+    "diag": 3.97,
+    "coup": 3.22
+   }
+  },
+  "ring-ip": {
+   "zero": {
+    "diag": 20.34,
+    "coup": 4.02
+   },
+   "family-median": {
+    "diag": 15.64,
+    "coup": 4.02
+   },
+   "baseline": {
+    "diag": 5.37,
+    "coup": 4.02
+   },
+   "4 layers": {
+    "diag": 5.41,
+    "coup": 4.02
+   }
+  },
+  "other": {
+   "zero": {
+    "diag": 19.23,
+    "coup": 2.42
+   },
+   "family-median": {
+    "diag": 14.53,
+    "coup": 2.42
+   },
+   "baseline": {
+    "diag": 8.3,
+    "coup": 2.38
+   },
+   "4 layers": {
+    "diag": 8.52,
+    "coup": 2.39
+   }
+  }
+ },
+ "pair_ap": {
+  "baseline": 0.29189951377282036,
+  "4 layers": 0.28556347758042294,
+  "resonance-rule": 0.062339513352619655
+ },
+ "final_val_loss": {
+  "baseline": [
+   12.546365737915039,
+   12.844054222106934,
+   12.657674789428711
+  ],
+  "4 layers": [
+   12.806496620178223,
+   12.64619255065918,
+   12.65202808380127
+  ]
+ }
+}
