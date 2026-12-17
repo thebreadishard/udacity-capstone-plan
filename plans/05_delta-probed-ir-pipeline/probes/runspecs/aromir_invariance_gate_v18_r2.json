@@ -1,0 +1,28 @@
+{
+ "name": "aromir_invariance_gate_v18_r2",
+ "purpose": "TASKS 380, 17 Dec 2026: aromir's invariance gate on v1.8's release networks, second run. The first (aromir_invariance_gate_v18) failed on swaps: aromir's gate judged the stored geometry, whose swaps are other geometries, while v1.8's networks read the symmetric copy. Since 2a119c7 (branch v18-catch-up, worktree ~/aromir-v18) the gate judges a symmetrized release on the symmetric copy and accepts a presentation whose inputs are the copy's under one of its symmetries, as the training project's gate does (invariance_gate_v18 passed so). Same eleven molecules and presentations. Must pass for v1.8 to ship. No QC, no training. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/home/thebreadishard/aromir-v18/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; C=\\$P/modules/05_support_predictor/corpus; O=\\$P/probes/results_m1/aromir_v18_release_2026-12-17; cd /home/thebreadishard/aromir-v18 && echo '=== (AGATE18B) start' && bash \\$P/probes/wsl_capped.sh 3072 -- /usr/bin/time -f '(AGATE18B) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python scripts/invariance_gate.py \\$C/molecules \\$C/manifest.csv \\$O/gate_v18_r2.json --table \\$O/gate_v18_r2.md --release \\$O/release; echo \\\"=== (AGATE18B) done, exit \\$?\\\"\"",
+ "sources": [
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(AGATE18B\\)|: PASS$|: FAIL$|\\(AGATE18B\\)",
+  "max_gap_minutes": 20
+ },
+ "marker_regex": "^=== \\(AGATE18B\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(AGATE18B\\) done",
+ "threads": 2,
+ "estimate": {
+  "hours": 0.1,
+  "basis": "aromir_invariance_gate_v18 took 68 s"
+ },
+ "memory": {
+  "peak_gb": 3.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 3072 MB; v1.5's gate peaked at 445 MB"
+ },
+ "resumable": false
+}

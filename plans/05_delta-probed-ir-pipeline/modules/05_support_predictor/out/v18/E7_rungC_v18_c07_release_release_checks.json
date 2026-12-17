@@ -1,0 +1,516 @@
+{
+ "kind": "release checks",
+ "date": "2026-12-15 12:28",
+ "decision": "66 (design note of 17 Nov 2026, §4)",
+ "passed": true,
+ "refusals": [],
+ "release": [
+  "E7_rungC_v18_c07_release_model_n1253_seed0.pt",
+  "E7_rungC_v18_c07_release_model_n1253_seed1.pt",
+  "E7_rungC_v18_c07_release_model_n1253_seed2.pt"
+ ],
+ "measurement": [
+  "E7_rungC_v18_c07_model_n1196_seed0.pt",
+  "E7_rungC_v18_c07_model_n1196_seed1.pt",
+  "E7_rungC_v18_c07_model_n1196_seed2.pt"
+ ],
+ "model_sha16": {
+  "E7_rungC_v18_c07_release_model_n1253_seed0.pt": "99a55778e1c6e367",
+  "E7_rungC_v18_c07_release_model_n1253_seed1.pt": "8c8c750c490fe54d",
+  "E7_rungC_v18_c07_release_model_n1253_seed2.pt": "47d81a7da3e587f1",
+  "E7_rungC_v18_c07_model_n1196_seed0.pt": "1c9fe155d82a1983",
+  "E7_rungC_v18_c07_model_n1196_seed1.pt": "5959bb30b9eb77b5",
+  "E7_rungC_v18_c07_model_n1196_seed2.pt": "454a4be2fb8a79c7"
+ },
+ "checks": {
+  "same_recipe": {
+   "passed": true,
+   "numbers": {
+    "differences": {
+     "E7_rungC_v18_c07_release_model_n1253_seed0.pt": {},
+     "E7_rungC_v18_c07_release_model_n1253_seed1.pt": {},
+     "E7_rungC_v18_c07_release_model_n1253_seed2.pt": {}
+    },
+    "measurement_trained_on_its_whole_pool": {
+     "E7_rungC_v18_c07_model_n1196_seed0.pt": true,
+     "E7_rungC_v18_c07_model_n1196_seed1.pt": true,
+     "E7_rungC_v18_c07_model_n1196_seed2.pt": true
+    },
+    "record_kinds": {
+     "E7_rungC_v18_c07_release_model_n1253_seed0.pt": "release",
+     "E7_rungC_v18_c07_release_model_n1253_seed1.pt": "release",
+     "E7_rungC_v18_c07_release_model_n1253_seed2.pt": "release",
+     "E7_rungC_v18_c07_model_n1196_seed0.pt": "measurement",
+     "E7_rungC_v18_c07_model_n1196_seed1.pt": "measurement",
+     "E7_rungC_v18_c07_model_n1196_seed2.pt": "measurement"
+    },
+    "ignored": [
+     "out_prefix",
+     "threads",
+     "seeds",
+     "network_kind"
+    ],
+    "absent_settings_read_as": {
+     "E7_rungC_v18_c07_model_n1196_seed0.pt": {},
+     "E7_rungC_v18_c07_release_model_n1253_seed0.pt": {},
+     "E7_rungC_v18_c07_model_n1196_seed1.pt": {},
+     "E7_rungC_v18_c07_release_model_n1253_seed1.pt": {},
+     "E7_rungC_v18_c07_model_n1196_seed2.pt": {},
+     "E7_rungC_v18_c07_release_model_n1253_seed2.pt": {}
+    }
+   },
+   "refusal": null
+  },
+  "pool_agreement": {
+   "passed": true,
+   "numbers": {
+    "sample": [
+     "A2_0805297aa2",
+     "A2_204c06557b",
+     "A2_51d8a85e45",
+     "A2_7cc90ee92d",
+     "A2_abff7c9519",
+     "A2_b8ee4f6fea",
+     "A2_c8c8fc67ae",
+     "A_90df3e4aa9",
+     "B_0038ff1d79",
+     "B_02083cff69",
+     "B_03c829ab97",
+     "B_056dec31a6",
+     "B_0a482de015",
+     "B_0a9abc7d70",
+     "B_0cc073823e",
+     "B_1122184732",
+     "B_1173965032",
+     "B_16e43d27e7",
+     "B_2232d11740",
+     "B_2326ac497c",
+     "B_2396e12b85",
+     "B_26455e55e3",
+     "B_27a2fd4324",
+     "B_28670f0f01",
+     "B_2bbf278502",
+     "B_2d8a02ed8b",
+     "B_2de7227ecb",
+     "B_3638ab2de7",
+     "B_37f403ab50",
+     "B_3db4fe6829",
+     "B_3dcbd985e3",
+     "B_3e2fb1ee7e",
+     "B_3fd27f495b",
+     "B_48f50d9800",
+     "B_56a1db2b9b",
+     "B_5a5ce9e235",
+     "B_69ed1a9d7b",
+     "B_9b8d1fd189",
+     "B_e8d50a50b5",
+     "P3c_049751d07c"
+    ],
+    "drawn_from": 1162,
+    "sample_seed": 20261117,
+    "read_symmetrized": {
+     "measurement": true,
+     "release": true
+    },
+    "families": {
+     "ring-ip": {
+      "difference": 0.5442534691175799,
+      "seed_spread": 0.9760855604903074,
+      "n_bands": 813
+     },
+     "CH-stretch": {
+      "difference": 0.5464861332380715,
+      "seed_spread": 0.9780719971171203,
+      "n_bands": 300
+     },
+     "CH-oop": {
+      "difference": 0.6311189757425104,
+      "seed_spread": 1.1823487914783029,
+      "n_bands": 145
+     },
+     "other": {
+      "difference": 0.8634374650343342,
+      "seed_spread": 1.3217152885161374,
+      "n_bands": 878
+     }
+    }
+   },
+   "refusal": null
+  },
+  "holdouts_learnt": {
+   "passed": true,
+   "numbers": {
+    "sets": {
+     "a8": {
+      "file": "holdout_a_clean_2026-10-30.txt",
+      "n_listed": 8,
+      "n_read": 8,
+      "dropped_not_in_the_release_training_data": [],
+      "in_a_measurement_networks_training_data": [],
+      "families": {
+       "ring-ip": {
+        "release": 0.45376855086779877,
+        "measurement": 0.7626695332897435,
+        "n_bands": 199
+       },
+       "CH-stretch": {
+        "release": 0.28786291052534774,
+        "measurement": 0.8488644924773409,
+        "n_bands": 73
+       },
+       "CH-oop": {
+        "release": 0.8309988922525599,
+        "measurement": 1.2087756278156752,
+        "n_bands": 46
+       },
+       "other": {
+        "release": 0.7606798756311947,
+        "measurement": 2.35481674660712,
+        "n_bands": 156
+       }
+      }
+     },
+     "b": {
+      "file": "holdout_b_frozen_2026-10-08.txt",
+      "n_listed": 41,
+      "n_read": 40,
+      "dropped_not_in_the_release_training_data": [
+       "A2_2c22216564"
+      ],
+      "in_a_measurement_networks_training_data": [],
+      "families": {
+       "ring-ip": {
+        "release": 0.3874034545759559,
+        "measurement": 0.9098211029709277,
+        "n_bands": 1194
+       },
+       "CH-stretch": {
+        "release": 0.4768249280849633,
+        "measurement": 1.6633657119766685,
+        "n_bands": 410
+       },
+       "CH-oop": {
+        "release": 0.6414994118467596,
+        "measurement": 0.851104666190644,
+        "n_bands": 84
+       },
+       "other": {
+        "release": 0.9753290626896266,
+        "measurement": 1.8489343929033377,
+        "n_bands": 1258
+       }
+      }
+     }
+    },
+    "read_symmetrized": {
+     "measurement": true,
+     "release": true
+    }
+   },
+   "refusal": null
+  },
+  "early_stopping": {
+   "passed": true,
+   "numbers": {
+    "seeds": {
+     "E7_rungC_v18_c07_release_model_n1253_seed0.pt": {
+      "best_epoch": 185,
+      "cap": 300,
+      "lr_schedule": "cosine",
+      "at_cap": false,
+      "read_as": "185"
+     },
+     "E7_rungC_v18_c07_release_model_n1253_seed1.pt": {
+      "best_epoch": 144,
+      "cap": 300,
+      "lr_schedule": "cosine",
+      "at_cap": false,
+      "read_as": "144"
+     },
+     "E7_rungC_v18_c07_release_model_n1253_seed2.pt": {
+      "best_epoch": 162,
+      "cap": 300,
+      "lr_schedule": "cosine",
+      "at_cap": false,
+      "read_as": "162"
+     }
+    },
+    "cap_margin": 0.1
+   },
+   "refusal": null
+  },
+  "benzene": {
+   "passed": true,
+   "numbers": {
+    "molecule": "A_8448043181",
+    "read_symmetrized": {
+     "measurement": true,
+     "release": true
+    },
+    "in_training_data_of": {
+     "release": [
+      "E7_rungC_v18_c07_release_model_n1253_seed0.pt",
+      "E7_rungC_v18_c07_release_model_n1253_seed1.pt",
+      "E7_rungC_v18_c07_release_model_n1253_seed2.pt"
+     ],
+     "measurement": []
+    },
+    "fitted_by_release_networks": [
+     "E7_rungC_v18_c07_release_model_n1253_seed0.pt",
+     "E7_rungC_v18_c07_release_model_n1253_seed1.pt",
+     "E7_rungC_v18_c07_release_model_n1253_seed2.pt"
+    ],
+    "previous_release": "none",
+    "bands": [
+     {
+      "b3lyp": 415.41,
+      "family": "other",
+      "wb97x": 425.71,
+      "measurement": 423.57,
+      "release": 425.52
+     },
+     {
+      "b3lyp": 415.41,
+      "family": "other",
+      "wb97x": 425.71,
+      "measurement": 423.57,
+      "release": 425.52
+     },
+     {
+      "b3lyp": 621.87,
+      "family": "other",
+      "wb97x": 625.56,
+      "measurement": 625.78,
+      "release": 625.4
+     },
+     {
+      "b3lyp": 621.87,
+      "family": "other",
+      "wb97x": 625.56,
+      "measurement": 625.65,
+      "release": 625.36
+     },
+     {
+      "b3lyp": 694.85,
+      "family": "CH-oop",
+      "wb97x": 699.77,
+      "measurement": 696.29,
+      "release": 698.89
+     },
+     {
+      "b3lyp": 717.88,
+      "family": "other",
+      "wb97x": 734.14,
+      "measurement": 734.83,
+      "release": 733.6
+     },
+     {
+      "b3lyp": 864.85,
+      "family": "CH-oop",
+      "wb97x": 883.45,
+      "measurement": 882.03,
+      "release": 882.95
+     },
+     {
+      "b3lyp": 864.85,
+      "family": "CH-oop",
+      "wb97x": 883.45,
+      "measurement": 882.03,
+      "release": 882.95
+     },
+     {
+      "b3lyp": 969.35,
+      "family": "CH-oop",
+      "wb97x": 1001.6,
+      "measurement": 1000.67,
+      "release": 1000.61
+     },
+     {
+      "b3lyp": 969.35,
+      "family": "CH-oop",
+      "wb97x": 1001.6,
+      "measurement": 1000.67,
+      "release": 1000.61
+     },
+     {
+      "b3lyp": 1010.99,
+      "family": "CH-oop",
+      "wb97x": 1036.65,
+      "measurement": 1039.07,
+      "release": 1037.71
+     },
+     {
+      "b3lyp": 1019.81,
+      "family": "ring-ip",
+      "wb97x": 1024.81,
+      "measurement": 1024.82,
+      "release": 1024.94
+     },
+     {
+      "b3lyp": 1019.96,
+      "family": "ring-ip",
+      "wb97x": 1032.62,
+      "measurement": 1031.5,
+      "release": 1032.89
+     },
+     {
+      "b3lyp": 1068.82,
+      "family": "ring-ip",
+      "wb97x": 1078.57,
+      "measurement": 1079.58,
+      "release": 1078.64
+     },
+     {
+      "b3lyp": 1068.82,
+      "family": "ring-ip",
+      "wb97x": 1078.57,
+      "measurement": 1079.34,
+      "release": 1078.45
+     },
+     {
+      "b3lyp": 1185.54,
+      "family": "ring-ip",
+      "wb97x": 1174.92,
+      "measurement": 1174.75,
+      "release": 1174.8
+     },
+     {
+      "b3lyp": 1207.7,
+      "family": "ring-ip",
+      "wb97x": 1210.35,
+      "measurement": 1210.51,
+      "release": 1210.57
+     },
+     {
+      "b3lyp": 1207.7,
+      "family": "ring-ip",
+      "wb97x": 1210.35,
+      "measurement": 1210.87,
+      "release": 1210.66
+     },
+     {
+      "b3lyp": 1355.6,
+      "family": "ring-ip",
+      "wb97x": 1324.62,
+      "measurement": 1323.26,
+      "release": 1324.99
+     },
+     {
+      "b3lyp": 1387.15,
+      "family": "ring-ip",
+      "wb97x": 1390.79,
+      "measurement": 1388.99,
+      "release": 1389.35
+     },
+     {
+      "b3lyp": 1531.06,
+      "family": "ring-ip",
+      "wb97x": 1540.86,
+      "measurement": 1542.29,
+      "release": 1540.68
+     },
+     {
+      "b3lyp": 1531.06,
+      "family": "ring-ip",
+      "wb97x": 1540.86,
+      "measurement": 1542.61,
+      "release": 1541.04
+     },
+     {
+      "b3lyp": 1655.31,
+      "family": "ring-ip",
+      "wb97x": 1689.14,
+      "measurement": 1689.55,
+      "release": 1689.16
+     },
+     {
+      "b3lyp": 1655.31,
+      "family": "ring-ip",
+      "wb97x": 1689.14,
+      "measurement": 1689.57,
+      "release": 1689.12
+     },
+     {
+      "b3lyp": 3174.02,
+      "family": "CH-stretch",
+      "wb97x": 3217.19,
+      "measurement": 3216.54,
+      "release": 3217.19
+     },
+     {
+      "b3lyp": 3183.65,
+      "family": "CH-stretch",
+      "wb97x": 3226.68,
+      "measurement": 3226.14,
+      "release": 3226.5
+     },
+     {
+      "b3lyp": 3183.65,
+      "family": "CH-stretch",
+      "wb97x": 3226.68,
+      "measurement": 3226.14,
+      "release": 3226.5
+     },
+     {
+      "b3lyp": 3199.41,
+      "family": "CH-stretch",
+      "wb97x": 3242.25,
+      "measurement": 3241.81,
+      "release": 3242.06
+     },
+     {
+      "b3lyp": 3199.41,
+      "family": "CH-stretch",
+      "wb97x": 3242.25,
+      "measurement": 3241.8,
+      "release": 3242.06
+     },
+     {
+      "b3lyp": 3210.07,
+      "family": "CH-stretch",
+      "wb97x": 3252.69,
+      "measurement": 3251.87,
+      "release": 3252.85
+     }
+    ],
+    "family_error": {
+     "measurement": {
+      "ring-ip": 1.0300475594392253,
+      "CH-stretch": 0.5906187285719403,
+      "CH-oop": 1.9900824216860635,
+      "other": 1.3869586313702993
+     },
+     "release": {
+      "ring-ip": 0.44368453242742406,
+      "CH-stretch": 0.16376956802626552,
+      "CH-oop": 0.8500789023950303,
+      "other": 0.29193107217187825
+     }
+    }
+   },
+   "refusal": null
+  }
+ },
+ "definitions": {
+  "same_recipe": "the checkpoints' saved arguments (the trainer's whole validated config), release against measurement of the same seed; ignored: out_prefix, threads, seeds and network_kind",
+  "pool_agreement": "each molecule as the networks read it (`read_symmetrized`). Per family, over the sampled molecules' bands: 'difference' = rms of (corrected band position under the release networks' seed-mean ΔH − under the measurement networks' seed-mean ΔH); 'seed_spread' = rms of the same difference between two single measurement seeds, over every pair; the two compared spectra paired band by band by mode overlap, each band at the place of the B3LYP partner of the first one's (the measurement seed mean's, a pair's earlier-listed seed's), families by the certificate's rule. Under one distribution the seed means of three seeds differ by about 0.58 of the single-seed spread, so the bound leaves that margin and no more",
+  "holdouts_learnt": "each molecule as the kind's networks read it (`read_symmetrized`). Per set and family: rms over the family's bands of the corrected band position's error against ωB97X, the seed-mean ΔH of each kind (the licence's quantity); the release networks' is in-sample",
+  "early_stopping": "per release seed: its best epoch, the epoch cap and v14_search.at_cap (constant rate: a best epoch within 10 % of the cap); a seed without a best epoch trained without early stopping and is refused",
+  "benzene": "per B3LYP mode of benzene, cm⁻¹: its position, its family, its ωB97X partner and its corrected position under each kind's seed-mean ΔH; per family the error of each kind against ωB97X. The B3LYP, family and ωB97X columns are of the molecule as this release reads it; a column whose networks read it another way is placed on those modes by overlap"
+ },
+ "data_root": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\corpus\\molecules",
+ "provenance": {
+  "timestamp_utc": "2026-12-15 11:28:52",
+  "host": "Asus18",
+  "python": "3.14.6",
+  "numpy": "2.5.1",
+  "command": "release_checks.py out/v18/E7_rungC_v18_c07_release_model_n1253_seed0.pt out/v18/E7_rungC_v18_c07_release_model_n1253_seed1.pt out/v18/E7_rungC_v18_c07_release_model_n1253_seed2.pt --measurement out/v18/E7_rungC_v18_c07_model_n1196_seed0.pt out/v18/E7_rungC_v18_c07_model_n1196_seed1.pt out/v18/E7_rungC_v18_c07_model_n1196_seed2.pt --threads 2",
+  "commit": "3fcdf76efa302f8229775688cca1acc1f175e6e5",
+  "dirty": "yes"
+ },
+ "run": {
+  "seconds": 274.4,
+  "peak_memory_gb": 0.43,
+  "threads": 2
+ }
+}

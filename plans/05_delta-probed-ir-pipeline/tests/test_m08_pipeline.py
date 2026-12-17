@@ -54,6 +54,8 @@ def test_settings_that_do_not_combine_are_refused_when_built(tmp_path, kw, match
 
 
 def test_the_carried_networks_are_three_seeds_of_one_version_per_kind_the_same_for_both():
+    """Three measurement seeds, and three release seeds of the same version or none (a version carried before its release
+    networks are trained has none)."""
     with pytest.raises(ValueError, match="network kind"):
         P.carried_models("both")
     status = P.MR.read_status(P.MR.STATUS_FILE)
@@ -62,7 +64,8 @@ def test_the_carried_networks_are_three_seeds_of_one_version_per_kind_the_same_f
         models = P.carried_models(kind)
         keys = sorted(P.MR.checkpoint_key(m, P.MR.OUT) for m in models)      # the registry keys a checkpoint by its path under out/
         assert keys == P.MR.carried_keys(status, P.NETWORK, kind)
-        assert sorted(m.stem.rpartition("_seed")[2] for m in models) == ["0", "1", "2"]
+        seeds = sorted(m.stem.rpartition("_seed")[2] for m in models)
+        assert seeds == ["0", "1", "2"] or (kind == P.NK.RELEASE and seeds == [])
         assert all(status[k]["network"] == P.NETWORK and status[k]["status"] == "carried" for k in keys)
         versions |= {str(status[k]["version"]) for k in keys}
     assert len(versions) == 1

@@ -75,7 +75,8 @@ def test_the_certificate_says_once_what_nus_error_is_and_what_the_bars_rest_on(r
     assert "**What the bar is, and what ν's error is.** The bar beside a step is the step's error alone" in text
     assert "the rms of Δ_anh against its B3LYP VPT2 label — and not the error of ν" in text
     assert "ν carries ω's error too" in text and "neither of the two is an error against experiment." in text
-    assert "**What the bars rest on.** The bars rest on 2 target molecules, coronene and tetracene, both hydrocarbons" in text
+    assert ("**What the bars rest on.** The bars (all but the CH-stretch bar, below) rest on 2 target molecules, coronene and "
+            "tetracene, both hydrocarbons") in text                                    # CH-stretch: amendment 2 (TASKS 211)
     assert "target modes: CH-oop 22, other 23, ring-ip 56, CH-stretch 20" in text
     assert "ring-ip 4.25 / 2.35" in text and "coronene carries the larger error in every family" in text and "they are thin" in text
     assert text.count("What the bar is") == 1 and text.count("What the bars rest on") == 1

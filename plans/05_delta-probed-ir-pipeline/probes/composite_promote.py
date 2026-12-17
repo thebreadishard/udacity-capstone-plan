@@ -54,9 +54,13 @@ def promote(npz: str, mol_id: str, name: str, date: str) -> int:
     dz_imag = dz_imaginary_in_record(rec) or any(e["mol_id"] == mol_id and e["status"] == "imaginary" and e["tier"] == "DZ" for e in entries)
     ok, why = decide(rec, dz_imag)
     soft = ", ".join(f"{v:.0f}" for v in rec["freq_composite"][:2])
-    AR.register(dict(mol_id=mol_id, name=name, path=npz, level=level_of(rec), tier="TZ", kind="composite",
+    layers = AR.manifest_layers()
+    if mol_id not in layers:
+        raise SystemExit(f"{mol_id} is not a manifest id")
+    charge = 1 if layers[mol_id] == AR.CATION_LAYER else 0      # an anchor is registered under its own row: a cation's is the cation row
+    AR.register(dict(mol_id=mol_id, name=name, charge=charge, path=npz, level=level_of(rec), tier="TZ", kind="composite",
                      status="experimental", date=date, checks=f"MP2 row symmetry spread {rec['spread']['dz']:.1e} / {rec['spread']['tz']:.1e}; basis step rms "
-                     f"{rec['step_rms']:.1e}; softest {soft} cm⁻¹", note=f"chain 33c promotion rule: {why}"), promote=ok)
+                     f"{rec['step_rms']:.1e}; softest {soft} cm⁻¹", note=f"chain 33c promotion rule: {why}"), promote=ok, layers=layers)
     print(f"{name}: {'PROMOTED (carried, TZ)' if ok else 'experimental'} — {why}")
     return 0
 

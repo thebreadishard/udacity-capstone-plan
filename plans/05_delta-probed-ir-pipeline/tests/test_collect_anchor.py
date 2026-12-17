@@ -260,7 +260,7 @@ def test_the_registry_status_is_given_only_for_an_entry_that_passes_its_check(tm
     f = tmp_path / "p" / "composite_a.npz"
     f.parent.mkdir()
     np.savez(f, H_raw=np.eye(3), H_projected=np.eye(3), status="VALID")
-    e = {"mol_id": "a", "name": "a", "path": "p/composite_a.npz", "level": "composite", "tier": "TZ", "kind": "composite",
+    e = {"mol_id": "a", "name": "a", "charge": 0, "path": "p/composite_a.npz", "level": "composite", "tier": "TZ", "kind": "composite",
          "status": "carried", "date": "2026-11-22", "sha16": CR.AR.sha16(f), "checks": "—", "note": ""}
     assert CR.status_of("p/composite_a.npz", [e], tmp_path) == "carried"
     assert CR.status_of("p/composite_a.npz", [{**e, "status": "experimental"}], tmp_path) == "experimental"

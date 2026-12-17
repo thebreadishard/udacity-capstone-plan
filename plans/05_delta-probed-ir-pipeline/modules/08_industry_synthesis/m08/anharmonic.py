@@ -122,7 +122,7 @@ def artefact_record(artefact: AS.Artefact) -> dict:
     """What a result keeps of the artefact it used: the file, its hash, the commit and date it was written at, its bars."""
     path = Path(AS.ARTEFACT)
     return {"file": path.relative_to(P.PLAN).as_posix(), "sha16": sha16(path), "commit": artefact.header["commit"],
-            "written": artefact.header["written"], "bars_cm": AS.bars(artefact),
+            "written": artefact.header["written"], "bars_cm": AS.bars(artefact), "bar_amendments": artefact.header[AS.AMENDMENTS],
             "training_molecules": len(artefact.header["training_molecules"]), "elements": sorted(AS.elements(artefact)),
             "target_composition": artefact.header["target_composition"],
             "targets": {fa: {"rows": m.n_target_rows, "per_target_rms_cm": m.per_target_rms_cm}

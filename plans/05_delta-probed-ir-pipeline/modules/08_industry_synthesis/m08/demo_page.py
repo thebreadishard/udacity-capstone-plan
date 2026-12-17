@@ -17,6 +17,7 @@ import numpy as np
 
 from . import accuracy as A
 from . import live_certificate as LC
+from . import own_spread as OS
 from . import paths
 from . import pipeline as P
 from . import positions as POS
@@ -175,7 +176,7 @@ def _family_table(p: Panel) -> str:
     body = []
     for r in rows:
         cells = (f'<td>{_e(r["family"])}</td><td class=num>{r["bands"]}</td><td>{_family_chip(r)}</td>'
-                 f'<td class=num>{r["error_a"]:.2f} / {r["error_b"]:.2f}</td>')
+                 f'<td class=num>{OS.stated(r["error_a"], A.LICENCE_LINE_CM)} / {OS.stated(r["error_b"], A.LICENCE_LINE_CM)}</td>')
         if truth:
             f = truth[r["family"]]
             cells += f'<td class=num>{f["network"]:.2f} / {f["B3LYP"]:.2f}</td>'
@@ -239,7 +240,8 @@ def licence_section(cert: dict) -> str:
     h = cert["accuracy"]["holdouts"]
     quantity, errors = A.stated_errors(cert["accuracy"])
     rows = "".join(
-        f'<tr><td>{_e(f)}</td><td class=num>{errors[f]["a"]:.2f}</td><td class=num>{errors[f]["b"]:.2f}</td>'
+        f'<tr><td>{_e(f)}</td><td class=num>{OS.stated(errors[f]["a"], A.LICENCE_LINE_CM)}</td>'
+        f'<td class=num>{OS.stated(errors[f]["b"], A.LICENCE_LINE_CM)}</td>'
         f'<td>{_chip(f in cert["licence"]["licensed_families"])}</td></tr>'
         for f in FAMILY_ORDER)
     shape = h["a"]["shape"]

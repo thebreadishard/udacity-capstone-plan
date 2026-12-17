@@ -86,6 +86,34 @@ def test_the_built_in_hold_out_a_names_its_trained_twins_and_reads_on(monkeypatc
     assert ES.measurement_sets(a, {}, held, ["p1"], [])[0][2] == {"trained_twins": []}
 
 
+def test_named_sets_only_reads_the_named_sets_and_still_refuses_their_twins(monkeypatch, tmp_path):
+    """TASKS 129: the split-29 target arms trained cation twins of hold-out (b); --named-sets-only reads their selection set without
+    the built-in hold-outs, and a named set with a trained twin is still refused."""
+    monkeypatch.setattr(ES.HT, "manifest_keys", lambda molecules: KEYS)
+    f = tmp_path / "sel.txt"
+    f.write_text("x2\n", encoding="utf-8")
+    a = argparse.Namespace(holdout_b_file=None, eval_ids_file=[f"sel={f}"], molecules="corpus/molecules", named_sets_only=True,
+                           insample_read=False)
+    held = {"a": ["x2"], "b": ["x1"]}
+    with pytest.raises(SystemExit, match=r"hold-out \(b\)"):
+        ES.measurement_sets(a, {"x2": 0}, held, ["P3c_x1"], [])                       # the built-in (b) refuses the cation twin
+    assert ES.named_sets(a, {"x2": 0}, held, ["P3c_x1"], []) == [("sel", ["x2"], {"file": str(f), "dropped": [], "n_analytic": 0})]
+    f.write_text("x1\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"--eval-ids-file sel: the training set holds 1 of its molecules"):
+        ES.named_sets(a, {"x1": 0}, held, ["B_twin"], [])
+
+
+@pytest.mark.parametrize(("extra", "why"), [
+    ({"eval_ids_file": []}, "name at least one"),
+    ({"holdout_b_file": "b.txt"}, "do not combine"),
+    ({"insample_read": True}, "do not combine")])
+def test_named_sets_only_refuses_what_does_not_combine(extra, why):
+    a = argparse.Namespace(**({"named_sets_only": True, "eval_ids_file": ["sel=f"], "holdout_b_file": None, "insample_read": False} | extra))
+    with pytest.raises(SystemExit, match=why):
+        ES.check_options(a)
+    ES.check_options(argparse.Namespace(named_sets_only=False, eval_ids_file=[], holdout_b_file="b.txt", insample_read=False))
+
+
 def test_eval_sets_refuse_a_taken_name_or_a_malformed_spec(tmp_path):
     f = tmp_path / "t.txt"
     f.write_text("x1\n", encoding="utf-8")

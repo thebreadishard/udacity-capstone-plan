@@ -4,6 +4,7 @@
   {
    "mol_id": "A_8448043181",
    "name": "benzene",
+   "charge": 0,
    "path": "probes/results_m1/e8_benzene_ccpvdz/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -17,6 +18,7 @@
   {
    "mol_id": "A_8448043181",
    "name": "benzene",
+   "charge": 0,
    "path": "probes/results_m1/e8_benzene_ccpvdz_tlambda/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -30,6 +32,7 @@
   {
    "mol_id": "A_8448043181",
    "name": "benzene",
+   "charge": 0,
    "path": "probes/results_m1/e8_benzene_ccpvdz_dip_2026-10-03/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -43,6 +46,7 @@
   {
    "mol_id": "A_8448043181",
    "name": "benzene",
+   "charge": 0,
    "path": "probes/results_m1/e8_benzene_ccpvtz_oop_2026-10-03/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVTZ",
    "tier": "TZ",
@@ -56,6 +60,7 @@
   {
    "mol_id": "A_01f3186607",
    "name": "naphthalene",
+   "charge": 0,
    "path": "probes/results_m1/e8_naphthalene_ccpvdz/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -69,6 +74,7 @@
   {
    "mol_id": "A_01f3186607",
    "name": "naphthalene",
+   "charge": 0,
    "path": "probes/results_m1/e8_naphthalene_ccpvdz_tlambda_2026-10-02/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -82,6 +88,7 @@
   {
    "mol_id": "A_6e858b26e5",
    "name": "pyridine",
+   "charge": 0,
    "path": "probes/results_m1/e8_pyridine_ccpvdz_2026-09-30/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -95,6 +102,7 @@
   {
    "mol_id": "B_8b12a55d3a",
    "name": "fluorobenzene",
+   "charge": 0,
    "path": "probes/results_m1/e8_fluorobenzene_ccpvdz_2026-09-30/hessian_ccsd_t.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -108,6 +116,7 @@
   {
    "mol_id": "A_3100da3761",
    "name": "benzonitrile",
+   "charge": 0,
    "path": "probes/results_m1/e8_benzonitrile_ccpvdz_2026-09-30/hessian_ccsd_t_INVALID.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -121,6 +130,7 @@
   {
    "mol_id": "A_a1e6ec1862",
    "name": "anthracene",
+   "charge": 0,
    "path": "probes/results_m1/e8_anthracene_ccpvdz_2026-10-06_partial/hessian_ccsd_t_IMAGINARY.npz",
    "level": "CCSD(T)/cc-pVDZ",
    "tier": "DZ",
@@ -134,6 +144,7 @@
   {
    "mol_id": "A_a1e6ec1862",
    "name": "anthracene",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_test3_anthracene_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ] out of plane",
    "tier": "DZ+oop",
@@ -147,6 +158,7 @@
   {
    "mol_id": "A_8448043181",
    "name": "benzene",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_full_benzene_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ]",
    "tier": "TZ",
@@ -160,6 +172,7 @@
   {
    "mol_id": "A_01f3186607",
    "name": "naphthalene",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_full_naphthalene_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ]",
    "tier": "TZ",
@@ -173,6 +186,7 @@
   {
    "mol_id": "A_6e858b26e5",
    "name": "pyridine",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_full_pyridine_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ]",
    "tier": "TZ",
@@ -186,6 +200,7 @@
   {
    "mol_id": "B_8b12a55d3a",
    "name": "fluorobenzene",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_full_fluorobenzene_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ]",
    "tier": "TZ",
@@ -199,6 +214,7 @@
   {
    "mol_id": "A_3100da3761",
    "name": "benzonitrile",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_full_benzonitrile_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ]",
    "tier": "TZ",
@@ -212,6 +228,7 @@
   {
    "mol_id": "A_a1e6ec1862",
    "name": "anthracene",
+   "charge": 0,
    "path": "modules/05_support_predictor/out/composite_full_anthracene_2026-10-07.npz",
    "level": "CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ]",
    "tier": "TZ",
@@ -225,6 +242,7 @@
   {
    "mol_id": "A_7aa232d4e9",
    "name": "quinoxaline",
+   "charge": 0,
    "path": "probes/results_m1/dfmp2_anchors_2026-10-20/composite_quinoxaline.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.10.2 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 10): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -238,6 +256,7 @@
   {
    "mol_id": "A_ff98e1160d",
    "name": "quinoline",
+   "charge": 0,
    "path": "probes/results_m1/dfmp2_anchors_2026-10-20/composite_quinoline.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.10.2 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 10): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -251,6 +270,7 @@
   {
    "mol_id": "A_d09f8d1ef8",
    "name": "isoquinoline",
+   "charge": 0,
    "path": "probes/results_m1/dfmp2_anchors_2026-10-20/composite_isoquinoline.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.10.2 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 10): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -264,6 +284,7 @@
   {
    "mol_id": "A_d9139359ab",
    "name": "azulene",
+   "charge": 0,
    "path": "probes/results_m1/dfmp2_anchors_2026-10-20/composite_azulene.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.10.2 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 10): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -277,6 +298,7 @@
   {
    "mol_id": "A_45187bb7c8",
    "name": "acenaphthylene",
+   "charge": 0,
    "path": "probes/results_m1/dfmp2_anchors_2026-10-20/composite_acenaphthylene.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.10.2 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 12): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -290,6 +312,7 @@
   {
    "mol_id": "A_76e053ce6a",
    "name": "indole",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A_76e053ce6a/composite_A_76e053ce6a.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 9): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -303,6 +326,7 @@
   {
    "mol_id": "B_0a7c8c539f",
    "name": "pyridine+F+F",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_0a7c8c539f/composite_B_0a7c8c539f.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 8): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -316,6 +340,7 @@
   {
    "mol_id": "B_0d3f41fdd7",
    "name": "pyridine+F+F",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_0d3f41fdd7/composite_B_0d3f41fdd7.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 8): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -329,6 +354,7 @@
   {
    "mol_id": "B_119d605f16",
    "name": "pyridine+F+Cl",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_119d605f16/composite_B_119d605f16.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 12): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -342,6 +368,7 @@
   {
    "mol_id": "B_00e041576d",
    "name": "pyridine+SH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_00e041576d/composite_B_00e041576d.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -355,6 +382,7 @@
   {
    "mol_id": "B_1ed01fda1b",
    "name": "benzene+Cl",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_1ed01fda1b/composite_B_1ed01fda1b.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -368,6 +396,7 @@
   {
    "mol_id": "B_02d75f732a",
    "name": "pyridine+OH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_02d75f732a/composite_B_02d75f732a.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 7): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -381,6 +410,7 @@
   {
    "mol_id": "A2_06067133dc",
    "name": "quinoxaline+F",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A2_06067133dc/composite_A2_06067133dc.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -394,6 +424,7 @@
   {
    "mol_id": "B_172a24dc77",
    "name": "indole+F",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_172a24dc77/composite_B_172a24dc77.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 10): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -407,6 +438,7 @@
   {
    "mol_id": "A_d295f2fa80",
    "name": "quinazoline",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A_d295f2fa80/composite_A_d295f2fa80.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 10): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -420,6 +452,7 @@
   {
    "mol_id": "A_90df3e4aa9",
    "name": "indene",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A_90df3e4aa9/composite_A_90df3e4aa9.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 9): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -433,6 +466,7 @@
   {
    "mol_id": "A2_2f5e215666",
    "name": "quinoxaline+Cl",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A2_2f5e215666/composite_A2_2f5e215666.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 15): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -446,6 +480,7 @@
   {
    "mol_id": "B_0d3c79f4c4",
    "name": "isoquinoline+F",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_0d3c79f4c4/composite_B_0d3c79f4c4.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -459,6 +494,7 @@
   {
    "mol_id": "A2_019964a9ed",
    "name": "quinoxaline+OH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A2_019964a9ed/composite_A2_019964a9ed.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -472,6 +508,7 @@
   {
    "mol_id": "A_aa22880426",
    "name": "quinoline-N-oxide",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A_aa22880426/composite_A_aa22880426.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -485,6 +522,7 @@
   {
    "mol_id": "B_222ec4b9bc",
    "name": "isoquinoline+OH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_222ec4b9bc/composite_B_222ec4b9bc.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -498,6 +536,7 @@
   {
    "mol_id": "B_02b3315726",
    "name": "quinoline+OH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_02b3315726/composite_B_02b3315726.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -511,6 +550,7 @@
   {
    "mol_id": "B_0399263529",
    "name": "quinoline+OH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_0399263529/composite_B_0399263529.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -524,6 +564,7 @@
   {
    "mol_id": "B_00b4b3d757",
    "name": "isoquinoline+SH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_00b4b3d757/composite_B_00b4b3d757.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 15): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -537,6 +578,7 @@
   {
    "mol_id": "A2_2ca281c2d5",
    "name": "quinoxaline+CN",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A2_2ca281c2d5/composite_A2_2ca281c2d5.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 12): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -550,6 +592,7 @@
   {
    "mol_id": "B_10592ae395",
    "name": "indole+CN",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_10592ae395/composite_B_10592ae395.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 11): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -563,6 +606,7 @@
   {
    "mol_id": "A2_3740d0ba57",
    "name": "quinoxaline+SH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/A2_3740d0ba57/composite_A2_3740d0ba57.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 15): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -576,6 +620,7 @@
   {
    "mol_id": "B_1a05c94d86",
    "name": "quinoline+SH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_1a05c94d86/composite_B_1a05c94d86.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 15): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",
@@ -589,6 +634,7 @@
   {
    "mol_id": "B_07d8ec57e7",
    "name": "quinoline+SH",
+   "charge": 0,
    "path": "probes/results_m1/new_anchors_2026-11/B_07d8ec57e7/composite_B_07d8ec57e7.npz",
    "level": "CCSD(T)/cc-pVDZ + [DF-MP2 psi4 1.11 (cc-pvtz-jkfit / cc-pvtz-ri, frozen 15): cc-pVTZ − cc-pVDZ]",
    "tier": "TZ",

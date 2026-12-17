@@ -21,7 +21,7 @@ sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 sys.path.insert(0, str(PLAN / "probes"))
 import product_error_read as PE
 from m08 import accuracy as A
-from m08 import licence
+from m08 import demo_page, licence
 
 V13 = tuple(f"E7_rungC_chain35_analytic_model_n750_seed{s}.pt" for s in range(3))
 FAMILIES = ("ring-ip", "CH-stretch", "CH-oop", "other")
@@ -82,6 +82,42 @@ def test_a_family_on_the_line_is_licensed_and_one_above_it_is_not(tmp_path):
     assert licence.state(accuracy_with(product_record(tmp_path, rms)))["licensed_families"] == ["ring-ip", "CH-stretch", "other"]
 
 
+def test_the_line_judges_the_unrounded_error_and_the_error_is_shown_on_its_side(tmp_path):
+    """Decision 65 judges the unrounded error (the user, 10 Dec 2026): 3.004 is not within 3 and is printed as 3.004, not 3.0; 2.996
+    is within it and printed as 3.0, as it rounds."""
+    rms = {"a": {**FLAT["a"], "CH-oop": 3.004}, "b": {**FLAT["b"], "other": 2.996}}
+    acc = accuracy_with(product_record(tmp_path, rms))
+    oop, other = acc["holdouts"]["a"][A.PRODUCT]["CH-oop"], acc["holdouts"]["b"][A.PRODUCT]["other"]
+    assert (oop["rms"], oop["within_target"]) == (3.004, False) and (other["rms"], other["within_target"]) == (3.0, True)
+    s = licence.state(acc)
+    assert s["licensed_families"] == ["ring-ip", "CH-stretch", "other"] and "not licensed: CH-oop (3.004 / 2.0)" in s["statement"]
+
+
+def test_the_demo_page_prints_an_error_beyond_the_line_on_its_side(tmp_path):
+    """The reader-facing table shows 3.004, not 3.00, beside the family's 'not licensed' chip, and 1.0 as 1.00."""
+    acc = accuracy_with(product_record(tmp_path, {"a": {**FLAT["a"], "CH-oop": 3.004}, "b": dict(FLAT["b"])}))
+    cert = {"accuracy": acc, "licence": licence.state(acc), "network": {"name": "ΔH network", "version": "test", "predicts": "ΔH"}}
+    page = demo_page.licence_section(cert)
+    assert "<td>CH-oop</td><td class=num>3.004</td><td class=num>2.00</td>" in page and "3.00<" not in page
+
+
+def test_a_first_order_mean_is_shown_on_the_side_of_its_target():
+    """The read-outs' targets judge the unrounded seed mean as well: a mean of 3.004 against 3 reads 3.004 and is not within it."""
+    arm = A.Arm(values={"a": {q: (3.004, 3.004, 3.004) if q == "other" else (1.0, 1.0, 1.0) for q in A.QUANTITIES}}, substituted=frozenset())
+    rows = A._readout_rows(arm, "a")
+    assert (rows["other"]["mean"], rows["other"]["within_target"]) == (3.004, False)
+    assert (rows["ring-ip"]["mean"], rows["ring-ip"]["within_target"]) == (1.0, True)
+    assert rows["other"]["seeds"] == [3.004, 3.004, 3.004]
+
+
+@pytest.mark.parametrize(("ratio", "shown", "within"), [(0.2504, 0.2504, False), (0.2496, 0.25, True)])
+def test_the_coupling_ratio_is_shown_on_the_side_of_its_target(ratio: float, shown: float, within: bool):
+    """The ratio's precision is three decimals and its target 0.25: 0.2504 reads 0.2504, beyond it; 0.2496 rounds to 0.25 and is within."""
+    arm = A.Arm(values={"a": {q: (ratio,) * 3 if q == A.RATIO else (1.0,) * 3 for q in A.QUANTITIES}}, substituted=frozenset())
+    row = A._readout_rows(arm, "a")[A.RATIO]
+    assert (row["mean"], row["within_target"]) == (shown, within)
+
+
 def test_an_interval_that_crosses_the_line_is_stated_for_a_licensed_family_only(tmp_path):
     """ring-ip is licensed on an interval that reaches above the line on (b); CH-oop's interval ends on the line; 'other' crosses it
     but is not licensed, so its error already says what the reader needs."""
@@ -92,6 +128,20 @@ def test_an_interval_that_crosses_the_line_is_stated_for_a_licensed_family_only(
                 "crosses the line (80 % of the resamples lie under it)")
     assert s["caveats"] == [sentence] and f"; {sentence}; the first-order" in s["statement"]
     assert licence.state(accuracy_with(product_record(tmp_path, FLAT)))["caveats"] == []
+
+
+def test_a_bound_just_above_the_line_crosses_it_and_is_shown_above_it(tmp_path):
+    """v1.6's 'other' on hold-out (a): the bootstrap's 97.5th percentile is 3.00217 cm⁻¹. Rounded first it read 3.0 and the caveat was
+    dropped; it crosses the line, is shown as 3.002, and a bound exactly on the line still does not cross."""
+    rms = {"a": dict(FLAT["a"]), "b": dict(FLAT["b"])}
+    interval = {("b", "ring-ip"): [1.5, 3.00217], ("b", "CH-oop"): [1.2, 3.0], ("b", "other"): [1.0, 2.99996]}
+    acc = accuracy_with(product_record(tmp_path, rms, interval))
+    rows = acc["holdouts"]["b"][A.PRODUCT]
+    assert (rows["ring-ip"]["interval"], rows["ring-ip"]["interval_crosses_line"]) == ([1.5, 3.002], True)
+    assert (rows["CH-oop"]["interval"], rows["CH-oop"]["interval_crosses_line"]) == ([1.2, 3.0], False)
+    assert (rows["other"]["interval"], rows["other"]["interval_crosses_line"]) == ([1.0, 3.0], False)
+    assert licence.state(acc)["caveats"] == ["ring-ip on hold-out (b) rests on 39 molecules: the 95 % interval of a bootstrap over "
+                                             "molecules is 1.5–3.002 cm⁻¹ and crosses the line (80 % of the resamples lie under it)"]
 
 
 def test_a_version_without_a_product_error_record_is_refused_with_the_command(tmp_path, monkeypatch):
@@ -203,6 +253,7 @@ def test_the_read_stores_the_label_files_hashes_and_can_state_its_peak_memory(tm
     folder = tmp_path / "corpus" / "molecules" / BENZENE
     shutil.copytree(PIN_CORPUS / "molecules" / BENZENE, folder)
     monkeypatch.setattr(PE.P, "correction", lambda models, d: (np.zeros((36, 36)), [np.zeros((36, 36))]))
+    monkeypatch.setattr(PE.P, "reads_symmetrized", lambda models: False)     # no networks in this read: the molecules as stored
     cfg = PE.Config(m05=tmp_path, out=None, package=None, threads=1)
     out = PE.read_holdouts(cfg, (), {"a": ("a8", [BENZENE])})
     assert out["a"]["label_sha16"] == {BENZENE: {name: PE.P.sha16(folder / name) for name in PE.LABELS}}

@@ -15,6 +15,7 @@ pytest.importorskip("pydantic")
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "tools"))
 import runspec as R  # noqa: E402
+import windows_tree as W  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 
 BASH = shutil.which("bash")
@@ -184,10 +185,14 @@ def test_the_probe_sums_the_heartbeat_files(tmp_path):
 # ---------------------------------------------------------------- launch and check against a stand-in shell
 
 class FakeShell:
-    def __init__(self, hosts=None, probe_out="", rc=0, sha=None, tracked=()):
+    def __init__(self, hosts=None, probe_out="", rc=0, sha=None, tracked=(), order=()):
         self.hosts, self.probe_out, self.rc, self.sha = hosts or {}, probe_out, rc, sha or {}
         self.tracked_paths = set(tracked)
+        self.order = list(order)
         self.launched = []
+
+    def order_problems(self, spec):
+        return list(self.order)
 
     def host_row(self, host):
         return self.hosts.get(host)
@@ -623,7 +628,10 @@ def test_a_laptop_stop_kills_the_windows_tree_then_the_tagged_wsl_processes(tmp_
     R.stop(p, sh, T0, state)
     kill, wsl = next(s for s in sh.scripts if "was_alive" in s), next(s for s in sh.scripts if "wsl.exe" in s)
     assert sh.scripts.index(kill) < sh.scripts.index(wsl)
-    assert 'taskkill /PID "$w" /T /F' in kill and "/proc/\"$p\"/winpid" in kill
+    assert "windows_tree.py $ws" in kill and 'under "$p"' in kill and "/proc/\"$q\"/winpid" in kill   # roots from Git Bash, one snapshot
+    assert "under() { local c;" in kill and 'if alive || [ "$tree" != 0 ]; then echo alive=1' in kill          # stopped only when the tree has gone
+    assert "ws=$(cat demo.stop_left 2>/dev/null)" in kill and "> demo.stop_left" in kill and "rm -f demo.stop_left" in kill
+
     assert "/proc/\"$p\"/cmdline" in kill and "grep -qE 'launch[\\\\/]demo_[0-9]{8}_[0-9]{6}\\.sh'" in kill   # only its own wrapper
     assert "RUNSPEC_RUN=demo" in wsl and "--list --running" in wsl
 
@@ -734,6 +742,46 @@ def _wait_for(predicate, seconds=60):
     return False
 
 
+def test_launch_refuses_a_training_whose_inputs_follow_the_writing(tmp_path: Path) -> None:
+    """TASKS 387: the input check's verdict refuses the launch, and nothing is started."""
+    sh = FakeShell(order=["v16_retrain.json: the training recipe builds other inputs for another writing of a molecule"])
+    path = write_spec(tmp_path / "specs", spec())
+    with pytest.raises(R.LaunchRefused, match="another writing"):
+        R.launch(path, sh, T0, tmp_path / "state")
+    assert sh.launched == []
+
+
+def test_resume_relaunches_a_run_the_input_check_would_now_refuse(tmp_path: Path) -> None:
+    """A run judged at its launch is not stranded half way: resume does not ask the input check."""
+    specs, state = tmp_path / "specs", tmp_path / "state"
+    write_spec(specs, spec(name="gone", resumable=True))
+    R.save_state("gone", run_state(status="running"), state)
+    sh = FakeShell(probe_out="exit=\nalive=0\nprogress=3\n", order=["refused"])
+    assert R.resume(sh, T0, specs, state, second_look=0)[0].startswith("gone: RELAUNCHED")
+
+
+def test_the_input_check_waits_for_the_cheap_checks(tmp_path: Path) -> None:
+    """A launch the memory budget or the preflight refuses does not spend a minute on the input check."""
+    sh = FakeShell(tracked={R.laptop_log(spec())})
+    sh.order_problems = lambda s: pytest.fail("the input check ran before a cheap refusal")
+    with pytest.raises(R.LaunchRefused, match="tracked by git"):
+        R.launch(write_spec(tmp_path / "specs", spec()), sh, T0, tmp_path / "state")
+
+
+def test_chains_of_names_the_chain_files_of_the_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    (tmp_path / "probes" / "runs").mkdir(parents=True)
+    chain = tmp_path / "probes" / "runs" / "c.json"
+    chain.write_text("{}", encoding="utf-8")
+    (tmp_path / "sets.json").write_text("[]", encoding="utf-8")
+    assert R.chains_of(spec(command="python ../chain_runner.py probes/runs/c.json --out sets.json")) == [chain]
+    assert R.chains_of(spec(command="python read.py sets.json")) == []
+    assert R.chains_of(spec(command="python ../chain_runner.py --fresh probes/runs/c.json")) == [chain]
+    missing = R.Shell().order_problems(spec(command="python ../chain_runner.py probes/runs/no_such_chain.json"))
+    assert len(missing) == 1 and "cannot be read" in missing[0]
+    assert R.Shell().order_problems(spec(command="python x.py")) == []
+
+
 class _NoGitShell(R.Shell):
     def tracked(self, paths):
         return []                                  # the scratch folder is outside the repository
@@ -757,6 +805,7 @@ def real_run(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "ROOT", tmp_path)
     (tmp_path / "w").mkdir()
     (tmp_path / "w" / "sleeper.py").write_text(SLEEPER, encoding="utf-8")
+    (tmp_path / "w" / "queue.sh").write_text("python sleeper.py\necho the next job of the queue started > next_job\n", encoding="utf-8", newline="\n")
     name = f"stoptest_{os.getpid()}"
     yield tmp_path, name
     left = spec(name=name, workdir="w")                    # a test that failed half-way leaves no processes behind
@@ -767,10 +816,12 @@ def real_run(tmp_path, monkeypatch):
 
 
 @real_windows
-def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run):
+# Behind env, Windows loses the parent link; behind a script, the command is two Git Bash levels under the wrapper.
+@pytest.mark.parametrize("command", ["python sleeper.py", "env STOPTEST=1 python sleeper.py", "bash queue.sh"])
+def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run, command):
     root, name = real_run
     specs, state = root / "specs", root / "state"
-    p = write_spec(specs, spec(name=name, workdir="w", command="python sleeper.py", sources=[{"local": "w/sleeper.py"}], resumable=True))
+    p = write_spec(specs, spec(name=name, workdir="w", command=command, sources=[{"local": "w/sleeper.py"}], resumable=True))
     sh = _NoGitShell()
     for launch in (1, 2):
         R.launch(p, sh, R._now(), state)
@@ -779,6 +830,7 @@ def test_stop_ends_a_real_laptop_tree_and_a_launch_arms_it_again(real_run):
         bash_pid = (root / "w" / f"{name}.pid").read_text().strip()
         line = R.stop(p, sh, R._now(), state, reason=f"test stop {launch}").splitlines()[0]     # a note on WSL may follow it
         assert not _windows_pid_alive(child)                                   # the tree, not only the wrapper
+        assert not (root / "w" / "next_job").exists()                          # a queue script did not go on to its next line
         assert subprocess.run([BASH, "-c", f"kill -0 {bash_pid}"], check=False).returncode != 0
         assert (root / "w" / f"{name}.exit").read_text().strip() == "143"
         assert (root / "w" / f"{name}.log").read_text().splitlines()[-1] == line
@@ -884,3 +936,80 @@ def test_the_wrapper_pattern_fits_this_run_only(name, host, cmdline, mine):
     """The pattern is an ERE for grep -E; the subset used reads the same in Python's re."""
     s = spec(name=name) if host == "laptop" else spec(name=name, host=host, workdir="/root/x", memory=None)
     assert bool(re.search(R.wrapper_pattern(s), cmdline)) is mine
+
+
+def test_a_stop_says_what_the_tree_tool_left_or_why_it_could_not_look(tmp_path):
+    for kill_out, words in (("was_alive=1\ntree_ended=3\ntree_left=1 4711:638000\nalive=1\n", "left, as pid:created: 1 4711:638000"),
+                            ("was_alive=1\ntree_error=the process listing failed: x=1\nalive=1\n", "the process listing failed: x=1")):
+        specs, state = tmp_path / str(len(words)) / "specs", tmp_path / str(len(words)) / "state"
+        p = write_spec(specs, spec())
+        R.save_state("demo", run_state(), state)
+        with pytest.raises(R.StopRefused, match=words):
+            R.stop(p, StopShell(kill_out=kill_out), T0, state)
+
+
+FAKE_TREE_TOOL = """import sys
+from pathlib import Path
+Path("tool_arguments").write_text(" ".join(sys.argv[1:]))
+{body}
+"""
+
+
+@real_windows
+@pytest.mark.parametrize("body, kept, alive", [
+    ("print('tree_ended=2'); print('tree_left=0')", None, "0"),                                # nothing left: the list goes
+    ("print('tree_ended=1'); print('tree_left=2 7:70 8:80'); sys.exit(1)", "7:70 8:80", "1"),     # the tool's new list replaces it
+    ("print('tree_error=no listing'); sys.exit(2)", "5:50 6:60", "1"),                          # the tool could not look: kept
+    ("raise RuntimeError('the tool broke')", "5:50 6:60", "1"),                                 # exit 1 without a list: kept
+])
+def test_the_list_a_stop_keeps_changes_only_on_the_tree_tools_word(real_run, monkeypatch, body, kept, alive):
+    root, name = real_run
+    (root / "faketools").mkdir()
+    (root / "faketools" / "windows_tree.py").write_text(FAKE_TREE_TOOL.format(body=body), encoding="utf-8")
+    left_file = root / "w" / f"{name}.stop_left"
+    left_file.write_text("5:50 6:60\n", encoding="utf-8")
+    (root / "w" / "5colon50.txt").write_text("a file a pattern could match", encoding="utf-8")
+    monkeypatch.setattr(R, "TOOLS", root / "faketools")
+    script = R.kill_script(spec(name=name, workdir="w"))
+    monkeypatch.undo()                                                     # Shell.run needs the real tools folder and plan root
+    monkeypatch.setattr(R, "ROOT", root)
+    _, out = R.Shell().run(R.LAPTOP, script)
+    seen = R._key_values(out)
+    assert (seen["was_alive"], seen["alive"]) == ("1", alive)
+    assert (root / "w" / "tool_arguments").read_text() == "5:50 6:60"
+    assert (left_file.read_text().split() if left_file.exists() else None) == (kept.split() if kept else None)
+
+
+def test_a_pattern_in_the_kept_list_reaches_the_tool_as_a_word(real_run, monkeypatch):
+    if sys.platform != "win32" or BASH is None:
+        pytest.skip("the laptop's stop")
+    root, name = real_run
+    (root / "faketools").mkdir()
+    (root / "faketools" / "windows_tree.py").write_text(FAKE_TREE_TOOL.format(body="sys.exit(2)"), encoding="utf-8")
+    (root / "w" / f"{name}.stop_left").write_text("* 12:3\n", encoding="utf-8")
+    monkeypatch.setattr(R, "TOOLS", root / "faketools")
+    script = R.kill_script(spec(name=name, workdir="w"))
+    monkeypatch.undo()
+    monkeypatch.setattr(R, "ROOT", root)
+    R.Shell().run(R.LAPTOP, script)
+    assert (root / "w" / "tool_arguments").read_text() == "* 12:3"
+
+
+@real_windows
+def test_a_second_stop_ends_what_the_first_left_although_the_wrapper_has_gone(real_run):
+    root, name = real_run
+    left_file = root / "w" / f"{name}.stop_left"
+    survivor = subprocess.Popen([sys.executable, "-c", "import time\nwhile True: time.sleep(1)"])
+    try:
+        assert _wait_for(lambda: survivor.pid in W.snapshot())
+        created = W.snapshot()[survivor.pid].created
+        left_file.write_text(f"{survivor.pid}:{created} {survivor.pid + 4}:1\n", encoding="utf-8")       # and one that names nobody
+        _, out = R.Shell().run(R.LAPTOP, R.kill_script(spec(name=name, workdir="w")))
+        seen = R._key_values(out)
+        assert (seen["was_alive"], seen["tree_left"], seen["alive"]) == ("1", "0", "0")
+        assert survivor.wait(timeout=10) != 0 and not left_file.exists()
+        _, out = R.Shell().run(R.LAPTOP, R.kill_script(spec(name=name, workdir="w")))                # nothing is left to take up
+        assert R._key_values(out) == {"was_alive": "0", "alive": "0"}
+    finally:
+        survivor.kill()
+        survivor.wait()

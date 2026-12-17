@@ -1,0 +1,13 @@
+{"name": "linear_reference_scan",
+ "purpose": "TASKS 349, the shared e0 function: for every linear centre of the 217 corpus molecules with LinearAngle primitives (linear_count.csv of 19 Nov), how well the molecule fixes the candidate reference direction — the gap between the off-axis atoms' two in-plane second moments, the sign rule's margin, the third moment. It sets the function's tolerances on data. Read-only on the corpus, geometry only. In WSL under probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/linear_reference_2026-12-06",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYTHONUTF8=1; cd /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline && bash probes/wsl_capped.sh 2000 -- /usr/bin/time -f '(SCAN) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python probes/results_m1/linear_reference_2026-12-06/scan_reference.py modules/05_support_predictor/corpus probes/results_m1/linear_angle_rotation_2026-11-19/linear_count.csv probes/results_m1/linear_reference_2026-12-06/reference_scan.tsv\"",
+ "sources": [{"local": "probes/results_m1/linear_reference_2026-12-06/scan_reference.py"}, {"local": "probes/wsl_capped.sh"}],
+ "progress": {"regex": "^scan: [0-9]+ of [0-9]+ read", "max_gap_minutes": 10},
+ "marker_regex": "^scan done: |^KILLED|\\(SCAN\\) max RSS|Traceback",
+ "end_regex": "^scan done: ",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.1, "basis": "count_linear.py built the same primitives for all 1,240 molecules in minutes; this reads 217"},
+ "memory": {"peak_gb": 2.0, "basis": "a bound: probes/wsl_capped.sh stops it at 2000 MB; the 19 Nov probes peaked at 385 MB"}}

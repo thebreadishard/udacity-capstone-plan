@@ -1,0 +1,42 @@
+{
+ "name": "release_v18_reads",
+ "purpose": "decision 66: release_v18's in-sample reads and release checks, after its training (ended 15 Dec 2026 11:41) and registration",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/release_v18_reads.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/release_chain.py"
+  },
+  {
+   "local": "probes/release_checks.py"
+  },
+  {
+   "local": "probes/rungC_eval_saved.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(RELR\\) progress: |^\\(RELR\\) .* done ",
+  "max_gap_minutes": 60,
+  "start_regex": "^=== \\(RELR\\) starting: "
+ },
+ "marker_regex": "^=== \\(RELR\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(RELR\\) run done",
+ "fail_regex": "^=== \\(RELR\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 7.7,
+  "basis": "the trainer's peak on this corpus class (7.7 GB, chain 41, 19 Oct 2026) as the bound: a read loads the same corpus with one network and no optimizer state"
+ },
+ "estimate": {
+  "hours": 0.75,
+  "basis": "release_v18's own estimate for these steps: the three in-sample reads and the checks, about half an hour"
+ }
+}

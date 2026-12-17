@@ -1,0 +1,9 @@
+analytic second-route Hessians substituted for 1276 molecules
+atomic polar tensors found for 879 molecules: intensity read-outs on (lever 5, registered 2 Oct 2026 06:5x)
+selection set: 194 molecules of 3 scaffold cores (seed, fraction (26, 0.15)); pool 1009
+hold-out twins: 2 pool molecules are hold-out molecules under another id and leave the pool (B_3100da3761, B_07cadc7923)
+1303 molecules; pool 1007; hold-out (a) 10, (b) 70 (['fluoranthene', 'fluorene']); sizes [1009]; seeds [0, 1, 2]; epochs 300; threads 8; model 224,866 parameters, sum aggregation
+  rung B's 66 pair features added to the hybrid head (standardised on the fit molecules)
+  hybrid head: 617,812 parameters; F_low input scales 0.032, 0.279, 0.117; SQM α per class on
+  fresh sum body pre-flight: worst |output| 25.5 on the training molecules
+    seed 0 epoch 1/300: loss main 1.133e-06 aux 0.4505 val 0.4732 val_main 1.185e-06 (94 s)

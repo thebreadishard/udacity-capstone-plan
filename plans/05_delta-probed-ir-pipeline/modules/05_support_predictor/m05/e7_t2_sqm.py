@@ -17,6 +17,7 @@ import argparse
 import json
 import sys
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -34,17 +35,18 @@ BOHR2ANG = 0.529177210903
 
 # ------------------------------------------------------------------------------------------------------- internal coordinates
 def internals(symbols, coords_bohr, settings: IC.PrimitiveSettings = IC.CARRIED):
-    """(Wilson B, primitive types) of geomeTRIC's redundant primitives; `settings.angle_choice` as in `internal_coords` (`canonical`:
-    built on the atoms in canonical order, B's columns back in the input order). The encoding does not enter B."""
-    if settings.angle_choice == "canonical":
-        order = IC.canonical_order(symbols, coords_bohr)
-        B, types = internals([symbols[k] for k in order], np.asarray(coords_bohr, float)[order])
+    """(Wilson B, primitive types) of geomeTRIC's redundant primitives; `settings.angle_choice` as in `internal_coords` (`canonical`,
+    `canonical_spatial`: built on the atoms in that order, B's columns back in the input order). The encoding does not enter B."""
+    order = IC.build_order(symbols, coords_bohr, settings)
+    if order is not None:
+        B, types = internals([symbols[k] for k in order], np.asarray(coords_bohr, float)[order], replace(settings, angle_choice="geometric"))
         return IC.to_input_order_B(B, order), types
     from geometric.internal import Angle, Dihedral, Distance, LinearAngle, OutOfPlane, PrimitiveInternalCoordinates
     from geometric.molecule import Molecule
     symbols = [s.capitalize() for s in symbols]           # the corpus writes upper-case symbols ("CL"); geomeTRIC's table wants "Cl"
     M = Molecule(); M.elem = list(symbols); M.xyzs = [np.asarray(coords_bohr) * BOHR2ANG]
     ic = PrimitiveInternalCoordinates(M, build=True, connect=True, addcart=False)
+    IC.set_linear_references(ic.Internals, coords_bohr, settings)
     xyz = np.asarray(coords_bohr, float).flatten()
     B = np.asarray(ic.wilsonB(xyz))                      # (n_ic, 3N)
     adj = bond_graph(symbols, coords_bohr); R = rings(adj)
@@ -68,7 +70,7 @@ def internals(symbols, coords_bohr, settings: IC.PrimitiveSettings = IC.CARRIED)
 
 
 def to_internal(H, B):
-    Bp = np.linalg.pinv(B)                               # (3N, n_ic)
+    Bp = IC.pseudo_inverse(B)                            # (3N, n_ic)
     F = Bp.T @ H @ Bp
     rec = B.T @ F @ B
     return F, float(np.sqrt(np.mean((rec - H) ** 2)) / (np.sqrt(np.mean(H ** 2)) + 1e-30))
@@ -85,7 +87,8 @@ def load(mdir, analytic_only_ok=False, settings: IC.PrimitiveSettings = IC.CARRI
         w, f, V, _ = normal_modes(lo, masses)
         B, types = internals(g["symbols"], coords, settings)
         Fl, rec_l = to_internal(lo, B); Fh, rec_h = to_internal(hi, B)
-        m.update(masses=masses, V=V, w=w, B=B, types=types, F_low=Fl, F_high=Fh, H_low=lo, dH_true=hi - lo, rec_err=max(rec_l, rec_h))
+        m.update(masses=masses, V=V, w=w, B=B, types=types, F_low=Fl, F_high=Fh, H_low=lo, dH_true=hi - lo, rec_err=max(rec_l, rec_h),
+                 primitives=settings)
     return mols
 
 

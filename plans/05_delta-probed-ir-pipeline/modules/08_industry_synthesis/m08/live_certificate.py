@@ -28,6 +28,7 @@ import numpy as np
 from . import accuracy as A
 from . import domain as DOMAIN
 from . import own_spread as OS
+from . import paths
 from . import pipeline as P
 from . import positions as POS
 from . import prices
@@ -439,6 +440,12 @@ def error_bar_models(adm: dict) -> list[dict]:
     return adm.get("measurement_models") or adm["models"]
 
 
+def quoted(entries: list[dict]) -> list[dict]:
+    """Registry entries as a certificate quotes them: a checkpoint under the plan by its plan-relative path, so that a published
+    record names no folder of the machine it ran on."""
+    return [entry | {"path": paths.relative_to_plan(Path(entry["path"]))} for entry in entries]
+
+
 def certificate(folder: Path, catalog: Catalog) -> dict:
     r = load_result(folder)
     rec, adm = r.record, r.record["admission"]
@@ -469,9 +476,9 @@ def certificate(folder: Path, catalog: Catalog) -> dict:
         molecule=dict(name=rec["name"], smiles=adm["smiles"], formula=adm["formula"], n_atoms=adm["n_atoms"], elements=adm["elements"],
                       training_atoms=adm["training_atoms"], inside_training_sizes=adm["inside_training_sizes"], listed=listed,
                       seen=seen, truth=truth),
-        network=dict(name=P.NETWORK, version=version, models=adm["models"], predicts=A.HIGHER_LEVEL)
+        network=dict(name=P.NETWORK, version=version, models=quoted(adm["models"]), predicts=A.HIGHER_LEVEL)
         | ({"kind": P.NK.RELEASE, "trained_on_molecules": made_by.release_trained_on, "inner_validation": made_by.inner_validation,
-            "measurement_models": measured} if released else {})
+            "measurement_models": quoted(measured)} if released else {})
         | ({"release_held_back": made_by.held_back} if made_by.held_back else {}),
         accuracy=accuracy, bands=rows,
         tolerance=dict(per_region=tolerance, rule=FAMILY_SOURCE),
@@ -479,10 +486,10 @@ def certificate(folder: Path, catalog: Catalog) -> dict:
         positions=dict(note=POS.note(summary), cautions=POS.cautions(summary), anharmonic=summary, drawn=POS.DRAWN),
         deliveries=rec.get("deliveries", []), delivery=len(rec.get("deliveries", [])) or None,
         cost=dict(steps_s=rec["seconds"], **prices.price_of_run(sum(rec["seconds"].values()), rec["provenance"]["host"])),
-        provenance=dict(result=str(folder), run_commit=rec["provenance"]["commit"], run_dirty=rec["provenance"]["dirty"],
+        provenance=dict(result=paths.relative_to_plan(folder.resolve()), run_commit=rec["provenance"]["commit"], run_dirty=rec["provenance"]["dirty"],
                         certificate_commit=commit_hash(), deck_sha16=rec["deck"]["sha16"], low_level_software=rec["low_level"]["b3lyp"].get("software"),
                         host=rec["provenance"]["host"], note=POS.note(summary),
-                        reused_from=rec["reuse"]["source"] if "reuse" in rec and rec["reuse"]["reused"] else None),
+                        reused_from=paths.relative_to_plan(Path(rec["reuse"]["source"])) if "reuse" in rec and rec["reuse"]["reused"] else None),
         statement=statement(rec["name"], version, len(r.models), block, seen["text"], made_by))
 
 

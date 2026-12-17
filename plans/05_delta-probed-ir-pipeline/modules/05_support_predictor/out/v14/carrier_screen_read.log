@@ -1,0 +1,10 @@
+selection eval E7_rungC_v14cs31a_inputs_seleval_seed0 made in 144 s
+selection eval E7_rungC_v14cs31a_inputs_seleval_seed0: score on all 199 1.0443, the trainer's 1.0443, difference 0.0e+00
+selection eval E7_rungC_v14cs31b_inputs_seleval_seed1 made in 143 s
+selection eval E7_rungC_v14cs31b_inputs_seleval_seed1: score on all 199 0.9496, the trainer's 0.9496, difference 0.0e+00
+selection eval E7_rungC_v14cs31a_carrier_seleval_seed0 made in 144 s
+selection eval E7_rungC_v14cs31a_carrier_seleval_seed0: score on all 199 1.1195, the trainer's 1.1195, difference 0.0e+00
+selection eval E7_rungC_v14cs31b_carrier_seleval_seed1 made in 144 s
+selection eval E7_rungC_v14cs31b_carrier_seleval_seed1: score on all 199 0.9995, the trainer's 0.9995, difference 0.0e+00
+carrier against inputs: composite 1.0595 vs 0.9969, difference +0.0626 (two SE 0.1529); read-outs worse beyond two SE: none → NOT WORSE
+decision: the sign carrier goes into the retrain (TASKS 349)

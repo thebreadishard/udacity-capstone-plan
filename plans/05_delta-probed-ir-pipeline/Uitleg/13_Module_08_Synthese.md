@@ -197,8 +197,8 @@ coupled-cluster-niveau niet gemeten.
 
 **Voor de module** in `modules/08_industry_synthesis/`: de code `m08/` met tests, de scenario's
 en hun uitslagen, het notebook `integrated_system.ipynb`, het paper
-`Reflective_Synthesis_Paper.pdf` (1.852 woorden, vier bronnen), `requirements.txt`,
-`PROVENANCE.md` en de rubriekchecklist. De show staat als `out/pipeline_show.html` in de map en
+`module_summary.pdf` (1.969 woorden, acht bronnen), `requirements.txt` en
+`PROVENANCE.md`. De show staat als `out/pipeline_show.html` in de map en
 als openbare pagina op de Atlas.
 
 **De demonstratie.** Op de afspraak met de begeleider (gepland op woensdag 25 november 2026)
@@ -259,9 +259,9 @@ met de echte rekentijden of live, en staat openbaar op de Spectrum Atlas.
 
 *Bron: [PIPELINE.md](../modules/PIPELINE.md) (versies 0.1–0.9);
 [README](../modules/08_industry_synthesis/README.md),
-[RUBRIC_CHECKLIST_2026-09-28.md](../modules/08_industry_synthesis/RUBRIC_CHECKLIST_2026-09-28.md),
+[RUBRIC_CHECKLIST_2026-09-28.md](https://github.com/thebreadishard/udacity-capstone-plan/blob/5eb8a5bd/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/RUBRIC_CHECKLIST_2026-09-28.md),
 [PIPELINE_BACKLOG.md](../modules/08_industry_synthesis/PIPELINE_BACKLOG.md) en
-[PIPELINE_BUILD_NOTE_2026-10-29.md](../modules/08_industry_synthesis/PIPELINE_BUILD_NOTE_2026-10-29.md)
+[PIPELINE_BUILD_NOTE_2026-10-29.md](https://github.com/thebreadishard/udacity-capstone-plan/blob/5eb8a5bd/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/PIPELINE_BUILD_NOTE_2026-10-29.md)
 van module 08; de code `m08/pipeline.py`, `m08/live_certificate.py`, `m08/show.py`,
 `m08/show_template.html` en `m08/show_live.py`; de records in
 `probes/results_m1/pipeline_rehearsal_2026-10-30/cinnoline/` en

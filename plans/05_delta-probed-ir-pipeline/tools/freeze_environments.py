@@ -2,8 +2,8 @@
 
 One file per environment under `environments/`: a header (name, command, python version, when) and the sorted package list as the environment's own
 tool prints it (`pip freeze` for venvs and the system Python, `conda list --export` for conda environments). Editable installs and local file
-references are dropped (they are paths, not versions). The Windows system listing is also written as module 05's `requirements.txt` with the
-module's header, because that is the environment its notebook and probes run in.
+references are dropped (they are paths, not versions). A module's `requirements.txt` is not written here: it is the
+`pip freeze` of the clean environment the module's notebook was executed in.
 
     python tools/freeze_environments.py            # regenerate every listing that can be reached from this machine
     python tools/freeze_environments.py --check    # exit 1 when a reachable listing differs from the committed file (the header's date is ignored)
@@ -22,7 +22,6 @@ from pathlib import Path
 
 PLAN = Path(__file__).resolve().parents[1]
 ENV_DIR = PLAN / "environments"
-M05_REQ = PLAN / "modules" / "05_support_predictor" / "requirements.txt"
 REPO = PLAN.parents[1]
 WSL = ["wsl", "-e", "bash", "-lc"]
 WINDOWS_CONDA = Path(r"C:\ProgramData\anaconda3\Scripts\conda.exe")   # the conda that created the envs below (their conda-meta/history)
@@ -47,9 +46,6 @@ ENVIRONMENTS = {
                            [str(WINDOWS_CONDA), "list", "-p", str(WINDOWS_ENVS / "vpt2"), "--export"],
                            [str(WINDOWS_ENVS / "vpt2" / "python.exe"), "--version"]),
 }
-M05_HEADER = ("# Module 05 — the Windows environment its notebook, trainer and probes run in (system Python 3.14, CPU-only torch). Frozen by\n"
-              "# tools/freeze_environments.py from `pip freeze`; identical to environments/windows-python314.txt. "
-              "Regenerate with that tool after any install.\n")
 
 
 def run(cmd: list[str], timeout: int = 300) -> str | None:
@@ -127,14 +123,9 @@ def main(argv: list[str] | None = None) -> int:
         if a.check:
             if not target.exists() or body_of(target.read_text(encoding="utf-8")) != body_of(text):
                 stale.append(name)
-            if name == "windows-python314" and (not M05_REQ.exists() or body_of(M05_REQ.read_text(encoding="utf-8")) != body_of(text)):
-                stale.append("module 05 requirements.txt")
             continue
         target.write_text(text, encoding="utf-8")
         written.append(f"{name} ({len(body_of(text))} packages, {info})")
-        if name == "windows-python314":
-            M05_REQ.write_text(M05_HEADER + text, encoding="utf-8")
-            written.append("module 05 requirements.txt")
     if skipped:
         print("skipped: " + "; ".join(skipped))
     if a.check:

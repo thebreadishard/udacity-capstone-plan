@@ -1,5 +1,5 @@
 From e2c14af7f5320950e907279848ee1c1dd6fb6dd3 Mon Sep 17 00:00:00 2001
-From: Frederic Petrignani <frederic.petrignani@gmail.com>
+From: Frederic Petrignani
 Date: Mon, 21 Sep 2026 07:15:49 +0200
 Subject: [PATCH] lno: compatibility with pyscf >= 2.14 and NumPy 2 in lnoccsd
 

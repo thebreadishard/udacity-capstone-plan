@@ -1,0 +1,31 @@
+{
+ "name": "invariance_gate_v15_r2",
+ "purpose": "TASKS 349: the invariance gate on v1.5 after its first independent review (6 Dec): psin judged as covariant, the head's low-level triple (F_pq, F_pp, F_qq) judged in its orientation, inputs compared over the matched primitives, a shared B row recorded. Same molecules and presentations as invariance_gate_v15; the record goes into the main checkout's results folder. No QC, no training.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "cd /c/Users/thebr/Documents/CapstonePlan-wt-invgate/plans/05_delta-probed-ir-pipeline && echo '=== (GATE) start' && PYTHONUTF8=1 python probes/invariance_gate.py --out /c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/invariance_gate_2026-12-06/gate_v15_r2.json --table /c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/invariance_gate_2026-12-06/gate_v15_r2.md; echo \"=== (GATE) done, exit $?\"",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-invgate/plans/05_delta-probed-ir-pipeline/probes/invariance_gate.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-invgate/plans/05_delta-probed-ir-pipeline/probes/network_invariance_check.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(GATE\\)|: PASS$|: FAIL$",
+  "max_gap_minutes": 40
+ },
+ "marker_regex": "^=== \\(GATE\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(GATE\\) done",
+ "threads": 4,
+ "estimate": {
+  "hours": 0.3,
+  "basis": "invariance_gate_v15's third launch took 9 minutes"
+ },
+ "memory": {
+  "peak_gb": 2.5,
+  "basis": "an estimate: one Python process holding six small networks (torch) and one molecule's tensors at a time; the largest molecule has 27 atoms"
+ },
+ "resumable": false
+}

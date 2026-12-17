@@ -1,0 +1,144 @@
+{
+ "rule": "v1.7 not worse than v1.6: composite difference <= 2 combined SE and no read-out worse beyond two SE, on hold-outs a8, b",
+ "decision": {
+  "new": "v1.7",
+  "old": "v1.6",
+  "composites_new": [
+   0.5282489297828148,
+   0.6431208673456617,
+   0.584203291009453
+  ],
+  "composites_old": [
+   0.49942628778826786,
+   0.5861292284907601,
+   0.6242505306784355
+  ],
+  "difference": 0.01525568039348868,
+  "combined_se": 0.04963727239859636,
+  "comparisons": [
+   {
+    "hold": "a8",
+    "quantity": "ring-ip",
+    "new": 1.16196672896138,
+    "carried": 1.1000783664993437,
+    "difference": 0.06188836246203633,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "CH-stretch",
+    "new": 0.8279900187322294,
+    "carried": 0.8755392345857992,
+    "difference": -0.04754921585356975,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "CH-oop",
+    "new": 1.219075427097649,
+    "carried": 1.1180337748154014,
+    "difference": 0.10104165228224748,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "other",
+    "new": 4.530677189373278,
+    "carried": 4.013280073096438,
+    "difference": 0.5173971162768396,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "a8",
+    "quantity": "coupling_ratio",
+    "new": 0.09660228404485101,
+    "carried": 0.0958824312125578,
+    "difference": 0.0007198528322932135,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "ring-ip",
+    "new": 1.274806006351317,
+    "carried": 1.4443020378951823,
+    "difference": -0.1694960315438654,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "CH-stretch",
+    "new": 1.6914533598903783,
+    "carried": 1.6873262932540776,
+    "difference": 0.004127066636300691,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "CH-oop",
+    "new": 1.252055099838867,
+    "carried": 1.244455985755217,
+    "difference": 0.007599114083649994,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "other",
+    "new": 2.797449741542085,
+    "carried": 2.686209095831676,
+    "difference": 0.1112406457104087,
+    "beyond_two_se": false
+   },
+   {
+    "hold": "b",
+    "quantity": "coupling_ratio",
+    "new": 0.1367524917544915,
+    "carried": 0.14818720277423378,
+    "difference": -0.011434711019742277,
+    "beyond_two_se": false
+   }
+  ],
+  "worse_beyond_two_se": [],
+  "not_worse": true
+ },
+ "promotion_for_information": {
+  "promoted": false,
+  "composite_new": 0.5851910293793098,
+  "composite_carried": 0.5699353489858211,
+  "composite_difference": 0.01525568039348868,
+  "combined_se": 0.04963727239859636,
+  "df": 3.9545599932596662,
+  "t_critical": 2.7890723214354325,
+  "threshold": 0.13844194255847606,
+  "worse_beyond_two_se": [],
+  "old_rule": {
+   "promoted": false,
+   "worse": [
+    "(a8) ring-ip",
+    "(a8) CH-oop",
+    "(a8) other",
+    "(a8) coupling_ratio",
+    "(b) CH-oop",
+    "(b) other"
+   ],
+   "better": [
+    "(a8) CH-stretch",
+    "(b) ring-ip",
+    "(b) coupling_ratio"
+   ]
+  }
+ },
+ "table": [
+  "| hold-out | quantity | v1.7 | v1.6 | difference | beyond 2 SE |",
+  "|---|---|---|---|---|---|",
+  "| (a8) | ring-ip | 1.16 (1.01–1.24) | 1.10 (0.86–1.32) | +0.06 | no |",
+  "| (a8) | CH-stretch | 0.83 (0.64–0.93) | 0.88 (0.70–1.14) | -0.05 | no |",
+  "| (a8) | CH-oop | 1.22 (1.09–1.31) | 1.12 (1.10–1.14) | +0.10 | no |",
+  "| (a8) | other | 4.53 (3.69–5.74) | 4.01 (3.03–4.51) | +0.52 | no |",
+  "| (a8) | coupling_ratio | 0.097 (0.089–0.106) | 0.096 (0.095–0.097) | +0.001 | no |",
+  "| (b) | ring-ip | 1.27 (1.06–1.54) | 1.44 (1.11–1.61) | -0.17 | no |",
+  "| (b) | CH-stretch | 1.69 (1.38–2.03) | 1.69 (1.34–2.07) | +0.00 | no |",
+  "| (b) | CH-oop | 1.25 (1.14–1.41) | 1.24 (1.08–1.37) | +0.01 | no |",
+  "| (b) | other | 2.80 (2.55–3.15) | 2.69 (2.59–2.76) | +0.11 | no |",
+  "| (b) | coupling_ratio | 0.137 (0.124–0.151) | 0.148 (0.139–0.155) | -0.011 | no |"
+ ]
+}

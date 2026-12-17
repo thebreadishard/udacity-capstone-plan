@@ -112,7 +112,7 @@ Source: `E7_rungC_chain35_analytic_eval_frozenb_seed{0,1,2}.json` and `…_a8rea
 4. Convert the weights (safetensors and the recipe) and publish the Hub dataset with paper D.
 5. Write the model card, README, CITATION.cff and the paper D DOI.
 6. Run the publication freeze: a fresh clone on a clean machine. Then the first release (v1.0 = the version submitted with module 08,
-   `PIPELINE_BUILD_NOTE_2026-10-29.md`).
+   the build note of 29 October 2026, kept at [5eb8a5bd](https://github.com/thebreadishard/udacity-capstone-plan/blob/5eb8a5bd/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/PIPELINE_BUILD_NOTE_2026-10-29.md)).
 
 ## Decisions (the user, 1 Nov 2026, 09:1x)
 

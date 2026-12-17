@@ -1,0 +1,69 @@
+{
+ "name": "v16_retrain",
+ "purpose": "TASKS 349: the retrain with every presentation repair and the sign carrier (v1.6 measurement networks) and their hold-out read against v1.5 by the same evaluator; the invariance gates follow by hand",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/v16_retrain.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/v16_read.py"
+  },
+  {
+   "local": "probes/carrier_screen_read.py"
+  },
+  {
+   "local": "probes/promotion_read.py"
+  },
+  {
+   "local": "probes/rungC_eval_saved.py"
+  },
+  {
+   "local": "probes/product_error_read.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/internal_coords.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_config.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_targets.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_t2_sqm.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/model_registry.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(V16\\) progress: |^\\(V16\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(V16\\) starting: "
+ },
+ "marker_regex": "^=== \\(V16\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(V16\\) run done",
+ "fail_regex": "^=== \\(V16\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 9.5,
+  "basis": "chain 41's trainer peak 7.7 GB at n = 972-978 (19 Oct 2026), scaled to the pool of 1,203; one training at a time"
+ },
+ "estimate": {
+  "hours": 26.0,
+  "basis": "v1.5's measurement training took 27,068 s (7.5 h) per seed for three seeds; the carrier added 1 % in the screening (21,197 against 20,999 s); six evals and the product error read about 2-3 h"
+ }
+}

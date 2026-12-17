@@ -121,12 +121,12 @@ class Inputs:
 
 
 def load_inputs(molecules: str, model: Path, ids: list[str]) -> Inputs:
-    mols, *_rest, substituted = load_corpus(molecules, use_analytic=True)
+    model0, ck = load_hybrid_model(model)
+    cfg = tensor_config(ck)
+    mols, *_rest, substituted = load_corpus(molecules, use_analytic=True, settings=cfg.primitives)
     missing = sorted(set(ids) - set(substituted))
     if missing:
         raise SystemExit(f"{len(missing)} ids without analytic labels (or not admitted), first {missing[:5]}: the check reads analytic labels only")
-    model0, ck = load_hybrid_model(model)
-    cfg = tensor_config(ck)
     cache = Path(molecules).parent / "ls_targets"
     tensors = {i: molecule_tensors(i, load_molecule(Path(molecules) / i, use_analytic=True), mols[i], Path(molecules) / i, cfg, cache)
                for i in sorted(set(ids))}

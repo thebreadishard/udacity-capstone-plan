@@ -1,0 +1,13 @@
+{"name": "pinv_count_pin",
+ "purpose": "TASKS 236 step 2, before the retrain of TASKS 349: module 05's B+ from numpy's default cutoff and the label cutoff 1e-10 against the count rule internal_coords.pseudo_inverse (branch pinv-count, worktree CapstonePlan-wt-pinv, uncommitted), every corpus molecule under the carried settings and the retrain's (canonical, molecule linear reference). Says which molecules a cutoff gave another count, whether the rule refuses any, and how far B+ moves where the count agrees. Read-only, geometry only; Windows python.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/pinv_count_2026-12-08",
+ "command": "export PYTHONUNBUFFERED=1 PYTHONUTF8=1 OMP_NUM_THREADS=2; M=C:/Users/thebr/Documents/CapstonePlan-wt-pinv/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/m05; C=../../../modules/05_support_predictor/corpus; python pinv_pin.py $M $C pin.json",
+ "sources": [{"local": "probes/results_m1/pinv_count_2026-12-08/pinv_pin.py"}],
+ "progress": {"regex": "^pin: [0-9]+ of [0-9]+ read", "max_gap_minutes": 10},
+ "marker_regex": "^pin done: |^pin (carried|retrain): |Traceback",
+ "end_regex": "^pin done: ",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.3, "basis": "linear_reference_pin_trunk built the same B for 1,368 folders in about 8 min; two settings and one SVD each"},
+ "memory": {"peak_gb": 1.0, "basis": "geometry only, one molecule at a time; the linear reference pin of the same builder"}}

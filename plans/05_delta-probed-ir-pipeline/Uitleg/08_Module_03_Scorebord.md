@@ -77,7 +77,7 @@ voorbeeldbronnen (Kaggle, UCI, Data.gov); dat is een lijst voorbeelden, geen ges
   benzeenbanden van het kwantitatieve record houden u_band = 2,55 cm⁻¹.
 - **Koude kolommen**: jet-gekoelde bandlijsten van tetraceen (34 banden) en coroneen (20
   banden) als aparte, gelabelde kolommen, zonder temperatuurterm.
-- **Het notebook** `analysis.ipynb` en het rapport `Statistical_Analysis_Report.pdf`.
+- **Het notebook** `analysis.ipynb` en het rapport `module_summary.pdf`.
 
 Wie gebruikt het? Het certificaat van de pijplijn (module 08) zet bij elke band de
 laboratoriumtolerantie u_band van zijn familie, gelezen uit

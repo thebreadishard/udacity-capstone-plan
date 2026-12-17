@@ -272,3 +272,20 @@ def test_the_design_notes_sentence_is_the_one_the_certificate_prints():
     note = (PLAN / "GoalGathering" / "notes" / "Design_2026-11-17_Measurement_and_Release_Networks.md").read_text(encoding="utf-8")
     quoted = " ".join(line[2:] for line in note.splitlines() if line.startswith("> "))
     assert f"with labels: {NK.fitting_sentence(3, 0.15)}. Its error bars" in quoted and "fitted by most" not in note
+
+
+def test_a_certificate_names_no_folder_of_the_machine_it_ran_on(tmp_path, v13):
+    """TASKS 421: absolute checkpoint, run and corpus paths under the plan come out plan-relative; the run's own record keeps them."""
+    from m08 import paths
+
+    absolute = [entry | {"path": str(A.M05_OUT / Path(entry["path"]).name)} for entry in v13]
+    source = PIN_CORPUS / "molecules" / BENZENE
+    folder = result_folder(tmp_path, V13, {"models": absolute})
+    record = json.loads((folder / "pipeline.json").read_text(encoding="utf-8")) | {"reuse": {"reused": True, "source": str(source)}}
+    P.write_json(folder / "pipeline.json", record)
+    c = LC.certificate(folder, NoCatalog())
+    assert [m["path"] for m in c["network"]["models"]] == [paths.relative_to_plan(A.M05_OUT / n) for n in V13]
+    assert all(not Path(m["path"]).is_absolute() for m in c["network"]["models"])
+    assert c["provenance"]["reused_from"] == paths.relative_to_plan(source) and not Path(c["provenance"]["reused_from"]).is_absolute()
+    assert c["provenance"]["result"] == paths.relative_to_plan(folder.resolve())       # tmp_path lies outside the plan: kept as it is
+    assert json.loads((folder / "pipeline.json").read_text(encoding="utf-8"))["admission"]["models"] == absolute

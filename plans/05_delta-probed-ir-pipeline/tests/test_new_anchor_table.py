@@ -174,7 +174,7 @@ def registered(tmp_path, status="VALID"):
     f = tmp_path / "p" / "a.npz"
     f.parent.mkdir(exist_ok=True)
     np.savez(f, H_raw=np.eye(3), H_projected=np.eye(3), status=status)
-    return f, {**entry("a"), "name": "a", "kind": "composite", "date": "2026-11-21", "checks": "—", "note": "", "sha16": AR.sha16(f)}
+    return f, {**entry("a"), "name": "a", "charge": 0, "kind": "composite", "date": "2026-11-21", "checks": "—", "note": "", "sha16": AR.sha16(f)}
 
 
 def test_verify_files_refuses_an_anchor_file_changed_since_it_was_registered(tmp_path):

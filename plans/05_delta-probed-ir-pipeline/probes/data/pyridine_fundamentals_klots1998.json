@@ -1,0 +1,275 @@
+{
+ "molecule": "pyridine",
+ "quantity": "experimental vibrational fundamentals, cm-1",
+ "source": "T.D. Klots, 'Raman vapor spectrum and vibrational assignment for pyridine', Spectrochimica Acta Part A 54 (1998) 1481-1498, doi:10.1016/S1386-1425(98)00054-7",
+ "read": "2026-12-09, from the PDF page images of Table 2, p. 1496 (status hints from Table 1, p. 1483, and the text of pp. 1488-1493), by a reader agent; not yet spot-checked",
+ "labels": "C2v with B1 = out-of-plane (nonplanar) and B2 = in-plane, i.e. the axis normal to the ring plane is x (plane yz); axis not stated explicitly, inferred from Table 2 (B1 species = nu23-nu27, nonplanar). Numbering is sequential by species (Herzberg style: A1 1-10, A2 11-13, B2 14-22, B1 23-27), not Wilson.",
+ "phase": "Vapour values ('This Work, Vapor', Table 2) from vapour IR and Raman (Raman vapour at 160-172 C). Modes without a direct vapour band were placed from vapour overtones/combination/difference bands (nu13, nu18, nu19, nu23) or Fermi deperturbation (nu4); nu21 rests on a liquid Raman band. Liquid values are neat-liquid IR/Raman.",
+ "fundamentals": {
+  "A1": [
+   3094.2,
+   3067.2,
+   3030.1,
+   1590,
+   1483.4,
+   1218.0,
+   1071.9,
+   1031.6,
+   991.4,
+   601.4
+  ],
+  "A2": [
+   982,
+   875,
+   370.6
+  ],
+  "B2": [
+   3086.9,
+   3042.4,
+   1580.5,
+   1441.9,
+   1355,
+   1224.9,
+   1143.4,
+   1052,
+   654.3
+  ],
+  "B1": [
+   991,
+   936.6,
+   744.0,
+   700.3,
+   403.4
+  ]
+ },
+ "modes": [
+  {
+   "nu": "nu1",
+   "irrep": "A1",
+   "vapour": 3094.2,
+   "liquid": 3090,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496",
+   "note": "Author unsure the 3094 Q-branch is nu1 but calls it the best assignment."
+  },
+  {
+   "nu": "nu2",
+   "irrep": "A1",
+   "vapour": 3067.2,
+   "liquid": 3056,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496",
+   "note": "Uncertainty 20 cm-1. Three Q-branches 3072.8/3067.2/3061.3 of near-equal Raman intensity: probable three-way Fermi resonance of nu2 with nu5 + nu4(lower/upper). Perturbed value; WC had 3072.8."
+  },
+  {
+   "nu": "nu3",
+   "irrep": "A1",
+   "vapour": 3030.1,
+   "liquid": 3021,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu4",
+   "irrep": "A1",
+   "vapour": 1590,
+   "liquid": 1588,
+   "status": "vapour from overtone/combination",
+   "table": "Table 2, p. 1496",
+   "note": "Unperturbed estimate from the Fermi pair at 1598/1584 cm-1 (with nu9 + nu10), not a direct band; WC had 1583.9 (the lower component)."
+  },
+  {
+   "nu": "nu5",
+   "irrep": "A1",
+   "vapour": 1483.4,
+   "liquid": 1482.3,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu6",
+   "irrep": "A1",
+   "vapour": 1218.0,
+   "liquid": 1217.0,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu7",
+   "irrep": "A1",
+   "vapour": 1071.9,
+   "liquid": 1068.4,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu8",
+   "irrep": "A1",
+   "vapour": 1031.6,
+   "liquid": 1030.6,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu9",
+   "irrep": "A1",
+   "vapour": 991.4,
+   "liquid": 991.1,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu10",
+   "irrep": "A1",
+   "vapour": 601.4,
+   "liquid": 603.2,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496",
+   "note": "Table 1 (p. 1483) gives the most intense IR Q-branch as 601.2."
+  },
+  {
+   "nu": "nu11",
+   "irrep": "A2",
+   "vapour": 982,
+   "liquid": 982,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496",
+   "note": "Status not verified: no vapour band for nu11 found on Table 1 p. 1483 and not discussed in the text; vapour value equals liquid."
+  },
+  {
+   "nu": "nu12",
+   "irrep": "A2",
+   "vapour": 875,
+   "liquid": 883.6,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496",
+   "note": "Raman vapour band centre between OP/RS maxima (Fig. 7); WC used 880, earlier works the liquid 883."
+  },
+  {
+   "nu": "nu13",
+   "irrep": "A2",
+   "vapour": 370.6,
+   "liquid": 379,
+   "status": "vapour from overtone/combination",
+   "table": "Table 2, p. 1496",
+   "note": "From the Raman vapour overtone 2nu13 at 741.5 and difference bands nu19-nu13, nu20-nu13; too weak to see directly. WC had 373.2."
+  },
+  {
+   "nu": "nu14",
+   "irrep": "B2",
+   "vapour": 3086.9,
+   "liquid": 3079,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu15",
+   "irrep": "B2",
+   "vapour": 3042.4,
+   "liquid": 3035,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu16",
+   "irrep": "B2",
+   "vapour": 1580.5,
+   "liquid": 1573.1,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu17",
+   "irrep": "B2",
+   "vapour": 1441.9,
+   "liquid": 1437.8,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu18",
+   "irrep": "B2",
+   "vapour": 1355,
+   "liquid": 1355.2,
+   "status": "vapour from overtone/combination",
+   "table": "Table 2, p. 1496",
+   "note": "No direct vapour observation; from the overtone (2706 vapour, 2705 liquid) and the liquid band; the 1362.3 vapour-IR band WC used is reassigned to nu13 + nu23."
+  },
+  {
+   "nu": "nu19",
+   "irrep": "B2",
+   "vapour": 1224.9,
+   "liquid": 1228,
+   "status": "vapour from overtone/combination",
+   "table": "Table 2, p. 1496",
+   "note": "From the C-type difference band nu19 - nu13 at 854.3 and the 2000-3000 cm-1 overtone region (estimate 1225); WC had 1227.0."
+  },
+  {
+   "nu": "nu20",
+   "irrep": "B2",
+   "vapour": 1143.4,
+   "liquid": 1146.6,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu21",
+   "irrep": "B2",
+   "vapour": 1052,
+   "liquid": 1053,
+   "status": "vapour estimated from condensed phase",
+   "table": "Table 2, p. 1496",
+   "note": "Tentative; assigned to the weak depolarized liquid Raman band at 1052-1053 (Table 1 footnote d: seen in depolarized spectrum). WC had 1079; DS made it coincident with nu8. Only mode with significant assignment doubt."
+  },
+  {
+   "nu": "nu22",
+   "irrep": "B2",
+   "vapour": 654.3,
+   "liquid": 653.0,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496",
+   "note": "Raman vapour intensity minimum at 654 cm-1 (Fig. 6); WC had 652."
+  },
+  {
+   "nu": "nu23",
+   "irrep": "B1",
+   "vapour": 991,
+   "liquid": 995,
+   "status": "vapour from overtone/combination",
+   "table": "Table 2, p. 1496",
+   "note": "Hidden under the intense A1 nu9 at 991.4; placed from all spectra incl. the 1600-2000 cm-1 combination region. WC/DS had 1007 (judged an impurity)."
+  },
+  {
+   "nu": "nu24",
+   "irrep": "B1",
+   "vapour": 936.6,
+   "liquid": 941.0,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu25",
+   "irrep": "B1",
+   "vapour": 744.0,
+   "liquid": 749.3,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu26",
+   "irrep": "B1",
+   "vapour": 700.3,
+   "liquid": 708.2,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  },
+  {
+   "nu": "nu27",
+   "irrep": "B1",
+   "vapour": 403.4,
+   "liquid": 406.5,
+   "status": "vapour observed",
+   "table": "Table 2, p. 1496"
+  }
+ ]
+}

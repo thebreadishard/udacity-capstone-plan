@@ -140,7 +140,7 @@ def load_bands(run: Path) -> Bands:
     with np.load(run / P.CORRECTION) as z:
         dH = np.asarray(z["dH"], float)
     omega, q = AN.corrected_modes(AN.low_hessian(run) + dH, masses, sticks)
-    return Bands(symbols, coords, omega, q, sticks, dict(summary["artefact"]["bars_cm"]))
+    return Bands(symbols, coords, omega, q, sticks, AS.registered_bars_of(summary["artefact"]))   # this read's registration's bars
 
 
 def load_label(g_dir: Path, label_file: Path, bands: Bands) -> Label:
@@ -356,7 +356,7 @@ def prior(modes_json: Path) -> dict[str, Any]:
     missing = sorted(set(SUBSTITUTED) - set(artefact.header["training_molecules"]) | set(SUBSTITUTED) - set(stored))
     if missing:
         raise ValueError(f"{missing}: not among the artefact's training molecules, or not in {modes_json}")
-    bars = AS.bars(artefact)
+    bars = AS.registered_bars(artefact)      # the bars this read's registration (20 Nov) judges against, not amendment 2's print
     molecules = {}
     for mol, name in SUBSTITUTED.items():
         fams = stored[mol]["families"]

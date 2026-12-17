@@ -1,0 +1,13 @@
+{"name": "linear_reference_pin_trunk",
+ "purpose": "TASKS 349, the shared e0 function: the regression pin before the change. Hashes of module 05's primitive-built inputs (Wilson B from both builders, the pattern's pairs/features/classes, the parities) for every corpus molecule under the carried and the canonical settings, with the trunk's code (main checkout, master ad3afc54). The branch's run must reproduce them with linear_reference=lab everywhere and with =molecule for every molecule without a linear centre. Read-only, geometry only; Windows python.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/linear_reference_2026-12-06",
+ "command": "PYTHONUNBUFFERED=1 PYTHONUTF8=1 OMP_NUM_THREADS=2 python pin_inputs.py ../../../modules/05_support_predictor/m05 ../../../modules/05_support_predictor/corpus pin_trunk.json",
+ "sources": [{"local": "probes/results_m1/linear_reference_2026-12-06/pin_inputs.py"}],
+ "progress": {"regex": "^pin: [0-9]+ of [0-9]+ read", "max_gap_minutes": 10},
+ "marker_regex": "^pin done: |Traceback",
+ "end_regex": "^pin done: ",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.2, "basis": "the 10-molecule smoke took 5.5 s; 1,240 molecules"},
+ "memory": {"peak_gb": 1.0, "basis": "geometry only, one molecule at a time; the 19 Nov geometry probes peaked at 385 MB"}}

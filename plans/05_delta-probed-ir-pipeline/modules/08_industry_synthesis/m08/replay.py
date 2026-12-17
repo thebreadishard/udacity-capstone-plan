@@ -24,7 +24,7 @@ def execute_run_order(decision: dict, catalog) -> dict:
     mid = decision.get("molecule_id")
     gate = decision.get("gate") or {}
     if not gate.get("approved"):
-        return dict(executed=False, queued=True, reason="the module 07 gate did not approve the launch (" + "; ".join(gate.get("reasons", [])) + ")",
+        return dict(executed=False, queued=True, reason="the run gate did not approve the launch (" + "; ".join(gate.get("reasons", [])) + ")",
                     forced_action=gate.get("forced_action"), machine_touched=False)
     mol = catalog.molecule(mid) if mid else None
     run = replay_run(mol)

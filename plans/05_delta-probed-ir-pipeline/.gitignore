@@ -8,3 +8,9 @@
 manuscripts/
 !modules/03_lab_scoreboard/notebook/test_results.json
 !modules/04_calibrated_harmonic/notebook/model_results.json
+!modules/05_support_predictor/notebook/results_2026-10-08.json
+# module 05: a quick pipeline check and a run in progress write beside the stored result, never into it (13 Dec 2026)
+modules/05_support_predictor/notebook/figures_quick/
+modules/05_support_predictor/notebook/figures_building/
+modules/05_support_predictor/notebook/deep_learning.quick.ipynb
+modules/05_support_predictor/notebook/deep_learning.refilling.ipynb

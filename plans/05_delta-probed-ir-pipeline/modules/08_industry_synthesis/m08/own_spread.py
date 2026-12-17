@@ -451,13 +451,14 @@ def describe(counts: Mapping[str, int]) -> str:
     return ", ".join(parts)
 
 
-def stated(spread_cm: float, line_cm: float) -> str:
-    """Return a spread as it is printed: to ``DECIMALS``, or to as many as show its side.
+def stated(spread_cm: float, line_cm: float, decimals_shown: int = DECIMALS) -> str:
+    """Return a value as it is printed: to ``decimals_shown``, or to as many as show its side.
 
-    A spread just beyond the licence line is not printed as the line itself: 3.004 against
-    a line of 3 is "3.004", not "3.00".
+    A value just beyond its line is not printed as the line itself: 3.004 against
+    a line of 3 is "3.004", not "3.00". The licence's errors are shown this way too
+    (``accuracy``), so the line judges the unrounded value (decision 65, 10 Dec 2026).
     """
-    for decimals in range(DECIMALS, 12):
+    for decimals in range(decimals_shown, 12):
         text = f"{spread_cm:.{decimals}f}"
         if (float(text) > line_cm) == (spread_cm > line_cm):
             return text

@@ -1,0 +1,19 @@
+{
+ "name": "product_error_read_v18_carried",
+ "purpose": "TASKS 418 (module 08's rework, 16 Dec 2026): the product-error record of v1.8's measurement networks was written on 13 Dec, a day before v1.8 was carried, with --models, so it names its network version 'candidate' and module 08 cannot state the carried version's licence (four module-08 tests fail on it). This read takes the registry's carried measurement networks, as product_error_read_v15_package did for v1.5, and rewrites out/v18/E7_rungC_v18_c07_product_error.json with the version the registry gives. No --package: aromir has no v1.8 read yet (TASKS 380). The numbers must equal the record of 13 Dec, which read the same checkpoints.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/product_error_read_v18_carried_2026-12-16",
+ "command": "PYTHONUTF8=1 python ../../product_error_read.py --threads 2",
+ "sources": [
+  {"local": "probes/product_error_read.py"},
+  {"local": "modules/08_industry_synthesis/m08/accuracy.py"},
+  {"local": "modules/08_industry_synthesis/m08/pipeline.py"}
+ ],
+ "progress": {"regex": "^product-error [0-9]+/[0-9]+ ", "max_gap_minutes": 20},
+ "marker_regex": "^STOP: ",
+ "end_regex": "^product error read: [0-9]+ molecules, record ",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.1, "basis": "the record of 13 Dec read the same 48 molecules with the same three checkpoints in 156 s (its run.seconds)"},
+ "memory": {"peak_gb": 1.0, "basis": "the v1.5 read of 3 Dec peaked at 0.42 GB (its run.peak_memory_gb); the read holds one molecule at a time"}
+}
