@@ -265,3 +265,33 @@ Owed after this note: the report still lists Williams et al. (2025) without citi
 stopping, dropout, layer normalisation or average precision. That needs new sentences and verified references and then a rebuild of the
 report, so it was not done in this text pass. Also owed: the fresh-clone check with the new `SUBMISSION.txt` (pipeline check,
 `M05_QUICK=1`), and a new `pip freeze` — the header comment of `requirements.txt` holds the local path of the Python that wrote it.
+
+
+## 13 December 2026 — the notebook split into the graded experiment and a record of the follow-ups (the user: 'Splitsen')
+
+Reason: the stored notebook ran 75 minutes (cell timestamps of 8 October) and mixed the rubric's one controlled comparison with six
+later experiments; an independent rubric read of that day listed thirteen points.
+
+- **`notebook/deep_learning.ipynb`** is the graded experiment alone, sections 1–6 (24 cells), written and executed by
+  `notebook/make_notebook.py` in a clean virtual environment (Python 3.14.6, torch 2.14.0 from PyPI) with eight threads, three times
+  that evening (20:41, 21:47, 22:27; about 20 minutes each). The second and third executions gave identical `results.json` (every key,
+  the per-epoch loss curves included). The closing cells 5.1 and 6 are text written from `results.json` by `m05/comparison_read.py`,
+  the one implementation the report uses too.
+- **`notebook/followups.ipynb`** holds the former sections 7–12.7 with their stored outputs (cells executed 23 September – 10 October
+  as continuations of the main run; the last on 3 November). It is a record and does not run by itself. `notebook/results_2026-10-08.json`
+  is the main run those cells continued from: the `results.json` of commit 3bb67565 (2 October), which the re-execution of 8 October
+  reproduced.
+- **The numbers moved.** Against the 8 October record the 13 December execution differs by up to 0.84 cm⁻¹ in a cell of the table
+  ('other', four layers: 8.52 → 9.36), and the four-layer best epochs moved from 30, 29, 28 to 18, 30, 17 (counted from 1). Same
+  recipe and seeds; another Python environment (the system Python in October). The cause was not established. The report states this
+  and uses 0.84 as the yardstick for the difference between two and four layers.
+- **The report** is `module_summary.docx/.pdf` and nothing else (`Deep_Learning_Systems_Analysis_Report.*` removed): nine rubric
+  sections, the six addenda replaced by one section 'What Followed', sixteen references looked up that day.
+- **Removed:** `notebook/execute_section8.py` and its test (the append-only executor belonged to the unsplit notebook; the dated notes
+  above that name it stay as written), the unused readers of `m05/followup_reads.py`, and the coupling of `requirements.txt` to
+  `tools/freeze_environments.py` — the file is now the `pip freeze` of the clean environment.
+- **Corrected against the records:** this release was computed with psi4 1.11 alone (an earlier draft of the day said psi4 and pyscf);
+  the screen of 23 September covered the 244 molecules computed by then, of which the release holds the 224 without an imaginary
+  frequency.
+- **Reviews:** three independent reads of the first state (code, rubric and lay reading, numbers against records), a fix round, a final
+  read (twelve findings), a second fix round and a second final read; the record is in `.git/review-gate/records.jsonl`.

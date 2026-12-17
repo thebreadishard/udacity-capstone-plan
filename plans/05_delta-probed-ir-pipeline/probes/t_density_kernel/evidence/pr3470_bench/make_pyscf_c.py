@@ -24,7 +24,7 @@ HEADER = """/* Copyright 2014-2026 The PySCF Developers. All Rights Reserved.
     limitations under the License.
 
  *
- * Author: Frederic Petrignani <frederic.petrignani@gmail.com>
+ * Author: Frederic Petrignani
  *
  * (T) intermediates of the RCCSD(T) lambda equations and response densities
  * (cc/ccsd_t_lambda.py make_intermediates, cc/ccsd_t_rdm.py _gamma1/_gamma2_intermediates),

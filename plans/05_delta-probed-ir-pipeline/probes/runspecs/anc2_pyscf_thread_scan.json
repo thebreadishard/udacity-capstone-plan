@@ -1,0 +1,76 @@
+{
+ "name": "anc2_pyscf_thread_scan",
+ "purpose": "TASKS 340 (the user, 29 Nov 2026, before hel1-2 is deleted: 'Draai de pyscf-tests eerst nog op hel1-2'): the thread scan and the peak memory still owed. On the idle server, one after another: thiazole's ano-pVQZ row 0 by the pyscf draft at 16, 8 and 4 threads, then indole's row 0 at 16 threads (746 s at 8 threads beside another run, memory not logged then). Every step under /usr/bin/time -v, so the log holds 'Maximum resident set size'.",
+ "host": "anc2",
+ "workdir": "/root/pyscf_draft/out",
+ "command": "echo === SCAN thiazole 16 threads; bash /root/pyscf_draft/probes/wsl_capped.sh 20000 -- /usr/bin/time -v env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/dft2/molecules/M_1bfde91cd4/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 5000 --only-row 0 --out /root/pyscf_draft/out/scan_thiazole_16t_row0.npz 2>&1 && echo === SCAN thiazole 8 threads; bash /root/pyscf_draft/probes/wsl_capped.sh 20000 -- /usr/bin/time -v env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/dft2/molecules/M_1bfde91cd4/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 5000 --only-row 0 --out /root/pyscf_draft/out/scan_thiazole_8t_row0.npz 2>&1 && echo === SCAN thiazole 4 threads; bash /root/pyscf_draft/probes/wsl_capped.sh 20000 -- /usr/bin/time -v env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/dft2/molecules/M_1bfde91cd4/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 5000 --only-row 0 --out /root/pyscf_draft/out/scan_thiazole_4t_row0.npz 2>&1 && echo === SCAN indole 16 threads; bash /root/pyscf_draft/probes/wsl_capped.sh 20000 -- /usr/bin/time -v env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/pyscf_draft/geom/A_76e053ce6a/geometry.json --basis ano-pvqz --basis-file /root/pyscf_draft/basis/ano-pvqz.nwchem.txt --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --max-memory-mb 14000 --only-row 0 --out /root/pyscf_draft/out/scan_indole_16t_row0.npz 2>&1 && echo === SCAN DONE",
+ "sources": [
+  {
+   "local": "probes/upstream_dfmp2_grad/pyscf_rows.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py"
+  },
+  {
+   "local": "probes/upstream_dfmp2_grad/draft_env.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/draft_env.py"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_rows.py"
+  },
+  {
+   "local": "probes/library_log.py",
+   "remote": "/root/pyscf_draft/probes/library_log.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh",
+   "remote": "/root/pyscf_draft/probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/e8_symmetry.py",
+   "remote": "/root/pyscf_draft/probes/e8_symmetry.py"
+  },
+  {
+   "local": "probes/cc_composite_full_check.py",
+   "remote": "/root/pyscf_draft/probes/cc_composite_full_check.py"
+  },
+  {
+   "local": "probes/dfmp2_swap_check.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_swap_check.py"
+  },
+  {
+   "local": "probes/qc_common.py",
+   "remote": "/root/pyscf_draft/probes/qc_common.py"
+  },
+  {
+   "local": "src/dpir/__init__.py",
+   "remote": "/root/pyscf_draft/src/dpir/__init__.py"
+  },
+  {
+   "local": "src/dpir/symmetry.py",
+   "remote": "/root/pyscf_draft/src/dpir/symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/constants.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/constants.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/vibrations.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/vibrations.py"
+  },
+  {
+   "local": "probes/results_m1/new_anchors_2026-11/A_76e053ce6a/server/geometry.json",
+   "remote": "/root/pyscf_draft/geom/A_76e053ce6a/geometry.json"
+  }
+ ],
+ "progress": {
+  "regex": "^=== |^\\[[0-9:]+\\] |Maximum resident",
+  "max_gap_minutes": 60
+ },
+ "marker_regex": "FAILED|refusing|Traceback|KILLED",
+ "end_regex": "^=== SCAN DONE",
+ "threads": 16,
+ "estimate": {
+  "hours": 0.5,
+  "basis": "measured here: thiazole 207 s a row at 4 threads, indole 746 s at 8 threads"
+ }
+}

@@ -53,11 +53,13 @@
      "H_projected": "2abad8388537a2dcf4a278c90c1b1493c544d9eecd7f559454e8901dd24df153",
      "H_raw": "43ee6101610a993a79a05ad3de8404acb6770b519d31b50a17aef6d10adb496b",
      "basis": "\"cc-pvdz\"",
+     "charge": "0",
      "coords_bohr": "27ea64a53b8b457a924d812b77c5ce380d912fd3ddcb7935319678f6b619f1a8",
      "energy": "-76.24104230764705",
      "freq_cm": "237c9f26504c332faa4deae4c040797ec0032feedb79c036312a2f3c681fde1a",
      "frozen": "1",
      "gradient": "8067035704c948e6e4135c4a7c9f877d1ecb8a302a14b5b56dc420bf264d1edb",
+     "spin": "0",
      "status": "\"VALID\"",
      "step": "0.005",
      "symmetry_reduced": "true",
@@ -192,11 +194,13 @@
      "H_projected": "ac0fafb2a25fee45570a887829fa8c87584ddc1c7587d3974191c5d5e1343542",
      "H_raw": "e8a709cdc65a6d7563b655c77696f86d9f8245316d92d43d1cf00dd63b16877b",
      "basis": "\"cc-pvdz\"",
+     "charge": "0",
      "coords_bohr": "27ea64a53b8b457a924d812b77c5ce380d912fd3ddcb7935319678f6b619f1a8",
      "energy": "-76.24104230764705",
      "freq_cm": "6506eadc2fd726c09fcc117e85ef953b6a3399676910a52f94c7ed3d53441b03",
      "frozen": "1",
      "gradient": "30e416b81772dc63d1364de39a499b4cb848aa8caa7c5b58973422ccec2ce46b",
+     "spin": "0",
      "status": "\"VALID\"",
      "step": "0.005",
      "symmetry_reduced": "false",
@@ -243,6 +247,30 @@
     {
      "last_stderr_line": "--frozen 3 but the elements give 1 core orbitals \u2014 refusing (guard of 27 Sep 2026: naphthalene ran with benzene's 6 of its 10 carbon cores and produced an invalid Hessian); pass --allow-frozen-mismatch to override on purpose",
      "rc": 1
+    }
+   ]
+  },
+  "refuse_symmetry_uhf": {
+   "files": {
+    "e8_fd.log": "",
+    "pyscf.log": "<library log, empty>"
+   },
+   "steps": [
+    {
+     "last_stderr_line": "--symmetry with --spin > 0 is refused: an open-shell anchor is differenced over every coordinate",
+     "rc": 1
+    }
+   ]
+  },
+  "refuse_uhf_on_old_pyscf": {
+   "files": {
+    "e8_fd.log": "E8 FD Hessian: 3 atoms, cc-pvdz, frozen 1 (derived from the elements: 1), step 0.005 bohr, 18 displacements, 1 threads, max_memory 2000 MB, charge 1, spin 1 (UHF-UCCSD(T)), explicit (T) lambda\nOPEN-SHELL REFUSAL at point reference: pyscf 2.14.0 has no pyscf.cc.uccsd_t_blocked (pull request 3548): the open-shell (T) gradient would build whole o\u00b3v\u00b3 arrays; run on a build of master at or after 705cbdc45\n",
+    "pyscf.log": "<library log, empty>"
+   },
+   "steps": [
+    {
+     "last_stderr_line": "",
+     "rc": 7
     }
    ]
   },
@@ -299,11 +327,13 @@
      "H_projected": "3c4a34df43b0a314d31f616545fb724e16eda19e4690dc29deb9b0a067da1e34",
      "H_raw": "9b14aa912b86d5140cef4c88434e4b161091220744d425bc5a4f283711cb62e1",
      "basis": "\"cc-pvdz\"",
+     "charge": "0",
      "coords_bohr": "27ea64a53b8b457a924d812b77c5ce380d912fd3ddcb7935319678f6b619f1a8",
      "energy": "-76.24104230764705",
      "freq_cm": "f7ab13485f9c52dc6a0910cad2674f182e2dc83a7edad505846d0d87e4489609",
      "frozen": "1",
      "gradient": "30e416b81772dc63d1364de39a499b4cb848aa8caa7c5b58973422ccec2ce46b",
+     "spin": "0",
      "status": "\"VALID\"",
      "step": "0.005",
      "symmetry_reduced": "true",
@@ -391,11 +421,13 @@
      "H_projected": "3c4a34df43b0a314d31f616545fb724e16eda19e4690dc29deb9b0a067da1e34",
      "H_raw": "9b14aa912b86d5140cef4c88434e4b161091220744d425bc5a4f283711cb62e1",
      "basis": "\"cc-pvdz\"",
+     "charge": "0",
      "coords_bohr": "27ea64a53b8b457a924d812b77c5ce380d912fd3ddcb7935319678f6b619f1a8",
      "energy": "-76.24104230764705",
      "freq_cm": "f7ab13485f9c52dc6a0910cad2674f182e2dc83a7edad505846d0d87e4489609",
      "frozen": "1",
      "gradient": "30e416b81772dc63d1364de39a499b4cb848aa8caa7c5b58973422ccec2ce46b",
+     "spin": "0",
      "status": "\"VALID\"",
      "step": "0.005",
      "symmetry_reduced": "true",
@@ -411,66 +443,6 @@
      "energy": "-76.24104230764705",
      "gradient": "30e416b81772dc63d1364de39a499b4cb848aa8caa7c5b58973422ccec2ce46b",
      "spin": "0",
-     "two_route_checked": "true"
-    }
-   },
-   "steps": [
-    {
-     "last_stderr_line": "",
-     "rc": 0
-    }
-   ]
-  },
-  "uhf_cation": {
-   "files": {
-    "e8_fd.log": "E8 FD Hessian: 3 atoms, cc-pvdz, frozen 1 (derived from the elements: 1), step 0.005 bohr, 18 displacements, 1 threads, max_memory 2000 MB, charge 1, spin 1 (UHF-UCCSD(T)), explicit (T) lambda\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\nreference: E = -75.801687403, max|grad| 4.93e-02, <s> s\nsymmetry: 4 operations, orbits [[0], [1, 2]], 6 displacements (12 gradients) instead of 18\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  0 p: E \u2212 E0 =     -0.56 \u00b5E_h, <s> s  (1/18 gradients)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  0 m: E \u2212 E0 =     -0.56 \u00b5E_h, <s> s  (2/18 gradients)\npair check coordinate  0: max |mean(g+, g\u2212) \u2212 g0| = 5.9e-06 a.u. (limit 1e-04)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  1 p: E \u2212 E0 =     +9.03 \u00b5E_h, <s> s  (3/18 gradients)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  1 m: E \u2212 E0 =     +9.03 \u00b5E_h, <s> s  (4/18 gradients)\npair check coordinate  1: max |mean(g+, g\u2212) \u2212 g0| = 2.4e-05 a.u. (limit 1e-04)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  2 p: E \u2212 E0 =   -240.69 \u00b5E_h, <s> s  (5/18 gradients)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  2 m: E \u2212 E0 =   +252.62 \u00b5E_h, <s> s  (6/18 gradients)\npair check coordinate  2: max |mean(g+, g\u2212) \u2212 g0| = 7.8e-06 a.u. (limit 1e-04)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  3 p: E \u2212 E0 =     -0.32 \u00b5E_h, <s> s  (7/18 gradients)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  3 m: E \u2212 E0 =     -0.32 \u00b5E_h, <s> s  (8/18 gradients)\npair check coordinate  3: max |mean(g+, g\u2212) \u2212 g0| = 3.4e-06 a.u. (limit 1e-04)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  4 p: E \u2212 E0 =   -205.10 \u00b5E_h, <s> s  (9/18 gradients)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  4 m: E \u2212 E0 =   +214.96 \u00b5E_h, <s> s  (10/18 gradients)\npair check coordinate  4: max |mean(g+, g\u2212) \u2212 g0| = 1.2e-05 a.u. (limit 1e-04)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  5 p: E \u2212 E0 =   +126.07 \u00b5E_h, <s> s  (11/18 gradients)\n(T) lambda <s> s, gradient <s> s (no dipole on the UHF path)\ncoordinate  5 m: E \u2212 E0 =   -120.58 \u00b5E_h, <s> s  (12/18 gradients)\npair check coordinate  5: max |mean(g+, g\u2212) \u2212 g0| = 8.2e-06 a.u. (limit 1e-04)\nsymmetry reconstruction: spread of multiply-reached rows 2.89e-11 a.u.; self-check 1.6e-30\nenergy route to the reference gradient: max |g0 \u2212 (E(+h) \u2212 E(\u2212h))/2h| = 3.4e-06 a.u. over 6 coordinates (limit 2e-05) \u2014 PASSED\nHessian written (VALID); FD asymmetry max 2.89e-11 a.u.; vibrational frequencies (cm-1): [1416, 4031, 4082]\ntwo-route checks: translational sum rule 3.9e-07 E_h/bohr\u00b2 (limit 1e-03); translations/rotations after projection max 8.1e-05 cm\u207b\u00b9; energy route max |H_kk \u2212 d\u00b2E/dx_k\u00b2| 3.6e-06 E_h/bohr\u00b2 over 6 coordinates (limit 1e-03)\n",
-    "ener_00_m.npy": "9c97f7cf347bd2fa6bad3bb8eb814489c04b544981a21392cba180f1a2fd33ac",
-    "ener_00_p.npy": "9c97f7cf347bd2fa6bad3bb8eb814489c04b544981a21392cba180f1a2fd33ac",
-    "ener_01_m.npy": "90dd1b41ae2ead17cee22ba260d51828ae0990b30ac364aa11c702545eace870",
-    "ener_01_p.npy": "b14fa70a1cde90f5a4f42ab50450ffbdeee23174fe92aa421f5091f61e8c5216",
-    "ener_02_m.npy": "52e56d30f24ce28b95c0c3280d37dfb23783f9859dc8a23273652f64f633989f",
-    "ener_02_p.npy": "0c3a5a4d733be5fa874f41c4df70e2a5c696fd1b537f2c8c933dae39dfb248ff",
-    "ener_03_m.npy": "8c0da763f48c8e8b2b1b081b7cf8add1df33eb31a6c1d2e61de49d20eb383fb7",
-    "ener_03_p.npy": "8c0da763f48c8e8b2b1b081b7cf8add1df33eb31a6c1d2e61de49d20eb383fb7",
-    "ener_04_m.npy": "8f2666f9efcaccc564a402faed5b758706e0f5f303c15a6094a02a2c43fc4443",
-    "ener_04_p.npy": "28769d387e0d42e55b8763138a9036494ce772dfceec25b08e1198ae414aec9a",
-    "ener_05_m.npy": "9cb2af7f8c6a16544d6bc7f88a6fb624ddbdbe923bde3360499894f1b2355b97",
-    "ener_05_p.npy": "7474acc719f97b1daa5cf51305fd8b0a37838794670ced074422ea81ab9d9780",
-    "grad_00_m.npy": "1644cbf6b9584e32f9638397fdc19726c49ba2ef594a179c0b084b785c697359",
-    "grad_00_p.npy": "a800fa6ed3105b0e1fa4bb1f03e22a7f3beffc0399795d72d2cffc69970328a1",
-    "grad_01_m.npy": "01e172b21c43fda8f55f048e3e1331df739d6ed7620bfd4db5bf24b4752d5341",
-    "grad_01_p.npy": "c590b8dd8d0be6cec34a5a06fca2387fe0544bdcc88841256223fd807a9bc60d",
-    "grad_02_m.npy": "1002231f951c199e72757b1ba35a55413b4203ae452e029182b587dac9ed26c5",
-    "grad_02_p.npy": "37a1940be72c150e8952fcc7d0f91dc08611a21627c74baabadb03015ac796c2",
-    "grad_03_m.npy": "a099b5c2fb8f7d1800cac8e3a374288c73b7094b8a3c679ff2564dcf54f684d0",
-    "grad_03_p.npy": "91d51b8316d72d521c2a3ef7e3ef8046826ec6de191979623ba9a631e0e49303",
-    "grad_04_m.npy": "f718c746e480dcb051d9d3922a37a28751ed7803ce176c883f7fdaf8b6f26086",
-    "grad_04_p.npy": "03fbe21cf94ff08a16b06dbd93cd273886858289684c8b5626a5b80227c1ce41",
-    "grad_05_m.npy": "362483f757e19367302154bab05ec799fcd719da6a0cb707fb9dfb575a6bb008",
-    "grad_05_p.npy": "6ee663b027f7a0eeec13eab1394d2777f11d0bf96277495a1db881cebe35c6df",
-    "hessian_ccsd_t.npz": {
-     "H_projected": "7d34111b759a2a15c8dfea4aeb104ce785b01f90e9af306a17e995c43df95320",
-     "H_raw": "8ca3c26812d54ada8412974f620e5eadc4977c6d6a8c4463046d39dce550ecb1",
-     "basis": "\"cc-pvdz\"",
-     "coords_bohr": "27ea64a53b8b457a924d812b77c5ce380d912fd3ddcb7935319678f6b619f1a8",
-     "energy": "-75.80168740327807",
-     "freq_cm": "e577eb3c17e50e2633de94c578ff2e43e1ca13cb7908d1c5c7e67b4a811e58f3",
-     "frozen": "1",
-     "gradient": "47ef2da0cfb889b5990b0a4f4bee448334a6d9538f291d51532b5b64e08c9236",
-     "status": "\"VALID\"",
-     "step": "0.005",
-     "symmetry_reduced": "true",
-     "symmetry_spread": "2.886579864025407e-11",
-     "trans_sum_rule": "3.8516343447980717e-07",
-     "vib_cm": "ee1527ca12843d762c14deb5c175631565f6c920b37e70617e8cee6d9ec0ca37"
-    },
-    "pyscf.log": "<library log, written>",
-    "reference.npz": {
-     "charge": "1",
-     "coords_bohr": "27ea64a53b8b457a924d812b77c5ce380d912fd3ddcb7935319678f6b619f1a8",
-     "energy": "-75.80168740327807",
-     "gradient": "47ef2da0cfb889b5990b0a4f4bee448334a6d9538f291d51532b5b64e08c9236",
-     "spin": "1",
      "two_route_checked": "true"
     }
    },

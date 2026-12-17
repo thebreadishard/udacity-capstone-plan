@@ -1,0 +1,60 @@
+{
+ "name": "carrier_screen31",
+ "purpose": "TASKS 349 step 2: does the sign carrier train as well as the head without it, on the repaired inputs (c07, split 31:0.15)",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/carrier_screen31.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/carrier_screen_read.py"
+  },
+  {
+   "local": "probes/v14_search.py"
+  },
+  {
+   "local": "probes/promotion_read.py"
+  },
+  {
+   "local": "probes/rungC_eval_saved.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/internal_coords.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_config.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/model_registry.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(CS31\\) progress: |^\\(CS31\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(CS31\\) starting: "
+ },
+ "marker_regex": "^=== \\(CS31\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(CS31\\) run done",
+ "fail_regex": "^=== \\(CS31\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 7.7,
+  "basis": "chain 41's trainer peak (7.7 GB at n = 972-978, 19 Oct 2026); one training at a time, n ≈ 1,022"
+ },
+ "estimate": {
+  "hours": 26.0,
+  "basis": "four trainings of c07 on a selection split: v14 stage 1's c07 seeds took 19,737-20,355 s (5.6 h) each; the carrier adds one product per pair"
+ }
+}

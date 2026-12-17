@@ -1,0 +1,25 @@
+{
+ "name": "cc_memory_pyrene_anc3",
+ "purpose": "TASKS 339 (the memory question at the end of the CC/MP2 mail; the user, 29 Nov 2026: 'probeer ook daarop antwoord te krijgen, door een berekening en/of door online research'). The laptop's launches settled that a CCSD(T) gradient of pyrene (274 cc-pVDZ functions) passes 12,288 MB in the (T)-lambda step on the C kernel (memory-cgroup kill, 1 Dec 00:31:47) and could not measure by how much. This is the same reference gradient on anc3 (30 GB, rented, idle since its wave ended on 1 Dec 07:18 UTC and its last molecule was collected) without a cap, at the wave's own setting for one partial run (8 threads, --max-memory 10000): /usr/bin/time -v gives the peak and the wall time at 274 functions. --two-route-check separate, because the inline check runs pyscf's Python route at block size 1 at this size (16 h on the laptop for under half of it); the reference is marked unchecked and no Hessian is built from it. The scripts on the server are the laptop's (md5 of e8_cc_hessian_fd.py and t_density_fast.py equal, 1 Dec).",
+ "host": "anc3",
+ "workdir": "/root/dpir",
+ "command": "env OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 PYSCF_TMPDIR=/root/qc_tmp /usr/bin/time -v /root/miniforge3/envs/qc05/bin/python probes/e8_cc_hessian_fd.py /root/dpir/pyrene_A_cce0ad25a5_geometry.json /root/dpir/probes/results/cc_memory_pyrene_anc3 --threads 8 --only-reference --max-memory 10000 --fast-t-density --fast-t-lambda --two-route-check separate",
+ "sources": [
+  {
+   "local": "modules/05_support_predictor/corpus/molecules/A_cce0ad25a5/geometry.json",
+   "remote": "/root/dpir/pyrene_A_cce0ad25a5_geometry.json"
+  }
+ ],
+ "progress": {
+  "regex": "^\\[|CCSD|cycle|E\\(|Elapsed|Maximum resident",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "probes/results/cc_memory_pyrene_anc3/*"
+ },
+ "marker_regex": "Traceback|MemoryError|Killed|oom|Command terminated",
+ "end_regex": "Exit status: ",
+ "threads": 8,
+ "estimate": {
+  "hours": 4.0,
+  "basis": "measured on the laptop at the same thread count: CCSD 2,457 s and the (T) energy 3,134 s wall; the lambda, density and gradient stages are not measured at this size and are taken as somewhat longer again"
+ }
+}

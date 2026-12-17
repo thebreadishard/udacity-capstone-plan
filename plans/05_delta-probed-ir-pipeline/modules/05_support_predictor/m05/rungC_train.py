@@ -31,6 +31,7 @@ import e7_t2_posthoc as PH
 import e7_t2_sqm as T2
 import holdout_twins as HT
 import internal_coords as IC
+import molecular_symmetry as MS
 import network_kind as NK
 import rungC_history as RH
 import rungC_intensities as RI
@@ -362,7 +363,7 @@ def _hybrid_model(cfg: TrainConfig, tensors: dict, train_ids: list, seed: int, c
     n_pf = int(tensors[train_ids[0]]["pfeat"].shape[1]) if cfg.pair_features else 0
     model = HybridDeltaFModel(aggregation=cfg.aggregation, tensor_input=cfg.tensor_input, sqm_scale=cfg.sqm_scale, class_scale=class_scale,
                               n_pair_features=n_pf, hidden=cfg.hybrid_hidden, n_s=cfg.body_width, n_v=cfg.body_width, n_blocks=cfg.body_blocks,
-                              parity_odd=cfg.parity_odd_mixed)
+                              parity_odd=cfg.parity_odd_mixed, sign_carrier=cfg.sign_carrier)
     model.set_input_scales(input_scales(tensors, train_ids))
     if cfg.pretrained:
         reset = attach_pretrained_body(model, cfg.pretrained, seed, cfg.aggregation, _training_elements(tensors, train_ids), cfg.pretrained_elements)
@@ -543,20 +544,51 @@ def size_split(pool: list, n_atoms: dict, test_min_atoms: int = 0, pool_max_atom
     return keep, test
 
 
-def selection_split(pool: list, mols: dict, seed: int, fraction: float) -> tuple[list, list]:
+def twin_linked_cores(pool: list, mols: dict, keys: dict[str, tuple[str, int]]) -> dict[str, frozenset]:
+    """Every scaffold core of the pool → the cores joined to it, itself included, through molecules that are one molecule under another
+    id or charge (the same canonical SMILES, `holdout_twins.manifest_keys`). A pool id without a key is refused: it could hide a twin."""
+    missing = sorted(i for i in pool if i not in keys)
+    if missing:
+        raise SystemExit(f"--selection-split: no manifest row for {len(missing)} pool ids ({', '.join(missing[:3])}): their twins "
+                         "cannot be kept on one side")
+    parent = {mols[i]["core"]: mols[i]["core"] for i in pool}
+
+    def root(c: str) -> str:
+        while parent[c] != c:
+            c = parent[c]
+        return c
+
+    first_core: dict[str, str] = {}
+    for i in pool:
+        smiles, core = keys[i][0], mols[i]["core"]
+        if smiles in first_core:
+            parent[root(core)] = root(first_core[smiles])
+        else:
+            first_core[smiles] = core
+    groups: dict[str, set] = {}
+    for c in parent:
+        groups.setdefault(root(c), set()).add(c)
+    return {c: frozenset(groups[root(c)]) for c in parent}
+
+
+def selection_split(pool: list, mols: dict, seed: int, fraction: float, keys: dict[str, tuple[str, int]]) -> tuple[list, list]:
     """(pool without the selection set, the selection set): whole scaffold cores (the unit hold-out (b) is split by) in the order of a
     seeded permutation, until at least `fraction` of the pool is drawn. Siblings never sit on both sides, so the set measures what the
-    hold-outs measure — a new family — and not a memorised one. The pool keeps its order."""
+    hold-outs measure — a new family — and not a memorised one. A drawn core brings every core a twin joins to it (`twin_linked_cores`,
+    any charge, the evaluator's rule for a named set): a molecule read in the set while its twin trains under another id is no new
+    family. Without twins across cores the draw is the cores' alone. The pool keeps its order."""
     cores = sorted({mols[i]["core"] for i in pool})
     order = [cores[k] for k in np.random.default_rng(seed).permutation(len(cores))]
     by_core = {c: [i for i in pool if mols[i]["core"] == c] for c in cores}
+    linked = twin_linked_cores(pool, mols, keys)
     chosen: set = set()
     n = 0
     for c in order:
         if n >= fraction * len(pool):
             break
-        chosen.add(c)
-        n += len(by_core[c])
+        for d in sorted(linked[c] - chosen):
+            chosen.add(d)
+            n += len(by_core[d])
     if len(chosen) == len(cores):
         raise SystemExit(f"--selection-split: a fraction of {fraction:g} takes every scaffold core of the pool")
     return [i for i in pool if mols[i]["core"] not in chosen], [i for i in pool if mols[i]["core"] in chosen]
@@ -581,10 +613,13 @@ def record_paths(prefix) -> tuple[Path, Path]:
     return Path(f"{prefix}.json"), Path(f"{prefix}.md")
 
 
-def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.PrimitiveSettings = IC.CARRIED) -> tuple:
+def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.PrimitiveSettings = IC.CARRIED,
+                symmetrized: bool = False) -> tuple:
     """The corpus as the trainer sees it: the rung-B loader's entries, E6's splits, the analytic second-route Hessians substituted where both exist
     (`--use-analytic`), molecules with an imaginary mode dropped, and the atomic polar tensors attached where a passed file exists (CPHF route first).
-    Returns (mols, test_a, test_b, cores, pool, substituted). `settings` builds each entry's B (the model's, for a saved model's read)."""
+    Returns (mols, test_a, test_b, cores, pool, substituted). `settings` builds each entry's B (the model's, for a saved model's read).
+    `symmetrized` says whether the folders must be symmetrized ones (TASKS 388); a folder of the other kind is refused."""
+    check_corpus_kind(Path(molecules), symmetrized)       # before the load: minutes of work on a corpus of the wrong kind
     mols = T2.load(molecules, analytic_only_ok=use_analytic, settings=settings)   # analytic-only folders only under --use-analytic (TASKS 49)
     test_a, test_b, cores, pool = E6.splits(mols)
     substituted = []
@@ -616,12 +651,43 @@ def load_corpus(molecules: str, use_analytic: bool, log=print, settings: IC.Prim
     return mols, test_a, test_b, cores, pool, substituted
 
 
+def check_corpus_kind(molecules: Path, symmetrized: bool) -> None:
+    """Refuse a corpus that holds a folder of the other kind (TASKS 388): a symmetrized one under a recipe that reads molecules as
+    stored, or the reverse — and a symmetrized one made at another tolerance than today's, which the model's record will name
+    (`symmetrize_record`). A folder whose geometry.json is missing or unreadable is not judged: the loader skips it. A folder that a
+    symmetrization in place left half-way is refused under either recipe."""
+    judged, wrong, stale = 0, [], []
+    for d in sorted(p for p in molecules.iterdir() if p.is_dir()):
+        try:
+            marked = MS.is_symmetrized(d)
+        except MS.HalfSymmetrized:
+            raise
+        except (OSError, ValueError):
+            continue
+        judged += 1
+        if marked != symmetrized:
+            wrong.append(d.name)
+        elif marked and (fault := MS.tolerance_fault(d)):
+            stale.append(f"{d.name}: {fault}")
+    if wrong:
+        kind = "not symmetrized" if symmetrized else "symmetrized"
+        hint = "--symmetrize reads the output of m05/symmetrize_corpus.py" if symmetrized else "a symmetrized corpus needs --symmetrize"
+        raise ValueError(f"{len(wrong)} of {judged} folders in {molecules} are {kind} (first {wrong[0]}): {hint}")
+    if stale:
+        raise ValueError(f"{len(stale)} of {judged} folders in {molecules} were symmetrized at another tolerance (first {stale[0]}): "
+                         "write the corpus again with m05/symmetrize_corpus.py")
+
+
 def input_tensors(m: dict, mol: dict, mol_dir: Path, cfg) -> dict:
     """The tensors the network reads of one molecule, without its truth: the Cartesian inputs (`m`), B⁺, the entry classes, the charge and
     hinge indices, the pattern classes when the head or the aux term asks for them, the hybrid tensors, the low level zeroed under
-    `cfg.zero_hlow`. `mol` is the rung-B loader's entry, or the inference path's (`rungC_infer.low_level`): B and F_low are read here."""
+    `cfg.zero_hlow`. `mol` is the rung-B loader's entry, or the inference path's (`rungC_infer.low_level`): B and F_low are read here,
+    so an entry built under other primitive settings than `cfg`'s is refused (its B rows are not the ones the pairs index)."""
+    if mol["primitives"] != cfg.primitives:
+        raise ValueError(f"the entry's B was built with {mol['primitives']}, the model reads {cfg.primitives}: load the corpus with "
+                         "the model's settings (`load_corpus(..., settings=tensor_config(record).primitives)`)")
     t = to_torch(m)
-    t["Bp"] = torch.as_tensor(np.linalg.pinv(mol["B"]), dtype=torch.float32)
+    t["Bp"] = torch.as_tensor(IC.pseudo_inverse(mol["B"]), dtype=torch.float32)
     t["cls"] = entry_classes(m)
     t["qidx"] = torch.tensor(int(mol.get("qidx", 0)), dtype=torch.long)       # charge state of the row (pool 3)
     t["hidx"] = torch.as_tensor(m["hidx"] if "hidx" in m else hinge_classes(m["symbols"], m["pos"]), dtype=torch.long)
@@ -683,27 +749,42 @@ def pattern_target(i: str, m: dict, mol: dict, t: dict, cfg, cache_dir: Path) ->
     return PatternTarget(X=X, projected=projected, ratio=ratio, cached=cached)
 
 
-PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding")   # in a record only together, and only when not the carried recipe
+# in a record only when not the carried recipe, and then as a leading part of this tuple: records from 1 Nov to 6 Dec 2026 carry the
+# first two (lab reference), records of 6 Dec the first three (signed pair features); any other part is refused
+PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference", "sign_free")
+RECORDED_KEY_SETS = tuple(set(PRIMITIVE_KEYS[:n]) for n in (0, 2, 3, 4))
+
+
+def primitive_record(primitives: IC.PrimitiveSettings) -> dict:
+    """The primitive settings as a saved record's top-level keys: none for the carried ones (as records before the switches), every
+    one of PRIMITIVE_KEYS otherwise."""
+    return {k: getattr(primitives, k) for k in PRIMITIVE_KEYS} if primitives != IC.CARRIED else {}
 
 
 def cache_pattern(cfg) -> str:
-    """The target cache's pattern name: the pattern, and the angle choice where it is not geomeTRIC's (it changes B, so the targets)."""
-    return cfg.pattern if cfg.primitives.angle_choice == "geometric" else f"{cfg.pattern}-{cfg.primitives.angle_choice}"
+    """The target cache's pattern name: the pattern, the angle choice where it is not geomeTRIC's and the linear reference where it is
+    not the lab's (each changes B, so the targets), and the symmetrized molecules' (TASKS 388: another geometry and other labels)."""
+    name = cfg.pattern if cfg.primitives.angle_choice == "geometric" else f"{cfg.pattern}-{cfg.primitives.angle_choice}"
+    name = name if cfg.primitives.linear_reference == "lab" else f"{name}-molecule-reference"
+    return f"{name}-symmetrized" if cfg.symmetrize else name
 
 
 def save_hybrid_model(model: HybridDeltaFModel, loss: LossSettings, path: Path, args: dict, n: int, seed: int,   # noqa: PLR0913  the record's fields
-                      train_ids: list | None = None) -> None:
+                      train_ids: list | None = None, primitives: IC.PrimitiveSettings = IC.CARRIED, symmetrize: bool = False) -> None:
     """The trained hybrid model with everything needed to rebuild it — state (buffers included), the loss settings, constructor arguments, the
     run's arguments and provenance (decision 55), and the pool it was trained on (inner validation included), so a later read does not
-    re-derive it from a grown corpus."""
+    re-derive it from a grown corpus. The primitive settings, and `symmetrize` (TASKS 388), are top-level keys only when they are not the
+    carried ones; the primitive settings come from
+    `primitives`, not from `args`, because `sign_free` is derived, and `args` must rebuild a TrainConfig (the release chain)."""
     ctor = dict(aggregation=args["aggregation"], tensor_input=bool(args["tensor_input"]), sqm_scale=bool(args["sqm_scale"]),
                 n_pair_features=int(model.n_pair_features), hidden=int(model.head[0].out_features), n_s=int(model.body.blocks[0].n_s),
-                n_v=int(model.body.n_v), n_blocks=len(model.body.blocks), parity_odd=bool(model.parity_odd))
+                n_v=int(model.body.n_v), n_blocks=len(model.body.blocks), parity_odd=bool(model.parity_odd),
+                **({"sign_carrier": True} if model.sign_carrier else {}))          # older records rebuild without the key
     torch.save({"state": model.state_dict(), "ctor": ctor, "aux_mode": loss.mode,
                 "aux_class_scale": None if loss.class_scale is None else loss.class_scale.clone(),
                 "kring_weight": float(loss.kring_weight), "kdiag_weight": float(loss.kdiag_weight), "kdiag_mode": loss.kdiag_mode,
                 "pattern": args["pattern"], "aux_target": args["aux_target"], "ls_lam": args["ls_lam"], "head": args["head"],
-                **{k: args[k] for k in PRIMITIVE_KEYS if k in args},
+                **primitive_record(primitives), **symmetrize_record(symmetrize),
                 "n": n, "seed": seed, "args": args, "provenance": provenance(),
                 "train_ids": None if train_ids is None else list(train_ids)}, path)
 
@@ -734,23 +815,53 @@ class TensorSettings:
     ls_lam: float | None
     zero_hlow: bool = False
     primitives: IC.PrimitiveSettings = IC.CARRIED
+    symmetrize: bool = False
 
 
 def record_primitives(record: dict) -> IC.PrimitiveSettings:
-    """A saved model's primitive settings. Records saved before the switches existed (1 Nov 2026) carry neither key and were built the
-    carried way; a record with one key and not the other is refused."""
-    keys = {"angle_choice", "dihedral_encoding"} & record.keys()
+    """A saved model's primitive settings. Records saved before the switches existed (1 Nov 2026) carry no key and were built the
+    carried way; older records carry a leading part of PRIMITIVE_KEYS and used the defaults of the rest; any other part of the set
+    is refused."""
+    keys = set(PRIMITIVE_KEYS) & record.keys()
     if not keys:
         return IC.CARRIED
-    if len(keys) == 1:
-        raise ValueError(f"the model record names {sorted(keys)} without the other primitive setting")
-    return IC.PrimitiveSettings(angle_choice=record["angle_choice"], dihedral_encoding=record["dihedral_encoding"])
+    if keys not in RECORDED_KEY_SETS:
+        raise ValueError(f"the model record names {sorted(keys)} without the other primitive settings")
+    return IC.PrimitiveSettings(**{k: record[k] for k in keys})
+
+
+def shared_primitives(records: list[dict]) -> IC.PrimitiveSettings:
+    """The primitive settings all of these saved models were built with (their `load_hybrid_model` records): one corpus load serves
+    them all, so models built two ways are refused."""
+    found = {record_primitives(r) for r in records}
+    if len(found) != 1:
+        raise ValueError(f"the models build their primitives in {len(found)} ways; one corpus load serves one")
+    return found.pop()
 
 
 def tensor_config(record: dict) -> TensorSettings:
     """The tensor settings of a saved model (`load_hybrid_model`'s record), with the low level as it is."""
     return TensorSettings(aux=record["aux_mode"], head=record["head"], pattern=record["pattern"], aux_target=record["aux_target"],
-                          ls_lam=record["ls_lam"], primitives=record_primitives(record))
+                          ls_lam=record["ls_lam"], primitives=record_primitives(record), symmetrize=record_symmetrize(record))
+
+
+def symmetrize_record(symmetrize: bool) -> dict:
+    """What a checkpoint and a training record hold of the switch: nothing when it is off, so records without it stay as they were;
+    when it is on also the tolerance the training molecules were symmetrized at, which a new molecule must be symmetrized at too."""
+    return {"symmetrize": True, "symmetrize_tol_bohr": MS.SYMMETRIZE_TOL_BOHR} if symmetrize else {}
+
+
+def record_symmetrize(record: dict) -> bool:
+    """Whether a saved model reads symmetrized molecules: the key is written only when it does (`symmetrize_record`), so a record
+    without it — every one before TASKS 388 — reads them as they are."""
+    if "symmetrize" not in record:
+        return False
+    if record["symmetrize"] is not True:
+        raise ValueError(f"the model record's symmetrize is {record['symmetrize']!r}: only True is ever written")
+    if (made := record.get("symmetrize_tol_bohr")) != MS.SYMMETRIZE_TOL_BOHR:
+        raise ValueError(f"the model was trained on molecules symmetrized at {made} bohr, today's tolerance is "
+                         f"{MS.SYMMETRIZE_TOL_BOHR}: a molecule it reads would be averaged over another group")
+    return True
 
 
 def freeze_for_transfer(model: HybridDeltaFModel) -> list:
@@ -774,7 +885,7 @@ def predictor(model: torch.nn.Module, tensors: dict, mols: dict):
             model.eval()
             with torch.no_grad():
                 dH = model(t["Z"], t["pos"], t["H_low"], t).numpy().astype(float)
-            Bp = np.linalg.pinv(mols[i]["B"])
+            Bp = IC.pseudo_inverse(mols[i]["B"])
             cache[i] = Bp.T @ dH @ Bp
         return cache[i]
     return dF_of
@@ -799,7 +910,7 @@ class Corpus:
 
 def select_corpus(cfg: TrainConfig, log) -> Corpus:
     """The corpus, its pool and hold-outs under the run's split, ablations and modes (--smoke, --overfit-one)."""
-    mols, test_a, test_b, cores, pool, substituted = load_corpus(cfg.molecules, cfg.use_analytic, log, cfg.primitives)
+    mols, test_a, test_b, cores, pool, substituted = load_corpus(cfg.molecules, cfg.use_analytic, log, cfg.primitives, cfg.symmetrize)
     nat = {i: len(m["masses"]) for i, m in mols.items()}
     if cfg.split == "e6" and cfg.pool_layers:
         keep = set(cfg.pool_layers.split(","))
@@ -817,11 +928,7 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
         test_a = sorted(i for i, m in mols.items() if m["layer"] == "A")
         if not pool:
             raise SystemExit("--split layerB: no admitted layer-B molecules under the molecules directory")
-    test_sel: list = []
-    if cfg.selection:
-        pool, test_sel = selection_split(pool, mols, *cfg.selection)
-        log(f"selection set: {len(test_sel)} molecules of {len({mols[i]['core'] for i in test_sel})} scaffold cores (seed, fraction "
-            f"{cfg.selection}); pool {len(pool)}")
+    pool, test_sel, twins = split_pool(cfg, pool, mols, [*test_a, *test_b, *test_s], log)
     sizes, seeds = pool_sizes(cfg.sizes, len(pool)), seeds_of(cfg)
     if cfg.smoke:
         sizes = [min(SMOKE_POOL, len(pool))]
@@ -830,9 +937,9 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
         if cfg.overfit_one not in mols:
             raise SystemExit(f"--overfit-one {cfg.overfit_one}: not an admitted molecule of this corpus")
         pool, sizes, test_a, test_b = [cfg.overfit_one], [1], [cfg.overfit_one], [cfg.overfit_one]
+        twins = []   # the twins split_pool dropped belong to a pool this run does not train on
     # a release network has no hold-out: no entry at all, so that nothing downstream can read one under a hold-out's name
     tests = {} if release else {"a": test_a, "b": test_b} | ({"s": test_s} if test_s else {}) | ({"sel": test_sel} if test_sel else {})
-    pool, twins = drop_twins(cfg, pool, [*test_a, *test_b, *test_s], log)
     return Corpus(mols=mols, pool=pool, tests=tests, cores=cores, sizes=sizes, seeds=seeds, n_atoms=nat, excluded=excluded, substituted=substituted,
                   twins=twins, release=release)
 
@@ -865,6 +972,21 @@ def release_pool(cfg: TrainConfig, pool: list, held: dict[str, list], substitute
         + (f"; {len(left_out)} hold-out molecules without analytic labels are not trained on" if left_out else "") + "; no hold-out is read"
         + (f"; {NK.fitting_sentence(len(seeds_of(cfg)), cfg.inner_val)}" if cfg.inner_val else ""))
     return out, {**added, "twins": twins, "left_out": left_out}
+
+
+def split_pool(cfg: TrainConfig, pool: list, mols: dict, held: list, log) -> tuple[list, list, list]:
+    """(training pool, selection set, hold-out twins dropped): the hold-out twins leave the pool first (`drop_twins`), then the selection
+    set is drawn from what is left (`selection_split`, under --selection-split). In that order no selection molecule is a hold-out twin
+    the rule drops, so a choice read on the selection set reads no hold-out skeleton (TASKS 371: split 31 first drew three fluoranthene
+    cations of hold-out (b)). So a selection split is defined together with its twin rule, and `--sizes` is read against the pool
+    without the twins (`all` saves n equal to the pool; v1.4's records, drawn before this order, save n1082 beside a pool of 1,080)."""
+    pool, twins = drop_twins(cfg, pool, held, log)
+    if not cfg.selection:
+        return pool, [], twins
+    pool, test_sel = selection_split(pool, mols, *cfg.selection, HT.manifest_keys(cfg.molecules))
+    log(f"selection set: {len(test_sel)} molecules of {len({mols[i]['core'] for i in test_sel})} scaffold cores (seed, fraction "
+        f"{cfg.selection}); pool {len(pool)}")
+    return pool, test_sel, twins
 
 
 def drop_twins(cfg: TrainConfig, pool: list, held: list, log) -> tuple[list, list]:
@@ -957,7 +1079,9 @@ def new_record(cfg: TrainConfig, corpus: Corpus, target_residuals: dict) -> dict
                 target_residuals=target_residuals, pair_class_names=list(PAIR_CLASS_NAMES), substituted_analytic=corpus.substituted,
                 curve={}, zero_rule={h: zero_rule(corpus.mols, ids, corpus.pool) for h, ids in t.items() if ids},
                 **({"family_scale": cfg.family_scale} if cfg.family_scale else {}),
-                **({k: getattr(cfg.primitives, k) for k in PRIMITIVE_KEYS} if cfg.primitives != IC.CARRIED else {}),
+                **({"sign_carrier": True} if cfg.sign_carrier else {}),
+                **symmetrize_record(cfg.symmetrize),
+                **primitive_record(cfg.primitives),
                 **({"distortion_file": cfg.distortion_file} if cfg.distortion_file else {}),
                 **({"selection_split": cfg.selection_split, "holdout_sel": t["sel"]} if "sel" in t else {}))
 
@@ -991,10 +1115,12 @@ def table_header(cfg: TrainConfig, date: str) -> list[str]:
         recipe += "; rank-2 tensor input"
     if cfg.head == "hybrid":
         recipe += f"; hybrid head{' + SQM α' if cfg.sqm_scale else ''}{' + rung B pair features' if cfg.pair_features else ''}"
+        recipe += " + sign carrier (ΔF_pq = F_low,pq · h on sign pairs)" if cfg.sign_carrier else ""
     if cfg.pattern != "c":
         recipe += f"; pattern {cfg.pattern}"
     if cfg.primitives != IC.CARRIED:
-        recipe += f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}"
+        recipe += (f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}, linear reference {cfg.linear_reference}"
+                   + (", sign-free pair features" if cfg.primitives.sign_free else ""))
     if cfg.aux_target in ("ls", "kfit"):
         recipe += f"; {cfg.aux_target} pattern target (λ_rel {cfg.ls_lam:g})"
     if cfg.network_kind == NK.RELEASE:
@@ -1034,9 +1160,11 @@ def train_and_read(cfg: TrainConfig, corpus: Corpus, tensors: dict, n: int, seed
         # an optional key only when used, so checkpoints without it keep their settings
         unused = {k for k, v in (("family_scale", cfg.family_scale), ("distortion_file", cfg.distortion_file),
                                  ("selection_split", cfg.selection_split)) if v is None}
+        unused |= set() if cfg.sign_carrier else {"sign_carrier"}
         unused.add("event_log")                                          # where the curves go says nothing about the model
         unused |= set(PRIMITIVE_KEYS) if cfg.primitives == IC.CARRIED else set()
-        save_hybrid_model(model, trained.loss, path, cfg.model_dump(exclude=unused), n, seed, train_ids=tr)
+        save_hybrid_model(model, trained.loss, path, cfg.model_dump(exclude=unused), n, seed, train_ids=tr, primitives=cfg.primitives,
+                          symmetrize=cfg.symmetrize)
         log(f"  model saved: {path}")
     out = {"seed": seed, "train_history": trained.history, "output_scale": trained.output_scale, "class_scale": trained.class_scale,
            "aux_class_scale": None if trained.loss.class_scale is None else trained.loss.class_scale.tolist(),

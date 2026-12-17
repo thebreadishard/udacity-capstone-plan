@@ -10,7 +10,7 @@ requires-python = ">=3.12"  # 28 Sep 2026: every interpreter in use is 3.12 or 3
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff==0.16.8", "pre-commit>=3", "pydantic>=2"]
+dev = ["pytest>=8", "ruff==0.16.8", "pre-commit>=3", "pydantic>=2", "psutil==7.2.2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -28,7 +28,8 @@ addopts = "-ra"
 line-length = 160
 target-version = "py312"
 src = ["src", "tests"]
-extend-exclude = ["*.ipynb", "modules/02_opponent_atlas/data"]   # executed notebooks are artefacts; mai2025 is external code
+extend-exclude = ["*.ipynb", "modules/02_opponent_atlas/data", "modules/08_industry_synthesis/snapshot"]
+# executed notebooks are artefacts; mai2025 is external code; module 08's snapshot holds byte copies of files judged where they live
 
 [tool.ruff.lint]
 # One set for every line written or changed anywhere in the plan, judged by tools/ruff_gate.py in the edit hook, pre-commit and CI (CLAUDE.md

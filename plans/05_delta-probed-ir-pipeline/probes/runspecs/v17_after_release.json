@@ -1,0 +1,30 @@
+{
+ "name": "v17_after_release",
+ "purpose": "TASKS 382, the user on 10 Dec 2026 ('Ja, daarna starten'): wait for release_v16's end line and then launch v17_retrain through runspec; nothing on a failed release",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "bash ../v17_after_release.sh",
+ "sources": [
+  {
+   "local": "probes/v17_after_release.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(V17W\\) progress: ",
+  "max_gap_minutes": 30,
+  "start_regex": "^=== \\(V17W\\) starting: "
+ },
+ "marker_regex": "^=== \\(V17W\\) (starting|RUN FAILED|run done)",
+ "end_regex": "^=== \\(V17W\\) run done",
+ "fail_regex": "^=== \\(V17W\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 0.1,
+  "basis": "a bash loop of grep and sleep; the launch it ends with is counted by runspec under v17_retrain's own 9.5 GB; while this waiter lives, v17's launch also needs its peak in free commit (retried below)"
+ },
+ "estimate": {
+  "hours": 23,
+  "basis": "release_v16 was launched 10 Dec 20:12 with an estimate of 23.5 h; this waits until it ends, then launches and ends within minutes"
+ }
+}

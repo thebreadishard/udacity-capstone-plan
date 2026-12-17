@@ -1,0 +1,27 @@
+{
+ "name": "ano_pilot_indole",
+ "purpose": "TASKS 320, step 2 of GoalGathering/notes/Draft_2026-11-27_ANO_Step_Recipe_Change.md, the pilot's second molecule (the user, 28 Nov 2026, 08:1x: 'Ja' to 'Zal ik de rijen van indool daar nu starten?'; pyridine was ACCEPTED at 02:32): indole's 48 DF-MP2 Hessian rows on the plan, geometry, step and frozen count of its carried composite's own cc-pVDZ row file (new_anchors_2026-11/A_76e053ce6a/mp2/dfmp2_rows_ccpvdz.npz, sha256 e7a4130d…, through --like; copied to the server and compared by sha256, as the corpus geometry 527976b9…), at three levels in turn: cc-pVDZ (the step's lower end), cc-pVTZ (the control: the carried rows are DF-MP2 too, so it measures the run's repeatability) and ano-pVQZ with cc-pVQZ fitting sets (step 0: HOLDS). The read is the registered probes/ano_anchor_read.py, which takes indole. Same runner, server, psi4, basis file (sha256 40be76c1…, two-program check on HSNO passed 27 Nov) and call as ano_pilot_pyridine; upstream calls psi4 tests/dfmp2-grad1 and dfmp2-grad5, tests/psithon2 (PSIPATH). Memory: naphthalene's row (790 functions) peaked at 20.7 GB with psi4 given 20 GB; indole has 705; system-scope cap 28000 MB on a 30 GB machine. Paid compute on the user's word.",
+ "host": "ano1",
+ "workdir": "/root/ano2",
+ "command": "mkdir -p /root/ano2/rows_indole && R=/root/ano2/rows_indole && L='--like /root/ano3/like/dfmp2_rows_indole_ccpvdz.npz --symbols-from /root/ano3/geom/A_76e053ce6a/geometry.json --threads 8 --memory-gb 20' && export PSIPATH=/root/ano3/basis/psi PSI_SCRATCH=/root/psi4_scratch CAP_SCOPE=system && bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows $L --out $R/rows_mp2_ccpvdz.npz && bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows $L --other-basis cc-pvtz --out $R/rows_mp2_ccpvtz.npz && bash probes/wsl_capped.sh 28000 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows $L --other-basis ano-pvqz --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --out $R/rows_mp2_anopvqz.npz && echo '=== PILOT indole all rows done'",
+ "sources": [
+  {"local": "probes/dfmp2_rows.py", "remote": "/root/ano2/probes/dfmp2_rows.py"},
+  {"local": "probes/cc_composite_full_check.py", "remote": "/root/ano2/probes/cc_composite_full_check.py"},
+  {"local": "probes/dfmp2_swap_check.py", "remote": "/root/ano2/probes/dfmp2_swap_check.py"},
+  {"local": "probes/qc_common.py", "remote": "/root/ano2/probes/qc_common.py"},
+  {"local": "probes/e8_symmetry.py", "remote": "/root/ano2/probes/e8_symmetry.py"},
+  {"local": "probes/wsl_capped.sh", "remote": "/root/ano2/probes/wsl_capped.sh"}
+ ],
+ "progress": {
+  "regex": "^\\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\\] |^=== ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "rows_indole/*.psi4.log"
+ },
+ "marker_regex": "Traceback|KILLED|refus",
+ "end_regex": "^=== PILOT indole all rows done",
+ "threads": 8,
+ "estimate": {
+  "hours": 54,
+  "basis": "scaled from two measurements on this machine: 27.7 min per ano-pVQZ row at 480 functions (pyridine) and 82 min at 790 (naphthalene) give an exponent of 2.2 in the function count, so about 64 min per row at indole's 705, 48 rows = 51 h; the cc-pVDZ and cc-pVTZ rows took about two hours together when the anchor was built (23 Nov). The first ano-pVQZ row's time line corrects it."
+ }
+}

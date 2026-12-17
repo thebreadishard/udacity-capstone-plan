@@ -4,7 +4,7 @@ The pipeline (`08_industry_synthesis/m08/pipeline.py`) takes one molecule in, as
 out, with a certificate (`m08/live_certificate.py`) that states how well each band is known. It carries its own version number, beside the
 networks' in `MODELS.md`. A step's change raises the minor number; a change of what goes in or comes out raises the major; a new network
 version is a new pipeline version; v1.0 is the version submitted with module 08. What it still needs is in
-`08_industry_synthesis/PIPELINE_BACKLOG.md`; how it was built is in `08_industry_synthesis/PIPELINE_BUILD_NOTE_2026-10-29.md` (TASKS 146).
+`08_industry_synthesis/PIPELINE_BACKLOG.md`; how it was built is in the build note of 29 October 2026, removed on 16 December and kept at [5eb8a5bd](https://github.com/thebreadishard/udacity-capstone-plan/blob/5eb8a5bd/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/PIPELINE_BUILD_NOTE_2026-10-29.md) (TASKS 146).
 
 | version | date | network | steps and settings | certificates |
 |---|---|---|---|---|

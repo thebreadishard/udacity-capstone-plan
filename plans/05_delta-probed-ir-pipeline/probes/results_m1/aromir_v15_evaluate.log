@@ -1,0 +1,22 @@
+=== (EVAL15) start
+aromir from /home/thebreadishard/aromir-v15/src/aromir/__init__.py
+start 2026-12-06T12:24:40+01:00
+wrote measurement/evaluation.json from the capstone's read
+a8 -> holdouts/a: 8 molecules
+b -> holdouts/b: 40 molecules
+a -> holdouts_a10/a: 10 molecules
+done: 2 test set(s) measured, in measured.json
+done: 1 test set(s) measured, in a10_measured.json
+ring-ip    (a) band: aromir evaluate 1.11, product_error.py in aromir's order 1.109, the capstone in the corpus order 1.11 | modes 199 / 199, molecules 8
+ring-ip    (b) band: aromir evaluate 1.36, product_error.py in aromir's order 1.358, the capstone in the corpus order 1.36 | modes 1194 / 1194, molecules 40
+CH-stretch (a) band: aromir evaluate 0.84, product_error.py in aromir's order 0.843, the capstone in the corpus order 0.84 | modes 73 / 73, molecules 8
+CH-stretch (b) band: aromir evaluate 1.60, product_error.py in aromir's order 1.596, the capstone in the corpus order 1.60 | modes 410 / 410, molecules 40
+CH-oop     (a) band: aromir evaluate 1.17, product_error.py in aromir's order 1.169, the capstone in the corpus order 1.17 | modes 46 / 46, molecules 5
+CH-oop     (b) band: aromir evaluate 1.00, product_error.py in aromir's order 0.997, the capstone in the corpus order 1.00 | modes 84 / 84, molecules 8
+other      (a) band: aromir evaluate 2.33, product_error.py in aromir's order 2.334, the capstone in the corpus order 2.33 | modes 156 / 156, molecules 8
+other      (b) band: aromir evaluate 1.74, product_error.py in aromir's order 1.740, the capstone in the corpus order 1.74 | modes 1258 / 1258, molecules 40
+largest difference to product_error.py in aromir's order, any cell: 0.0050 cm-1 (tolerance 0.01); to the capstone's corpus-order read: 0.020 cm-1 (the atom order); mode or molecule counts that differ: {}
+wrote evaluation.json from aromir's measurement
+end 2026-12-06T12:25:40+01:00
+(EVAL15) max RSS 512096 kB, wall 59.99 s
+=== (EVAL15) done

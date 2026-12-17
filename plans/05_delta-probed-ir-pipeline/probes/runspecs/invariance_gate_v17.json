@@ -1,0 +1,31 @@
+{
+ "name": "invariance_gate_v17",
+ "purpose": "TASKS 382: the invariance gate on v1.7's three measurement networks (chain v17_retrain, ended 12 Dec 20:43; read NOT WORSE than v1.6). Same molecules and presentations as invariance_gate_v16, whose record is the baseline. No QC, no training.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "cd /c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline && echo '=== (GATE) start' && PYTHONUTF8=1 python probes/invariance_gate.py --kinds measurement --measurement-models modules/05_support_predictor/out/v17/E7_rungC_v17_c07_model_n1196_seed0.pt modules/05_support_predictor/out/v17/E7_rungC_v17_c07_model_n1196_seed1.pt modules/05_support_predictor/out/v17/E7_rungC_v17_c07_model_n1196_seed2.pt --out probes/results_m1/invariance_gate_2026-12-12/gate_v17.json --table probes/results_m1/invariance_gate_2026-12-12/gate_v17.md; echo \"=== (GATE) done, exit $?\"",
+ "sources": [
+  {
+   "local": "probes/invariance_gate.py"
+  },
+  {
+   "local": "probes/network_invariance_check.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(GATE\\)|: PASS$|: FAIL$",
+  "max_gap_minutes": 40
+ },
+ "marker_regex": "^=== \\(GATE\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(GATE\\) done",
+ "threads": 4,
+ "estimate": {
+  "hours": 0.3,
+  "basis": "as invariance_gate_v16: the measurement networks only"
+ },
+ "memory": {
+  "peak_gb": 2.5,
+  "basis": "as invariance_gate_v15_r4: one Python process holding three small networks (torch) and one molecule's tensors at a time"
+ },
+ "resumable": false
+}

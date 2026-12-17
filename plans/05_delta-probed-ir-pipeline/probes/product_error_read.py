@@ -47,6 +47,7 @@ import torch
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 from m08 import accuracy as A  # noqa: E402  module 08 puts module 05's code and probes/ on the path
+from m08 import paths  # noqa: E402
 from m08 import pipeline as P  # noqa: E402
 
 # isort: split
@@ -146,13 +147,38 @@ def molecule_read(folder: Path, models: tuple[Path, ...]) -> MoleculeRead:
         raise SystemExit(f"{folder.name}: {len(record_family)} finite-difference modes, {len(family)} analytic ones")
     dH, dH_seeds = P.correction(models, folder)
     first = np.array([molecule_features(folder, lo=lo, hi=lo + d)["target"] - truth["target"] for d in dH_seeds], float)
-    _, w_low, V_low, _ = normal_modes(lo, masses)
-    _, w_ref, V_ref, _ = normal_modes(hi, masses)
-    _, w_net, V_net, _ = normal_modes(lo + dH, masses)
-    if np.abs(w_low - np.asarray(truth["freq"])).max() > 1e-6:
+    bands = corrected_bands(Hessians(lo, hi, masses), dH, family)
+    if np.abs(bands.low_freq - np.asarray(truth["freq"])).max() > 1e-6:
         raise SystemExit(f"{folder.name}: the family rule's modes are not the B3LYP normal modes")
-    band = w_net - w_ref[RINT.match_modes(V_net, V_ref)]
-    return MoleculeRead(record_family, family, first, family[RINT.match_modes(V_net, V_low)], band, np.asarray(truth["freq"], float))
+    return MoleculeRead(record_family, family, first, bands.family, bands.error, np.asarray(truth["freq"], float))
+
+
+@dataclass(frozen=True)
+class Hessians:
+    """A molecule's low-level and reference Hessians (projected, Cartesian, one frame) and its masses in amu."""
+
+    lo: np.ndarray
+    hi: np.ndarray
+    masses: np.ndarray
+
+
+@dataclass(frozen=True)
+class CorrectedBands:
+    """Per band of the corrected Hessian: its distance from its reference band (cm⁻¹) and its low-level partner's family; and the
+    low-level frequencies, in the order of the family labels given."""
+
+    error: np.ndarray
+    family: np.ndarray
+    low_freq: np.ndarray
+
+
+def corrected_bands(h: Hessians, dH: np.ndarray, family: np.ndarray) -> CorrectedBands:
+    """The product's quantity for one molecule: lo + dH diagonalised, each band paired to its reference band by mode overlap
+    (`rungC_intensities.match_modes`) and counted in the family of its low-level partner. `family` labels the low-level modes."""
+    _, w_low, V_low, _ = normal_modes(h.lo, h.masses)
+    _, w_ref, V_ref, _ = normal_modes(h.hi, h.masses)
+    _, w_net, V_net, _ = normal_modes(h.lo + dH, h.masses)
+    return CorrectedBands(w_net - w_ref[RINT.match_modes(V_net, V_ref)], family[RINT.match_modes(V_net, V_low)], w_low)
 
 
 def peak_memory_gb() -> float:
@@ -274,11 +300,13 @@ def check_package(holdouts: dict, package: Path) -> dict:
 def read_holdouts(cfg: Config, models: tuple[Path, ...], sets: dict[str, tuple[str, list[str]]]) -> dict:
     """Every hold-out molecule read once, then per hold-out and family the summary."""
     total, done, out = sum(len(ids) for _, ids in sets.values()), 0, {}
+    symmetrized = P.reads_symmetrized(models)     # TASKS 388: such networks are read on the symmetrized molecule, as the product reads it
     for h, (key, ids) in sets.items():
         reads, hashes = [], {}
         for i in ids:
             folder = cfg.m05 / "corpus" / "molecules" / i
-            reads.append(molecule_read(folder, models))
+            with P.RI.molecule_as_read(folder, symmetrized) as read_folder:
+                reads.append(molecule_read(read_folder, models))
             hashes[i] = {name: P.sha16(folder / name) for name in LABELS}
             done += 1
             print(f"product-error {done}/{total} ({h}) {i}", flush=True)
@@ -386,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
               "model_sha16": {m.name: P.sha16(m) for m in models}, "labels": {"kind": "analytic", "files": list(LABELS)},
               "sets_from": sources, "line_cm": A.LICENCE_LINE_CM, "definitions": DEFINITIONS,
               "bootstrap": {"seed": BOOTSTRAP_SEED, "draws": BOOTSTRAP_DRAWS, "unit": "molecule"}, "holdouts": holdouts, "checks": checks,
-              "data_root": str(cfg.m05), "provenance": P.provenance(),
+              "data_root": paths.relative_to_plan(cfg.m05.resolve()), "provenance": P.provenance(),
               "run": {"started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)), "ended": time.strftime("%Y-%m-%d %H:%M:%S"),
                       "seconds": round(time.time() - started, 1), "peak_memory_gb": round(peak_memory_gb(), 2), "threads": cfg.threads}}
     write_record(out, record)

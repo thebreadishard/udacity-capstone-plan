@@ -1,0 +1,1894 @@
+{
+ "kind": "live certificate",
+ "date": "2026-12-16 11:24",
+ "pipeline_version": "0.15",
+ "molecule": {
+  "name": "benzene",
+  "smiles": "c1ccccc1",
+  "formula": "C6H6",
+  "n_atoms": 12,
+  "elements": [
+   "C",
+   "H"
+  ],
+  "training_atoms": [
+   8,
+   40
+  ],
+  "inside_training_sizes": true,
+  "listed": {
+   "id": "A_8448043181",
+   "name": "benzene",
+   "rung": 5,
+   "source": "website export catalog.json, molecules/A_8448043181.json",
+   "export_b3lyp_source": "psi4 1.11 (conda env qc, Windows), modules/05_support_predictor/corpus/molecules/A_8448043181/hessian_b3lyp.npz",
+   "b3lyp_max_abs_diff_cm": 22.9,
+   "analytic_b3lyp_max_abs_diff_cm": 0.0,
+   "analytic_b3lyp_source": "corpus/molecules/A_8448043181/hessian_b3lyp_analytic.npz"
+  },
+  "seen": {
+   "role": "release_trained",
+   "ids": [
+    "A_8448043181"
+   ],
+   "text": "in the release networks' training data: the error bars are not an out-of-sample error for this molecule; expect it to be smaller"
+  },
+  "truth": {
+   "source": "corpus/molecules/A_8448043181/hessian_wb97x_analytic.npz",
+   "n_bands": 30,
+   "rms_by_rank_cm": 0.51,
+   "overlap": 0.997
+  }
+ },
+ "network": {
+  "name": "ΔH-network",
+  "version": "1.8",
+  "models": [
+   {
+    "path": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\out\\v18\\E7_rungC_v18_c07_release_model_n1253_seed0.pt",
+    "sha16": "99a55778e1c6e367",
+    "network": "ΔH-network",
+    "version": "1.8",
+    "status": "carried",
+    "network_kind": "release"
+   },
+   {
+    "path": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\out\\v18\\E7_rungC_v18_c07_release_model_n1253_seed1.pt",
+    "sha16": "8c8c750c490fe54d",
+    "network": "ΔH-network",
+    "version": "1.8",
+    "status": "carried",
+    "network_kind": "release"
+   },
+   {
+    "path": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\out\\v18\\E7_rungC_v18_c07_release_model_n1253_seed2.pt",
+    "sha16": "47d81a7da3e587f1",
+    "network": "ΔH-network",
+    "version": "1.8",
+    "status": "carried",
+    "network_kind": "release"
+   }
+  ],
+  "predicts": "ωB97X/6-31G* (the DFT proxy: the network's ΔH is trained on ωB97X − B3LYP Hessians)",
+  "kind": "release",
+  "trained_on_molecules": 1253,
+  "inner_validation": 0.15,
+  "measurement_models": [
+   {
+    "path": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\out\\v18\\E7_rungC_v18_c07_model_n1196_seed0.pt",
+    "sha16": "1c9fe155d82a1983",
+    "network": "ΔH-network",
+    "version": "1.8",
+    "status": "carried"
+   },
+   {
+    "path": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\out\\v18\\E7_rungC_v18_c07_model_n1196_seed1.pt",
+    "sha16": "5959bb30b9eb77b5",
+    "network": "ΔH-network",
+    "version": "1.8",
+    "status": "carried"
+   },
+   {
+    "path": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\out\\v18\\E7_rungC_v18_c07_model_n1196_seed2.pt",
+    "sha16": "454a4be2fb8a79c7",
+    "network": "ΔH-network",
+    "version": "1.8",
+    "status": "carried"
+   }
+  ]
+ },
+ "accuracy": {
+  "higher_level": "ωB97X/6-31G* (the DFT proxy: the network's ΔH is trained on ωB97X − B3LYP Hessians)",
+  "holdouts": {
+   "a": {
+    "description": "hold-out (a) on its eight molecules never trained on in any version (the set fixed on 30 Oct 2026): eight layer-A molecules held out on 19 Sep 2026; this version's training left out the twins of the hold-out molecules, so the other two, 2-naphthoic acid and benzonitrile, are clean too, and the eight are kept for comparability with v1.3",
+    "n_molecules": 8,
+    "readouts": {
+     "ring-ip": {
+      "mean": 1.08,
+      "seeds": [
+       0.89,
+       1.17,
+       1.17
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-stretch": {
+      "mean": 0.99,
+      "seeds": [
+       1.43,
+       1.0,
+       0.54
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-oop": {
+      "mean": 1.48,
+      "seeds": [
+       1.21,
+       1.71,
+       1.53
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "other": {
+      "mean": 3.71,
+      "seeds": [
+       4.07,
+       2.45,
+       4.61
+      ],
+      "target": 3.0,
+      "within_target": false
+     },
+     "coupling_ratio": {
+      "mean": 0.095,
+      "seeds": [
+       0.095,
+       0.101,
+       0.09
+      ],
+      "target": 0.25,
+      "within_target": true
+     }
+    },
+    "product": {
+     "ring-ip": {
+      "rms": 0.76,
+      "n_modes": 199,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.54,
+       1.0
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-stretch": {
+      "rms": 0.85,
+      "n_modes": 73,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.35,
+       1.36
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-oop": {
+      "rms": 1.21,
+      "n_modes": 46,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 5,
+      "interval": [
+       0.79,
+       1.66
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "other": {
+      "rms": 2.35,
+      "n_modes": 156,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       1.21,
+       3.46
+      ],
+      "share_below_line": 0.87,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": true
+     }
+    },
+    "shape": {
+     "n_molecules": 8,
+     "cheap": {
+      "spectrum_overlap": 0.277,
+      "intensity_error": 0.226
+     },
+     "corrected": {
+      "spectrum_overlap": 0.981,
+      "intensity_error": 0.078
+     }
+    }
+   },
+   "b": {
+    "description": "hold-out (b): every substituted molecule of two scaffold cores, frozen on 8 Oct 2026 — scaffolds the measurement networks never saw",
+    "n_molecules": 40,
+    "readouts": {
+     "ring-ip": {
+      "mean": 1.3,
+      "seeds": [
+       1.11,
+       1.36,
+       1.42
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-stretch": {
+      "mean": 2.01,
+      "seeds": [
+       2.52,
+       1.94,
+       1.55
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-oop": {
+      "mean": 1.03,
+      "seeds": [
+       1.1,
+       1.02,
+       0.99
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "other": {
+      "mean": 2.86,
+      "seeds": [
+       2.8,
+       2.51,
+       3.27
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "coupling_ratio": {
+      "mean": 0.141,
+      "seeds": [
+       0.14,
+       0.151,
+       0.132
+      ],
+      "target": 0.25,
+      "within_target": true
+     }
+    },
+    "product": {
+     "ring-ip": {
+      "rms": 0.91,
+      "n_modes": 1194,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       0.8,
+       1.01
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-stretch": {
+      "rms": 1.66,
+      "n_modes": 410,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.37,
+       1.94
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-oop": {
+      "rms": 0.85,
+      "n_modes": 84,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.7,
+       1.02
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "other": {
+      "rms": 1.85,
+      "n_modes": 1258,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.61,
+       2.09
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     }
+    },
+    "shape": {
+     "n_molecules": 31,
+     "cheap": {
+      "spectrum_overlap": 0.366,
+      "intensity_error": 0.508
+     },
+     "corrected": {
+      "spectrum_overlap": 0.979,
+      "intensity_error": 0.177
+     }
+    }
+   }
+  },
+  "quantities": {
+   "readouts": "first-order diagonal error of each seed's correction, averaged over the seeds",
+   "product": "error of the corrected band positions of the seed-mean correction"
+  },
+  "licence_quantity": "product",
+  "target_source": "3 cm⁻¹ per family — decision 53's line for ring-ip, CH-oop and 'other', every family's under decision 65 (the licence) — and the coupling ratio ≤ 0.25 of chain 35's T1 line (probes/chain35_read.py)",
+  "sources": [
+   "E7_rungC_v18_c07_eval_v18_seed0.json",
+   "E7_rungC_v18_c07_eval_v18_seed1.json",
+   "E7_rungC_v18_c07_eval_v18_seed2.json",
+   "E7_rungC_v18_c07_a8read_seed0.json",
+   "E7_rungC_v18_c07_a8read_seed1.json",
+   "E7_rungC_v18_c07_a8read_seed2.json",
+   "E7_rungC_v18_c07_product_error.json"
+  ],
+  "definitions": {
+   "family": "rms over the family's B3LYP modes of the first-order diagonal error of a seed's ΔH against the higher level, per seed, and the seeds' mean (cm⁻¹); families by module 05's rule (m05/learning_curve_layerA.molecule_features)",
+   "product": "rms over the family's bands of the corrected band position's error against the higher level (cm⁻¹): the seeds' mean ΔH added to the B3LYP Hessian and diagonalised, each corrected band paired to its higher-level band by mode overlap and counted in the family of its B3LYP partner — what the pipeline prints; with the 95 % interval of a bootstrap over whole molecules",
+   "coupling_ratio": "rms of the predicted mode couplings' error over the rms of the couplings themselves; 0 = exact, 1 = no better than none",
+   "spectrum_overlap": "cosine similarity of the two Lorentzian-broadened spectra (FWHM 10 cm⁻¹, 500–3500 cm⁻¹); 1 = identical shape",
+   "intensity_error": "intensity-weighted rms of the relative height error per band, bands paired by the shape of the motion (eigenvector overlap); 0 = identical heights"
+  },
+  "coupled_cluster": "not measured for this network version: the coupled-cluster reads (T3) were made on an earlier network (chain 34)"
+ },
+ "bands": [
+  {
+   "network_cm": 425.5,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    425.3,
+    425.9
+   ],
+   "b3lyp_cm": 415.4,
+   "baseline_cm": 406.7,
+   "family": "other",
+   "licensed": true,
+   "error_cm": {
+    "a": 2.35,
+    "b": 1.85
+   },
+   "lab_region": "low / skeletal",
+   "u_band_cm": 16.05,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 6",
+   "printed_cm": 425.5,
+   "printed": "harmonic ω",
+   "nu_cm": null,
+   "delta_anh_cm": null,
+   "step_bar_cm": null,
+   "step_error_measured": null,
+   "step_family": "other",
+   "no_step_reason": "unmeasured",
+   "position_note": "harmonic position, no anharmonic step: no model was measured for this family in this range"
+  },
+  {
+   "network_cm": 425.5,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    425.3,
+    425.9
+   ],
+   "b3lyp_cm": 415.4,
+   "baseline_cm": 406.7,
+   "family": "other",
+   "licensed": true,
+   "error_cm": {
+    "a": 2.35,
+    "b": 1.85
+   },
+   "lab_region": "low / skeletal",
+   "u_band_cm": 16.05,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 6",
+   "printed_cm": 425.5,
+   "printed": "harmonic ω",
+   "nu_cm": null,
+   "delta_anh_cm": null,
+   "step_bar_cm": null,
+   "step_error_measured": null,
+   "step_family": "other",
+   "no_step_reason": "unmeasured",
+   "position_note": "harmonic position, no anharmonic step: no model was measured for this family in this range"
+  },
+  {
+   "network_cm": 625.4,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    625.2,
+    625.4
+   ],
+   "b3lyp_cm": 621.9,
+   "baseline_cm": 608.8,
+   "family": "other",
+   "licensed": true,
+   "error_cm": {
+    "a": 2.35,
+    "b": 1.85
+   },
+   "lab_region": "low / skeletal",
+   "u_band_cm": 16.05,
+   "own_spread_cm": 0.04,
+   "own_spread_change": "a swap of equivalent atoms 4",
+   "printed_cm": 619.1,
+   "printed": "anharmonic ν",
+   "nu_cm": 619.1,
+   "delta_anh_cm": -6.3,
+   "step_bar_cm": 3.84,
+   "step_error_measured": true,
+   "step_family": "other",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.84 cm⁻¹ (rms of Δ_anh against its VPT2 label, family other); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 625.4,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    625.2,
+    625.5
+   ],
+   "b3lyp_cm": 621.9,
+   "baseline_cm": 608.8,
+   "family": "other",
+   "licensed": true,
+   "error_cm": {
+    "a": 2.35,
+    "b": 1.85
+   },
+   "lab_region": "low / skeletal",
+   "u_band_cm": 16.05,
+   "own_spread_cm": 0.04,
+   "own_spread_change": "a swap of equivalent atoms 5",
+   "printed_cm": 619.1,
+   "printed": "anharmonic ν",
+   "nu_cm": 619.1,
+   "delta_anh_cm": -6.3,
+   "step_bar_cm": 3.84,
+   "step_error_measured": true,
+   "step_family": "other",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.84 cm⁻¹ (rms of Δ_anh against its VPT2 label, family other); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 698.9,
+   "km_mol": 77.57,
+   "seed_range_cm": [
+    697.8,
+    699.9
+   ],
+   "b3lyp_cm": 694.9,
+   "baseline_cm": 680.3,
+   "family": "CH-oop",
+   "licensed": true,
+   "error_cm": {
+    "a": 1.21,
+    "b": 0.85
+   },
+   "lab_region": "CH-oop (10.5-15 um; benzene nu11 at 673 included)",
+   "u_band_cm": 5.22,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "the mirror image, rotated",
+   "printed_cm": 689.6,
+   "printed": "anharmonic ν",
+   "nu_cm": 689.6,
+   "delta_anh_cm": -9.3,
+   "step_bar_cm": 8.38,
+   "step_error_measured": true,
+   "step_family": "CH-oop",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 8.38 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-oop); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 733.6,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    732.6,
+    734.4
+   ],
+   "b3lyp_cm": 717.9,
+   "baseline_cm": 702.8,
+   "family": "other",
+   "licensed": true,
+   "error_cm": {
+    "a": 2.35,
+    "b": 1.85
+   },
+   "lab_region": "CH-oop (10.5-15 um; benzene nu11 at 673 included)",
+   "u_band_cm": 5.22,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 2",
+   "printed_cm": 722.3,
+   "printed": "anharmonic ν",
+   "nu_cm": 722.3,
+   "delta_anh_cm": -11.3,
+   "step_bar_cm": null,
+   "step_error_measured": false,
+   "step_family": "other",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh, printed without an error bar: the step's error is not measured for this kind of mode (family 'other' with an out-of-plane share of 0.8 or more); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 882.9,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    882.4,
+    883.6
+   ],
+   "b3lyp_cm": 864.9,
+   "baseline_cm": 846.7,
+   "family": "CH-oop",
+   "licensed": true,
+   "error_cm": {
+    "a": 1.21,
+    "b": 0.85
+   },
+   "lab_region": "CH-oop (10.5-15 um; benzene nu11 at 673 included)",
+   "u_band_cm": 5.22,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "the mirror image, rotated",
+   "printed_cm": 874.6,
+   "printed": "anharmonic ν",
+   "nu_cm": 874.6,
+   "delta_anh_cm": -8.3,
+   "step_bar_cm": 8.38,
+   "step_error_measured": true,
+   "step_family": "CH-oop",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 8.38 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-oop); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 882.9,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    882.4,
+    883.6
+   ],
+   "b3lyp_cm": 864.9,
+   "baseline_cm": 846.7,
+   "family": "CH-oop",
+   "licensed": true,
+   "error_cm": {
+    "a": 1.21,
+    "b": 0.85
+   },
+   "lab_region": "CH-oop (10.5-15 um; benzene nu11 at 673 included)",
+   "u_band_cm": 5.22,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "the mirror image, rotated",
+   "printed_cm": 874.6,
+   "printed": "anharmonic ν",
+   "nu_cm": 874.6,
+   "delta_anh_cm": -8.3,
+   "step_bar_cm": 8.38,
+   "step_error_measured": true,
+   "step_family": "CH-oop",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 8.38 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-oop); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1000.6,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1000.1,
+    1001.0
+   ],
+   "b3lyp_cm": 969.3,
+   "baseline_cm": 948.9,
+   "family": "CH-oop",
+   "licensed": true,
+   "error_cm": {
+    "a": 1.21,
+    "b": 0.85
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 4",
+   "printed_cm": 989.0,
+   "printed": "anharmonic ν",
+   "nu_cm": 989.0,
+   "delta_anh_cm": -11.6,
+   "step_bar_cm": 8.38,
+   "step_error_measured": true,
+   "step_family": "CH-oop",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 8.38 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-oop); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1000.6,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1000.1,
+    1001.0
+   ],
+   "b3lyp_cm": 969.3,
+   "baseline_cm": 948.9,
+   "family": "CH-oop",
+   "licensed": true,
+   "error_cm": {
+    "a": 1.21,
+    "b": 0.85
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 5",
+   "printed_cm": 989.0,
+   "printed": "anharmonic ν",
+   "nu_cm": 989.0,
+   "delta_anh_cm": -11.6,
+   "step_bar_cm": 8.38,
+   "step_error_measured": true,
+   "step_family": "CH-oop",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 8.38 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-oop); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1024.9,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1024.8,
+    1025.0
+   ],
+   "b3lyp_cm": 1019.8,
+   "baseline_cm": 998.4,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 6",
+   "printed_cm": 1011.0,
+   "printed": "anharmonic ν",
+   "nu_cm": 1011.0,
+   "delta_anh_cm": -13.9,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1032.9,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1032.7,
+    1033.1
+   ],
+   "b3lyp_cm": 1020.0,
+   "baseline_cm": 998.6,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 1",
+   "printed_cm": 1017.2,
+   "printed": "anharmonic ν",
+   "nu_cm": 1017.2,
+   "delta_anh_cm": -15.7,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1037.7,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1036.7,
+    1038.5
+   ],
+   "b3lyp_cm": 1011.0,
+   "baseline_cm": 989.8,
+   "family": "CH-oop",
+   "licensed": true,
+   "error_cm": {
+    "a": 1.21,
+    "b": 0.85
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 4",
+   "printed_cm": 1022.5,
+   "printed": "anharmonic ν",
+   "nu_cm": 1022.5,
+   "delta_anh_cm": -15.2,
+   "step_bar_cm": 8.38,
+   "step_error_measured": true,
+   "step_family": "CH-oop",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 8.38 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-oop); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1078.5,
+   "km_mol": 3.52,
+   "seed_range_cm": [
+    1078.4,
+    1078.5
+   ],
+   "b3lyp_cm": 1068.8,
+   "baseline_cm": 1046.4,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.18,
+   "own_spread_change": "a swap of equivalent atoms 5",
+   "printed_cm": 1062.6,
+   "printed": "anharmonic ν",
+   "nu_cm": 1062.6,
+   "delta_anh_cm": -15.9,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1078.6,
+   "km_mol": 3.52,
+   "seed_range_cm": [
+    1078.5,
+    1078.7
+   ],
+   "b3lyp_cm": 1068.8,
+   "baseline_cm": 1046.4,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "ring / CH-ip (9-10.5 um)",
+   "u_band_cm": 12.7,
+   "own_spread_cm": 0.18,
+   "own_spread_change": "a swap of equivalent atoms 5",
+   "printed_cm": 1062.7,
+   "printed": "anharmonic ν",
+   "nu_cm": 1062.7,
+   "delta_anh_cm": -15.9,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1174.8,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1174.3,
+    1175.6
+   ],
+   "b3lyp_cm": 1185.5,
+   "baseline_cm": 1148.7,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CH-ip-bend (8.6 um)",
+   "u_band_cm": 32.24,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 5",
+   "printed_cm": 1162.8,
+   "printed": "anharmonic ν",
+   "nu_cm": 1162.8,
+   "delta_anh_cm": -12.0,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1210.6,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1210.2,
+    1210.9
+   ],
+   "b3lyp_cm": 1207.7,
+   "baseline_cm": 1170.3,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CH-ip-bend (8.6 um)",
+   "u_band_cm": 32.24,
+   "own_spread_cm": 0.09,
+   "own_spread_change": "a swap of equivalent atoms 4",
+   "printed_cm": 1196.4,
+   "printed": "anharmonic ν",
+   "nu_cm": 1196.4,
+   "delta_anh_cm": -14.2,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1210.7,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1210.4,
+    1211.3
+   ],
+   "b3lyp_cm": 1207.7,
+   "baseline_cm": 1170.3,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CH-ip-bend (8.6 um)",
+   "u_band_cm": 32.24,
+   "own_spread_cm": 0.09,
+   "own_spread_change": "a swap of equivalent atoms 4",
+   "printed_cm": 1196.5,
+   "printed": "anharmonic ν",
+   "nu_cm": 1196.5,
+   "delta_anh_cm": -14.2,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1325.0,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1324.3,
+    1325.4
+   ],
+   "b3lyp_cm": 1355.6,
+   "baseline_cm": 1313.6,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CC-stretch/CH-ip (7.7 um)",
+   "u_band_cm": 14.61,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "the mirror image, rotated",
+   "printed_cm": 1299.5,
+   "printed": "anharmonic ν",
+   "nu_cm": 1299.5,
+   "delta_anh_cm": -25.5,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1389.3,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1388.9,
+    1390.1
+   ],
+   "b3lyp_cm": 1387.1,
+   "baseline_cm": 1344.1,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CC-stretch/CH-ip (7.7 um)",
+   "u_band_cm": 14.61,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "rotation 3",
+   "printed_cm": 1365.1,
+   "printed": "anharmonic ν",
+   "nu_cm": 1365.1,
+   "delta_anh_cm": -24.2,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1540.7,
+   "km_mol": 6.24,
+   "seed_range_cm": [
+    1540.6,
+    1540.7
+   ],
+   "b3lyp_cm": 1531.1,
+   "baseline_cm": 1483.6,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CC-stretch (6.2 um)",
+   "u_band_cm": 21.14,
+   "own_spread_cm": 0.36,
+   "own_spread_change": "a swap of equivalent atoms 8",
+   "printed_cm": 1511.0,
+   "printed": "anharmonic ν",
+   "nu_cm": 1511.0,
+   "delta_anh_cm": -29.7,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1541.0,
+   "km_mol": 6.25,
+   "seed_range_cm": [
+    1540.7,
+    1541.2
+   ],
+   "b3lyp_cm": 1531.1,
+   "baseline_cm": 1483.6,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "CC-stretch (6.2 um)",
+   "u_band_cm": 21.14,
+   "own_spread_cm": 0.36,
+   "own_spread_change": "a swap of equivalent atoms 9",
+   "printed_cm": 1511.3,
+   "printed": "anharmonic ν",
+   "nu_cm": 1511.3,
+   "delta_anh_cm": -29.7,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1689.1,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1688.8,
+    1689.3
+   ],
+   "b3lyp_cm": 1655.3,
+   "baseline_cm": 1604.0,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "overtone / combination region",
+   "u_band_cm": 15.27,
+   "own_spread_cm": 0.04,
+   "own_spread_change": "a swap of equivalent atoms 10",
+   "printed_cm": 1650.5,
+   "printed": "anharmonic ν",
+   "nu_cm": 1650.5,
+   "delta_anh_cm": -38.6,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 1689.2,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    1688.8,
+    1689.4
+   ],
+   "b3lyp_cm": 1655.3,
+   "baseline_cm": 1604.0,
+   "family": "ring-ip",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.76,
+    "b": 0.91
+   },
+   "lab_region": "overtone / combination region",
+   "u_band_cm": 15.27,
+   "own_spread_cm": 0.04,
+   "own_spread_change": "a swap of equivalent atoms 4",
+   "printed_cm": 1650.6,
+   "printed": "anharmonic ν",
+   "nu_cm": 1650.6,
+   "delta_anh_cm": -38.6,
+   "step_bar_cm": 3.37,
+   "step_error_measured": true,
+   "step_family": "ring-ip",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 3.37 cm⁻¹ (rms of Δ_anh against its VPT2 label, family ring-ip); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 3217.2,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    3216.9,
+    3217.7
+   ],
+   "b3lyp_cm": 3174.0,
+   "baseline_cm": 3047.0,
+   "family": "CH-stretch",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.85,
+    "b": 1.66
+   },
+   "lab_region": "CH-stretch",
+   "u_band_cm": 8.34,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "the mirror image, rotated",
+   "printed_cm": 3071.0,
+   "printed": "anharmonic ν",
+   "nu_cm": 3071.0,
+   "delta_anh_cm": -146.2,
+   "step_bar_cm": 6.21,
+   "step_error_measured": true,
+   "step_family": "CH-stretch",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 6.21 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-stretch); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 3226.5,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    3226.2,
+    3227.0
+   ],
+   "b3lyp_cm": 3183.7,
+   "baseline_cm": 3056.4,
+   "family": "CH-stretch",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.85,
+    "b": 1.66
+   },
+   "lab_region": "CH-stretch",
+   "u_band_cm": 8.34,
+   "own_spread_cm": 0.01,
+   "own_spread_change": "a swap of equivalent atoms 10",
+   "printed_cm": 3089.7,
+   "printed": "anharmonic ν",
+   "nu_cm": 3089.7,
+   "delta_anh_cm": -136.8,
+   "step_bar_cm": 6.21,
+   "step_error_measured": true,
+   "step_family": "CH-stretch",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 6.21 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-stretch); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 3226.5,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    3226.2,
+    3227.0
+   ],
+   "b3lyp_cm": 3183.7,
+   "baseline_cm": 3056.4,
+   "family": "CH-stretch",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.85,
+    "b": 1.66
+   },
+   "lab_region": "CH-stretch",
+   "u_band_cm": 8.34,
+   "own_spread_cm": 0.01,
+   "own_spread_change": "a swap of equivalent atoms 3",
+   "printed_cm": 3089.7,
+   "printed": "anharmonic ν",
+   "nu_cm": 3089.7,
+   "delta_anh_cm": -136.8,
+   "step_bar_cm": 6.21,
+   "step_error_measured": true,
+   "step_family": "CH-stretch",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 6.21 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-stretch); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 3242.1,
+   "km_mol": 51.96,
+   "seed_range_cm": [
+    3241.9,
+    3242.3
+   ],
+   "b3lyp_cm": 3199.4,
+   "baseline_cm": 3071.4,
+   "family": "CH-stretch",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.85,
+    "b": 1.66
+   },
+   "lab_region": "CH-stretch",
+   "u_band_cm": 8.34,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "a swap of equivalent atoms 5",
+   "printed_cm": 3110.4,
+   "printed": "anharmonic ν",
+   "nu_cm": 3110.4,
+   "delta_anh_cm": -131.7,
+   "step_bar_cm": 6.21,
+   "step_error_measured": true,
+   "step_family": "CH-stretch",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 6.21 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-stretch); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 3242.1,
+   "km_mol": 51.97,
+   "seed_range_cm": [
+    3241.9,
+    3242.3
+   ],
+   "b3lyp_cm": 3199.4,
+   "baseline_cm": 3071.4,
+   "family": "CH-stretch",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.85,
+    "b": 1.66
+   },
+   "lab_region": "CH-stretch",
+   "u_band_cm": 8.34,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "a swap of equivalent atoms 2",
+   "printed_cm": 3110.4,
+   "printed": "anharmonic ν",
+   "nu_cm": 3110.4,
+   "delta_anh_cm": -131.7,
+   "step_bar_cm": 6.21,
+   "step_error_measured": true,
+   "step_family": "CH-stretch",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 6.21 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-stretch); no licence is claimed for ν"
+  },
+  {
+   "network_cm": 3252.8,
+   "km_mol": 0.0,
+   "seed_range_cm": [
+    3252.4,
+    3253.2
+   ],
+   "b3lyp_cm": 3210.1,
+   "baseline_cm": 3081.7,
+   "family": "CH-stretch",
+   "licensed": true,
+   "error_cm": {
+    "a": 0.85,
+    "b": 1.66
+   },
+   "lab_region": "CH-stretch",
+   "u_band_cm": 8.34,
+   "own_spread_cm": 0.0,
+   "own_spread_change": "the mirror image, rotated",
+   "printed_cm": 3116.0,
+   "printed": "anharmonic ν",
+   "nu_cm": 3116.0,
+   "delta_anh_cm": -136.8,
+   "step_bar_cm": 6.21,
+   "step_error_measured": true,
+   "step_family": "CH-stretch",
+   "no_step_reason": null,
+   "position_note": "anharmonic estimate ν = ω + Δ_anh; the step's error is ± 6.21 cm⁻¹ (rms of Δ_anh against its VPT2 label, family CH-stretch); no licence is claimed for ν"
+  }
+ ],
+ "tolerance": {
+  "per_region": {
+   "CC-stretch (6.2 um)": {
+    "u_band": 21.14,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx",
+    "kind": "species"
+   },
+   "CC-stretch/CH-ip (7.7 um)": {
+    "u_band": 14.61,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx",
+    "kind": "species"
+   },
+   "CH-ip-bend (8.6 um)": {
+    "u_band": 32.24,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx",
+    "kind": "species"
+   },
+   "CH-oop (10.5-15 um; benzene nu11 at 673 included)": {
+    "u_band": 5.22,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx",
+    "kind": "species"
+   },
+   "CH-stretch": {
+    "u_band": 8.34,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx",
+    "kind": "species"
+   },
+   "above 3200": {
+    "u_band": 15.59,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx",
+    "kind": "species"
+   },
+   "low / skeletal": {
+    "u_band": 16.05,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx",
+    "kind": "species"
+   },
+   "overtone / combination region": {
+    "u_band": 15.27,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx",
+    "kind": "species"
+   },
+   "ring / CH-ip (9-10.5 um)": {
+    "u_band": 12.7,
+    "source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx",
+    "kind": "species"
+   }
+  },
+  "rule": "modules/03_lab_scoreboard/build_lab_tables.py FAMILY_RULE (12 Sep 2026)"
+ },
+ "licence": {
+  "statement": "licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence",
+  "rule_source": "README.md, decision 65 as amended on 16 Nov 2026",
+  "licensed_families": [
+   "ring-ip",
+   "CH-stretch",
+   "CH-oop",
+   "other"
+  ],
+  "quantity": "product",
+  "quantity_name": "error of the corrected band positions of the seed-mean correction",
+  "caveats": [
+   "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it)"
+  ],
+  "own_spread": {
+   "n_presentations": 21,
+   "text": "Each band's own spread was measured for this molecule: the networks corrected it again in 21 other presentations (8 rotations, 2 mirror images, 11 swaps of equivalent atoms), and a band's spread is the furthest its position lay from the printed one in any of them: its distance from the printed presentation, not the range between presentations. The largest is 0.36 cm⁻¹, under a swap of equivalent atoms 8, and no band moved by more than the licence line."
+  },
+  "concerns": "the licence (decision 65) is on the harmonic position ω against the DFT proxy (ωB97X); it says nothing about the anharmonic position ν"
+ },
+ "own_spread": {
+  "seed": 7,
+  "rotations": 8,
+  "listings": 4,
+  "swaps": 12,
+  "hydrogen_swaps": 6,
+  "max_symmetries": 1000,
+  "paired_overlap": 0.7,
+  "mixing_share": 0.1,
+  "rdkit": "2026.03.6",
+  "skeleton_symmetries": 12,
+  "equivalent_orders": 12,
+  "symmetries_capped": false,
+  "counts": {
+   "rotation": 8,
+   "mirror image": 2,
+   "swap": 11,
+   "listing": 0
+  },
+  "presentations": [
+   {
+    "name": "rotation 1",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.0013781359559619233,
+      -0.22237012134732187,
+      -0.9749613478868091
+     ],
+     [
+      0.9977265254060803,
+      -0.0659974553845098,
+      0.01364244786977201
+     ],
+     [
+      -0.06737864084705693,
+      -0.9727259968843984,
+      0.22195552199225962
+     ]
+    ]
+   },
+   {
+    "name": "rotation 2",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.6615984741225214,
+      -0.48264798239162043,
+      0.5738801130306307
+     ],
+     [
+      0.11240085023265255,
+      -0.8205029987829835,
+      -0.5604827186052292
+     ],
+     [
+      0.7413862069837341,
+      -0.3063098987650086,
+      0.5970935755916672
+     ]
+    ]
+   },
+   {
+    "name": "rotation 3",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.9891358653025177,
+      0.09677435295839976,
+      0.11065696806673547
+     ],
+     [
+      -0.12230921947886081,
+      -0.9593635918107355,
+      -0.2542871478043595
+     ],
+     [
+      0.08155179214898535,
+      -0.26505890537291404,
+      0.9607773321013571
+     ]
+    ]
+   },
+   {
+    "name": "rotation 4",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.29718423180143705,
+      -0.05592389736809465,
+      -0.9531810164243478
+     ],
+     [
+      -0.8441400017146029,
+      -0.45113974027712594,
+      0.28965598949090915
+     ],
+     [
+      -0.4462165280151105,
+      0.890699417562317,
+      0.08686401832916653
+     ]
+    ]
+   },
+   {
+    "name": "rotation 5",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.02642821359211167,
+      -0.9928882019193871,
+      -0.11608000695906273
+     ],
+     [
+      -0.09077270048451316,
+      -0.11325727843962262,
+      0.9894104839383897
+     ],
+     [
+      -0.9955209020272144,
+      0.03668524730373348,
+      -0.08713395582197175
+     ]
+    ]
+   },
+   {
+    "name": "rotation 6",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.7510557257156021,
+      0.07234008157345799,
+      -0.6562638261155005
+     ],
+     [
+      -0.31139945680714354,
+      -0.915290856640969,
+      0.2554858627197545
+     ],
+     [
+      -0.5821904114377239,
+      0.39624431900960644,
+      0.7099611006826974
+     ]
+    ]
+   },
+   {
+    "name": "rotation 7",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.2612608508114136,
+      -0.7258368052496197,
+      0.636320438127145
+     ],
+     [
+      0.9234225174736597,
+      -0.37993253673926,
+      -0.05424132879529824
+     ],
+     [
+      0.2811291910419571,
+      0.573421485185109,
+      0.7695155477780801
+     ]
+    ]
+   },
+   {
+    "name": "rotation 8",
+    "kind": "rotation",
+    "matrix": [
+     [
+      -0.7033982526768501,
+      0.062464053596466826,
+      -0.708046001428899
+     ],
+     [
+      0.5325066131742717,
+      -0.6135066401711718,
+      -0.5831348981081024
+     ],
+     [
+      -0.4708158929526712,
+      -0.7872152465966206,
+      0.39827697707625637
+     ]
+    ]
+   },
+   {
+    "name": "the mirror image",
+    "kind": "mirror image",
+    "matrix": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    ]
+   },
+   {
+    "name": "the mirror image, rotated",
+    "kind": "mirror image",
+    "matrix": [
+     [
+      -0.5339681858445768,
+      -0.3118670447946079,
+      0.7858860749987427
+     ],
+     [
+      0.7947834648953238,
+      0.13194901782927487,
+      0.5923754726715762
+     ],
+     [
+      0.2884392837926814,
+      -0.9409189141817523,
+      -0.177410192774252
+     ]
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 1",
+    "kind": "swap",
+    "order": [
+     0,
+     5,
+     4,
+     3,
+     2,
+     1,
+     6,
+     11,
+     10,
+     9,
+     8,
+     7
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 2",
+    "kind": "swap",
+    "order": [
+     1,
+     0,
+     5,
+     4,
+     3,
+     2,
+     7,
+     6,
+     11,
+     10,
+     9,
+     8
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 3",
+    "kind": "swap",
+    "order": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     0,
+     7,
+     8,
+     9,
+     10,
+     11,
+     6
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 4",
+    "kind": "swap",
+    "order": [
+     2,
+     1,
+     0,
+     5,
+     4,
+     3,
+     8,
+     7,
+     6,
+     11,
+     10,
+     9
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 5",
+    "kind": "swap",
+    "order": [
+     2,
+     3,
+     4,
+     5,
+     0,
+     1,
+     8,
+     9,
+     10,
+     11,
+     6,
+     7
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 6",
+    "kind": "swap",
+    "order": [
+     3,
+     2,
+     1,
+     0,
+     5,
+     4,
+     9,
+     8,
+     7,
+     6,
+     11,
+     10
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 7",
+    "kind": "swap",
+    "order": [
+     3,
+     4,
+     5,
+     0,
+     1,
+     2,
+     9,
+     10,
+     11,
+     6,
+     7,
+     8
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 8",
+    "kind": "swap",
+    "order": [
+     4,
+     3,
+     2,
+     1,
+     0,
+     5,
+     10,
+     9,
+     8,
+     7,
+     6,
+     11
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 9",
+    "kind": "swap",
+    "order": [
+     4,
+     5,
+     0,
+     1,
+     2,
+     3,
+     10,
+     11,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 10",
+    "kind": "swap",
+    "order": [
+     5,
+     0,
+     1,
+     2,
+     3,
+     4,
+     11,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "a swap of equivalent atoms 11",
+    "kind": "swap",
+    "order": [
+     5,
+     4,
+     3,
+     2,
+     1,
+     0,
+     11,
+     10,
+     9,
+     8,
+     7,
+     6
+    ]
+   }
+  ],
+  "not_measured_because": ""
+ },
+ "positions": {
+  "note": "each band is printed at its best estimate — the anharmonic position ν = ω + Δ_anh for 28 of 30 bands (Δ_anh from the model x2* on the molecule's GFN2-xTB force field; for 1 of them the step's error is not measured for that kind of mode, and no bar is printed), the harmonic position ω for the other 2, each with its reason; ω stands beside every ν; the licence (decision 65) is on the harmonic position ω against the DFT proxy (ωB97X); it says nothing about the anharmonic position ν; no licence is claimed for ν",
+  "cautions": {
+   "nu_error": "the bar beside a step is the step's error alone — the rms of Δ_anh against its B3LYP VPT2 label — and not the error of ν: ν carries ω's error too, the harmonic position's error against the DFT proxy (ωB97X), which is what the licence is about; neither of the two is an error against experiment",
+   "targets": "the bars rest on 2 target molecules, coronene and tetracene, both hydrocarbons — target modes: CH-oop 22, other 23, ring-ip 56, CH-stretch 20; the step's rms per molecule, coronene / tetracene, in cm⁻¹: CH-oop 11.91 / 4.55; other 5.69 / 1.09; ring-ip 4.25 / 2.35; CH-stretch 6.92 / 5.67; coronene carries the larger error in every family. They are the best numbers there are and they are thin: nothing here says the step helps a molecule unlike the targets, and a bar is a family's rms, not a prediction interval for one band. The bars were measured with one stored force field per molecule; between two GFN2-xTB force fields of the same molecule the step itself also varies, by 1.7 cm⁻¹ on a C–H stretch pair in the one case measured (benzene, 17 Nov 2026), and the bars do not contain that",
+   "seen": "the anharmonic model x2* has this molecule in its training table (A_8448043181, one of 37): for this molecule the step's bar is not an out-of-sample error",
+   "composition": null
+  },
+  "anharmonic": {
+   "status": "applied",
+   "reason": null,
+   "model": "x2*",
+   "artefact": {
+    "file": "probes/anharmonic_step/x2star_v3.json",
+    "sha16": "0bc87e653fb05d6d",
+    "commit": "46c7ba6d5c895d56d41e1eac57da81adcc01d470",
+    "written": "2026-11-17 09:43",
+    "bars_cm": {
+     "CH-oop": 8.38,
+     "other": 3.84,
+     "ring-ip": 3.37,
+     "CH-stretch": 6.21
+    },
+    "training_molecules": 37,
+    "elements": [
+     "C",
+     "H",
+     "N",
+     "O"
+    ],
+    "target_composition": {
+     "coronene": "C,H",
+     "tetracene": "C,H"
+    },
+    "targets": {
+     "CH-oop": {
+      "rows": 22,
+      "per_target_rms_cm": {
+       "tetracene": 4.546330872687248,
+       "coronene": 11.909623221842617
+      }
+     },
+     "other": {
+      "rows": 23,
+      "per_target_rms_cm": {
+       "tetracene": 1.0941842192899551,
+       "coronene": 5.68649375625257
+      }
+     },
+     "ring-ip": {
+      "rows": 56,
+      "per_target_rms_cm": {
+       "tetracene": 2.3492021498087086,
+       "coronene": 4.252574924957105
+      }
+     },
+     "CH-stretch": {
+      "rows": 20,
+      "per_target_rms_cm": {
+       "tetracene": 5.665739878351328,
+       "coronene": 6.923199117512889
+      }
+     }
+    }
+   },
+   "bands": {
+    "stepped": 28,
+    "error_not_measured": 1,
+    "no_step": {
+     "unmeasured": 2
+    }
+   },
+   "seen": {
+    "role": "training",
+    "id": "A_8448043181"
+   },
+   "composition": {
+    "elements": "C,H",
+    "training_molecules": 14,
+    "of": 37,
+    "few": false,
+    "targets": {
+     "coronene": "C,H",
+     "tetracene": "C,H"
+    }
+   },
+   "field": {
+    "seconds": 491.7,
+    "peak_memory_mb": 1041,
+    "shards": 2,
+    "omp_threads": 2,
+    "cap_mb": 1536,
+    "budget_minutes": 120.0,
+    "unit": "m08-anharmonic-benzene-8cef0669ba.scope",
+    "software": "GFN2-xTB: the minimum by xtb, the Hessians by dxtb (central differences of its forces) at ±0.10 along every mode, dpir.qff; GVPT2 by probes/gvpt2_labels.py with pyVPT2's polyad solver (probes/xtb_field_for_step.sh)",
+    "log": "anharmonic_field.log"
+   }
+  },
+  "drawn": "curves are drawn at the harmonic positions ω, so that the network, B3LYP and ωB97X are compared like with like; the certificate lists each band's anharmonic estimate ν beside its ω"
+ },
+ "deliveries": [
+  {
+   "number": 1,
+   "delivery": "first: harmonic, the anharmonic step is running",
+   "at": "2026-12-16 11:16:36",
+   "seconds_since_start": 24.5,
+   "final_by": "2026-12-16 13:18"
+  },
+  {
+   "number": 2,
+   "delivery": "second: with the anharmonic positions",
+   "at": "2026-12-16 11:24:59",
+   "seconds_since_start": 527.1,
+   "final_by": null
+  }
+ ],
+ "delivery": 2,
+ "cost": {
+  "steps_s": {
+   "reuse": 0.8,
+   "correction_and_spectra": 1.3,
+   "own_spread": 13.0,
+   "anharmonic": 492.0
+  },
+  "machine": "Asus18",
+  "machine_class": "laptop",
+  "seconds": 507.1,
+  "hours": 0.141,
+  "eur_ex_vat": 0.0,
+  "source": "corpus ledger machine column 'Asus18'"
+ },
+ "provenance": {
+  "result": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\probes\\results_m1\\pipeline_benzene_v18_release_2026-12-16\\benzene",
+  "run_commit": "4f9b7e073674efc0484fb8c8fa3dbbf18977b003",
+  "run_dirty": "yes",
+  "certificate_commit": "4f9b7e07",
+  "deck_sha16": "9e27bf8e934893f3",
+  "low_level_software": null,
+  "host": "Asus18",
+  "note": "each band is printed at its best estimate — the anharmonic position ν = ω + Δ_anh for 28 of 30 bands (Δ_anh from the model x2* on the molecule's GFN2-xTB force field; for 1 of them the step's error is not measured for that kind of mode, and no bar is printed), the harmonic position ω for the other 2, each with its reason; ω stands beside every ν; the licence (decision 65) is on the harmonic position ω against the DFT proxy (ωB97X); it says nothing about the anharmonic position ν; no licence is claimed for ν",
+  "reused_from": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor\\corpus\\molecules\\A_8448043181"
+ },
+ "statement": "benzene: the infrared spectrum of ΔH-network v1.8 (3 seeds) — B3LYP/6-31G* corrected toward ωB97X/6-31G*. The spectrum is made by the release networks of version 1.8, trained on the 1253 labelled entries of their training pool, hold-outs (a) and (b) included: each of the 3 networks is fitted on a random 85 % of the molecules and stopped on the other 15 %, a different 15 % per seed, so not every molecule is fitted by every network (with 3 networks about 0.15³ ≈ 0.3 % by none). Its error bars were measured on the measurement networks of the same version — the same recipe trained without the hold-out molecules — on molecules those networks never saw; the release networks themselves have seen the molecules of hold-outs (a) and (b), so they have no held-out error of their own. The error stated is the measurement networks' error of the corrected band positions of the seed-mean correction; the harmonic positions ω are licensed for ring-ip, CH-stretch, CH-oop, other (decision 65) where a band's own position moved by no more than the licence line in the 21 presentations tried (this molecule turned, mirrored or listed in another atom order), each band marked; at the coupled-cluster level not measured for this network version: the coupled-cluster reads (T3) were made on an earlier network (chain 34). Each band's own spread was measured for this molecule: the networks corrected it again in 21 other presentations (8 rotations, 2 mirror images, 11 swaps of equivalent atoms), and a band's spread is the furthest its position lay from the printed one in any of them: its distance from the printed presentation, not the range between presentations. The largest is 0.36 cm⁻¹, under a swap of equivalent atoms 8, and no band moved by more than the licence line. The scaled B3LYP spectrum is shown as the baseline only. This molecule and the ΔH network: in the release networks' training data: the error bars are not an out-of-sample error for this molecule; expect it to be smaller."
+}

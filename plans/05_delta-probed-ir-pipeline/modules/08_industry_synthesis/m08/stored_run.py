@@ -14,7 +14,7 @@ import json
 
 from . import paths
 
-STORED_RUN = "probes/results_m1/pipeline_benzene_anharmonic_v3_2026-11-19/benzene"   # carried network v1.4, release networks
+STORED_RUN = "probes/results_m1/pipeline_benzene_v18_release_2026-12-16/benzene"   # carried network v1.8, release networks
 CERTIFICATE = "certificate.json"
 KIND = "live certificate"              # m08/live_certificate.py's records; the catalogue's certificates are another kind
 

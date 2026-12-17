@@ -43,7 +43,7 @@ REPO = HERE.parents[3]
 OUT = HERE / "out"
 CACHE = OUT / "origin_sources_abstracts.json"
 SCOREBOARD_2009 = REPO / "plans/05_delta-probed-ir-pipeline/probes/results_m03/naphthalene/SCOREBOARD_naphthalene_pirali2009_table1.json"
-UA = {"User-Agent": "CapstonePlan Module 03 (mailto:frederic.petrignani@gmail.com)"}
+UA = {"User-Agent": "CapstonePlan Module 03"}
 TXT105 = REPO / "Papers/_txt/Chawananon_2022_two-ring_PAHs_jet_QCL_JCP157_064301.txt"
 SOURCES = {
     "105": {"doi": "10.1063/5.0096777", "cite": "Chawananon, Pirali, Goubet & Asselin 2022, J. Chem. Phys. 157, 064301", "text": TXT105,

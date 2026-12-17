@@ -158,14 +158,22 @@ def test_the_facts_the_cation_refusal_states_hold(tmp_path: Path) -> None:
     holds cation rows, not all of them are computed, the pipeline takes neutral closed-shell input only, and the registry carries
     no cation anchor."""
     with paths.resolve("modules/05_support_predictor/corpus/manifest.csv").open(encoding="utf-8", newline="") as fh:
-        cations = [row for row in csv.DictReader(fh) if row["layer"] == CATION_LAYER]
+        rows = list(csv.DictReader(fh))
+    layer_of = {row["id"]: row["layer"] for row in rows}
+    cations = [row for row in rows if row["layer"] == CATION_LAYER]
     assert cations, "the corpus holds cation rows"
     assert [row for row in cations if row["status"] != "done"], "'not all computed yet' (CATION_NEEDED)"
     with pytest.raises(ValueError, match="neutral closed-shell"):
         P.PipelineConfig(name="cation", out_root=tmp_path, smiles="c1ccccc1", charge=1, multiplicity=2, psi4_python=Path(sys.executable))
     registry = json.loads(paths.resolve(ANCHOR_REGISTRY).read_text(encoding="utf-8"))["anchors"]
-    carried = [e["name"] for e in registry if e["status"] == "carried"]
-    assert carried and not [n for n in carried if "+" in n or "⁺" in n or "cation" in n]
+    carried = [e for e in registry if e["status"] == "carried"]
+    assert carried, "the registry carries anchors"
+    # a substituted anchor is named parent+group (pyridine+SH), so a '+' in a name says nothing about charge: the manifest's layer does
+    assert not [e["name"] for e in carried if e["mol_id"] not in layer_of], "every carried anchor is a corpus molecule"
+    assert not [e["name"] for e in carried if layer_of[e["mol_id"]] == CATION_LAYER], "no carried anchor is a cation"
+    # the registry does not check a mol_id, so a parent cation entered under its neutral's id is caught by the corpus's name for it
+    marked = [e["name"] for e in carried if e["name"].endswith("+") or "⁺" in e["name"] or "cation" in e["name"].lower()]
+    assert not marked, "no carried anchor is named as a cation (benzene+)"
 
 
 def test_the_stored_run_is_a_pipeline_certificate_of_the_carried_network() -> None:
@@ -256,7 +264,7 @@ def _text(summary: ModuleType, record: dict) -> str:
 
 
 def test_the_paper_builds_from_todays_results_with_headroom(summary: ModuleType, results: dict) -> None:
-    """Thirty words of headroom: the final run's record has a longer S3 source line and an S5 sentence."""
+    """Thirty words of headroom: a later run's record may write longer sentences than today's."""
     paper = summary.blocks(results)
     assert summary.WORD_RANGE[0] <= summary.checked_words(paper) <= summary.WORD_RANGE[1] - 30
     text = _text(summary, results)
@@ -265,6 +273,22 @@ def test_the_paper_builds_from_todays_results_with_headroom(summary: ModuleType,
     assert f"version {results['pipeline_version']}" in text
     for stale in ("1,200", "layer-B", "live worker would", "azulene", "this week", "honest", "transferable", "not yet run"):
         assert stale not in text
+
+
+def test_s3s_candidate_is_named_in_words_only_when_the_record_shows_the_generators_rule(summary: ModuleType, results: dict) -> None:
+    """The paper says 'drew, not in the corpus' only for a candidate whose source carries that rule; its SMILES stays in the README."""
+    candidate = results["s3"]["candidate"]
+    text = _text(summary, results)
+    assert summary.candidate_words(candidate) in text and candidate["smiles"] not in text
+    with pytest.raises(ValueError, match="generator's rule"):
+        summary.candidate_words(candidate | {"source": "typed by hand"})
+
+
+def test_s3s_outcome_is_said_only_as_its_reasons_record_it(summary: ModuleType, results: dict) -> None:
+    """S3 was refused for want of anything to certify, not for its budget; a record without those reasons writes no sentence."""
+    assert summary.s3_outcome(results["s3"]["reasons"]) in _text(summary, results)
+    with pytest.raises(ValueError, match="not written"):
+        summary.s3_outcome([r for r in results["s3"]["reasons"] if "reachable within it" not in r])
 
 
 def test_the_paper_says_which_requests_passed_and_reports_the_mechanical_checks_apart(summary: ModuleType, results: dict) -> None:

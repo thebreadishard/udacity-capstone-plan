@@ -70,8 +70,10 @@ def relative_to_plan(path: Path) -> str:
 
     A path under neither is not a mistake — the live pipeline computes a molecule in a working directory of its own, and that
     directory belongs in the record as it stands.
+    A submitted copy has no plan above it; the folder two levels up is then just a folder, and a path under it is kept whole.
     """
-    for root in (SNAPSHOT, PLAN):
+    roots = (SNAPSHOT, PLAN) if (PLAN / PLAN_MARKER).is_file() else (SNAPSHOT,)
+    for root in roots:
         if path.is_relative_to(root):
             return path.relative_to(root).as_posix()
     return path.as_posix()

@@ -18,18 +18,18 @@ PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "modules" / "05_support_predictor" / "m05"))
 import model_registry as MR  # noqa: E402
 from rungC_equivariant import load_molecule  # noqa: E402
-from rungC_train import load_corpus, load_hybrid_model, molecule_tensors, tensor_config  # noqa: E402
+from rungC_train import load_corpus, load_hybrid_model, molecule_tensors, shared_primitives, tensor_config  # noqa: E402
 
 
 def network_delta(mol_id: str, molecules: Path, models: list[Path], cache_dir: Path) -> tuple[np.ndarray, list[dict]]:
     import torch
     mol_dir = molecules / mol_id
-    mols, *_ = load_corpus(str(molecules), True, log=lambda *_: None)
+    statuses = [MR.require_carried(mp) for mp in models]
+    loaded = [load_hybrid_model(mp) for mp in models]
+    mols, *_ = load_corpus(str(molecules), True, log=lambda *_: None, settings=shared_primitives([ck for _model, ck in loaded]))
     m = mols[mol_id]
     preds, notes = [], []
-    for mp in models:
-        st = MR.require_carried(mp)
-        model, ck = load_hybrid_model(mp)
+    for mp, st, (model, ck) in zip(models, statuses, loaded, strict=True):
         cfg = tensor_config(ck)
         t = molecule_tensors(mol_id, load_molecule(mol_dir, use_analytic=True), m, mol_dir, cfg, cache_dir)
         model.eval()

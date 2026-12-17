@@ -30,12 +30,13 @@ sys.path.insert(0, str(PLAN / "modules" / "standout_pattern_proposer"))
 sys.path.insert(0, str(PLAN / "probes"))
 import e7_t2_sqm as T2  # noqa: E402
 import e8_symmetry as SYM  # noqa: E402
+import internal_coords as IC  # noqa: E402
 import model_registry as MR  # noqa: E402
 from pp import core as C  # noqa: E402
 from pp import scorer as S  # noqa: E402
 from qc_common import project_tr  # noqa: E402
 from rungC_equivariant import load_molecule  # noqa: E402
-from rungC_train import console_utf8_safe, load_corpus, load_hybrid_model, molecule_tensors, tensor_config  # noqa: E402
+from rungC_train import console_utf8_safe, load_corpus, load_hybrid_model, molecule_tensors, shared_primitives, tensor_config  # noqa: E402
 
 FAMILIES = ("ring-ip", "CH-stretch", "CH-oop", "other")
 LIMIT_CM, LIMIT_RATIO = 1.0, 0.05
@@ -137,17 +138,26 @@ def load_anchor(anchor: Path, mol_dir: Path) -> Anchor:
     return Anchor(anchor, mol_dir, masses, x0, ops, ks, reps, measured_rows(anchor, ks, step), H_cc, H_low)
 
 
-def network_correction(a, m: dict, mol_dir: Path, shape) -> tuple[np.ndarray, list[dict]]:
-    """The mean ΔH of the carried models (zero with --no-network) and a note per model."""
+def carried_networks(a) -> list[tuple[Path, dict, object, dict]]:
+    """Each carried model as (path, registry status, model, record); none under --no-network."""
     if a.no_network:
-        return np.zeros(shape), []
+        return []
     if not a.models:
         raise SystemExit("--models or --no-network")
-    import torch
-    preds, notes = [], []
+    nets = []
     for mp in a.models:
         st = MR.require_carried(Path(mp))
-        model, ck = load_hybrid_model(Path(mp))
+        nets.append((Path(mp), st, *load_hybrid_model(Path(mp))))
+    return nets
+
+
+def network_correction(a, nets: list[tuple[Path, dict, object, dict]], m: dict, mol_dir: Path, shape) -> tuple[np.ndarray, list[dict]]:
+    """The mean ΔH of the carried models (zero without any) and a note per model."""
+    if not nets:
+        return np.zeros(shape), []
+    import torch
+    preds, notes = [], []
+    for mp, st, model, ck in nets:
         cfg = tensor_config(ck)
         t = molecule_tensors(a.mol_id, load_molecule(mol_dir, use_analytic=True), m, mol_dir, cfg, Path(a.out_prefix).parent / "ls_targets")
         model.eval()
@@ -238,9 +248,11 @@ def main() -> int:
     torch.set_num_threads(a.threads)
     t0 = time.time()
     an = load_anchor(Path(a.anchor), Path(a.molecules) / a.mol_id)
-    mols, *_ = load_corpus(a.molecules, True, log=lambda *_: None)          # the corpus record (families, modes)
+    nets = carried_networks(a)
+    settings = shared_primitives([ck for *_rest, ck in nets]) if nets else IC.CARRIED   # without a network no B is read
+    mols, *_ = load_corpus(a.molecules, True, log=lambda *_: None, settings=settings)   # the corpus record (families, modes)
     m = mols[a.mol_id]
-    dH_net, model_notes = network_correction(a, m, an.mol_dir, an.H_low.shape)
+    dH_net, model_notes = network_correction(a, nets, m, an.mol_dir, an.H_low.shape)
     H_pred = an.H_low + dH_net
     Hp_low = project_tr(an.H_low, an.masses, an.x0)[0]
     truth = truth_of(m, project_tr(an.H_cc, an.masses, an.x0)[0], Hp_low)

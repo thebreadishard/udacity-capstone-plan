@@ -1,0 +1,847 @@
+{
+ "kind": "product error read",
+ "network": "ΔH-network",
+ "network_version": "1.5",
+ "network_kind": "measurement",
+ "models": [
+  "E7_rungC_v14s3win_c07_model_n1203_seed0.pt",
+  "E7_rungC_v14s3win_c07_model_n1203_seed1.pt",
+  "E7_rungC_v14s3win_c07_model_n1203_seed2.pt"
+ ],
+ "model_sha16": {
+  "E7_rungC_v14s3win_c07_model_n1203_seed0.pt": "a8d74a1c1be36c3c",
+  "E7_rungC_v14s3win_c07_model_n1203_seed1.pt": "74a61242d24a5aca",
+  "E7_rungC_v14s3win_c07_model_n1203_seed2.pt": "da23f26bbf29a1a2"
+ },
+ "labels": {
+  "kind": "analytic",
+  "files": [
+   "hessian_b3lyp_analytic.npz",
+   "hessian_wb97x_analytic.npz"
+  ]
+ },
+ "sets_from": [
+  "E7_rungC_v14s3win_c07_eval_winner_seed0.json",
+  "E7_rungC_v14s3win_c07_eval_winner_seed1.json",
+  "E7_rungC_v14s3win_c07_eval_winner_seed2.json",
+  "E7_rungC_v14s3win_c07_a8read_seed0.json",
+  "E7_rungC_v14s3win_c07_a8read_seed1.json",
+  "E7_rungC_v14s3win_c07_a8read_seed2.json"
+ ],
+ "line_cm": 3.0,
+ "definitions": {
+  "first_order": "rms over the family's B3LYP modes of the first-order diagonal error of a seed's ΔH against the ωB97X − B3LYP Hessian difference, per seed; 'seed_mean' is the mean of the seeds' values (the evaluation records' diag_rms, which m08.accuracy averages)",
+  "product": "rms over the family's bands of the corrected band position's error: H_B3LYP + the seeds' mean ΔH diagonalised, each band paired to its ωB97X band by mode overlap and counted in the family of its B3LYP partner (what the pipeline prints)",
+  "record_families": "the evaluation records' families: the corpus loader's (finite-difference B3LYP modes), kept by mode index when the analytic Hessians replace them (e7_rungB_reread_analytic.substitute)",
+  "certificate_families": "the live certificate's families: learning_curve_layerA.molecule_features on the analytic B3LYP Hessian",
+  "family_differences": "per hold-out, the B3LYP modes whose record family and certificate family differ — one rule on the finite-difference and on the analytic Hessian, a mode near a threshold falling either side — by molecule, mode index and analytic frequency; they are why a family's first_order and first_order_certificate_families (and the product) can count different modes. The evaluation records keep the loader's families (the trainer's), the live certificate has only the analytic Hessian",
+  "interval": "2.5th and 97.5th percentile of the set's rms under resampling of whole molecules; a statement about this hold-out's molecules as a sample",
+  "label_sha16": "per hold-out and molecule, the sha16 of the two label files that were read; stored so that a later reader can tell whether the corpus still holds these labels — not compared when the record is read (the corpus is not in git)",
+  "run": "this run on file: its start and end (local time), seconds and peak memory (this process; Windows: peak working set)"
+ },
+ "bootstrap": {
+  "seed": 20261116,
+  "draws": 4000,
+  "unit": "molecule"
+ },
+ "holdouts": {
+  "a": {
+   "set": "a8",
+   "n_molecules": 8,
+   "ids": [
+    "A_08dde334d8",
+    "A_428228e5a5",
+    "A_541c53d1a5",
+    "A_72b86c2331",
+    "A_8448043181",
+    "A_bce5bae234",
+    "A_e72997e726",
+    "A_fdc27f1bd1"
+   ],
+   "families": {
+    "ring-ip": {
+     "first_order": {
+      "seeds": [
+       1.1940683223376727,
+       1.3356262895094375,
+       1.3950462562738397
+      ],
+      "seed_mean": 1.3082469560403165,
+      "n_modes": 199
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.1940683223376727,
+       1.3356262895094375,
+       1.3950462562738397
+      ],
+      "seed_mean": 1.3082469560403165,
+      "n_modes": 199
+     },
+     "product": {
+      "rms": 1.1089491828784237,
+      "n_modes": 199,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.7353159147045043,
+       1.5188619769353626
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 2.0920391289585925
+     }
+    },
+    "CH-stretch": {
+     "first_order": {
+      "seeds": [
+       0.924256529643179,
+       1.7531570202955054,
+       0.8861711542639183
+      ],
+      "seed_mean": 1.1878615680675342,
+      "n_modes": 73
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       0.924256529643179,
+       1.7531570202955054,
+       0.8861711542639183
+      ],
+      "seed_mean": 1.1878615680675342,
+      "n_modes": 73
+     },
+     "product": {
+      "rms": 0.8432561799055969,
+      "n_modes": 73,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.3655681733125651,
+       1.3289007300582873
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 2.0022217723514704
+     }
+    },
+    "CH-oop": {
+     "first_order": {
+      "seeds": [
+       1.3562861685550183,
+       2.0561407843029986,
+       1.0793323755203041
+      ],
+      "seed_mean": 1.4972531094594403,
+      "n_modes": 46
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.3562861685550183,
+       2.0561407843029986,
+       1.0793323755203041
+      ],
+      "seed_mean": 1.4972531094594403,
+      "n_modes": 46
+     },
+     "product": {
+      "rms": 1.1664926395246948,
+      "n_modes": 46,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 5,
+      "interval": [
+       0.6327972921004408,
+       1.905772351720603
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 2.600531159971814
+     }
+    },
+    "other": {
+     "first_order": {
+      "seeds": [
+       3.104729104665597,
+       3.0206413962367766,
+       3.7695403840356168
+      ],
+      "seed_mean": 3.2983036283126634,
+      "n_modes": 156
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       3.104729104665597,
+       3.0206413962367766,
+       3.7695403840356168
+      ],
+      "seed_mean": 3.2983036283126634,
+      "n_modes": 156
+     },
+     "product": {
+      "rms": 2.333676392685684,
+      "n_modes": 156,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       1.215176280450024,
+       3.263265177752967
+      ],
+      "share_below_line": 0.91825,
+      "largest_single_molecule_rms": 4.380258597055078
+     }
+    }
+   },
+   "family_differences": {
+    "n_modes": 0,
+    "modes": []
+   },
+   "label_sha16": {
+    "A_08dde334d8": {
+     "hessian_b3lyp_analytic.npz": "d60271147d06e746",
+     "hessian_wb97x_analytic.npz": "ff479e41f43858bc"
+    },
+    "A_428228e5a5": {
+     "hessian_b3lyp_analytic.npz": "1149b4d8a69a75aa",
+     "hessian_wb97x_analytic.npz": "579f7c03fbbedeca"
+    },
+    "A_541c53d1a5": {
+     "hessian_b3lyp_analytic.npz": "ce0ae219c9d85c37",
+     "hessian_wb97x_analytic.npz": "0be1bc6b993a4490"
+    },
+    "A_72b86c2331": {
+     "hessian_b3lyp_analytic.npz": "92e1c94e2af0bb8a",
+     "hessian_wb97x_analytic.npz": "da447a8bd5350e17"
+    },
+    "A_8448043181": {
+     "hessian_b3lyp_analytic.npz": "3a78b6f3711fa348",
+     "hessian_wb97x_analytic.npz": "fca8f1a45b125bfd"
+    },
+    "A_bce5bae234": {
+     "hessian_b3lyp_analytic.npz": "1e48e99ea752652a",
+     "hessian_wb97x_analytic.npz": "438b1e258db272d4"
+    },
+    "A_e72997e726": {
+     "hessian_b3lyp_analytic.npz": "e7e8632f3c7dd825",
+     "hessian_wb97x_analytic.npz": "e9ca8cf93c75754c"
+    },
+    "A_fdc27f1bd1": {
+     "hessian_b3lyp_analytic.npz": "c6dc7dd54b51e89a",
+     "hessian_wb97x_analytic.npz": "b00607dc4cec222f"
+    }
+   }
+  },
+  "b": {
+   "set": "b",
+   "n_molecules": 40,
+   "ids": [
+    "A2_00b0ff5a24",
+    "A2_0101e57296",
+    "A2_02c8833bd5",
+    "A2_041da590e8",
+    "A2_043da5bed2",
+    "A2_048ea73dab",
+    "A2_05f5ff045c",
+    "A2_06222c33e3",
+    "A2_066237c4f5",
+    "A2_06873ee7ad",
+    "A2_097651503c",
+    "A2_0dc3aa4eb9",
+    "A2_0e1c741b76",
+    "A2_10d7d03408",
+    "A2_11c681aefb",
+    "A2_1543119d9d",
+    "A2_16521f2764",
+    "A2_1b389dc1d8",
+    "A2_1bb2e3fbf1",
+    "A2_1c2781e93a",
+    "A2_20d3215ce3",
+    "A2_210c322595",
+    "A2_21b688db0c",
+    "A2_27130c4c79",
+    "A2_27370742a0",
+    "A2_27edf7297c",
+    "A2_28eed45ad3",
+    "A2_2931e48c62",
+    "A2_2e154f6054",
+    "A2_2f079d63a1",
+    "A2_3058513f57",
+    "A2_311e979a14",
+    "A2_331729cd47",
+    "A2_372920f181",
+    "A2_3825e7205b",
+    "A2_39baaea0dd",
+    "A2_3b6ae59b2d",
+    "A2_3cf20db4ac",
+    "A2_3f25a88e27",
+    "A2_42ab9eb0a0"
+   ],
+   "families": {
+    "ring-ip": {
+     "first_order": {
+      "seeds": [
+       1.6060012635939538,
+       1.4879603182675485,
+       1.4665772077945247
+      ],
+      "seed_mean": 1.520179596552009,
+      "n_modes": 1194
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.6059769391973346,
+       1.4879519806365278,
+       1.4666107593912334
+      ],
+      "seed_mean": 1.520179893075032,
+      "n_modes": 1194
+     },
+     "product": {
+      "rms": 1.3582469935588646,
+      "n_modes": 1194,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.1682576987572935,
+       1.524923377328022
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 2.229606140977846
+     }
+    },
+    "CH-stretch": {
+     "first_order": {
+      "seeds": [
+       1.5517052034228602,
+       2.0853280458485006,
+       1.696051549748641
+      ],
+      "seed_mean": 1.7776949330066671,
+      "n_modes": 410
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.5517052034228602,
+       2.0853280458485006,
+       1.696051549748641
+      ],
+      "seed_mean": 1.7776949330066671,
+      "n_modes": 410
+     },
+     "product": {
+      "rms": 1.595591957028771,
+      "n_modes": 410,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.3038321612563637,
+       1.864928489036552
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 3.6196594785406293
+     }
+    },
+    "CH-oop": {
+     "first_order": {
+      "seeds": [
+       1.436875513196232,
+       1.3672006714971607,
+       1.233983954302013
+      ],
+      "seed_mean": 1.346020046331802,
+      "n_modes": 83
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.432352997070315,
+       1.379567467278487,
+       1.22738194185696
+      ],
+      "seed_mean": 1.3464341354019205,
+      "n_modes": 84
+     },
+     "product": {
+      "rms": 0.9972680059737392,
+      "n_modes": 84,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.7298667986289088,
+       1.2634768940456824
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 1.6856737647286824
+     }
+    },
+    "other": {
+     "first_order": {
+      "seeds": [
+       2.692070978698042,
+       2.4392664858467854,
+       2.4382939202372267
+      ],
+      "seed_mean": 2.5232104615940183,
+      "n_modes": 1259
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       2.6930106760605086,
+       2.439471299888571,
+       2.4392179971705277
+      ],
+      "seed_mean": 2.5238999910398694,
+      "n_modes": 1258
+     },
+     "product": {
+      "rms": 1.7399098463225569,
+      "n_modes": 1258,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.573155638292035,
+       1.9148295117582588
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 3.2106940350983177
+     }
+    }
+   },
+   "family_differences": {
+    "n_modes": 3,
+    "modes": [
+     {
+      "molecule": "A2_2931e48c62",
+      "mode": 34,
+      "freq_cm": 949.9832201578639,
+      "record_family": "ring-ip",
+      "certificate_family": "other"
+     },
+     {
+      "molecule": "A2_2f079d63a1",
+      "mode": 34,
+      "freq_cm": 950.1150986859667,
+      "record_family": "other",
+      "certificate_family": "ring-ip"
+     },
+     {
+      "molecule": "A2_3825e7205b",
+      "mode": 32,
+      "freq_cm": 853.9011674056061,
+      "record_family": "other",
+      "certificate_family": "CH-oop"
+     }
+    ]
+   },
+   "label_sha16": {
+    "A2_00b0ff5a24": {
+     "hessian_b3lyp_analytic.npz": "54645c8e26793a96",
+     "hessian_wb97x_analytic.npz": "e6fd93d1b500de5f"
+    },
+    "A2_0101e57296": {
+     "hessian_b3lyp_analytic.npz": "ba27112fb0f9eef9",
+     "hessian_wb97x_analytic.npz": "79079e6c90c8972b"
+    },
+    "A2_02c8833bd5": {
+     "hessian_b3lyp_analytic.npz": "8b3e2c1f6f0270c7",
+     "hessian_wb97x_analytic.npz": "1444456a77f3215f"
+    },
+    "A2_041da590e8": {
+     "hessian_b3lyp_analytic.npz": "d6c3030c84b5b144",
+     "hessian_wb97x_analytic.npz": "753452ce8a5764fe"
+    },
+    "A2_043da5bed2": {
+     "hessian_b3lyp_analytic.npz": "7a4963bef29a15f1",
+     "hessian_wb97x_analytic.npz": "2a2c95737eab432e"
+    },
+    "A2_048ea73dab": {
+     "hessian_b3lyp_analytic.npz": "26be81d5c267feb8",
+     "hessian_wb97x_analytic.npz": "ad32ad3d32138434"
+    },
+    "A2_05f5ff045c": {
+     "hessian_b3lyp_analytic.npz": "0d303d18bcce015e",
+     "hessian_wb97x_analytic.npz": "8263cc7a1e5cc1d7"
+    },
+    "A2_06222c33e3": {
+     "hessian_b3lyp_analytic.npz": "f6c562923150f78a",
+     "hessian_wb97x_analytic.npz": "11545bc565424d07"
+    },
+    "A2_066237c4f5": {
+     "hessian_b3lyp_analytic.npz": "cd8012aad870b167",
+     "hessian_wb97x_analytic.npz": "81cf465e53770208"
+    },
+    "A2_06873ee7ad": {
+     "hessian_b3lyp_analytic.npz": "efda6b33deef3b16",
+     "hessian_wb97x_analytic.npz": "ec84b32fc6731ece"
+    },
+    "A2_097651503c": {
+     "hessian_b3lyp_analytic.npz": "b8bb13e09b7b1d4f",
+     "hessian_wb97x_analytic.npz": "c069ce21119d9475"
+    },
+    "A2_0dc3aa4eb9": {
+     "hessian_b3lyp_analytic.npz": "168057bf626f277a",
+     "hessian_wb97x_analytic.npz": "4891663b061e5f2b"
+    },
+    "A2_0e1c741b76": {
+     "hessian_b3lyp_analytic.npz": "069f84ad7ad0bb42",
+     "hessian_wb97x_analytic.npz": "a2e15fb2b13a6e1b"
+    },
+    "A2_10d7d03408": {
+     "hessian_b3lyp_analytic.npz": "d1cfc01287729d15",
+     "hessian_wb97x_analytic.npz": "a5c4fbaf9159d5d2"
+    },
+    "A2_11c681aefb": {
+     "hessian_b3lyp_analytic.npz": "dd6313ac20041a5f",
+     "hessian_wb97x_analytic.npz": "788f92c65373b2f4"
+    },
+    "A2_1543119d9d": {
+     "hessian_b3lyp_analytic.npz": "d129e83be6ffb9a5",
+     "hessian_wb97x_analytic.npz": "0833da425a4b84ea"
+    },
+    "A2_16521f2764": {
+     "hessian_b3lyp_analytic.npz": "1bfcc726784cf87d",
+     "hessian_wb97x_analytic.npz": "26ee128983084d11"
+    },
+    "A2_1b389dc1d8": {
+     "hessian_b3lyp_analytic.npz": "d0c5f4ac9d1542ea",
+     "hessian_wb97x_analytic.npz": "3316ace1540c3b7a"
+    },
+    "A2_1bb2e3fbf1": {
+     "hessian_b3lyp_analytic.npz": "6812afb65b5d1eb7",
+     "hessian_wb97x_analytic.npz": "27fa3db57b9b4ce5"
+    },
+    "A2_1c2781e93a": {
+     "hessian_b3lyp_analytic.npz": "1251c7fa079e6513",
+     "hessian_wb97x_analytic.npz": "7b5262ed90fa0737"
+    },
+    "A2_20d3215ce3": {
+     "hessian_b3lyp_analytic.npz": "f8c585f3c5960424",
+     "hessian_wb97x_analytic.npz": "9fcff82c776a4c35"
+    },
+    "A2_210c322595": {
+     "hessian_b3lyp_analytic.npz": "af86cf91ae1bb2a7",
+     "hessian_wb97x_analytic.npz": "992897ec59f350ce"
+    },
+    "A2_21b688db0c": {
+     "hessian_b3lyp_analytic.npz": "8430f969ce21de39",
+     "hessian_wb97x_analytic.npz": "f612b236d21b96f9"
+    },
+    "A2_27130c4c79": {
+     "hessian_b3lyp_analytic.npz": "1365839672597891",
+     "hessian_wb97x_analytic.npz": "793496808f25f2c1"
+    },
+    "A2_27370742a0": {
+     "hessian_b3lyp_analytic.npz": "805b605c78e499d2",
+     "hessian_wb97x_analytic.npz": "0d9593601aa67561"
+    },
+    "A2_27edf7297c": {
+     "hessian_b3lyp_analytic.npz": "e0b89e95f94db799",
+     "hessian_wb97x_analytic.npz": "04a845600d931650"
+    },
+    "A2_28eed45ad3": {
+     "hessian_b3lyp_analytic.npz": "1f9a0f877d03fe43",
+     "hessian_wb97x_analytic.npz": "1cb13347b5680fa4"
+    },
+    "A2_2931e48c62": {
+     "hessian_b3lyp_analytic.npz": "27d5442a5e1f2c99",
+     "hessian_wb97x_analytic.npz": "7b6f06810a443214"
+    },
+    "A2_2e154f6054": {
+     "hessian_b3lyp_analytic.npz": "94ccf87464067539",
+     "hessian_wb97x_analytic.npz": "b460f98a4735f9df"
+    },
+    "A2_2f079d63a1": {
+     "hessian_b3lyp_analytic.npz": "6a720d13ff52a30d",
+     "hessian_wb97x_analytic.npz": "b3de104062f4d343"
+    },
+    "A2_3058513f57": {
+     "hessian_b3lyp_analytic.npz": "48b07fe3af9141d5",
+     "hessian_wb97x_analytic.npz": "704e74b27972322f"
+    },
+    "A2_311e979a14": {
+     "hessian_b3lyp_analytic.npz": "f3c05356bc23c0e8",
+     "hessian_wb97x_analytic.npz": "474220939f71adf3"
+    },
+    "A2_331729cd47": {
+     "hessian_b3lyp_analytic.npz": "4a2533249ce59e27",
+     "hessian_wb97x_analytic.npz": "0efc291ab3336118"
+    },
+    "A2_372920f181": {
+     "hessian_b3lyp_analytic.npz": "abb5c11412df9ad9",
+     "hessian_wb97x_analytic.npz": "0aeea8146e40a8b4"
+    },
+    "A2_3825e7205b": {
+     "hessian_b3lyp_analytic.npz": "31303c24a149bcf4",
+     "hessian_wb97x_analytic.npz": "12aa2b361d423263"
+    },
+    "A2_39baaea0dd": {
+     "hessian_b3lyp_analytic.npz": "ecfb560044f3313c",
+     "hessian_wb97x_analytic.npz": "3cd8fcdc8b4b002c"
+    },
+    "A2_3b6ae59b2d": {
+     "hessian_b3lyp_analytic.npz": "499161754373e6cd",
+     "hessian_wb97x_analytic.npz": "805365ce629ce54f"
+    },
+    "A2_3cf20db4ac": {
+     "hessian_b3lyp_analytic.npz": "a4a88e0b94a76e50",
+     "hessian_wb97x_analytic.npz": "d910b4e8f470a94b"
+    },
+    "A2_3f25a88e27": {
+     "hessian_b3lyp_analytic.npz": "9b3404b4feb30152",
+     "hessian_wb97x_analytic.npz": "814383bbc53f3ca3"
+    },
+    "A2_42ab9eb0a0": {
+     "hessian_b3lyp_analytic.npz": "28b164e56407dd73",
+     "hessian_wb97x_analytic.npz": "1d20c9ad6395b712"
+    }
+   }
+  }
+ },
+ "checks": {
+  "first_order_reproduces_evaluation_records": {
+   "tolerance_cm": 0.005,
+   "largest_difference_cm": 1.414362758023202e-07,
+   "cells": {
+    "a": {
+     "ring-ip": {
+      "here": 1.3082469560403165,
+      "evaluation_records": 1.308246882104972,
+      "difference": 7.393534451338724e-08
+     },
+     "CH-stretch": {
+      "here": 1.1878615680675342,
+      "evaluation_records": 1.1878616116114795,
+      "difference": -4.354394533834238e-08
+     },
+     "CH-oop": {
+      "here": 1.4972531094594403,
+      "evaluation_records": 1.4972529680231645,
+      "difference": 1.414362758023202e-07
+     },
+     "other": {
+      "here": 3.2983036283126634,
+      "evaluation_records": 3.2983037158065494,
+      "difference": -8.749388591411389e-08
+     }
+    },
+    "b": {
+     "ring-ip": {
+      "here": 1.520179596552009,
+      "evaluation_records": 1.520179595766239,
+      "difference": 7.857701156410712e-10
+     },
+     "CH-stretch": {
+      "here": 1.7776949330066671,
+      "evaluation_records": 1.777694942169626,
+      "difference": -9.16295883612861e-09
+     },
+     "CH-oop": {
+      "here": 1.346020046331802,
+      "evaluation_records": 1.3460200762235524,
+      "difference": -2.989175040823966e-08
+     },
+     "other": {
+      "here": 2.5232104615940183,
+      "evaluation_records": 2.523210447004286,
+      "difference": 1.4589732089120844e-08
+     }
+    }
+   }
+  },
+  "agrees_with_package": {
+   "source": "probes/results_m1/aromir_v15_release_2026-12-06/product_error.json",
+   "tolerance_cm": 0.01,
+   "largest_difference_cm": 4.4685258338006406e-07,
+   "cells": {
+    "a": {
+     "product": {
+      "ring-ip": {
+       "here": 1.1089491828784237,
+       "package": 1.108949500927952,
+       "difference": -3.1804952826952615e-07
+      },
+      "CH-stretch": {
+       "here": 0.8432561799055969,
+       "package": 0.843256261067748,
+       "difference": -8.116215111098057e-08
+      },
+      "CH-oop": {
+       "here": 1.1664926395246948,
+       "package": 1.1664925067661722,
+       "difference": 1.3275852261962484e-07
+      },
+      "other": {
+       "here": 2.333676392685684,
+       "package": 2.3336762057992604,
+       "difference": 1.8688642366981867e-07
+      }
+     },
+     "first_order_certificate_families": {
+      "ring-ip": {
+       "here": 1.3082469560403165,
+       "package": 1.308247344516689,
+       "difference": -3.8847637240380095e-07
+      },
+      "CH-stretch": {
+       "here": 1.1878615680675342,
+       "package": 1.187861488024931,
+       "difference": 8.004260321214929e-08
+      },
+      "CH-oop": {
+       "here": 1.4972531094594403,
+       "package": 1.4972530518902658,
+       "difference": 5.7569174538585344e-08
+      },
+      "other": {
+       "here": 3.2983036283126634,
+       "package": 3.298303583948661,
+       "difference": 4.436400224960835e-08
+      }
+     },
+     "product_interval": {
+      "ring-ip": {
+       "here": [
+        0.7353159147045043,
+        1.5188619769353626
+       ],
+       "package": [
+        0.7353158949785501,
+        1.5188625694875952
+       ]
+      },
+      "CH-stretch": {
+       "here": [
+        0.3655681733125651,
+        1.3289007300582873
+       ],
+       "package": [
+        0.36556825644137125,
+        1.3289008986479718
+       ]
+      },
+      "CH-oop": {
+       "here": [
+        0.6327972921004408,
+        1.905772351720603
+       ],
+       "package": [
+        0.6327971205004698,
+        1.905772552215888
+       ]
+      },
+      "other": {
+       "here": [
+        1.215176280450024,
+        3.263265177752967
+       ],
+       "package": [
+        1.2151762017672012,
+        3.263265011437339
+       ]
+      }
+     }
+    },
+    "b": {
+     "product": {
+      "ring-ip": {
+       "here": 1.3582469935588646,
+       "package": 1.3582470405032585,
+       "difference": -4.694439392771699e-08
+      },
+      "CH-stretch": {
+       "here": 1.595591957028771,
+       "package": 1.595591927211083,
+       "difference": 2.981768809640073e-08
+      },
+      "CH-oop": {
+       "here": 0.9972680059737392,
+       "package": 0.9972680070764667,
+       "difference": -1.1027274648967023e-09
+      },
+      "other": {
+       "here": 1.7399098463225569,
+       "package": 1.7399096827494709,
+       "difference": 1.6357308596504083e-07
+      }
+     },
+     "first_order_certificate_families": {
+      "ring-ip": {
+       "here": 1.520179893075032,
+       "package": 1.5201799661953421,
+       "difference": -7.312031002904007e-08
+      },
+      "CH-stretch": {
+       "here": 1.7776949330066671,
+       "package": 1.7776948774286165,
+       "difference": 5.557805060618648e-08
+      },
+      "CH-oop": {
+       "here": 1.3464341354019205,
+       "package": 1.3464342499446011,
+       "difference": -1.1454268067367934e-07
+      },
+      "other": {
+       "here": 2.5238999910398694,
+       "package": 2.523899544187286,
+       "difference": 4.4685258338006406e-07
+      }
+     },
+     "product_interval": {
+      "ring-ip": {
+       "here": [
+        1.1682576987572935,
+        1.524923377328022
+       ],
+       "package": [
+        1.1682575927276257,
+        1.5249234989688887
+       ]
+      },
+      "CH-stretch": {
+       "here": [
+        1.3038321612563637,
+        1.864928489036552
+       ],
+       "package": [
+        1.3038319210008724,
+        1.8649285096214396
+       ]
+      },
+      "CH-oop": {
+       "here": [
+        0.7298667986289088,
+        1.2634768940456824
+       ],
+       "package": [
+        0.7298666447093856,
+        1.2634770333094216
+       ]
+      },
+      "other": {
+       "here": [
+        1.573155638292035,
+        1.9148295117582588
+       ],
+       "package": [
+        1.5731555544942493,
+        1.9148293825632559
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "data_root": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor",
+ "provenance": {
+  "timestamp_utc": "2026-12-09 13:06:29",
+  "host": "Asus18",
+  "python": "3.14.6",
+  "numpy": "2.5.1",
+  "command": "product_error_read.py --threads 2 --package ../aromir_v15_release_2026-12-06/product_error.json",
+  "commit": "f23ca6c7fdb2c8cd37ddaa4ac3ad8f204c44dee0",
+  "dirty": "yes"
+ },
+ "run": {
+  "started": "2026-12-09 14:04:18",
+  "ended": "2026-12-09 14:06:29",
+  "seconds": 130.9,
+  "peak_memory_gb": 0.41,
+  "threads": 2
+ }
+}

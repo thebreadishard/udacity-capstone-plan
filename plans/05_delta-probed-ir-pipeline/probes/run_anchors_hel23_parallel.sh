@@ -92,7 +92,8 @@ anchor_parallel() {   # name geom out workers threads mem_mb [extra e8 args]
       || { say "ANCHOR $name FAILED (energy-route check of the reference gradient; see $out/e8_fd.log)"; return 1; }
     say "ANCHOR $name: $(grep -o 'two-route check (energy route) PASSED[^;]*' "$out/e8_fd.log" | tail -1)"
   fi
-  rm -f "$out/hessian_ccsd_t.npz" "$out/hessian_ccsd_t_INVALID.npz" "$out/hessian_ccsd_t_IMAGINARY.npz"   # no stale verdict (review, 30 Sep)
+  rm -f "$out/hessian_ccsd_t.npz" "$out/hessian_ccsd_t_INVALID.npz" "$out/hessian_ccsd_t_IMAGINARY.npz" \
+        "$out/hessian_ccsd_t_REFUSED.npz"   # no stale verdict (review, 30 Sep; REFUSED: an open-shell anchor without its record, 1 Dec)
   local rc=0
   OMP_NUM_THREADS=16 "$PY" e8_cc_hessian_fd.py "$geom" "$out" --threads 16 --symmetry "$@" >> "$out/chain.log" 2>&1 || rc=$?
   finish "$name" "$out" "$rc"

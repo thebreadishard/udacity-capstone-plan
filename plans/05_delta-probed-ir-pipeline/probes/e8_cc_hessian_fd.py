@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ from typing import Any, TextIO
 import e8_hessian_checks as HC
 import e8_symmetry as SYM
 import numpy as np
+import open_shell_anchor_gate as GATE
+import open_shell_cc as OS
 from library_log import PYSCF_LOG_NAME, pyscf_mole
 from pyscf import cc, gto, lib, scf
 from pyscf.grad import ccsd_t as ccsd_t_grad
@@ -38,8 +41,15 @@ ENERGY_GRAD_LIMIT = 2e-5  # a.u.; |g0_k − (E(+h) − E(−h)) / 2h| over the d
 SCF_TOL = 1e-11
 CC_TOL = 1e-9
 CC_TOL_NORMT = 1e-7
-UHF_STABILITY_ROUNDS = 3
-S2_TOLERANCE = 0.05
+OPEN_SHELL_TOLERANCES = OS.Tolerances(scf=SCF_TOL, cc=CC_TOL, cc_normt=CC_TOL_NORMT, t_lambda=LAMBDA_TOL, stability_rounds=3)
+OPEN_SHELL_REFUSAL_EXIT = 7  # a point an anchor may not be built on (open_shell_cc.OpenShellRefusal)
+OPEN_SHELL_RECORD_EXIT = 8   # the Hessian is sound by its own checks, but its open-shell record could not be built or the rule refuses it
+DISPLACED_ENERGY_FILE = re.compile(r"ener_(\d{2,})_p\.npy")   # coordinate 100 and up has three digits (34 atoms without symmetry)
+OPEN_SHELL_POINTS_FILE = "open_shell_points.jsonl"   # one line per computed open-shell point: its label and diagnostics
+VALID_HESSIAN_FILE, REFUSED_HESSIAN_FILE = "hessian_ccsd_t.npz", "hessian_ccsd_t_REFUSED.npz"
+VALID_STATUS, REFUSED_STATUS = "VALID", "REFUSED"   # REFUSED: sound by the Hessian's own checks, without an acceptable open-shell record
+OPEN_SHELL_RECORD_FILE = "open_shell_record.json"    # the anchor's record for the read rule, written when the Hessian is assembled
+REFERENCE_POINT = GATE.REFERENCE_LABEL
 
 
 # ---- files
@@ -63,6 +73,7 @@ class RunLog:
     def __init__(self, out_dir: str):
         self.path = os.path.join(out_dir, "e8_fd.log")
         self.lib_path = os.path.join(out_dir, PYSCF_LOG_NAME)
+        self.points_path = os.path.join(out_dir, OPEN_SHELL_POINTS_FILE)
 
     def __enter__(self):
         self.fh = open(self.path, "a")          # closed by __exit__
@@ -72,6 +83,11 @@ class RunLog:
     def __exit__(self, *exc):
         self.lib.close()
         self.fh.close()
+
+    def point(self, label: str, record: dict) -> None:
+        """Append one open-shell point's diagnostics; a point computed again adds a line and the reader takes the last."""
+        with open(self.points_path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"point": label, **record}) + "\n")
 
     def __call__(self, s: str) -> None:
         line = f"[{time.strftime('%F %T')}] {s}"
@@ -90,8 +106,9 @@ def energy_route_gradient_check(out_dir, g0, step):
     g0 = np.asarray(g0, float).ravel()
     rows = {}
     for f in sorted(os.listdir(out_dir)):
-        if f.startswith("ener_") and f.endswith("_p.npy"):
-            k = int(f[5:7])
+        named = DISPLACED_ENERGY_FILE.fullmatch(f)
+        if named:
+            k = int(named.group(1))
             fm = os.path.join(out_dir, f"ener_{k:02d}_m.npy")
             if os.path.exists(fm):
                 fd = (float(np.load(os.path.join(out_dir, f))) - float(np.load(fm))) / (2 * step)
@@ -185,52 +202,35 @@ def _rhf_gradient(mol, s: CCSettings, log, check_fast: bool):
     return float(e_hf + e_corr + et), np.asarray(g), mu
 
 
-def _uhf_gradient(mol, s: CCSettings, log):
-    """UHF with up to three internal-stability rounds (a cation at a near-degenerate geometry may first land on a saddle, as the cation price probe
-    found), <S²> logged, UCCSD(T) and its analytic gradient (pyscf 2.14); the anchor set of 29 Sep 2026: benzene cation."""
-    from pyscf.cc import uccsd_t_lambda
-    from pyscf.grad import uccsd_t as uccsd_t_grad
-    install_uccsd_t_dvvvv_fix()   # pyscf#3305 / #3387, not in v2.14.0 (gate 1, 30 Sep 2026)
-    mf = scf.UHF(mol)
-    mf.conv_tol = SCF_TOL
-    e_hf = mf.kernel()
-    for _ in range(UHF_STABILITY_ROUNDS):
-        mo_i, _, stable_i, _ = mf.stability(return_status=True)
-        if stable_i:
-            break
-        e_hf = mf.kernel(dm0=mf.make_rdm1(mo_i, mf.mo_occ))
-    else:
-        log("WARNING: UHF still internally unstable after three rounds")
-    s2 = float(mf.spin_square()[0])
-    if abs(s2 - s.spin / 2 * (s.spin / 2 + 1)) > S2_TOLERANCE:
-        log(f"WARNING: UHF <S²> = {s2:.4f} (expected {s.spin / 2 * (s.spin / 2 + 1):.2f})")
-    mycc = cc.UCCSD(mf, frozen=s.frozen)
-    mycc.conv_tol = CC_TOL
-    mycc.conv_tol_normt = CC_TOL_NORMT
-    e_corr = mycc.kernel()[0]
-    if not mycc.converged:
-        log("WARNING: UCCSD not converged")
-    et = mycc.ccsd_t()
-    eris = mycc.ao2mo()
-    t0 = time.time()
-    conv, l1, l2 = uccsd_t_lambda.kernel(mycc, eris, mycc.t1, mycc.t2, tol=LAMBDA_TOL)   # explicit (T) lambda, as on the RHF path
-    if not conv:
-        log("WARNING: UCCSD(T) lambda not converged")
-    t1 = time.time()
-    g = uccsd_t_grad.Gradients(mycc).kernel(mycc.t1, mycc.t2, l1, l2, eris)
-    log(f"(T) lambda {t1 - t0:.0f} s, gradient {time.time() - t1:.0f} s (no dipole on the UHF path)")
-    return float(e_hf + e_corr + et), np.asarray(g), None
+def _uhf_gradient(mol, s: CCSettings, log, point: str):
+    """UHF-UCCSD(T) and its analytic gradient through `open_shell_cc` (1 Dec 2026): a UHF that is not stable, an amplitude, lambda or
+    orbital-response solve that stops short, or — on the reference — a spin contamination beyond the registered line stops the run
+    instead of leaving a warning in the log; a run's log keeps the point's diagnostics for the read rule (`open_shell_anchor_gate.py`)."""
+    try:
+        result = OS.uccsd_t_point(mol, s.frozen, OPEN_SHELL_TOLERANCES, is_reference=point == REFERENCE_POINT)
+    except OS.OpenShellRefusal as refusal:
+        log(f"OPEN-SHELL REFUSAL at point {point}: {refusal}")
+        raise SystemExit(OPEN_SHELL_REFUSAL_EXIT) from refusal
+    d = result.diagnostics
+    if isinstance(log, RunLog):     # the gate-1 tests pass a plain function: only a run keeps point records
+        log.point(point, d.as_record())
+    log(f"point {point}: UHF <S²> {d.s2:.4f}, lowest orbital-Hessian eigenvalue {d.orbital_hessian_lowest:+.2e}, orbital-response residual "
+        f"{d.cphf_residual:.1e}, {d.stability_rounds} stability re-starts; (T) lambda {d.seconds_lambda:.0f} s, gradient "
+        f"{d.seconds_gradient:.0f} s")
+    return result.energy, result.gradient, result.dipole
 
 
-def gradient(symbols, coords_bohr, s: CCSettings, log, check_fast: bool = False, lib_log: TextIO | None = None):
-    """CCSD(T) energy, gradient and (closed shell) relaxed dipole at one geometry: RHF-CCSD(T) for spin 0, UHF-UCCSD(T) otherwise. `check_fast`
-    runs the C kernels' two-route checks (the reference gradient); `lib_log` receives pyscf's own log (none when None)."""
+def gradient(symbols, coords_bohr, s: CCSettings, log, check_fast: bool = False, lib_log: TextIO | None = None,  # noqa: PLR0913  (below)
+             *, point: str = REFERENCE_POINT):
+    """CCSD(T) energy, gradient and relaxed dipole at one geometry: RHF-CCSD(T) for spin 0, UHF-UCCSD(T) otherwise. `check_fast`
+    runs the C kernels' two-route checks (the reference gradient); `lib_log` receives pyscf's own log (none when None); `point` names
+    the geometry in an open-shell run's point records — a seventh argument, because the first six are the gate-1 tests' signature."""
     build = dict(atom=[(sym.capitalize(), tuple(c)) for sym, c in zip(symbols, coords_bohr, strict=True)], unit="Bohr", basis=s.basis,
                  symmetry=False, max_memory=s.max_memory, charge=s.charge, spin=s.spin)
     mol = gto.M(verbose=0, **build) if lib_log is None else pyscf_mole(lib_log, **build)
     if s.spin == 0:
         return _rhf_gradient(mol, s, log, check_fast)
-    return _uhf_gradient(mol, s, log)
+    return _uhf_gradient(mol, s, log, point)
 
 
 def gradient_with_dipole(mol, mf, mycc, l1, l2, eris):
@@ -299,6 +299,7 @@ def frequencies(Hmw_projected):
 GATE1_STAMP = os.path.expanduser("~/.dpir_gate1.json")   # written by tests/test_acceptance_water.py when gate 1 passes (30 Sep 2026)
 _HERE = os.path.dirname(os.path.abspath(__file__))
 GATE1_FILES = (os.path.join(_HERE, "e8_cc_hessian_fd.py"), os.path.join(_HERE, "e8_hessian_checks.py"),
+               os.path.join(_HERE, "open_shell_cc.py"),     # not open_shell_anchor_gate.py: an amended line changes no gradient
                os.path.join(_HERE, "t_density_kernel", "t_density_fast.py"), os.path.join(_HERE, "t_density_kernel", "ccsd_t_rdm_kernel.so"),
                os.path.join(_HERE, "..", "tests", "test_acceptance_water.py"))
 
@@ -467,10 +468,24 @@ class Assembly:
     asym: float
 
 
+def require_same_job(job: Job, ref: np.lib.npyio.NpzFile) -> None:
+    """Refuse to go on from a stored reference of another job: a run folder resumed with another charge, spin or geometry would
+    difference one surface's displaced points against another's reference, and write a Hessian that states the wrong charge."""
+    stored = {key: ref[key] for key in ("charge", "spin", "coords_bohr") if key in ref.files}
+    differing = [key for key, asked in (("charge", job.a.charge), ("spin", job.a.spin)) if key in stored and int(stored[key]) != asked]
+    if "coords_bohr" in stored and (np.shape(stored["coords_bohr"]) != job.x0.shape
+                                    or not np.allclose(stored["coords_bohr"], job.x0, rtol=0.0, atol=1e-10)):
+        differing.append("coords_bohr")
+    if differing:
+        raise SystemExit(f"{job.ref_path} is the reference of another job ({', '.join(differing)} differ from this run's) — "
+                         "a run folder holds one molecule in one state")
+
+
 def reference(job: Job) -> Reference:
     """Read when the run folder has it, else computed and stored."""
     if os.path.exists(job.ref_path):
         with np.load(job.ref_path) as ref:
+            require_same_job(job, ref)
             checked = HC.inline_checked(ref)
             return Reference(float(ref["energy"]), ref["gradient"], checked)
     a = job.a
@@ -513,7 +528,7 @@ def displaced_pair(job: Job, k: int, e0: float) -> dict[str, np.ndarray]:
         x = job.x0.copy()
         x.flat[k] += s * a.step
         t0 = time.time()
-        e, gr, mu = gradient(job.symbols, x, job.s, job.log, lib_log=job.log.lib)
+        e, gr, mu = gradient(job.symbols, x, job.s, job.log, lib_log=job.log.lib, point=GATE.point_label(k, sign))
         save_atomic(p, lambda fh, gr=gr: np.save(fh, gr))
         gs[sign] = gr
         save_atomic(os.path.join(a.out, f"ener_{k:02d}_{sign}.npy"), lambda fh, e=e: np.save(fh, np.array(e)))
@@ -552,23 +567,59 @@ def assemble(job: Job, G: np.ndarray, ops, reps) -> Assembly:
     return Assembly(H, spread, spread)     # the symmetric run's consistency measure (24 Sep: the Hessian's log line needs it; it crashed a smoke once)
 
 
-def require_energy_route(job: Job, g0: np.ndarray) -> None:
-    """Decision 61 (6 Oct 2026): the energy route to the reference gradient runs in every assembling run — free, end to end."""
+def require_energy_route(job: Job, g0: np.ndarray) -> dict:
+    """Decision 61 (6 Oct 2026): the energy route to the reference gradient runs in every assembling run — free, end to end. Returns
+    the check's result when it passed."""
     er = energy_route_gradient_check(job.a.out, g0, job.a.step)
     job.log(f"energy route to the reference gradient: max |g0 − (E(+h) − E(−h))/2h| = {er['max_grad_diff']:.1e} a.u. over {er['n_coordinates']} "
             f"coordinates (limit {ENERGY_GRAD_LIMIT:.0e}) — {'PASSED' if er['passed'] else 'FAILED'}")
     if not er["passed"]:
         job.log("ENERGY ROUTE FAILED: the reference gradient disagrees with the displaced energies — no Hessian written")
         raise SystemExit(6)
+    return er
+
+
+def write_open_shell_record(job: Job, ks: list[int], route: dict, status: str) -> str | None:
+    """Write the open-shell anchor's record from this run folder and log the read rule's findings on it. Returns why the run may not
+    end as a success — the record could not be built, or the rule refuses the anchor — else None. The second route (S1) is not run
+    here, so the verdict of a sound run is INCOMPLETE, not ACCEPTED; that is no reason to stop."""
+    try:
+        record = GATE.record_from_run(job.a.spin, [GATE.pair_label(k) for k in ks], GATE.read_point_lines(Path(job.log.points_path)),
+                                      route, status)
+        findings = GATE.read(record)
+    except GATE.RecordError as problem:
+        return f"OPEN-SHELL RECORD NOT BUILT: {problem} — the read rule cannot judge this anchor"
+    write_json(os.path.join(job.a.out, OPEN_SHELL_RECORD_FILE), record)
+    job.log(GATE.report(OPEN_SHELL_RECORD_FILE, findings))
+    refused = [finding.rule for finding in findings if finding.verdict == GATE.REFUSE]
+    return f"OPEN-SHELL ANCHOR REFUSED by the read rule ({', '.join(refused)}): not an anchor" if refused else None
+
+
+def settle_anchor_name(job: Job, out_name: str, stop: str | None) -> str:
+    """Leave no Hessian under an anchor's name that is not one, and return the status its polar tensor is to state. Files are found
+    by name (the chains, the registry): a run without an acceptable record keeps its Hessian as the REFUSED file, and a sound run
+    removes a REFUSED file an earlier attempt left."""
+    refused = os.path.join(job.a.out, REFUSED_HESSIAN_FILE)
+    if stop is None:
+        if os.path.exists(refused):
+            os.remove(refused)
+            job.log(f"removed {REFUSED_HESSIAN_FILE} of an earlier attempt")
+        return VALID_STATUS
+    job.log(stop)
+    if out_name == VALID_HESSIAN_FILE:      # an INVALID or IMAGINARY Hessian already has its own name
+        os.replace(os.path.join(job.a.out, out_name), refused)
+        job.log(f"the Hessian is kept as {REFUSED_HESSIAN_FILE}")
+    return REFUSED_STATUS
 
 
 def write_hessian(job: Job, asm: Assembly, chk: dict, ref: Reference) -> str:
     a = job.a
-    out_name = {"VALID": "hessian_ccsd_t.npz", "INVALID": "hessian_ccsd_t_INVALID.npz", "IMAGINARY": "hessian_ccsd_t_IMAGINARY.npz"}[chk["status"]]
+    out_name = {"VALID": VALID_HESSIAN_FILE, "INVALID": "hessian_ccsd_t_INVALID.npz", "IMAGINARY": "hessian_ccsd_t_IMAGINARY.npz"}[chk["status"]]
     save_atomic(os.path.join(a.out, out_name), lambda fh: np.savez(
         fh, H_raw=asm.H, H_projected=chk["H_projected"], freq_cm=chk["freq_cm"], energy=ref.energy, gradient=ref.gradient, coords_bohr=job.x0,
         step=a.step, basis=a.basis, symmetry_reduced=bool(a.symmetry), symmetry_spread=(asm.spread if asm.spread is not None else -1.0),
-        frozen=job.s.frozen, status=chk["status"], vib_cm=chk["vib_cm"], trans_sum_rule=chk["trans_sum_rule"]))
+        frozen=job.s.frozen, status=chk["status"], vib_cm=chk["vib_cm"], trans_sum_rule=chk["trans_sum_rule"],
+        charge=a.charge, spin=a.spin))      # stated since 1 Dec 2026: the anchor registry checks its entry's charge against them
     job.log(f"Hessian written ({chk['status']}); FD asymmetry max {asm.asym:.2e} a.u.; vibrational frequencies (cm-1): "
             f"{np.round(chk['vib_cm'], 0).astype(int).tolist()}")
     job.log(f"two-route checks: translational sum rule {chk['trans_sum_rule']:.1e} E_h/bohr² (limit {HC.TRANS_SUM_LIMIT:.0e}); "
@@ -626,6 +677,10 @@ def run(a, log: RunLog) -> None:
     symbols, x0, masses = g["symbols"], np.array(g["coords_bohr"], float), np.array(g["masses_amu"])
     frozen, derived = resolve_frozen(a, symbols)
     job = Job(a, symbols, x0, masses, CCSettings(a.basis, frozen, a.charge, a.spin, a.max_memory, fast), log)
+    if a.spin and a.symmetry:
+        # the reconstruction imposes the point group on the Hessian; a UHF that breaks it — what the open-shell recipe guards
+        # against — makes equivalent displacements inequivalent, and only a run over all of them can show that
+        raise SystemExit("--symmetry with --spin > 0 is refused: an open-shell anchor is differenced over every coordinate")
     log(header(job, derived))
     if a.two_route_check == "energy":
         return energy_check(job)
@@ -644,13 +699,37 @@ def run(a, log: RunLog) -> None:
     if a.ks:
         log("partial run done; merge grad_*.npy files and rerun without --ks to assemble the Hessian")
         return None
-    asm = assemble(job, G, ops, reps)
-    require_energy_route(job, ref.gradient)
-    chk = HC.classify_hessian(asm.H, x0, masses, asm.asym, ediag)
-    out_name = write_hessian(job, asm, chk, ref)
-    write_apt(job, ks, ops, reps, chk["status"])
-    stop_on_status(job, chk, out_name)
+    finish(job, Displaced(ks, ops, reps, G, ediag), ref)
     return None
+
+
+@dataclass(frozen=True)
+class Displaced:
+    """What the displaced points gave: the coordinates, the symmetry used (None without), the differenced gradients and the
+    energy route to the Hessian's diagonal."""
+    ks: list
+    ops: list | None
+    reps: list | None
+    G: np.ndarray
+    ediag: dict
+
+
+def finish(job: Job, rows: Displaced, ref: Reference) -> None:
+    """Assemble, check and write the Hessian with its records; stop with the Hessian's own exit code first, then with an
+    open-shell record's."""
+    asm = assemble(job, rows.G, rows.ops, rows.reps)
+    route = require_energy_route(job, ref.gradient)
+    chk = HC.classify_hessian(asm.H, job.x0, job.masses, asm.asym, rows.ediag)
+    out_name = write_hessian(job, asm, chk, ref)
+    stop, apt_status = None, chk["status"]
+    if job.a.spin:
+        stop = write_open_shell_record(job, rows.ks, route, chk["status"])
+        named = settle_anchor_name(job, out_name, stop)
+        apt_status = named if chk["status"] == VALID_STATUS else chk["status"]
+    write_apt(job, rows.ks, rows.ops, rows.reps, apt_status)
+    stop_on_status(job, chk, out_name)
+    if stop:      # after the Hessian's own verdict has had its exit code
+        raise SystemExit(OPEN_SHELL_RECORD_EXIT)
 
 
 def main():

@@ -1,0 +1,13 @@
+{"name": "linear_reference_cross_check",
+ "purpose": "TASKS 349, the shared e0 function: module 05 (worktree CapstonePlan-wt-linref) and aromir (worktree ~/aromir-gate, branch linear-reference) give the same e0 for every linear bend and the same Wilson B, carried and canonical, under the molecule reference, on the 226 corpus molecules with a linear centre. Read-only, geometry only. In WSL with aromir's dev environment, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/linear_reference_2026-12-06",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/home/thebreadishard/aromir-gate/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; W=/mnt/c/Users/thebr/Documents/CapstonePlan-wt-linref/plans/05_delta-probed-ir-pipeline; cd \\$P/probes/results_m1/linear_reference_2026-12-06 && bash \\$P/probes/wsl_capped.sh 2000 -- /usr/bin/time -f '(CROSS) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python cross_check.py \\$W/modules/05_support_predictor/m05 \\$P/modules/05_support_predictor/corpus pin_trunk.json\"",
+ "sources": [{"local": "probes/results_m1/linear_reference_2026-12-06/cross_check.py"}, {"local": "probes/wsl_capped.sh"}],
+ "progress": {"regex": "^cross: [0-9]+ of [0-9]+ read", "max_gap_minutes": 10},
+ "marker_regex": "^cross done: |\\(CROSS\\) max RSS|Traceback|KILLED",
+ "end_regex": "^cross done: |Traceback",
+ "threads": 2,
+ "resumable": false,
+ "estimate": {"hours": 0.1, "basis": "226 molecules, three builds each; the pin passes took 0.4 s a molecule for more"},
+ "memory": {"peak_gb": 2.0, "basis": "a bound: probes/wsl_capped.sh stops it at 2000 MB; the scan of the same molecules peaked at 94 MB"}}

@@ -44,6 +44,9 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))       # probes/
+from anharmonic_step import registered_bars_of
+
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "anharmonic_step_2026-11-16" / "stored_field_demo" / "benzene"
 STEP_FRACTION = 0.3         # of the family's bar: two force fields of one molecule may move a step by this much
@@ -133,7 +136,7 @@ def checks(run_folder: Path, reference: Path = REFERENCE) -> dict[str, Any]:
     run, summary = sticks_of(run_folder)
     ref, ref_summary = sticks_of(reference)
     same_bands(run, ref)
-    near, kept = check_steps(run, ref, ref_summary["artefact"]["bars_cm"])
+    near, kept = check_steps(run, ref, registered_bars_of(ref_summary["artefact"]))   # noise, not amendment 2's printed bar
     out = {"run": str(run_folder), "reference": str(reference), "status": summary["status"], "reason": summary.get("reason"),
            "1_steps_within_tolerance": near, "2_no_band_lost": kept, "3_degenerate_pairs_equal": check_pairs(run),
            "4_time_and_memory_recorded": check_cost(summary)}

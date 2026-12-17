@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import Any, TextIO
 
 HEARTBEAT_LEVEL = 5          # pyscf.lib.logger.DEBUG
+MAX_LEVEL = 9                # pyscf.lib.logger's highest level
 PYSCF_LOG_NAME = "pyscf.log"  # the library log's file name, next to the outputs of the step that writes it
 FORBIDDEN_BUILD_KEYS = ("output", "verbose", "stdout")
 
@@ -34,8 +35,8 @@ def pyscf_mole(stream: TextIO, level: int = HEARTBEAT_LEVEL, **build: Any) -> An
     clash = [k for k in FORBIDDEN_BUILD_KEYS if k in build]
     if clash:
         raise ValueError(f"pyscf_mole sets the log itself; do not pass {', '.join(clash)}")
-    if not 0 <= level <= 9:
-        raise ValueError(f"pyscf verbose level {level} outside 0–9")
+    if not 0 <= level <= MAX_LEVEL:
+        raise ValueError(f"pyscf verbose level {level} outside 0–{MAX_LEVEL}")
     from pyscf import gto
     mol = gto.Mole()
     mol.stdout = stream

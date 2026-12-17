@@ -1,0 +1,23 @@
+{
+ "name": "anc2_ano_smoke_thiazole",
+ "purpose": "TASKS 336: a real-path smoke before the night's unattended ano-pVQZ lane (the independent review of the lane change, 28 Nov: nothing before the lane's wait proves that psi4 finds the basis and that the fitting sets work on sulfur): one DF-MP2 Hessian row of thiazole (C3H3NS, 369 functions; the smallest sulfur ring) at ano-pVQZ with cc-pVQZ fitting sets, by the lane's own call (`rows --geometry … --basis ano-pvqz --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri`) under the cap, with PSIPATH=/root/ano_basis/psi (the basis file of 27 Nov, sha256 40be76c1…, H C N O S; psi4 1.11 builds 369 / 395 / 450 functions from it on thiazole, furan and pyrazine: basis_count_check.py PASS at 12:0x). Four threads and 6 GB under an 8 GB cap, beside the CC wave and the MP2 lane (26 GB free at launch). Into /root/anor/smoke, not the lane's rows folder. Upstream calls: psi4 tests/dfmp2-grad1 and dfmp2-grad5, tests/psithon2 (PSIPATH); the fitting sets against cc-pV5Z ones were checked on naphthalene (step 0 of TASKS 320: largest move +0.10 cm-1, line 1.0) — not yet on a sulfur molecule, which stays owed.",
+ "host": "anc2",
+ "workdir": "/root/anor",
+ "command": "mkdir -p /root/anor/smoke && export PSIPATH=/root/ano_basis/psi PSI_SCRATCH=/root/psi4_scratch CAP_SCOPE=system OMP_NUM_THREADS=4 && bash probes/wsl_capped.sh 8192 -- /root/miniforge3/envs/qc/bin/python probes/dfmp2_rows.py rows --geometry /root/dft2/molecules/M_1bfde91cd4/geometry.json --basis ano-pvqz --df-basis-scf cc-pvqz-jkfit --df-basis-mp2 cc-pvqz-ri --only-row 0 --out /root/anor/smoke/thiazole_anopvqz_row0.npz --threads 4 --memory-gb 6 && echo '=== ANO SMOKE thiazole row done'",
+ "sources": [
+  {"local": "probes/dfmp2_rows.py", "remote": "/root/anor/probes/dfmp2_rows.py"},
+  {"local": "probes/wsl_capped.sh", "remote": "/root/anor/probes/wsl_capped.sh"}
+ ],
+ "progress": {
+  "regex": "^\\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\\] |^=== ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "smoke/*.psi4.log"
+ },
+ "marker_regex": "Traceback|KILLED|refus",
+ "end_regex": "^=== ANO SMOKE thiazole row done",
+ "threads": 4,
+ "estimate": {
+  "hours": 1,
+  "basis": "scaled, not measured: pyridine's ano-pVQZ row (480 functions) took 27.7 min with 8 threads on an idle machine; thiazole has 369, here with 4 threads on a machine whose 16 cores carry a CC wave and an MP2 lane"
+ }
+}
