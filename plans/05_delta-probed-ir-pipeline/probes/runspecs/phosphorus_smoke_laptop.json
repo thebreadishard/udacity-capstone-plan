@@ -1,0 +1,37 @@
+{
+ "name": "phosphorus_smoke_laptop",
+ "purpose": "TASKS 342 (the user, 29 Nov 2026, on the night's work: 'Doe maar 2, 3 en 4' — 2 is one phosphorus molecule as a trial before any larger DFT batch): phosphinine and phenylphosphine, the first phosphorus molecules of ours, through the corpus's own DFT step — B3LYP/6-31G* optimisation (psi4_worker.py) and the analytic B3LYP and wB97X Hessians with dipole derivatives (analytic_hessians.py) — by the batch runner the servers use (labels_batch_ccx53.sh), one lane of 4 threads under its 8,192 MB cap. Jobs built by probes/list_new_molecules_jobs.py --only. The laptop's psi4 is 1.10.2 (WSL env vpt2; the servers run 1.11) and its pyscf 2.15.0 (qc215; the servers 2.15.1): a smoke of the route for phosphorus, not rows for the corpus.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/phosphorus_smoke_2026-11-29",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -lc \"cd /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline && CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/vpt2/bin/python QC05=/home/thebreadishard/qc215/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=4 CAP_MB=8192 LABEL_ARGS='--max-memory 6000' bash probes/labels_batch_ccx53.sh /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/phosphorus_smoke_2026-11-29/laptop PS /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/phosphorus_smoke_2026-11-29/laptop/ids.txt '^#'\"",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(PS\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "phosphorus_smoke_2026-11-29/laptop/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(PS\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(PS\\) all done",
+ "threads": 4,
+ "estimate": {
+  "hours": 2.0,
+  "basis": "measured on a server at 4 threads: 1,461-2,931 s of labels at 11 atoms, 4,858-9,379 s at 17; here 11 and 14 atoms, with phosphorus's larger core and basis not in the figure"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: the batch runner puts each molecule in a memory cgroup of 8,192 MB (CAP_MB); measured peaks of this step are 1.7-2.1 GB at 11-12 atoms and 2.9-3.8 GB at 16-18"
+ }
+}

@@ -38,6 +38,10 @@ writing before the assertions pass — that emptied a probe script on 14 Septemb
 - Compile-check and dry-run every script a queued job will run. Smoke-test on water before the real run.
 - Since 15 October 2026 every run is launched through `tools/runspec.py launch probes/runspecs/<name>.json`: the spec names the log lines
   that prove progress and how long they may stay away, whatever the run's expected length (the #2702 repro ran 37 h without one).
+- Since 10 December 2026 (TASKS 387; v1.6 trained 23 h on inputs that moved with the atom listing) launch refuses a chain whose training recipe builds other
+  network inputs for another writing of a molecule (`probes/input_invariance.py`: rotated, mirrored, relisted, ties swapped; a symmetry image
+  passes). Resume does not ask: a run judged at its launch is not stranded. CI and pre-commit hold every chain that declares an order-invariant
+  angle choice to the same check.
 - Since 19 October 2026 (the user: we want to see whether something is stuck, without hours of uncertainty): a library's own log is
   on (pyscf through `probes/library_log.py`, level 5, into a `pyscf.log` beside the outputs); every own log line is flushed and every
   run's Python is unbuffered (runspec sets PYTHONUNBUFFERED); a laptop run states its peak memory, and launch and resume refuse it past
@@ -66,6 +70,11 @@ before the commit — ruff's project set is the floor, not the bar:
 - **Comments** say why, not what; a date or incident only where it explains a guard. History belongs in git and the ledger.
 - **Tests**: a test for every switch; a refactor of code a run uses starts with a regression test that pins the current output, on a
   branch in its own worktree (the laptop's queued chains run from this checkout).
+- **Worktree data**: from plans/05_delta-probed-ir-pipeline, `python tools/worktree_data.py link <worktree>` gives a worktree the main
+  checkout's git-ignored data by hard links (since 19 November 2026; same drive; `status` counts the shared files per folder,
+  `unlink` removes exactly those links). A linked file *is* the main checkout's file, so a write onto its name changes the original;
+  only a temp file moved over the name (`os.replace`) breaks the link. A test writes its output to tmp_path, never into a default
+  folder; a folder that tests do write into goes into the tool's `EXCLUDED_DIRS` (now module 08's whole folder).
 - Check (since 27 October 2026, the user: one config, the touched lines): `tools/ruff_gate.py` applies pyproject.toml's ruff set to every
   line written or changed, and to the whole function around such a line for the function-size rules; a new file is checked whole. It runs
   by itself after every Edit/Write (the hook acts), in pre-commit on the staged lines and in CI on the pushed commits; by hand
@@ -77,6 +86,11 @@ before the commit — ruff's project set is the floor, not the bar:
 ## Committing
 Never `git add -A`: the run directories are written live and `results_vpt2/benzene_vpt2_psi4.out` is
 75 MB of psi4 scratch. Name the paths. Compile-check first.
+
+Since 14 December 2026 (the user, after a contact address had been published in eight scripts and four patch files): the
+repository is public and **no e-mail address goes into a tracked file** — a client is named without a contact, a commit takes
+git's configured identity. `tools/email_gate.py` refuses an address on an added line and in a commit message, in pre-commit and in CI on
+every commit of a push (`.github/workflows/email-gate.yml`); an exception is a reviewed change of the gate's own lists.
 
 Since 14 November 2026 (the user, after an independent review of that day's reads found six real things, two of them records
 already wrong on disk; narrowed on 16 November to code and tests): **code and tests are reviewed by an independent reviewer

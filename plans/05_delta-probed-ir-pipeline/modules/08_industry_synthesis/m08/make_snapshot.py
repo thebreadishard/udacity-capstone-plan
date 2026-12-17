@@ -4,8 +4,10 @@ Module 08 reads the other modules' folders, the website export and the plan's ev
 them, so it carries `snapshot/` with the same paths under it and `m08/paths.resolve` reads from there (see that module).
 
 What goes in is not a list somebody keeps up to date: the builder runs the scenarios with Python's own audit hook watching every
-file opened for reading, and copies exactly those that lie under the plan or the repository. A file the scenarios never open is a
+file opened for reading, and copies exactly those that lie under the plan or the repository. The one read the notebook makes that no
+scenario makes, the stored pipeline run (`m08/stored_run.py`), is made under the same hook. A file the scenarios never open is a
 file the submitted module does not need; a file they open is in the snapshot by construction, so the two cannot drift apart.
+The code the scenarios import from module 05, probes/ and src/ is recorded from the interpreter's list of loaded modules.
 
     python -m m08.make_snapshot --dry-run     # what would be copied, with its size
     python -m m08.make_snapshot               # copy, and write snapshot/MANIFEST.json
@@ -26,7 +28,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import paths
+from . import paths, stored_run
 
 MODULE = paths.MODULE
 OWN_FOLDERS = ("modules/08_industry_synthesis",)     # the module's own files travel with the repository, not in the snapshot
@@ -62,6 +64,19 @@ class Recorder:
             return
 
 
+def note_imported_code(recorder: Recorder) -> None:
+    """Record the source file of every module this process has imported from the plan.
+
+    The audit hook does not see them all: an import that finds a cached .pyc opens that and never the source, and the recorder
+    skips .pyc files. The submitted module imports the same code from snapshot/ (m08/pipeline.py's CODE_FOLDERS), so every one of
+    these files has to be there.
+    """
+    for module in list(sys.modules.values()):
+        source = getattr(module, "__file__", None)     # built-in and namespace modules have no file
+        if source and source.endswith(".py"):
+            recorder.note(Path(source).resolve())
+
+
 def run_scenarios(recorder: Recorder, out: Path | None = None) -> int:
     """Run module 08's scenarios in this process with the recorder watching; returns their exit code.
 
@@ -70,7 +85,10 @@ def run_scenarios(recorder: Recorder, out: Path | None = None) -> int:
     import run_scenarios as scenarios  # imported here, after the path is set, so the hook sees everything it opens
 
     sys.addaudithook(recorder.hook)
-    return scenarios.main(["--no-candidate"] + (["--out", str(out)] if out is not None else []))
+    code = scenarios.main(["--no-candidate"] + (["--out", str(out)] if out is not None else []))
+    stored_run.certificate()      # the notebook's pipeline section reads it and no scenario does: opened here, it enters the snapshot
+    note_imported_code(recorder)
+    return code
 
 
 def copy_into(snapshot: Path, recorder: Recorder) -> list[dict]:

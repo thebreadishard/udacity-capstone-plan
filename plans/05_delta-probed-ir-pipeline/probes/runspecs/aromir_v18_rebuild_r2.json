@@ -1,0 +1,53 @@
+{
+ "name": "aromir_v18_rebuild_r2",
+ "purpose": "TASKS 380, 17 Dec 2026: v1.8's aromir folders rebuilt from scratch at branch v18-catch-up's final commit 9f82461 (after the reviews of parts A, B and C), as aromir_v18_rebuild did at 64f4366: the same conversion, errors, checks and binding; invariance.json is measured again on a folder named v1.8 so that its source names the commit that ships it. The seeds' tensors and every error must come out as before. No quantum chemistry. In WSL with ~/aromir-v18 on PYTHONPATH, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1; cd /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/aromir_v18_release_2026-12-17 && echo '=== (REBUILD18B) start' && bash ../../wsl_capped.sh 1536 -- /usr/bin/time -f '(REBUILD18B) max RSS %M kB, wall %e s' bash rebuild.sh /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline /home/thebreadishard/aromir-v18; echo '=== (REBUILD18B) done'\"",
+ "sources": [
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/rebuild.sh"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/evaluate.sh"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/make_folders.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/bind_records.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/make_evaluation_record.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/product_error.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/check_canonical.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/check_aromir_path.py"
+  }
+ ],
+ "progress": {
+  "regex": "\\(REBUILD18B\\)|wrote|bound|-> holdouts|largest difference|start|end|aromir from|SMILES",
+  "max_gap_minutes": 20,
+  "heartbeat_glob": "aromir_v18_release_2026-12-17/*"
+ },
+ "marker_regex": "^=== \\(REBUILD18B\\) |^KILLED|\\(REBUILD18B\\)|Traceback|Error|STOP",
+ "end_regex": "^=== \\(REBUILD18B\\) done",
+ "threads": 2,
+ "estimate": {
+  "hours": 0.1,
+  "basis": "aromir_v18_rebuild took 88 s"
+ },
+ "memory": {
+  "peak_gb": 1.5,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 1536 MB; v1.5's evaluation peaked at 0.51 GB"
+ },
+ "resumable": false
+}

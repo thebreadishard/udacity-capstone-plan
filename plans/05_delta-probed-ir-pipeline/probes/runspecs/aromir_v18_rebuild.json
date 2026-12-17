@@ -1,0 +1,53 @@
+{
+ "name": "aromir_v18_rebuild",
+ "purpose": "TASKS 380, 17 Dec 2026: v1.8 into aromir. The folders converted from v1.8's checkpoints (measurement n1196, release n1253; their recipes read symmetrized molecules on the spatial angle choice), the errors measured with `aromir evaluate` (evaluate.sh) and checked against aromir's product_error.py, invariance.json measured on the folder by aromir's scripts/measure_invariance.py at the branch's clean commit, release.json bound in record format 2. No quantum chemistry. In WSL with aromir's worktree ~/aromir-v18 (branch v18-catch-up) on PYTHONPATH, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1; cd /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/aromir_v18_release_2026-12-17 && echo '=== (REBUILD18) start' && bash ../../wsl_capped.sh 1536 -- /usr/bin/time -f '(REBUILD18) max RSS %M kB, wall %e s' bash rebuild.sh /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline /home/thebreadishard/aromir-v18; echo '=== (REBUILD18) done'\"",
+ "sources": [
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/rebuild.sh"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/evaluate.sh"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/make_folders.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/bind_records.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/make_evaluation_record.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/product_error.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/check_canonical.py"
+  },
+  {
+   "local": "probes/results_m1/aromir_v18_release_2026-12-17/check_aromir_path.py"
+  }
+ ],
+ "progress": {
+  "regex": "\\(REBUILD18\\)|wrote|bound|-> holdouts|largest difference|start|end|aromir from|SMILES",
+  "max_gap_minutes": 20,
+  "heartbeat_glob": "aromir_v18_release_2026-12-17/*"
+ },
+ "marker_regex": "^=== \\(REBUILD18\\) |^KILLED|\\(REBUILD18\\)|Traceback|Error|STOP",
+ "end_regex": "^=== \\(REBUILD18\\) done",
+ "threads": 2,
+ "estimate": {
+  "hours": 0.1,
+  "basis": "v1.5's same rebuild took 85 s on 6 Dec 2026 (aromir_v15_rebuild.log); v1.8 adds each molecule's symmetrization, a fraction of a second"
+ },
+ "memory": {
+  "peak_gb": 1.5,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 1536 MB; v1.5's evaluation peaked at 0.51 GB"
+ },
+ "resumable": false
+}

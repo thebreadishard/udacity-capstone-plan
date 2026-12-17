@@ -1,0 +1,23 @@
+{
+ "name": "anc2_ano_rings",
+ "purpose": "TASKS 336 and 320 (the user, 28 Nov 2026: 'gebruik je gezonde verstand en zet tijdens mijn slaap op een stille server wat er op dit moment het beste op kan'): the DF-MP2 Hessian rows of the measured single rings at ano-pVQZ with cc-pVQZ fitting sets — the upper end of the ano-pVQZ basis step (TASKS 320; pyridine ACCEPTED on 28 Nov, indole running), which with the rings' cc-pVDZ rows (anc2_mp2_rings) and CCSD(T)/cc-pVDZ Hessians (anc2_wave_rings) gives each ring the best reference we can build. Queued so that anc2 is not idle when its CC wave ends in the night, also with the laptop off: the lane waits for the wave's end line '=== (AS3W) wave done' in /root/dpir/anc2_wave_rings.log and stops by name if the wave dies without it. Then one row file per ring, sixteen threads and 20 GB under a 28 GB cap on the 30 GB machine (naphthalene's 790 functions peaked at 20.7 GB; these rings have 335 to 450). Order of /root/anor/list.txt (probes/results_m1/measured_rings_cc_2026-11-28/anc2/list_ano.txt, sha256 cf7ea371…): the test side's five-membered rings first, then its azines, the choose side, the tetrazoles last. Lane and deploy at commit d1ecf56d (dfmp2_lane.sh with LANE_BASES, FIT_SCF, FIT_MP2; reviewed), check W passed at the deploy (4.9e-9 / 4.9e-8 Eh/bohr, line 1e-6), basis file sha256 40be76c1… with psi4's function counts checked on three rings, and the real call smoked on thiazole (run anc2_ano_smoke_thiazole). Upstream calls: psi4 tests/dfmp2-grad1 and dfmp2-grad5, tests/psithon2 (PSIPATH). Owed, not shown: the fitting sets against cc-pV5Z ones on a sulfur ring (on naphthalene: +0.10 cm-1, line 1.0). The whole list is about three to four days of rows; the lane keeps every finished row, so stopping it loses the row in progress only — the user decides in the morning how far it runs.",
+ "host": "anc2",
+ "workdir": "/root/anor",
+ "command": "PSIPATH=/root/ano_basis/psi LANE_BASES=ano-pvqz FIT_SCF=cc-pvqz-jkfit FIT_MP2=cc-pvqz-ri THREADS=16 MEMORY_GB=20 CAP_MB=28000 WAIT_PGREP='[a]nchor_wave_progress.sh /root/dpir/wave_rings.txt' bash probes/dfmp2_lane.sh /root/anor ANO /root/dpir/anc2_wave_rings.log '=== \\(AS3W\\) wave done'",
+ "sources": [
+  {"local": "probes/dfmp2_lane.sh", "remote": "/root/anor/probes/dfmp2_lane.sh"},
+  {"local": "probes/dfmp2_rows.py", "remote": "/root/anor/probes/dfmp2_rows.py"}
+ ],
+ "progress": {
+  "regex": "^(=== \\(ANO\\) waiting|  [A-Za-z0-9_]+ (anopvqz|SKIPPED) )",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(ANO\\) (armed|start|STOPPED|all done)",
+ "end_regex": "^=== \\(ANO\\) all done",
+ "dry_run_args": "--dry-run",
+ "threads": 16,
+ "estimate": {
+  "hours": 90,
+  "basis": "scaled, not measured: pyridine's ano-pVQZ row took 27.7 min at 480 functions with 8 threads; these rings have 335 to 450 functions and 21 to 30 rows before symmetry, sixteen threads here — roughly 4 to 8 h per ring, fourteen rings. The smoke row's time on thiazole corrects it."
+ }
+}

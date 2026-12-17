@@ -23,7 +23,15 @@ import e7_t2_posthoc as PH  # noqa: E402
 import e7_t2_sqm as T2  # noqa: E402
 import model_registry as MR  # noqa: E402
 from rungC_equivariant import load_molecule  # noqa: E402
-from rungC_train import console_utf8_safe, load_corpus, load_hybrid_model, molecule_tensors, predictor, tensor_config  # noqa: E402
+from rungC_train import (  # noqa: E402
+    console_utf8_safe,
+    load_corpus,
+    load_hybrid_model,
+    molecule_tensors,
+    predictor,
+    shared_primitives,
+    tensor_config,
+)
 
 GROUPS = ("ring-ip", "CH-stretch", "CH-oop", "other-low", "other-mid")
 
@@ -86,11 +94,13 @@ def main() -> int:
     torch.set_num_threads(a.threads)
     molecules = Path(a.molecules)
     MR.require_measurement([Path(mp) for mp in a.models], "its error on hold-out (a)")    # decision 66, before the corpus is loaded
-    mols, test_a, _, _, _, substituted = load_corpus(a.molecules, True, log=lambda *_: None)
-    rows = [baseline_row(i, mols[i], molecules / i, a.low) for i in test_a]
     for mp in a.models:
         MR.require_carried(Path(mp), allow=True)
-        model, ck = load_hybrid_model(Path(mp))
+    loaded = [load_hybrid_model(Path(mp)) for mp in a.models]
+    mols, test_a, _, _, _, substituted = load_corpus(a.molecules, True, log=lambda *_: None,
+                                                     settings=shared_primitives([ck for _model, ck in loaded]))
+    rows = [baseline_row(i, mols[i], molecules / i, a.low) for i in test_a]
+    for model, ck in loaded:
         cfg = tensor_config(ck)
         tensors = {i: molecule_tensors(i, load_molecule(molecules / i, use_analytic=True), mols[i], molecules / i, cfg,
                                        Path(a.out_prefix).parent / "ls_targets") for i in test_a}

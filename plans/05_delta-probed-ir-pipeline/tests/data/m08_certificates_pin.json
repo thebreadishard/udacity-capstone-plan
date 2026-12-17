@@ -94,9 +94,9 @@
    {
     "eur_ex_vat": null,
     "hours": null,
-    "machine": "CCX53",
-    "source": "probes/results_m1/e8_benzene_ccpvdz/E8_locality_benzene.md; the run's hours are not in a cost record yet — shown as not priced, not as €0",
-    "step": "anchor: E8 CCSD(T)/cc-pVDZ Hessian (72 gradients, rented machine, 24 Sep 2026)"
+    "machine": null,
+    "source": "modules/05_support_predictor/out/ANCHORS_STATUS.json → probes/results_m1/e8_benzene_ccpvtz_oop_2026-10-03/hessian_ccsd_t.npz; the registry carries no hours for this run and the price table holds no reading of its logs — shown as not priced, not as €0",
+    "step": "anchor in force: CCSD(T)/cc-pVTZ (full, registered 2026-10-06)"
    }
   ],
   "kind": "certificate",
@@ -135,7 +135,7 @@
   },
   "per_band_budget": {
    "CC-stretch (6.2 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 3,
     "omega_range": [
@@ -146,7 +146,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx"
    },
    "CC-stretch/CH-ip (7.7 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 2,
     "omega_range": [
@@ -157,7 +157,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx"
    },
    "CH-ip-bend (8.6 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 3,
     "omega_range": [
@@ -168,7 +168,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx"
    },
    "CH-oop (10.5-15 um; benzene nu11 at 673 included)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 4,
     "omega_range": [
@@ -179,7 +179,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx"
    },
    "CH-stretch": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 5,
     "omega_range": [
@@ -190,7 +190,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx, C71432_quantir_res0.125_boxcar.jdx"
    },
    "above 3200": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 1,
     "omega_range": [
@@ -201,7 +201,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx"
    },
    "low / skeletal": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 4,
     "omega_range": [
@@ -212,7 +212,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx"
    },
    "overtone / combination region": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 1,
     "omega_range": [
@@ -223,7 +223,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, benzene, record(s) C71432_0.jdx, C71432_1.jdx"
    },
    "ring / CH-ip (9-10.5 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 7,
     "omega_range": [
@@ -261,43 +261,42 @@
    "family_rule": "modules/03_lab_scoreboard/build_lab_tables.py FAMILY_RULE (12 Sep 2026)",
    "licence": {
     "caveats": [
-     "CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it)",
-     "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it)"
+     "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it)"
     ],
     "errors": {
      "CH-oop": {
-      "a": 1.86,
-      "b": 1.26
+      "a": 1.21,
+      "b": 0.85
      },
      "CH-stretch": {
-      "a": 0.8,
-      "b": 1.67
+      "a": 0.85,
+      "b": 1.66
      },
      "other": {
-      "a": 2.38,
-      "b": 2.1
+      "a": 2.35,
+      "b": 1.85
      },
      "ring-ip": {
-      "a": 1.17,
-      "b": 1.22
+      "a": 0.76,
+      "b": 0.91
      }
     },
     "first_order_errors": {
      "CH-oop": {
-      "a": 2.22,
-      "b": 1.72
+      "a": 1.48,
+      "b": 1.03
      },
      "CH-stretch": {
-      "a": 1.15,
-      "b": 2.02
+      "a": 0.99,
+      "b": 2.01
      },
      "other": {
-      "a": 2.91,
-      "b": 3.68
+      "a": 3.71,
+      "b": 2.86
      },
      "ring-ip": {
-      "a": 1.55,
-      "b": 1.64
+      "a": 1.08,
+      "b": 1.3
      }
     },
     "licensed_families": [
@@ -310,17 +309,16 @@
     "quantity_name": "error of the corrected band positions of the seed-mean correction",
     "rule_source": "README.md, decision 65 as amended on 16 Nov 2026",
     "sources": [
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_product_error.json"
+     "E7_rungC_v18_c07_eval_v18_seed0.json",
+     "E7_rungC_v18_c07_eval_v18_seed1.json",
+     "E7_rungC_v18_c07_eval_v18_seed2.json",
+     "E7_rungC_v18_c07_a8read_seed0.json",
+     "E7_rungC_v18_c07_a8read_seed1.json",
+     "E7_rungC_v18_c07_a8read_seed2.json",
+     "E7_rungC_v18_c07_product_error.json"
     ]
    },
    "pre_registrations": [
-    "GoalGathering/notes/PreRegistration_2026-09-25_Proof_of_Learning_Layer_B.md",
     "modules/08_industry_synthesis/PRE_REGISTRATION.md"
    ],
    "release": [
@@ -384,56 +382,56 @@
       "product": {
        "CH-oop": {
         "interval": [
-         0.93,
-         3.2
+         0.79,
+         1.66
         ],
-        "interval_crosses_line": true,
+        "interval_crosses_line": false,
         "n_modes": 46,
         "n_molecules": 8,
         "n_molecules_with_modes": 5,
-        "rms": 1.86,
-        "share_below_line": 0.96,
+        "rms": 1.21,
+        "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "CH-stretch": {
         "interval": [
-         0.44,
-         1.2
+         0.35,
+         1.36
         ],
         "interval_crosses_line": false,
         "n_modes": 73,
         "n_molecules": 8,
         "n_molecules_with_modes": 8,
-        "rms": 0.8,
+        "rms": 0.85,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "other": {
         "interval": [
-         1.45,
-         3.19
+         1.21,
+         3.46
         ],
         "interval_crosses_line": true,
         "n_modes": 156,
         "n_molecules": 8,
         "n_molecules_with_modes": 8,
-        "rms": 2.38,
-        "share_below_line": 0.93,
+        "rms": 2.35,
+        "share_below_line": 0.87,
         "target": 3.0,
         "within_target": true
        },
        "ring-ip": {
         "interval": [
-         0.9,
-         1.41
+         0.54,
+         1.0
         ],
         "interval_crosses_line": false,
         "n_modes": 199,
         "n_molecules": 8,
         "n_molecules_with_modes": 8,
-        "rms": 1.17,
+        "rms": 0.76,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
@@ -441,51 +439,51 @@
       },
       "readouts": {
        "CH-oop": {
-        "mean": 2.22,
+        "mean": 1.48,
         "seeds": [
-         2.22,
-         2.1,
-         2.35
+         1.21,
+         1.71,
+         1.53
         ],
         "target": 3.0,
         "within_target": true
        },
        "CH-stretch": {
-        "mean": 1.15,
+        "mean": 0.99,
         "seeds": [
-         1.34,
-         1.19,
-         0.92
+         1.43,
+         1.0,
+         0.54
         ],
         "target": 3.0,
         "within_target": true
        },
        "coupling_ratio": {
-        "mean": 0.147,
+        "mean": 0.095,
         "seeds": [
-         0.15,
-         0.147,
-         0.143
+         0.095,
+         0.101,
+         0.09
         ],
         "target": 0.25,
         "within_target": true
        },
        "other": {
-        "mean": 2.91,
+        "mean": 3.71,
         "seeds": [
-         2.79,
-         3.1,
-         2.84
+         4.07,
+         2.45,
+         4.61
         ],
         "target": 3.0,
-        "within_target": true
+        "within_target": false
        },
        "ring-ip": {
-        "mean": 1.55,
+        "mean": 1.08,
         "seeds": [
-         1.77,
-         1.52,
-         1.37
+         0.89,
+         1.17,
+         1.17
         ],
         "target": 3.0,
         "within_target": true
@@ -493,12 +491,12 @@
       },
       "shape": {
        "cheap": {
-        "intensity_error": 0.227,
+        "intensity_error": 0.226,
         "spectrum_overlap": 0.277
        },
        "corrected": {
-        "intensity_error": 0.109,
-        "spectrum_overlap": 0.977
+        "intensity_error": 0.078,
+        "spectrum_overlap": 0.981
        },
        "n_molecules": 8
       }
@@ -509,14 +507,14 @@
       "product": {
        "CH-oop": {
         "interval": [
-         0.98,
-         1.59
+         0.7,
+         1.02
         ],
         "interval_crosses_line": false,
         "n_modes": 84,
         "n_molecules": 40,
         "n_molecules_with_modes": 8,
-        "rms": 1.26,
+        "rms": 0.85,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
@@ -524,41 +522,41 @@
        "CH-stretch": {
         "interval": [
          1.37,
-         1.95
+         1.94
         ],
         "interval_crosses_line": false,
         "n_modes": 410,
         "n_molecules": 40,
         "n_molecules_with_modes": 40,
-        "rms": 1.67,
+        "rms": 1.66,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "other": {
         "interval": [
-         1.88,
-         2.34
+         1.61,
+         2.09
         ],
         "interval_crosses_line": false,
         "n_modes": 1258,
         "n_molecules": 40,
         "n_molecules_with_modes": 40,
-        "rms": 2.1,
+        "rms": 1.85,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "ring-ip": {
         "interval": [
-         1.09,
-         1.34
+         0.8,
+         1.01
         ],
         "interval_crosses_line": false,
         "n_modes": 1194,
         "n_molecules": 40,
         "n_molecules_with_modes": 40,
-        "rms": 1.22,
+        "rms": 0.91,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
@@ -566,51 +564,51 @@
       },
       "readouts": {
        "CH-oop": {
-        "mean": 1.72,
+        "mean": 1.03,
         "seeds": [
-         1.8,
-         1.96,
-         1.41
+         1.1,
+         1.02,
+         0.99
         ],
         "target": 3.0,
         "within_target": true
        },
        "CH-stretch": {
-        "mean": 2.02,
+        "mean": 2.01,
         "seeds": [
-         2.32,
-         2.2,
+         2.52,
+         1.94,
          1.55
         ],
         "target": 3.0,
         "within_target": true
        },
        "coupling_ratio": {
-        "mean": 0.17,
+        "mean": 0.141,
         "seeds": [
-         0.168,
-         0.164,
-         0.177
+         0.14,
+         0.151,
+         0.132
         ],
         "target": 0.25,
         "within_target": true
        },
        "other": {
-        "mean": 3.68,
+        "mean": 2.86,
         "seeds": [
-         3.2,
-         4.15,
-         3.7
+         2.8,
+         2.51,
+         3.27
         ],
         "target": 3.0,
-        "within_target": false
+        "within_target": true
        },
        "ring-ip": {
-        "mean": 1.64,
+        "mean": 1.3,
         "seeds": [
-         1.53,
-         1.49,
-         1.89
+         1.11,
+         1.36,
+         1.42
         ],
         "target": 3.0,
         "within_target": true
@@ -618,12 +616,12 @@
       },
       "shape": {
        "cheap": {
-        "intensity_error": 0.511,
+        "intensity_error": 0.508,
         "spectrum_overlap": 0.366
        },
        "corrected": {
-        "intensity_error": 0.216,
-        "spectrum_overlap": 0.975
+        "intensity_error": 0.177,
+        "spectrum_overlap": 0.979
        },
        "n_molecules": 31
       }
@@ -635,16 +633,16 @@
      "readouts": "first-order diagonal error of each seed's correction, averaged over the seeds"
     },
     "sources": [
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_product_error.json"
+     "E7_rungC_v18_c07_eval_v18_seed0.json",
+     "E7_rungC_v18_c07_eval_v18_seed1.json",
+     "E7_rungC_v18_c07_eval_v18_seed2.json",
+     "E7_rungC_v18_c07_a8read_seed0.json",
+     "E7_rungC_v18_c07_a8read_seed1.json",
+     "E7_rungC_v18_c07_a8read_seed2.json",
+     "E7_rungC_v18_c07_product_error.json"
     ],
     "target_source": "3 cm⁻¹ per family — decision 53's line for ring-ip, CH-oop and 'other', every family's under decision 65 (the licence) — and the coupling ratio ≤ 0.25 of chain 35's T1 line (probes/chain35_read.py)",
-    "version": "1.4"
+    "version": "1.8"
    },
    "apt_source": "modules/05_support_predictor/corpus/molecules/A_8448043181/dipole_b3lyp_cphf.npz",
    "broadening": {
@@ -860,7 +858,7 @@
     ]
    }
   },
-  "statement": "benzene: rung 5 (validated). The cheap-level spectrum is served with the laboratory tolerance per family; no predicted correction is shown in this record — the pipeline serves it for the licensed families (ring-ip, CH-stretch, CH-oop, other; decision 65); the anchor coverage lists what coupled-cluster evidence exists and where it is wider than the tolerance. Licence caveat: CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it)."
+  "statement": "benzene: rung 5 (validated). The cheap-level spectrum is served with the laboratory tolerance per family; no predicted correction is shown in this record — the pipeline serves it for the licensed families (ring-ip, CH-stretch, CH-oop, other; decision 65), a band only where its own position moved by no more than the licence line in the presentations tried (this molecule turned, mirrored or listed in another atom order); the anchor coverage lists what coupled-cluster evidence exists and where it is wider than the tolerance. Licence caveat: other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it)."
  },
  "naphthalene": {
   "anchor": {
@@ -915,10 +913,30 @@
     "hours": 66.83,
     "machine": "laptop",
     "measured_on": "naphthalene, laptop: 4,201 s per cc-pVDZ energy, 12.2 h per cc-pVTZ energy at tight thresholds",
-    "note": "two families read (evidence files); hours per family from the M3 record; the E8 whole-molecule Hessian is computing (frozen 10, 28 Sep) and joins this record when read",
+    "note": "the hours are the price table's for one family's reading (five points), measured where its source says; this page's own hours are not recorded apart. The anchor in force is the registry's entry on the last line",
     "source": "probes/results_m1/M3_TZ_MODE12_READING_2026-09-20.md (12.2 h per TZ energy); REPRODUCE.md row on the neutral price (4,201 s)",
-    "step": "anchor family readings (M3, two families, laptop)",
+    "step": "anchor family reading (M3, one family, laptop): M3_TZ_MODE22_READING_2026-09-23.md",
     "what": "one family's anchor reading along a mode (M3: cc-pVDZ + cc-pVTZ curvature, LNO-CCSD(T), five points)"
+   },
+   {
+    "eur_ex_vat": 3.98,
+    "hours": 19.12,
+    "machine": "CPX62",
+    "measured_on": "naphthalene (18 atoms), CPX62 ubuntu-32gb-hel1-2, 1–2 Oct 2026: 68,815 s of wall clock from launch to the Hessian written VALID on the machine rented for it — the reference gradient, then 15 symmetry-unique displacements → 30 gradients in two lanes of 8 threads",
+    "note": "the run as it ran: at most 24,426 s of it (€1.41, the sum of their timers) were added by the one-off two-route checks of the (T) kernels against pyscf's slow routes, a validation gate that a second molecule on the same environment does not repeat, and 17,182 s (€0.99) were a first attempt lost to a memory kill beside other work on the machine; no run without them has been timed, so neither is taken out of the price; not in it: the rental before the launch and after the Hessian, and the geometry",
+    "source": "modules/05_support_predictor/out/ANCHORS_STATUS.json → modules/05_support_predictor/out/composite_full_naphthalene_2026-10-07.npz (sha16 3d37769ea7dcd41c); probes/results_m1/anchor_price_2026-11-20/anchor_price.json, written by probes/anchor_price_from_logs.py from probes/results_m1/e8_naphthalene_ccpvdz_tlambda_2026-10-02/e8_fd.log and probes/results_m1/e8_naphthalene_ccpvdz_tlambda_2026-10-02/anchors.log",
+    "step": "anchor in force: CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ] (composite, registered 2026-10-07) — the coupled-cluster Hessian",
+    "what": "the coupled-cluster part of an anchor: CCSD(T)/cc-pVDZ finite-difference Hessian with symmetry (E8 route, explicit (T) lambda)"
+   },
+   {
+    "eur_ex_vat": 1.85,
+    "hours": 2.16,
+    "machine": "CCX53",
+    "measured_on": "naphthalene (18 atoms), CCX53, 7 Oct 2026: 15 cc-pVTZ and 15 cc-pVDZ jobs of 8 threads, 31,110 s of job time in a queue of four lanes shared with four other molecules' rows, so a quarter of the machine for that time",
+    "note": "the queue's failed starts and another molecule's killed job are not charged to naphthalene",
+    "source": "modules/05_support_predictor/out/ANCHORS_STATUS.json → modules/05_support_predictor/out/composite_full_naphthalene_2026-10-07.npz (sha16 3d37769ea7dcd41c); probes/results_m1/anchor_price_2026-11-20/anchor_price.json, written by probes/anchor_price_from_logs.py from probes/results_m1/composite_rows_2026-10-07/queue.log, probes/results_m1/composite_rows_2026-10-07/jobs.txt and probes/results_m1/composite_rows_2026-10-07/worker_*.log",
+    "step": "anchor in force: CCSD(T)/cc-pVDZ + [MP2/cc-pVTZ − MP2/cc-pVDZ] (composite, registered 2026-10-07) — the MP2 basis step",
+    "what": "the basis step of an anchor: MP2/cc-pVTZ − MP2/cc-pVDZ rows on the coupled-cluster Hessian's displacements"
    }
   ],
   "kind": "certificate",
@@ -939,7 +957,7 @@
   },
   "per_band_budget": {
    "CC-stretch (6.2 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 4,
     "omega_range": [
@@ -950,7 +968,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "CC-stretch/CH-ip (7.7 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 5,
     "omega_range": [
@@ -961,7 +979,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "CH-ip-bend (8.6 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 5,
     "omega_range": [
@@ -972,7 +990,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "CH-oop (10.5-15 um; benzene nu11 at 673 included)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 9,
     "omega_range": [
@@ -983,7 +1001,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "CH-stretch": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 6,
     "omega_range": [
@@ -994,7 +1012,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "above 3200": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 2,
     "omega_range": [
@@ -1005,7 +1023,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "low / skeletal": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 10,
     "omega_range": [
@@ -1016,7 +1034,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "overtone / combination region": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 2,
     "omega_range": [
@@ -1027,7 +1045,7 @@
     "u_band_source": "module 03 u_band_by_record_family.csv, naphthalene, record(s) C91203_0.jdx"
    },
    "ring / CH-ip (9-10.5 um)": {
-    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other (2.91 / 3.68); no coupled-cluster licence)",
+    "ensemble_note": "— : this record is the cheap level; the pipeline serves the correction with its measured error (licence, decision 65: licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence)",
     "ensemble_pm": null,
     "n_modes": 5,
     "omega_range": [
@@ -1061,43 +1079,42 @@
    "family_rule": "modules/03_lab_scoreboard/build_lab_tables.py FAMILY_RULE (12 Sep 2026)",
    "licence": {
     "caveats": [
-     "CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it)",
-     "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it)"
+     "other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it)"
     ],
     "errors": {
      "CH-oop": {
-      "a": 1.86,
-      "b": 1.26
+      "a": 1.21,
+      "b": 0.85
      },
      "CH-stretch": {
-      "a": 0.8,
-      "b": 1.67
+      "a": 0.85,
+      "b": 1.66
      },
      "other": {
-      "a": 2.38,
-      "b": 2.1
+      "a": 2.35,
+      "b": 1.85
      },
      "ring-ip": {
-      "a": 1.17,
-      "b": 1.22
+      "a": 0.76,
+      "b": 0.91
      }
     },
     "first_order_errors": {
      "CH-oop": {
-      "a": 2.22,
-      "b": 1.72
+      "a": 1.48,
+      "b": 1.03
      },
      "CH-stretch": {
-      "a": 1.15,
-      "b": 2.02
+      "a": 0.99,
+      "b": 2.01
      },
      "other": {
-      "a": 2.91,
-      "b": 3.68
+      "a": 3.71,
+      "b": 2.86
      },
      "ring-ip": {
-      "a": 1.55,
-      "b": 1.64
+      "a": 1.08,
+      "b": 1.3
      }
     },
     "licensed_families": [
@@ -1110,17 +1127,16 @@
     "quantity_name": "error of the corrected band positions of the seed-mean correction",
     "rule_source": "README.md, decision 65 as amended on 16 Nov 2026",
     "sources": [
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_product_error.json"
+     "E7_rungC_v18_c07_eval_v18_seed0.json",
+     "E7_rungC_v18_c07_eval_v18_seed1.json",
+     "E7_rungC_v18_c07_eval_v18_seed2.json",
+     "E7_rungC_v18_c07_a8read_seed0.json",
+     "E7_rungC_v18_c07_a8read_seed1.json",
+     "E7_rungC_v18_c07_a8read_seed2.json",
+     "E7_rungC_v18_c07_product_error.json"
     ]
    },
    "pre_registrations": [
-    "GoalGathering/notes/PreRegistration_2026-09-25_Proof_of_Learning_Layer_B.md",
     "modules/08_industry_synthesis/PRE_REGISTRATION.md"
    ],
    "release": [
@@ -1184,56 +1200,56 @@
       "product": {
        "CH-oop": {
         "interval": [
-         0.93,
-         3.2
+         0.79,
+         1.66
         ],
-        "interval_crosses_line": true,
+        "interval_crosses_line": false,
         "n_modes": 46,
         "n_molecules": 8,
         "n_molecules_with_modes": 5,
-        "rms": 1.86,
-        "share_below_line": 0.96,
+        "rms": 1.21,
+        "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "CH-stretch": {
         "interval": [
-         0.44,
-         1.2
+         0.35,
+         1.36
         ],
         "interval_crosses_line": false,
         "n_modes": 73,
         "n_molecules": 8,
         "n_molecules_with_modes": 8,
-        "rms": 0.8,
+        "rms": 0.85,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "other": {
         "interval": [
-         1.45,
-         3.19
+         1.21,
+         3.46
         ],
         "interval_crosses_line": true,
         "n_modes": 156,
         "n_molecules": 8,
         "n_molecules_with_modes": 8,
-        "rms": 2.38,
-        "share_below_line": 0.93,
+        "rms": 2.35,
+        "share_below_line": 0.87,
         "target": 3.0,
         "within_target": true
        },
        "ring-ip": {
         "interval": [
-         0.9,
-         1.41
+         0.54,
+         1.0
         ],
         "interval_crosses_line": false,
         "n_modes": 199,
         "n_molecules": 8,
         "n_molecules_with_modes": 8,
-        "rms": 1.17,
+        "rms": 0.76,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
@@ -1241,51 +1257,51 @@
       },
       "readouts": {
        "CH-oop": {
-        "mean": 2.22,
+        "mean": 1.48,
         "seeds": [
-         2.22,
-         2.1,
-         2.35
+         1.21,
+         1.71,
+         1.53
         ],
         "target": 3.0,
         "within_target": true
        },
        "CH-stretch": {
-        "mean": 1.15,
+        "mean": 0.99,
         "seeds": [
-         1.34,
-         1.19,
-         0.92
+         1.43,
+         1.0,
+         0.54
         ],
         "target": 3.0,
         "within_target": true
        },
        "coupling_ratio": {
-        "mean": 0.147,
+        "mean": 0.095,
         "seeds": [
-         0.15,
-         0.147,
-         0.143
+         0.095,
+         0.101,
+         0.09
         ],
         "target": 0.25,
         "within_target": true
        },
        "other": {
-        "mean": 2.91,
+        "mean": 3.71,
         "seeds": [
-         2.79,
-         3.1,
-         2.84
+         4.07,
+         2.45,
+         4.61
         ],
         "target": 3.0,
-        "within_target": true
+        "within_target": false
        },
        "ring-ip": {
-        "mean": 1.55,
+        "mean": 1.08,
         "seeds": [
-         1.77,
-         1.52,
-         1.37
+         0.89,
+         1.17,
+         1.17
         ],
         "target": 3.0,
         "within_target": true
@@ -1293,12 +1309,12 @@
       },
       "shape": {
        "cheap": {
-        "intensity_error": 0.227,
+        "intensity_error": 0.226,
         "spectrum_overlap": 0.277
        },
        "corrected": {
-        "intensity_error": 0.109,
-        "spectrum_overlap": 0.977
+        "intensity_error": 0.078,
+        "spectrum_overlap": 0.981
        },
        "n_molecules": 8
       }
@@ -1309,14 +1325,14 @@
       "product": {
        "CH-oop": {
         "interval": [
-         0.98,
-         1.59
+         0.7,
+         1.02
         ],
         "interval_crosses_line": false,
         "n_modes": 84,
         "n_molecules": 40,
         "n_molecules_with_modes": 8,
-        "rms": 1.26,
+        "rms": 0.85,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
@@ -1324,41 +1340,41 @@
        "CH-stretch": {
         "interval": [
          1.37,
-         1.95
+         1.94
         ],
         "interval_crosses_line": false,
         "n_modes": 410,
         "n_molecules": 40,
         "n_molecules_with_modes": 40,
-        "rms": 1.67,
+        "rms": 1.66,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "other": {
         "interval": [
-         1.88,
-         2.34
+         1.61,
+         2.09
         ],
         "interval_crosses_line": false,
         "n_modes": 1258,
         "n_molecules": 40,
         "n_molecules_with_modes": 40,
-        "rms": 2.1,
+        "rms": 1.85,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
        },
        "ring-ip": {
         "interval": [
-         1.09,
-         1.34
+         0.8,
+         1.01
         ],
         "interval_crosses_line": false,
         "n_modes": 1194,
         "n_molecules": 40,
         "n_molecules_with_modes": 40,
-        "rms": 1.22,
+        "rms": 0.91,
         "share_below_line": 1.0,
         "target": 3.0,
         "within_target": true
@@ -1366,51 +1382,51 @@
       },
       "readouts": {
        "CH-oop": {
-        "mean": 1.72,
+        "mean": 1.03,
         "seeds": [
-         1.8,
-         1.96,
-         1.41
+         1.1,
+         1.02,
+         0.99
         ],
         "target": 3.0,
         "within_target": true
        },
        "CH-stretch": {
-        "mean": 2.02,
+        "mean": 2.01,
         "seeds": [
-         2.32,
-         2.2,
+         2.52,
+         1.94,
          1.55
         ],
         "target": 3.0,
         "within_target": true
        },
        "coupling_ratio": {
-        "mean": 0.17,
+        "mean": 0.141,
         "seeds": [
-         0.168,
-         0.164,
-         0.177
+         0.14,
+         0.151,
+         0.132
         ],
         "target": 0.25,
         "within_target": true
        },
        "other": {
-        "mean": 3.68,
+        "mean": 2.86,
         "seeds": [
-         3.2,
-         4.15,
-         3.7
+         2.8,
+         2.51,
+         3.27
         ],
         "target": 3.0,
-        "within_target": false
+        "within_target": true
        },
        "ring-ip": {
-        "mean": 1.64,
+        "mean": 1.3,
         "seeds": [
-         1.53,
-         1.49,
-         1.89
+         1.11,
+         1.36,
+         1.42
         ],
         "target": 3.0,
         "within_target": true
@@ -1418,12 +1434,12 @@
       },
       "shape": {
        "cheap": {
-        "intensity_error": 0.511,
+        "intensity_error": 0.508,
         "spectrum_overlap": 0.366
        },
        "corrected": {
-        "intensity_error": 0.216,
-        "spectrum_overlap": 0.975
+        "intensity_error": 0.177,
+        "spectrum_overlap": 0.979
        },
        "n_molecules": 31
       }
@@ -1435,16 +1451,16 @@
      "readouts": "first-order diagonal error of each seed's correction, averaged over the seeds"
     },
     "sources": [
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_eval_clean_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed0.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed1.json",
-     "E7_rungC_v14s3clean_c00_control_a8read_seed2.json",
-     "E7_rungC_v14s3clean_c00_control_product_error.json"
+     "E7_rungC_v18_c07_eval_v18_seed0.json",
+     "E7_rungC_v18_c07_eval_v18_seed1.json",
+     "E7_rungC_v18_c07_eval_v18_seed2.json",
+     "E7_rungC_v18_c07_a8read_seed0.json",
+     "E7_rungC_v18_c07_a8read_seed1.json",
+     "E7_rungC_v18_c07_a8read_seed2.json",
+     "E7_rungC_v18_c07_product_error.json"
     ],
     "target_source": "3 cm⁻¹ per family — decision 53's line for ring-ip, CH-oop and 'other', every family's under decision 65 (the licence) — and the coupling ratio ≤ 0.25 of chain 35's T1 line (probes/chain35_read.py)",
-    "version": "1.4"
+    "version": "1.8"
    },
    "kind": "positions only",
    "reason": "no dipole derivatives (APT) computed for this molecule — heights are not shown rather than guessed"
@@ -1561,6 +1577,6 @@
     ]
    }
   },
-  "statement": "naphthalene: rung 4 (anchored). The cheap-level spectrum is served with the laboratory tolerance per family; no predicted correction is shown in this record — the pipeline serves it for the licensed families (ring-ip, CH-stretch, CH-oop, other; decision 65); the anchor coverage lists what coupled-cluster evidence exists and where it is wider than the tolerance. Licence caveat: CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and crosses the line (93 % of the resamples lie under it)."
+  "statement": "naphthalene: rung 4 (anchored). The cheap-level spectrum is served with the laboratory tolerance per family; no predicted correction is shown in this record — the pipeline serves it for the licensed families (ring-ip, CH-stretch, CH-oop, other; decision 65), a band only where its own position moved by no more than the licence line in the presentations tried (this molecule turned, mirrored or listed in another atom order); the anchor coverage lists what coupled-cluster evidence exists and where it is wider than the tolerance. Licence caveat: other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it)."
  }
 }

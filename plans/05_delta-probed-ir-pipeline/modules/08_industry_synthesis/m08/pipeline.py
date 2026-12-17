@@ -8,11 +8,14 @@ Each step is one function on existing code:
    then `from_corpus` (`m08/reuse.py`, TASKS 150): a molecule the corpus computed at these settings takes its optimised geometry,
    Hessian and APT from there, in the canonical atom order, and skips steps 2–3; the record says which folder, or why not;
 2. `optimise` — `corpus/psi4_worker.py` with deck v1 and "hessians": false, in the Windows conda env `qc` (psi4 1.11, the deck's engine);
+   an optimised geometry whose bonds are not the admitted molecule's is refused here, before the Hessian (`same_molecule`, TASKS 279);
 3. `low_level` — `corpus/analytic_hessians.py --functionals b3lyp` in WSL pyscf under `probes/wsl_capped.sh`: the analytic B3LYP Hessian
    and its APT;
 4. `correction` — the carried ΔH network's seeds through `m05/rungC_infer.py`: their mean ΔH and each seed's;
 5. `spectra` — `m08.spectrum.series` on H_low + ΔH with the B3LYP APT, each seed's positions beside it, and as the baseline only the
    B3LYP spectrum with PAHdb's 6-31G* factor per region (Bauschlicher et al. 2018, Table 2; `probes/scale_factor_baseline.py`);
+   then `measure_own_spread` (`m08/own_spread.py`, aromir's rule): the networks correct the molecule again turned, mirrored and
+   listed in other atom orders, and a band is licensed only where its own position stayed within the licence line of the printed one;
 6. `anharmonic.step` (`m08/anharmonic.py`, TASKS 211; asked for with --anharmonic-minutes) — each band's anharmonic position ν = ω + Δ_anh
    beside its harmonic ω: the registered model x2* on the molecule's GFN2-xTB quartic force field (computed in WSL under
    `probes/wsl_capped.sh`), carried from the B3LYP modes to the corrected bands by mode overlap. A band the step cannot serve keeps ω
@@ -34,7 +37,9 @@ the pipeline starts a GFN2-xTB force field unless its command names a budget (th
 and a certificate without the step says in one line that the step exists, was not run, and how it is switched on.
 
 Every refusal — the charge state, a radical, no aromatic ring, more than one molecule, an element the carried models never saw, a model
-that is not carried, an output folder in use — comes before step 1, and so does the reading of the anharmonic step's artefact. The record
+that is not carried, an output folder in use — comes before step 1, and so does the reading of the anharmonic step's artefact. A molecule
+with a kind of charged atom or a size of aromatic ring the networks' training molecules lack is admitted with that caveat
+(`m08.domain`, TASKS 279): its positions are printed and no band of it is licensed. The record
 says of every band which position it prints (`m08/positions.py`). A run that stops — refused, failed or interrupted — says so in its
 `progress.json` with the reason (a refusal at admission writes one in the folder made for it), so the live show does not wait on it.
 
@@ -53,19 +58,27 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
+from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from . import domain as DOMAIN
+from . import molecule as M
+from . import paths
 from . import reuse as R
 from .catalog import PLAN, Catalog
 from .progress import Progress
 from .spectrum import cheap_apt, series
 
-M05 = PLAN / "modules" / "05_support_predictor"
-for _p in (M05 / "m05", M05 / "corpus", PLAN / "probes", PLAN / "src"):
-    sys.path.insert(0, str(_p))
+M05 = paths.resolve("modules/05_support_predictor", must_exist=False)   # module 05: live in the plan, its copy in a submitted snapshot
+# the code imported from outside this module's folder: the live folders in the plan repository, their copies under snapshot/ in a
+# submitted one (m08/make_snapshot.py copies the source of every module the scenarios import)
+CODE_FOLDERS = ("modules/05_support_predictor/m05", "modules/05_support_predictor/corpus", "probes", "src")
+for _p in CODE_FOLDERS:
+    sys.path.insert(0, str(paths.resolve(_p)))
 import model_registry as MR  # noqa: E402  (module 05's code is not a package)
+import molecular_symmetry as MS  # noqa: E402
 import network_kind as NK  # noqa: E402
 import run_corpus as RC  # noqa: E402
 import rungC_infer as RI  # noqa: E402
@@ -80,7 +93,7 @@ from scale_factor_baseline import PAHDB_FACTORS, TABLE2_REGION_EDGES, pahdb_scal
 from dpir.provenance import git_state, provenance  # noqa: E402
 
 BASELINE_BASIS = "6-31G*"              # the basis of the B3LYP Hessian (deck v1), so the row of PAHdb's factors the baseline takes
-PIPELINE_VERSION = "0.13"              # modules/PIPELINE.md
+PIPELINE_VERSION = "0.15"              # modules/PIPELINE.md
 NETWORK = "ΔH-network"
 CORPUS_ROOT = M05 / "corpus"
 CORPUS = CORPUS_ROOT / "molecules"
@@ -105,6 +118,10 @@ class Refused(Exception):
     def __init__(self, reasons: list[str]) -> None:
         super().__init__("; ".join(reasons))
         self.reasons = reasons
+
+
+class AnotherMolecule(RuntimeError):
+    """The optimisation formed or broke a bond: its minimum is not the molecule admitted (aromir's `AnotherMoleculeError`)."""
 
 
 def carried_models(kind: str) -> tuple[Path, ...]:
@@ -247,11 +264,16 @@ class Admission:
     models: tuple[dict, ...]
     measurement_models: tuple[dict, ...] = ()
     release_held_back: str | None = None
+    input_changes: tuple[str, ...] = ()
+    outside_training_chemistry: tuple[str, ...] = ()
 
     def record(self) -> dict:
-        """The admission as pipeline.json holds it. The two fields of decision 66 are written only when they say something, so a run
-        of measurement networks alone writes the record it always wrote."""
-        kept = {k: v for k, v in vars(self).items() if k not in ("measurement_models", "release_held_back") or v}
+        """The admission as pipeline.json holds it. The two fields of decision 66, what reading the input changed (`m08.molecule`:
+        atom maps cleared) and what the molecule holds that no training molecule does (`m08.domain`) are written only when they say
+        something, so a run of measurement networks on a plainly written molecule inside the training chemistry writes the record it
+        always wrote."""
+        optional = ("measurement_models", "release_held_back", "input_changes", "outside_training_chemistry")
+        kept = {k: v for k, v in vars(self).items() if k not in optional or v}
         return kept | {"inside_training_sizes": self.inside_training_sizes}
 
     @property
@@ -259,22 +281,12 @@ class Admission:
         return self.training_atoms[0] <= self.n_atoms <= self.training_atoms[1]
 
 
-def rdkit_molecule(cfg: PipelineConfig):
-    """The request as an RDKit molecule with explicit hydrogens (an xyz file's bonds from its geometry), or None when it does not parse."""
-    from rdkit import Chem
-    from rdkit.Chem import rdDetermineBonds
-
+def rdkit_molecule(cfg: PipelineConfig) -> M.Standardised | None:
+    """The request as the pipeline's molecule (`m08.molecule.standard_molecule`) with explicit hydrogens — an xyz file's bonds from its
+    geometry, its atoms in the file's order — or None when it does not parse."""
     if cfg.smiles is not None:
-        m = Chem.MolFromSmiles(cfg.smiles)
-        return None if m is None else Chem.AddHs(m)
-    m = Chem.MolFromXYZFile(str(cfg.xyz))
-    if m is None:
-        return None
-    try:
-        rdDetermineBonds.DetermineBonds(m, charge=cfg.charge)
-    except ValueError:
-        return None
-    return m
+        return M.from_smiles(cfg.smiles)
+    return M.from_xyz(cfg.xyz, cfg.charge)
 
 
 def train_ids(models: tuple[Path, ...]) -> set[str]:
@@ -378,9 +390,10 @@ def admit(cfg: PipelineConfig) -> Admission:
         reasons.append(f"{cfg.folder} exists and is not empty: a result is never overwritten")
     admitted, model_reasons = admitted_models(cfg.models)
     reasons += model_reasons
-    m = rdkit_molecule(cfg)
-    if m is None:
+    got = rdkit_molecule(cfg)
+    if got is None:
         raise Refused([*reasons, f"the input ({cfg.smiles or cfg.xyz}) does not parse as a molecule"])
+    m = got.mol
     from rdkit import Chem
 
     elements = tuple(sorted({a.GetSymbol().upper() for a in m.GetAtoms()}))
@@ -402,15 +415,20 @@ def admit(cfg: PipelineConfig) -> Admission:
         raise Refused(reasons)
     from rdkit.Chem.rdMolDescriptors import CalcMolFormula
 
-    return Admission(Chem.MolToSmiles(Chem.RemoveHs(m)), CalcMolFormula(m), elements, m.GetNumAtoms(), training_elements, training_atoms,
-                     admitted.entries, admitted.measurement, admitted.held_back)
+    from . import seen as S  # that module imports this one
+
+    smiles = M.canonical_of(m)
+    return Admission(smiles, CalcMolFormula(m), elements, m.GetNumAtoms(), training_elements, training_atoms,
+                     admitted.entries, admitted.measurement, admitted.held_back, got.notes,
+                     DOMAIN.outside_training_chemistry(smiles, S.trained_smiles(cfg.models)))
 
 
 def canonical_smiles(smiles: str) -> str:
-    """RDKit's canonical form: parsed again it numbers the atoms the same way for every writing of the molecule."""
-    from rdkit import Chem
-
-    return Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+    """The canonical SMILES of the pipeline's molecule (`m08.molecule`): parsed again it numbers the atoms the same way for every writing
+    of the molecule."""
+    if (c := M.canonical(smiles)) is None:
+        raise ValueError(f"{smiles}: does not parse as a molecule")
+    return c
 
 
 def smiles_route_order(m) -> list[int]:
@@ -420,7 +438,7 @@ def smiles_route_order(m) -> list[int]:
     from rdkit import Chem
 
     heavy = [a.GetIdx() for a in m.GetAtoms() if a.GetAtomicNum() > 1]
-    skeleton = Chem.RemoveHs(m)                                        # the heavy atoms keep their relative order
+    skeleton = M.without_hydrogens(m)                                  # the heavy atoms keep their relative order
     Chem.MolToSmiles(skeleton)
     written = [heavy[k] for k in skeleton.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]]
     hydrogens = [h.GetIdx() for c in written for h in sorted(m.GetAtomWithIdx(c).GetNeighbors(), key=lambda a: a.GetIdx())
@@ -432,10 +450,10 @@ def smiles_route_order(m) -> list[int]:
 
 def xyz_order(cfg: PipelineConfig) -> list[int]:
     """The xyz file's atom index of each atom the pipeline computes, in the SMILES route's order (`smiles_route_order`)."""
-    m = rdkit_molecule(cfg)
-    if m is None:
+    got = rdkit_molecule(cfg)
+    if got is None:
         raise ValueError(f"{cfg.xyz}: does not parse as a molecule")
-    return smiles_route_order(m)
+    return smiles_route_order(got.mol)
 
 
 def xyz_atoms(path: Path) -> list[list]:
@@ -476,7 +494,29 @@ def optimise(cfg: PipelineConfig, xyz: list[list], opt_options: dict | None) -> 
     res = json.loads((d / "result.json").read_text(encoding="utf-8")) if (d / "result.json").is_file() else {}
     if rc != 0 or res.get("status") != "done" or not (d / "geometry.json").is_file():
         raise RuntimeError(f"the optimisation failed (exit {rc}): {res.get('error', 'no result.json')[-800:]}")
+    same_molecule(cfg)
     return res
+
+
+def same_molecule(cfg: PipelineConfig) -> None:
+    """Refuse an optimised geometry whose bonds are not the admitted molecule's (`molecule.changed_bonds`), with aromir's message
+    (`pipeline._same_molecule` at 52cf119); the geometry stays in the folder. A request admitted gives the same canonical SMILES here.
+
+    Raises:
+        AnotherMolecule: A bond formed or broke in the optimisation.
+    """
+    got = rdkit_molecule(cfg)
+    if got is None:
+        raise ValueError(f"the input ({cfg.smiles or cfg.xyz}) does not parse as a molecule, though it was admitted")
+    smiles = M.canonical_of(got.mol)
+    path = cfg.folder / "geometry.json"
+    geometry = json.loads(path.read_text(encoding="utf-8"))
+    changes = M.changed_bonds(smiles, geometry["symbols"], np.asarray(geometry["coords_bohr"], float) * R.BOHR_ANGSTROM)
+    if changes:
+        raise AnotherMolecule(
+            f"the optimised geometry is another molecule than {smiles}: {'; '.join(changes)} "
+            "(atoms numbered in the canonical order). Its spectrum would be named after a "
+            f"molecule it is not. The geometry is kept in {path}")
 
 
 def wsl_path(p: Path) -> str:
@@ -555,14 +595,55 @@ def low_level_files(cfg: PipelineConfig, seconds: dict[str, float], progress: Pr
     return psi4, check, reused
 
 
-def correction(models: tuple[Path, ...], d: Path) -> tuple[np.ndarray, list[np.ndarray]]:
-    """Step 4: the seeds' mean ΔH and each seed's (Cartesian, hartree/bohr², the low level's frame)."""
-    per_seed = []
+def load_networks(models: tuple[Path, ...]) -> list[tuple[Any, Any]]:
+    """Each seed's network with the settings its input tensors are built under. The own-spread check loads them once for all its
+    presentations; the pipeline loads them for step 4 and again for that check (`correction`, `measure_own_spread`)."""
+    loaded = []
     for p in models:
         model, ck = RT.load_hybrid_model(p)
-        t = RI.input_tensors_of(d, RT.tensor_config(ck))
-        per_seed.append(RI.delta_H(model, t).numpy().astype(float))
+        loaded.append((model, RT.tensor_config(ck)))
+    return loaded
+
+
+def symmetrized_input(models: tuple[Path, ...], d: Path) -> dict | None:
+    """Between the low level and the network (TASKS 388): under networks that read symmetrized molecules, the folder's molecule is made
+    exactly symmetric where it is — geometry, Hessian and APT averaged over its symmetries, the computed files kept in its
+    `as_computed` folder — so that the network, the spectrum and the licence's own spread read one molecule. Returns geometry.json's
+    symmetry record, or None under networks that read molecules as they are."""
+    return MS.symmetrize_in_place(d) if reads_symmetrized(models) else None
+
+
+def reads_symmetrized(models: tuple[Path, ...]) -> bool:
+    """Whether these networks read symmetrized molecules (TASKS 388); networks of both kinds are refused."""
+    if not models:
+        raise ValueError("no networks named: nothing says how the molecule is read")
+    kinds = {RT.record_symmetrize(RT.load_hybrid_model(p)[1]) for p in models}
+    if len(kinds) != 1:
+        raise ValueError("the networks read molecules two ways (symmetrized and as they are): one molecule cannot serve both")
+    return kinds.pop()
+
+
+def seed_corrections(networks: list[tuple[Any, Any]], d: Path) -> list[np.ndarray]:
+    """Each seed's ΔH (Cartesian, hartree/bohr², the low level's frame) for the molecule of folder `d`: its geometry.json and its
+    low-level Hessian, as `rungC_infer` reads them."""
+    return [RI.delta_H(model, RI.input_tensors_of(d, settings)).numpy().astype(float) for model, settings in networks]
+
+
+def correction(models: tuple[Path, ...], d: Path) -> tuple[np.ndarray, list[np.ndarray]]:
+    """Step 4: the seeds' mean ΔH and each seed's (Cartesian, hartree/bohr², the low level's frame)."""
+    per_seed = seed_corrections(load_networks(models), d)
     return np.mean(per_seed, axis=0), per_seed
+
+
+def measure_own_spread(models: tuple[Path, ...], d: Path, smiles: str) -> float:
+    """The licence's measurement on this molecule (`m08/own_spread.py`): the networks correct it again turned, mirrored and listed in
+    other atom orders, and how far each band lay from the saved correction's is written beside it for the certificate. Returns its
+    seconds."""
+    from . import own_spread as OS  # that module imports this one
+
+    t = time.time()
+    OS.measure_result(models, d, smiles)
+    return round(time.time() - t, 1)
 
 
 def save_correction(d: Path, dH: np.ndarray, dH_seeds: list[np.ndarray], models: tuple[Path, ...]) -> None:
@@ -748,18 +829,20 @@ def _steps(cfg: PipelineConfig, deliver: Deliver | None, started: list[Progress]
     psi4, check, reused = low_level_files(cfg, seconds, progress)
     t = time.time()
     progress.start("network")
+    symmetry = symmetrized_input(cfg.models, d)
     dH, dH_seeds = correction(cfg.models, d)
     save_correction(d, dH, dH_seeds, cfg.models)
     progress.done("network")
     progress.start("spectrum")
     out = AN.first_delivery(step6, spectra(d, dH, dH_seeds))
     seconds["correction_and_spectra"] = round(time.time() - t, 1)
+    seconds["own_spread"] = measure_own_spread(cfg.models, d, adm.smiles)   # before the first delivery: its certificate reads it
     progress.done("spectrum")                                # the six stations are the first delivery's; step 6 has none of its own
     rec = {"pipeline_version": PIPELINE_VERSION, "name": cfg.name,
            "input": {"smiles": cfg.smiles, "xyz": cfg.xyz, "xyz_atom_order": xyz_order(cfg) if cfg.xyz is not None else None},
            "settings": cfg.model_dump(mode="json"), "admission": adm.record(),
            "deck": {"file": str(RC.DECK), "sha16": sha16(RC.DECK)}, "optimisation": {k: psi4.get(k) for k in ("e_opt", "timings_s", "opt_options")},
-           "low_level": check, "reuse": reused, "seconds": seconds, "spectra": out, "provenance": launched, "deliveries": []}
+           "low_level": check, "reuse": reused, "symmetry": symmetry, "seconds": seconds, "spectra": out, "provenance": launched, "deliveries": []}
     ctx = Delivering(d, t0, deliver, progress)
     if not cfg.anharmonic:
         _deliver(rec, ONLY_DELIVERY, ctx)
@@ -815,6 +898,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if paths.snapshot_mode():
+        raise SystemExit("the pipeline runs in the plan's repository: a submitted copy holds neither its quantum-chemistry steps nor "
+                         "the release networks; the notebook shows a stored run")
     from .live_certificate import certificate, write  # that module imports this one
     from .runtime import announce
 
@@ -829,6 +915,8 @@ def main(argv: list[str] | None = None) -> int:
             adm = admit(cfg)
             print(f"[pipeline] admitted: {cfg.name}, {adm.n_atoms} atoms ({', '.join(adm.elements)}); models "
                   f"{', '.join(Path(m['path']).name for m in adm.models)}; training sizes {adm.training_atoms}", flush=True)
+            for caveat in adm.outside_training_chemistry:          # aromir's cli sentence
+                print(f"[pipeline] outside the training chemistry, so no band of it will be licensed: {caveat}", flush=True)
             print(f"[pipeline] {announce(adm.smiles, cfg.threads, step3_pyscf(cfg))}", flush=True)
             return 0
         catalog = Catalog()             # the certificate's catalogue and tolerances: read before any computation

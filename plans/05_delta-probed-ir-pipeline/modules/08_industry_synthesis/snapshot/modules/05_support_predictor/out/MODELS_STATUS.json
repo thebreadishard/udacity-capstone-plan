@@ -1,0 +1,1252 @@
+{
+ "E7_rungC_carried_kd_750_saved_2026-10-02_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.0",
+  "chain": "24",
+  "note": "the carried recipe at 750 (decision 53 base): pattern f, projected target, pattern + 0.3 kring + 0.1 K-diag, 3x64 sum body, SQM alpha, pair features; base of T3/T3b (2 Oct), chain 33 (anthracene reread) and the error map — superseded 4 Oct 08:4x by chain 34 (decision 57): worse on every family of both hold-outs; T3/T3b of 2 Oct stand as read on it"
+ },
+ "E7_rungC_carried_kd_750_saved_2026-10-02_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.0",
+  "chain": "24",
+  "note": "seed 1 of the carried recipe at 750 — superseded 4 Oct 08:4x by chain 34 (decision 57): worse on every family of both hold-outs; T3/T3b of 2 Oct stand as read on it"
+ },
+ "E7_rungC_carried_kd_750_saved_2026-10-02_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.0",
+  "chain": "24",
+  "note": "seed 2 of the carried recipe at 750 — superseded 4 Oct 08:4x by chain 34 (decision 57): worse on every family of both hold-outs; T3/T3b of 2 Oct stand as read on it"
+ },
+ "smoke_charge_input_2026-10-03_model_n30_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "P3-1 smoke",
+  "note": "2-epoch smoke of the charge-state input and the family K-diagonal term on 30 molecules (3 Oct 12:10); not a model"
+ },
+ "_diag_pretrain_blowup.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "chain": "lever 2a diagnostic",
+  "note": "the pretraining blow-up of 1 Oct 08:4x kept as the diagnostic object (C2-elements family of incidents); never a base"
+ },
+ "_smoke_pretrain.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "pretrain smoke",
+  "note": "27 Sep smoke of rungC_pretrain.py"
+ },
+ "_smoke_pretrain_mean.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "pretrain smoke",
+  "note": "28 Sep smoke of rungC_pretrain.py with the mean aggregation"
+ },
+ "rungC_pretrained_2026-09-27.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "pretrain 27 Sep",
+  "note": "QM9 pretrained body (sum aggregation); superseded by the fresh-body carried recipe (chains 23/24): the pretrained bodies gave no gain at 175 (lever 2a/2b reads of 1 Oct)"
+ },
+ "rungC_pretrained_2026-09-27_zerochannel.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "pretrain 27 Sep",
+  "note": "variant with the zeroed channel; superseded with the above"
+ },
+ "rungC_pretrained_mean_2026-09-28.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "pretrain 28 Sep",
+  "note": "mean-aggregation pretrained body after the C2-elements incident; superseded by the fresh sum body of chains 23/24"
+ },
+ "rungC_pretrained_mean_long_2026-10-01.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "lever 2b",
+  "note": "20-epoch pretrained body (cap bound, decision 51); lever 2b read 1 Oct 17:1x — kept for the record, not a base"
+ },
+ "E7_rungC_chain34_kdfamily_750_2026-10-05_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.1",
+  "chain": "34",
+  "note": "superseded 28 Oct 04:4x by chain 35 (version 1.3, decision 57); carried since 4 Oct 08:4x (decision 57, the user): chain 34 — the carried recipe with the family-balanced K-diagonal term (--kdiag-mode family, weight 0.1); read 4 Oct 03:1x: (a) ring-ip 2.14, CH-stretch 1.26, CH-oop 3.05, other 3.48, ratio 0.218; (b) other 6.03, ratio 0.33; T1's 'other' line (<= 3) still open — the target, not a gate; base of chain 33 (T3, five anchors) and of pool 3"
+ },
+ "E7_rungC_chain34_kdfamily_750_2026-10-05_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.1",
+  "chain": "34",
+  "note": "superseded 28 Oct 04:4x by chain 35 (version 1.3, decision 57); carried since 4 Oct 08:4x (decision 57, the user): chain 34 — the carried recipe with the family-balanced K-diagonal term (--kdiag-mode family, weight 0.1); read 4 Oct 03:1x: (a) ring-ip 2.14, CH-stretch 1.26, CH-oop 3.05, other 3.48, ratio 0.218; (b) other 6.03, ratio 0.33; T1's 'other' line (<= 3) still open — the target, not a gate; base of chain 33 (T3, five anchors) and of pool 3"
+ },
+ "E7_rungC_chain34_kdfamily_750_2026-10-05_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.1",
+  "chain": "34",
+  "note": "superseded 28 Oct 04:4x by chain 35 (version 1.3, decision 57); carried since 4 Oct 08:4x (decision 57, the user): chain 34 — the carried recipe with the family-balanced K-diagonal term (--kdiag-mode family, weight 0.1); read 4 Oct 03:1x: (a) ring-ip 2.14, CH-stretch 1.26, CH-oop 3.05, other 3.48, ratio 0.218; (b) other 6.03, ratio 0.33; T1's 'other' line (<= 3) still open — the target, not a gate; base of chain 33 (T3, five anchors) and of pool 3"
+ },
+ "E7_rungC_chain34b_kdfamily_w03_750_2026-10-04_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "34b",
+  "note": "chain 34b (amendment 4 Oct 03:1x): chain 34's recipe with the family-balanced K-diagonal term at weight 0.3; read 06:3x: other 3.58 on (a) vs 3.48 at weight 0.1 - the weight is saturated; not carried — read 4 Oct 08:2x: other 3.58 on hold-out (a) against chain 34's 3.48, saturated; not promoted (decision 57), no version"
+ },
+ "E7_rungC_chain34b_kdfamily_w03_750_2026-10-04_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "34b",
+  "note": "chain 34b (amendment 4 Oct 03:1x): chain 34's recipe with the family-balanced K-diagonal term at weight 0.3; read 06:3x: other 3.58 on (a) vs 3.48 at weight 0.1 - the weight is saturated; not carried — read 4 Oct 08:2x: other 3.58 on hold-out (a) against chain 34's 3.48, saturated; not promoted (decision 57), no version"
+ },
+ "E7_rungC_chain34b_kdfamily_w03_750_2026-10-04_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "34b",
+  "note": "chain 34b (amendment 4 Oct 03:1x): chain 34's recipe with the family-balanced K-diagonal term at weight 0.3; read 06:3x: other 3.58 on (a) vs 3.48 at weight 0.1 - the weight is saturated; not carried — read 4 Oct 08:2x: other 3.58 on hold-out (a) against chain 34's 3.48, saturated; not promoted (decision 57), no version"
+ },
+ "smoke_kdiag_family_low_2026-10-04_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "34c smoke",
+  "note": "smoke of --kdiag-mode family-low (4 Oct 08:32, 5 molecules, 2 epochs): mechanics only, never a result"
+ },
+ "E7_rungC_chain34c_kdfamilylow_750_2026-10-04_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "34c",
+  "note": "chain 34c (amendment 4 Oct 08:3x): the family-balanced K-diagonal term with other-low (< 700 cm-1) as its own family; running since 08:35, read against its lines when done; read 4 Oct 12:1x: other 3.66 / other-low 3.54 against chain 34's 3.48 / 3.35, CH-stretch +0.7 — the third line (low modes do not respond to weighting); not promoted (decision 57), no version"
+ },
+ "E7_rungC_chain34c_kdfamilylow_750_2026-10-04_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "34c",
+  "note": "chain 34c (amendment 4 Oct 08:3x): the family-balanced K-diagonal term with other-low (< 700 cm-1) as its own family; running since 08:35, read against its lines when done; read 4 Oct 12:1x: other 3.66 / other-low 3.54 against chain 34's 3.48 / 3.35, CH-stretch +0.7 — the third line (low modes do not respond to weighting); not promoted (decision 57), no version"
+ },
+ "E7_rungC_chain34c_kdfamilylow_750_2026-10-04_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "chain": "34c",
+  "note": "chain 34c (amendment 4 Oct 08:3x): the family-balanced K-diagonal term with other-low (< 700 cm-1) as its own family; running since 08:35, read against its lines when done; read 4 Oct 12:1x: other 3.66 / other-low 3.54 against chain 34's 3.48 / 3.35, CH-stretch +0.7 — the third line (low modes do not respond to weighting); not promoted (decision 57), no version"
+ },
+ "E7_rungC_chain36_hinge_750_2026-10-07_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.2",
+  "chain": "36",
+  "note": "7 Oct 2026: chain 36 = chain 34's recipe + the hinge input (TASKS 23; design note Design_2026-10-07_Low_Mode_Hinge_Input.md, lines registered before the run); candidate until its read against those lines; read 7 Oct 10:3x on analytic hold-out (a): ring-ip 1.97, CH-stretch 1.70, CH-oop 2.21, other 3.73, other-low 3.51 — rejected (hinge five up 0.26; CH-stretch +0.45, other +0.38); chain 34 stays carried"
+ },
+ "E7_rungC_chain36_hinge_750_2026-10-07_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.2",
+  "chain": "36",
+  "note": "7 Oct 2026: chain 36 = chain 34's recipe + the hinge input (TASKS 23; design note Design_2026-10-07_Low_Mode_Hinge_Input.md, lines registered before the run); candidate until its read against those lines; read 7 Oct 10:3x on analytic hold-out (a): ring-ip 1.97, CH-stretch 1.70, CH-oop 2.21, other 3.73, other-low 3.51 — rejected (hinge five up 0.26; CH-stretch +0.45, other +0.38); chain 34 stays carried"
+ },
+ "E7_rungC_chain36_hinge_750_2026-10-07_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.2",
+  "chain": "36",
+  "note": "7 Oct 2026: chain 36 = chain 34's recipe + the hinge input (TASKS 23; design note Design_2026-10-07_Low_Mode_Hinge_Input.md, lines registered before the run); candidate until its read against those lines; read 7 Oct 10:3x on analytic hold-out (a): ring-ip 1.97, CH-stretch 1.70, CH-oop 2.21, other 3.73, other-low 3.51 — rejected (hinge five up 0.26; CH-stretch +0.45, other +0.38); chain 34 stays carried"
+ },
+ "smoke_chain36_hinge_2026-10-07_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "36",
+  "note": "7 Oct 2026: smoke of chain 36's recipe with --hinge-feature (5 molecules; the embedding trains only with the flag)"
+ },
+ "smoke_chain36_off_2026-10-07_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "36",
+  "note": "7 Oct 2026: smoke of chain 36's recipe without --hinge-feature (5 molecules; the embedding trains only with the flag)"
+ },
+ "E7_rungC_chain37_coverage_2026-10-08_model_n912_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "37",
+  "note": "8 Oct 2026: chain 37 = chain 34's recipe on the pool with the 200 merged (912); read 09:4x on hold-out (b) frozen at 39: ratio 0.325 against chain 34's 0.330 — count, not coverage (registered line < 0.03); (a) 0.182 against 0.192, 'other' 3.49 against 3.35; not promoted (decision 57); kept as the FD-label control of chain 35's half read"
+ },
+ "E7_rungC_chain37_coverage_2026-10-08_model_n912_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "37",
+  "note": "8 Oct 2026: chain 37 = chain 34's recipe on the pool with the 200 merged (912); read 09:4x on hold-out (b) frozen at 39: ratio 0.325 against chain 34's 0.330 — count, not coverage (registered line < 0.03); (a) 0.182 against 0.192, 'other' 3.49 against 3.35; not promoted (decision 57); kept as the FD-label control of chain 35's half read"
+ },
+ "E7_rungC_chain37_coverage_2026-10-08_model_n912_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "37",
+  "note": "8 Oct 2026: chain 37 = chain 34's recipe on the pool with the 200 merged (912); read 09:4x on hold-out (b) frozen at 39: ratio 0.325 against chain 34's 0.330 — count, not coverage (registered line < 0.03); (a) 0.182 against 0.192, 'other' 3.49 against 3.35; not promoted (decision 57); kept as the FD-label control of chain 35's half read"
+ },
+ "E7_rungC_chain38_ablation_fivering_2026-10-09_model_n853_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "38",
+  "note": "9 Oct 2026: chain 38 (ablation without the five-membered-ring families); read 13:2x: (b) frozen ablation 0.410 against control 0.317 → the five-membered-ring families cover (b) (registered line Δ ≥ +0.03); not promoted (decision 57)"
+ },
+ "E7_rungC_chain38_ablation_fivering_2026-10-09_model_n853_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "38",
+  "note": "9 Oct 2026: chain 38 (ablation without the five-membered-ring families); read 13:2x: (b) frozen ablation 0.410 against control 0.317 → the five-membered-ring families cover (b) (registered line Δ ≥ +0.03); not promoted (decision 57)"
+ },
+ "E7_rungC_chain38_ablation_fivering_2026-10-09_model_n853_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "38",
+  "note": "9 Oct 2026: chain 38 (ablation without the five-membered-ring families); read 13:2x: (b) frozen ablation 0.410 against control 0.317 → the five-membered-ring families cover (b) (registered line Δ ≥ +0.03); not promoted (decision 57)"
+ },
+ "E7_rungC_chain38_control_2026-10-09_model_n853_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "38",
+  "note": "9 Oct 2026: chain 38 (same-size control); read 13:2x: (b) frozen ablation 0.410 against control 0.317 → the five-membered-ring families cover (b) (registered line Δ ≥ +0.03); not promoted (decision 57)"
+ },
+ "E7_rungC_chain38_control_2026-10-09_model_n853_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "38",
+  "note": "9 Oct 2026: chain 38 (same-size control); read 13:2x: (b) frozen ablation 0.410 against control 0.317 → the five-membered-ring families cover (b) (registered line Δ ≥ +0.03); not promoted (decision 57)"
+ },
+ "E7_rungC_chain38_control_2026-10-09_model_n853_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "38",
+  "note": "9 Oct 2026: chain 38 (same-size control); read 13:2x: (b) frozen ablation 0.410 against control 0.317 → the five-membered-ring families cover (b) (registered line Δ ≥ +0.03); not promoted (decision 57)"
+ },
+ "E7_rungC_chain40_fivering30_model_n972_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "40",
+  "note": "chain 40 — hold-out (b) after the first 64 five-ring candidates (~30 per family); registered 10 Oct 2026 in the rung C pre-registration; read 17 Oct 00:20: STOP by 0.0005, a one-count verdict reopened by the 26 Oct audit; a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain40_fivering30_model_n972_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "40",
+  "note": "chain 40 — hold-out (b) after the first 64 five-ring candidates (~30 per family); registered 10 Oct 2026 in the rung C pre-registration; read 17 Oct 00:20: STOP by 0.0005, a one-count verdict reopened by the 26 Oct audit; a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain40_fivering30_model_n972_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "40",
+  "note": "chain 40 — hold-out (b) after the first 64 five-ring candidates (~30 per family); registered 10 Oct 2026 in the rung C pre-registration; read 17 Oct 00:20: STOP by 0.0005, a one-count verdict reopened by the 26 Oct audit; a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain40_fivering15_model_n943_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "40",
+  "note": "chain 40 — hold-out (b) after the first 64 five-ring candidates (~30 per family); registered 10 Oct 2026 in the rung C pre-registration; read 17 Oct 00:20: STOP by 0.0005, a one-count verdict reopened by the 26 Oct audit; a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain40_fivering15_model_n943_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "40",
+  "note": "chain 40 — hold-out (b) after the first 64 five-ring candidates (~30 per family); registered 10 Oct 2026 in the rung C pre-registration; read 17 Oct 00:20: STOP by 0.0005, a one-count verdict reopened by the 26 Oct audit; a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain40_fivering15_model_n943_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "40",
+  "note": "chain 40 — hold-out (b) after the first 64 five-ring candidates (~30 per family); registered 10 Oct 2026 in the rung C pre-registration; read 17 Oct 00:20: STOP by 0.0005, a one-count verdict reopened by the 26 Oct audit; a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain35h_analytic_model_n750_seed0.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h",
+  "note": "INVALID (17 Oct 2026): chain 35h's label fetch failed (rsync missing in Git Bash) yet exited 0, so the 'analytic' arm trained with 44 analytic labels instead of the smallest half's 413 — not the registered half read; rerun as chain 35h2"
+ },
+ "E7_rungC_chain35h_analytic_model_n750_seed1.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h",
+  "note": "INVALID (17 Oct 2026): chain 35h's label fetch failed (rsync missing in Git Bash) yet exited 0, so the 'analytic' arm trained with 44 analytic labels instead of the smallest half's 413 — not the registered half read; rerun as chain 35h2"
+ },
+ "E7_rungC_chain35h_analytic_model_n750_seed2.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h",
+  "note": "INVALID (17 Oct 2026): chain 35h's label fetch failed (rsync missing in Git Bash) yet exited 0, so the 'analytic' arm trained with 44 analytic labels instead of the smallest half's 413 — not the registered half read; rerun as chain 35h2"
+ },
+ "E7_rungC_chain35h_fd_model_n750_seed0.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h",
+  "note": "INVALID (17 Oct 2026): chain 35h's label fetch failed (rsync missing in Git Bash) yet exited 0, so the 'analytic' arm trained with 44 analytic labels instead of the smallest half's 413 — not the registered half read; rerun as chain 35h2"
+ },
+ "E7_rungC_chain35h_fd_model_n750_seed1.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h",
+  "note": "INVALID (17 Oct 2026): chain 35h's label fetch failed (rsync missing in Git Bash) yet exited 0, so the 'analytic' arm trained with 44 analytic labels instead of the smallest half's 413 — not the registered half read; rerun as chain 35h2"
+ },
+ "E7_rungC_chain35h_fd_model_n750_seed2.pt": {
+  "status": "invalid",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h",
+  "note": "INVALID (17 Oct 2026): chain 35h's label fetch failed (rsync missing in Git Bash) yet exited 0, so the 'analytic' arm trained with 44 analytic labels instead of the smallest half's 413 — not the registered half read; rerun as chain 35h2"
+ },
+ "E7_rungC_chain35h2_analytic_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h2",
+  "note": "chain 35 half read, second run (35h's labels never arrived) — analytic (smallest half) against FD training labels, one pool; measures, does not judge (design note amendment 8 Oct 2026); read 17 Oct 16:38: analytic labels lower everywhere, measured not judged; not promoted (decision 57)"
+ },
+ "E7_rungC_chain35h2_analytic_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h2",
+  "note": "chain 35 half read, second run (35h's labels never arrived) — analytic (smallest half) against FD training labels, one pool; measures, does not judge (design note amendment 8 Oct 2026); read 17 Oct 16:38: analytic labels lower everywhere, measured not judged; not promoted (decision 57)"
+ },
+ "E7_rungC_chain35h2_analytic_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h2",
+  "note": "chain 35 half read, second run (35h's labels never arrived) — analytic (smallest half) against FD training labels, one pool; measures, does not judge (design note amendment 8 Oct 2026); read 17 Oct 16:38: analytic labels lower everywhere, measured not judged; not promoted (decision 57)"
+ },
+ "E7_rungC_chain35h2_fd_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h2",
+  "note": "chain 35 half read, second run (35h's labels never arrived) — analytic (smallest half) against FD training labels, one pool; measures, does not judge (design note amendment 8 Oct 2026); read 17 Oct 16:38: analytic labels lower everywhere, measured not judged; not promoted (decision 57)"
+ },
+ "E7_rungC_chain35h2_fd_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h2",
+  "note": "chain 35 half read, second run (35h's labels never arrived) — analytic (smallest half) against FD training labels, one pool; measures, does not judge (design note amendment 8 Oct 2026); read 17 Oct 16:38: analytic labels lower everywhere, measured not judged; not promoted (decision 57)"
+ },
+ "E7_rungC_chain35h2_fd_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35h2",
+  "note": "chain 35 half read, second run (35h's labels never arrived) — analytic (smallest half) against FD training labels, one pool; measures, does not judge (design note amendment 8 Oct 2026); read 17 Oct 16:38: analytic labels lower everywhere, measured not judged; not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_size_model_n972_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_size_model_n972_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_size_model_n972_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control1_model_n986_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control1_model_n986_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control1_model_n986_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control2_model_n983_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control2_model_n983_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control2_model_n983_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control1half_model_n978_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control1half_model_n978_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control1half_model_n978_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control2half_model_n977_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control2half_model_n977_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "E7_rungC_chain41_control2half_model_n977_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "41",
+  "note": "chain 41 - five fused rings from a corpus of at most four: size arm and two control folds; registered 11 Oct 2026; read 19 Oct 19:2x: CARRIES, q5 = 1.05 (line 1.3); a measurement, not promoted (decision 57)"
+ },
+ "proxy_check_2026-10-21/base_a_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "PX",
+  "note": "proxy check (a) distorted label / (b) without layer A2 - bases for probes/proxy_check_plan.py only, never a production model (GoalGathering/notes/Design_2026-10-21_Few_Anchor_Proxy_Check.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "proxy_check_2026-10-21/base_a_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "PX",
+  "note": "proxy check (a) distorted label / (b) without layer A2 - bases for probes/proxy_check_plan.py only, never a production model (GoalGathering/notes/Design_2026-10-21_Few_Anchor_Proxy_Check.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "proxy_check_2026-10-21/base_a_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "PX",
+  "note": "proxy check (a) distorted label / (b) without layer A2 - bases for probes/proxy_check_plan.py only, never a production model (GoalGathering/notes/Design_2026-10-21_Few_Anchor_Proxy_Check.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "proxy_check_2026-10-21/base_b_model_n607_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "PX",
+  "note": "proxy check (a) distorted label / (b) without layer A2 - bases for probes/proxy_check_plan.py only, never a production model (GoalGathering/notes/Design_2026-10-21_Few_Anchor_Proxy_Check.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "proxy_check_2026-10-21/base_b_model_n607_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "PX",
+  "note": "proxy check (a) distorted label / (b) without layer A2 - bases for probes/proxy_check_plan.py only, never a production model (GoalGathering/notes/Design_2026-10-21_Few_Anchor_Proxy_Check.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "proxy_check_2026-10-21/base_b_model_n607_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "PX",
+  "note": "proxy check (a) distorted label / (b) without layer A2 - bases for probes/proxy_check_plan.py only, never a production model (GoalGathering/notes/Design_2026-10-21_Few_Anchor_Proxy_Check.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "E7_rungC_chain35_analytic_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.3",
+  "chain": "35",
+  "note": "superseded 17 Nov 23:3x by v1.4 (v14/E7_rungC_v14s3clean_c00_control); before: carried since 28 Oct 04:4x (decision 57, the user's rule of 26 Oct): chain 35 - chain 34's recipe at 750 on the analytic labels; read 28 Oct 04:28 (E7_rungC_chain35_read.md), both arms on the same 862 analytic targets: (a) ring-ip 1.66, CH-stretch 1.15, CH-oop 1.99, other 3.35, ratio 0.172; (b) ring-ip 2.12, CH-stretch 2.50, CH-oop 2.70, other 3.89, ratio 0.263; worse on none of the five on either hold-out, lower on 9 of 10 (CH-oop (a) and both ratios beyond 2 SE); T1 not met ('other' 3.35)"
+ },
+ "E7_rungC_chain35_analytic_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.3",
+  "chain": "35",
+  "note": "superseded 17 Nov 23:3x by v1.4 (v14/E7_rungC_v14s3clean_c00_control); before: carried since 28 Oct 04:4x (decision 57, the user's rule of 26 Oct): chain 35 - chain 34's recipe at 750 on the analytic labels; read 28 Oct 04:28 (E7_rungC_chain35_read.md), both arms on the same 862 analytic targets: (a) ring-ip 1.66, CH-stretch 1.15, CH-oop 1.99, other 3.35, ratio 0.172; (b) ring-ip 2.12, CH-stretch 2.50, CH-oop 2.70, other 3.89, ratio 0.263; worse on none of the five on either hold-out, lower on 9 of 10 (CH-oop (a) and both ratios beyond 2 SE); T1 not met ('other' 3.35)"
+ },
+ "E7_rungC_chain35_analytic_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.3",
+  "chain": "35",
+  "note": "superseded 17 Nov 23:3x by v1.4 (v14/E7_rungC_v14s3clean_c00_control); before: carried since 28 Oct 04:4x (decision 57, the user's rule of 26 Oct): chain 35 - chain 34's recipe at 750 on the analytic labels; read 28 Oct 04:28 (E7_rungC_chain35_read.md), both arms on the same 862 analytic targets: (a) ring-ip 1.66, CH-stretch 1.15, CH-oop 1.99, other 3.35, ratio 0.172; (b) ring-ip 2.12, CH-stretch 2.50, CH-oop 2.70, other 3.89, ratio 0.263; worse on none of the five on either hold-out, lower on 9 of 10 (CH-oop (a) and both ratios beyond 2 SE); T1 not met ('other' 3.35)"
+ },
+ "anchor_price_2026-10-28/base_c_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "AP",
+  "note": "anchor price arm (c): base on the anchors' measured change of correction - for probes/anchor_price_plan.py only, never a production model (GoalGathering/notes/PreRegistration_2026-10-27_Anchor_Price_Arm_C.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "anchor_price_2026-10-28/base_c_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "AP",
+  "note": "anchor price arm (c): base on the anchors' measured change of correction - for probes/anchor_price_plan.py only, never a production model (GoalGathering/notes/PreRegistration_2026-10-27_Anchor_Price_Arm_C.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "anchor_price_2026-10-28/base_c_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "AP",
+  "note": "anchor price arm (c): base on the anchors' measured change of correction - for probes/anchor_price_plan.py only, never a production model (GoalGathering/notes/PreRegistration_2026-10-27_Anchor_Price_Arm_C.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "anchor_recipe_2026-10-28/base_a2_model_n750_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "AR",
+  "note": "anchor price recipe follow-up: base (a2), arm (a)'s distortion on the 862 analytic labels - for probes/anchor_recipe_plan.py only, never a production model (GoalGathering/notes/PreRegistration_2026-10-28_Anchor_Price_Recipe.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "anchor_recipe_2026-10-28/base_a2_model_n750_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "AR",
+  "note": "anchor price recipe follow-up: base (a2), arm (a)'s distortion on the 862 analytic labels - for probes/anchor_recipe_plan.py only, never a production model (GoalGathering/notes/PreRegistration_2026-10-28_Anchor_Price_Recipe.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "anchor_recipe_2026-10-28/base_a2_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "AR",
+  "note": "anchor price recipe follow-up: base (a2), arm (a)'s distortion on the 862 analytic labels - for probes/anchor_recipe_plan.py only, never a production model (GoalGathering/notes/PreRegistration_2026-10-28_Anchor_Price_Recipe.md); a base for its plan's reads only, so no candidate (TASKS 187)"
+ },
+ "E7_rungC_chain35s2_analytic_model_n750_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "35s2",
+  "note": "chain 35's seed 2 at epoch cap 500 (TASKS 169); read 3 Nov 17:5x: early stop at epoch 131 (best 0.0420 at 111, against 0.0412); as v1.3.1 with seeds 0 and 1 worse on ring-ip (b), CH-oop (a8) and 'other' (b) (out/holdout_a_clean_read_v131_2026-11-03.md); not carried, v1.3 stays (decision 57)"
+ },
+ "E7_rungC_chain42_arm0_model_n978_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "42",
+  "note": "chain 42 - the four shape molecules as a size test, arms 0 and D; registered 12 Oct 2026; candidate until its read"
+ },
+ "E7_rungC_chain42_arm0_model_n978_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "42",
+  "note": "chain 42 - the four shape molecules as a size test, arms 0 and D; registered 12 Oct 2026; candidate until its read"
+ },
+ "E7_rungC_chain42_arm0_model_n978_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "42",
+  "note": "chain 42 - the four shape molecules as a size test, arms 0 and D; registered 12 Oct 2026; candidate until its read"
+ },
+ "E7_rungC_chain42_armD_model_n983_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "42",
+  "note": "chain 42 - the four shape molecules as a size test, arms 0 and D; registered 12 Oct 2026; candidate until its read"
+ },
+ "E7_rungC_chain42_armD_model_n983_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "42",
+  "note": "chain 42 - the four shape molecules as a size test, arms 0 and D; registered 12 Oct 2026; candidate until its read"
+ },
+ "E7_rungC_chain42_armD_model_n983_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "42",
+  "note": "chain 42 - the four shape molecules as a size test, arms 0 and D; registered 12 Oct 2026; candidate until its read"
+ },
+ "v14/E7_rungC_v14s1a_c00_control_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c01_control_parity_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c02_control_target_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c03_control_schedule_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c04_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c05_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c06_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3full_c00_control_model_n1082_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3full_c00_control_model_n1082_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3full_c00_control_model_n1082_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14_smoke/c03_control_schedule_model_n5_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14_smoke/c04_model_n5_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3more_c00_control_model_n1082_seed3.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3more_c00_control_model_n1082_seed4.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3nop3c_c00_control_model_n1032_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3clean_c00_control_model_n1082_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.4",
+  "chain": "v14_clean",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
+ },
+ "v14/E7_rungC_v14s3clean_c00_control_model_n1082_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.4",
+  "chain": "v14_clean",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
+ },
+ "v14/E7_rungC_v14s3clean_c00_control_model_n1082_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.4",
+  "chain": "v14_clean",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 17 Nov 23:3x (decision 57 as amended on 17 Nov 2026: the composite 0.690 against 0.844 beyond the Student-t line -0.100, no read-out worse beyond two SE; out/v14/read_clean.md; the rule of 26 Oct refused it, read_clean_rule-of-26oct.md): the carried recipe on the whole pool without hold-out twins of any charge (--holdout-twins drop-any-charge, 1,075 molecules), chain v14_clean, TASKS 253, 263"
+ },
+ "v14/smoke_release_v14_model_n1132_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "release_v14 smoke",
+  "note": "smoke of the release chain (TASKS 252): 2 epochs, seed 0; never a product",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3clean_c00_control_release_model_n1132_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.4",
+  "chain": "release_v14",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3clean_c00_control_release_model_n1132_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.4",
+  "chain": "release_v14",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3clean_c00_control_release_model_n1132_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.4",
+  "chain": "release_v14",
+  "note": "superseded 06 Dec 10:1x by v1.5 (v14/E7_rungC_v14s3win_c07); before: carried since 18 Nov 07:1x: v1.4's release networks (decision 66) — the measurement recipe on all 1,132 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3clean_c00_control_release_release_checks.md); error bars and licence from v1.4's measurement networks",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s1b_c00_control_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c01_control_parity_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c02_control_target_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c03_control_schedule_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c04_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c05_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c06_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c07_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c07_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c08_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c08_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c09_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c09_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c10_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c10_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c11_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c11_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c12_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c12_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c13_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c13_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c14_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c14_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1a_c15_model_n913_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s1b_c15_model_n913_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c00_control_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c07_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c15_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c10_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s2_c13_model_n913_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3win_c07_model_n1203_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "v14 search (c07)",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+ },
+ "v14/E7_rungC_v14s3win_c07_model_n1203_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "v14 search (c07)",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+ },
+ "v14/E7_rungC_v14s3win_c07_model_n1203_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "v14 search (c07)",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 5 and 6 Dec): the v1.4 search's winner c07 (cosine schedule), promoted over v1.4 by decision 57 as amended on 17 Nov (out/v14/read3.md, on today's corpus); trained on the split-29 pool without the biphenylene twin"
+ },
+ "v14/E7_rungC_v14s3other_c07_model_n1009_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other_c07_model_n1009_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other_c07_model_n1009_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3proj29_c07_model_n1022_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3proj29_c07_model_n1022_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3proj29_c07_model_n1022_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other29_c07_model_n1022_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other29_c07_model_n1022_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3other29_c07_model_n1022_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "release_v15",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "release_v15",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14s3win_c07_release_model_n1253_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.5",
+  "chain": "release_v15",
+  "note": "superseded 10 Dec 08:0x by v1.6 (v16/E7_rungC_v16_c07); before: carried since 06 Dec 10:1x (the user, 6 Dec): v1.5's release networks (decision 66) — c07's recipe on all 1,253 molecules with labels; the five checks passed (out/v14/E7_rungC_v14s3win_c07_release_release_checks.md) after check 2's mode-pairing fix (892e0c89; the refused record kept as …_release_checks_refused_2026-12-06.md)",
+  "network_kind": "release"
+ },
+ "v14/E7_rungC_v14cs31a_inputs_model_n1002_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14cs31b_inputs_model_n1002_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14cs31a_carrier_model_n1002_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v14/E7_rungC_v14cs31b_carrier_model_n1002_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v14 search",
+  "note": "v1.4 search (Design_2026-10-26_DeltaH_v1.4_Recipe_and_Search.md): a model of the search, not a version"
+ },
+ "v16/E7_rungC_v16_c07_model_n1196_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "v16",
+  "note": "superseded 14 Dec 08:4x by v1.8 (v18/E7_rungC_v18_c07); before: carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). Since 11 Dec 21:1x the product ships v1.6's release networks (chain release_v16, TASKS 381); these measurement networks give the error bars and the licence."
+ },
+ "v16/E7_rungC_v16_c07_model_n1196_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "v16",
+  "note": "superseded 14 Dec 08:4x by v1.8 (v18/E7_rungC_v18_c07); before: carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). Since 11 Dec 21:1x the product ships v1.6's release networks (chain release_v16, TASKS 381); these measurement networks give the error bars and the licence."
+ },
+ "v16/E7_rungC_v16_c07_model_n1196_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "v16",
+  "note": "superseded 14 Dec 08:4x by v1.8 (v18/E7_rungC_v18_c07); before: carried since 10 Dec 08:0x (the user, 10 Dec): v1.6 — c07's recipe (v1.5's) with every presentation repair (canonical angle choice, cos dihedrals, linear reference from the molecule), the sign carrier and B⁺ from exactly 3N − 6 singular values, on 1,196 molecules without any hold-out twin (chain v16_retrain). Registered read NOT WORSE than v1.5 (out/v16/v16_read.json: composite 0.570 against 0.598, two SE 0.081, no read-out worse beyond two SE); product error (a)/(b) 0.78/1.04, 0.65/1.43, 0.92/0.89, 2.06/1.84 cm⁻¹ (out/v16/E7_rungC_v16_c07_product_error.json). Invariance gate FAIL by its 0.01 cm⁻¹ rule with rotation and mirror exact and listing residuals through x_low (probes/results_m1/invariance_gate_2026-12-10/). Since 11 Dec 21:1x the product ships v1.6's release networks (chain release_v16, TASKS 381); these measurement networks give the error bars and the licence."
+ },
+ "v16/smoke_v16_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "v16_retrain smoke",
+  "note": "the smoke of chain v16_retrain's training command on 5 molecules (8 Dec 21:07, out/v16/smoke_gate.json); not a model"
+ },
+ "v16/smoke_release_v16_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "release_v16 smoke",
+  "network_kind": "release",
+  "note": "the smoke of chain release_v16's training command on 5 molecules, 6 epochs (10 Dec 2026); not a model"
+ },
+ "v16/E7_rungC_v16_c07_release_model_n1253_seed0.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "release_v16",
+  "note": "superseded 14 Dec 08:4x by v1.8 (v18/E7_rungC_v18_c07); before: carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
+  "network_kind": "release"
+ },
+ "v16/E7_rungC_v16_c07_release_model_n1253_seed1.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "release_v16",
+  "note": "superseded 14 Dec 08:4x by v1.8 (v18/E7_rungC_v18_c07); before: carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
+  "network_kind": "release"
+ },
+ "v16/E7_rungC_v16_c07_release_model_n1253_seed2.pt": {
+  "status": "superseded",
+  "network": "ΔH-network",
+  "version": "1.6",
+  "chain": "release_v16",
+  "note": "superseded 14 Dec 08:4x by v1.8 (v18/E7_rungC_v18_c07); before: carried since 11 Dec 21:1x (TASKS 381; the user, 10 Dec: 'Ja, start de release-training'): v1.6's release networks (decision 66) — v1.6's recipe on all 1,253 molecules with labels; the five checks passed (out/v16/E7_rungC_v16_c07_release_release_checks.md); error bars and licence from v1.6's measurement networks",
+  "network_kind": "release"
+ },
+ "v17/E7_rungC_v17_c07_model_n1196_seed0.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v17_retrain",
+  "note": "v1.7: v1.6's recipe with --angle-choice canonical_spatial (TASKS 382); measurement networks; not carried (the user, 12 Dec: 'Wacht op v1.8'; 14 Dec: v1.8 carried): its product error on hold-out (a) in the family 'other' is 3.88 cm⁻¹, above the line of 3 (benzophenone 9.10)"
+ },
+ "v17/E7_rungC_v17_c07_model_n1196_seed1.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v17_retrain",
+  "note": "v1.7: v1.6's recipe with --angle-choice canonical_spatial (TASKS 382); measurement networks; not carried (the user, 12 Dec: 'Wacht op v1.8'; 14 Dec: v1.8 carried): its product error on hold-out (a) in the family 'other' is 3.88 cm⁻¹, above the line of 3 (benzophenone 9.10)"
+ },
+ "v17/E7_rungC_v17_c07_model_n1196_seed2.pt": {
+  "status": "candidate",
+  "network": "ΔH-network",
+  "version": "",
+  "chain": "v17_retrain",
+  "note": "v1.7: v1.6's recipe with --angle-choice canonical_spatial (TASKS 382); measurement networks; not carried (the user, 12 Dec: 'Wacht op v1.8'; 14 Dec: v1.8 carried): its product error on hold-out (a) in the family 'other' is 3.88 cm⁻¹, above the line of 3 (benzophenone 9.10)"
+ },
+ "v18/E7_rungC_v18_c07_model_n1196_seed0.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.8",
+  "chain": "v18_retrain",
+  "note": "carried since 14 Dec 08:4x (the user, 14 Dec: 'Draag v1.8'): v1.8 — v1.7's recipe (v1.6's with the angle choice canonical_spatial) with --symmetrize, on the symmetrized corpus, 1,196 molecules without any hold-out twin (chain v18_retrain). Registered read NOT WORSE than v1.7 (out/v18/v18_read.json: composite 0.576 against 0.585, two SE 0.076, no read-out worse beyond two SE); product error (a)/(b) 0.76/0.91, 0.85/1.66, 1.21/0.85, 2.35/1.85 cm⁻¹ (out/v18/E7_rungC_v18_c07_product_error.json), all eight cells under the line of 3; invariance gate PASS, largest band change 0.000 cm⁻¹ over rotation, mirror, listing and tie swap of eleven molecules (probes/results_m1/invariance_gate_2026-12-13/gate_v18.md). Against v1.6, which it replaces because v1.6 fails that gate (its bands move with the writing of the molecule): five of the eight cells are higher — (a) CH-stretch 0.85 against 0.65, CH-oop 1.21 against 0.92, other 2.35 against 2.06 (resamples under the line 87 % against 97 %); (b) CH-stretch 1.66 against 1.43, other 1.85 against 1.84 — and three lower. It has no release networks yet: the product ships these measurement networks (TASKS 407), where v1.6's product was its release networks"
+ },
+ "v18/E7_rungC_v18_c07_model_n1196_seed1.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.8",
+  "chain": "v18_retrain",
+  "note": "carried since 14 Dec 08:4x (the user, 14 Dec: 'Draag v1.8'): v1.8 — v1.7's recipe (v1.6's with the angle choice canonical_spatial) with --symmetrize, on the symmetrized corpus, 1,196 molecules without any hold-out twin (chain v18_retrain). Registered read NOT WORSE than v1.7 (out/v18/v18_read.json: composite 0.576 against 0.585, two SE 0.076, no read-out worse beyond two SE); product error (a)/(b) 0.76/0.91, 0.85/1.66, 1.21/0.85, 2.35/1.85 cm⁻¹ (out/v18/E7_rungC_v18_c07_product_error.json), all eight cells under the line of 3; invariance gate PASS, largest band change 0.000 cm⁻¹ over rotation, mirror, listing and tie swap of eleven molecules (probes/results_m1/invariance_gate_2026-12-13/gate_v18.md). Against v1.6, which it replaces because v1.6 fails that gate (its bands move with the writing of the molecule): five of the eight cells are higher — (a) CH-stretch 0.85 against 0.65, CH-oop 1.21 against 0.92, other 2.35 against 2.06 (resamples under the line 87 % against 97 %); (b) CH-stretch 1.66 against 1.43, other 1.85 against 1.84 — and three lower. It has no release networks yet: the product ships these measurement networks (TASKS 407), where v1.6's product was its release networks"
+ },
+ "v18/E7_rungC_v18_c07_model_n1196_seed2.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.8",
+  "chain": "v18_retrain",
+  "note": "carried since 14 Dec 08:4x (the user, 14 Dec: 'Draag v1.8'): v1.8 — v1.7's recipe (v1.6's with the angle choice canonical_spatial) with --symmetrize, on the symmetrized corpus, 1,196 molecules without any hold-out twin (chain v18_retrain). Registered read NOT WORSE than v1.7 (out/v18/v18_read.json: composite 0.576 against 0.585, two SE 0.076, no read-out worse beyond two SE); product error (a)/(b) 0.76/0.91, 0.85/1.66, 1.21/0.85, 2.35/1.85 cm⁻¹ (out/v18/E7_rungC_v18_c07_product_error.json), all eight cells under the line of 3; invariance gate PASS, largest band change 0.000 cm⁻¹ over rotation, mirror, listing and tie swap of eleven molecules (probes/results_m1/invariance_gate_2026-12-13/gate_v18.md). Against v1.6, which it replaces because v1.6 fails that gate (its bands move with the writing of the molecule): five of the eight cells are higher — (a) CH-stretch 0.85 against 0.65, CH-oop 1.21 against 0.92, other 2.35 against 2.06 (resamples under the line 87 % against 97 %); (b) CH-stretch 1.66 against 1.43, other 1.85 against 1.84 — and three lower. It has no release networks yet: the product ships these measurement networks (TASKS 407), where v1.6's product was its release networks"
+ },
+ "v18/smoke_release_v18_model_n5_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "release_v18 smoke",
+  "network_kind": "release",
+  "note": "the smoke of chain release_v18's training command on 5 molecules, 6 epochs (14 Dec 2026, 141 s); not a model"
+ },
+ "v18/E7_rungC_v18_c07_release_model_n1253_seed0.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.8",
+  "chain": "release_v18",
+  "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
+  "network_kind": "release"
+ },
+ "v18/E7_rungC_v18_c07_release_model_n1253_seed1.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.8",
+  "chain": "release_v18",
+  "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
+  "network_kind": "release"
+ },
+ "v18/E7_rungC_v18_c07_release_model_n1253_seed2.pt": {
+  "status": "carried",
+  "network": "ΔH-network",
+  "version": "1.8",
+  "chain": "release_v18",
+  "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
+  "network_kind": "release"
+ }
+}

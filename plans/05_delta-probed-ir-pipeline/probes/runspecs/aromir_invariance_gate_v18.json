@@ -1,0 +1,28 @@
+{
+ "name": "aromir_invariance_gate_v18",
+ "purpose": "TASKS 380, 17 Dec 2026: aromir's invariance gate (scripts/invariance_gate.py, worktree ~/aromir-v18, branch v18-catch-up) on v1.8's release networks as converted by aromir_v18_release_2026-12-17/rebuild.sh: the eleven registered molecules in every presentation the own-spread check tries, each read symmetrized as v1.8's recipe says. Must pass for v1.8 to ship. No QC, no training. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/home/thebreadishard/aromir-v18/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; C=\\$P/modules/05_support_predictor/corpus; O=\\$P/probes/results_m1/aromir_v18_release_2026-12-17; cd /home/thebreadishard/aromir-v18 && echo '=== (AGATE18) start' && bash \\$P/probes/wsl_capped.sh 3072 -- /usr/bin/time -f '(AGATE18) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python scripts/invariance_gate.py \\$C/molecules \\$C/manifest.csv \\$O/gate_v18.json --table \\$O/gate_v18.md --release \\$O/release; echo \\\"=== (AGATE18) done, exit \\$?\\\"\"",
+ "sources": [
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(AGATE18\\)|: PASS$|: FAIL$|\\(AGATE18\\)",
+  "max_gap_minutes": 20
+ },
+ "marker_regex": "^=== \\(AGATE18\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(AGATE18\\) done",
+ "threads": 2,
+ "estimate": {
+  "hours": 0.1,
+  "basis": "aromir_invariance_gate_v15 took 52 s; v1.8 adds a symmetrization per presentation"
+ },
+ "memory": {
+  "peak_gb": 3.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 3072 MB; v1.5's gate peaked at 445 MB"
+ },
+ "resumable": false
+}

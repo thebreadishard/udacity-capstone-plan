@@ -1,16 +1,14 @@
-# What module 07's submission repository holds (read by tools/make_module_repo.sh, 18 Oct 2026).
-# The notebook must run in a fresh clone of that repository alone; the scripts that made its report stay in the plan repository.
+# The files of this submission, one path per line; `run:` names the notebook that is executed from top to bottom.
+# Without a model key in the environment the notebook replays the stored language-model proposals of notebook/llm_runs.json
+# through the same graph, gate and tools.
 README.md
 requirements.txt
-Agentic_AI_System_Design_Report.pdf
+module_summary.pdf
 SUBMISSION.txt
 notebook/agentic_system.ipynb
 notebook/results.json
-notebook/figures/
-run_scenarios.py
-steward/
-rules/
-scenarios/
-tests/
-out/
+notebook/llm_runs.json
+notebook/figures/architecture.png
+rules/rules.json
+scenarios/scenarios.json
 run: notebook/agentic_system.ipynb

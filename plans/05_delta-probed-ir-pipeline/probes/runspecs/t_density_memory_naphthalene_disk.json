@@ -1,0 +1,40 @@
+{
+ "name": "t_density_memory_naphthalene_disk",
+ "purpose": "TASKS 346, the user's word of 2 Dec ('Werk er maar aan zodra dat kan zonder een run te schaden'), second attempt. The first (t_density_memory_benzene, 2 Dec 22:38) ended at 03 Dec 00:27 when the cgroup cap of 6144 MB killed the OLD code's process after its lambda had converged: anon RSS 3.97 GB, the remaining 2.3 GB being pyscf's HDF5 scratch, which lived in RAM because WSL's /tmp is a tmpfs (10 GB). That counts scratch as memory, unlike a disk scratch on Snellius, and would hide the new code's saving (it moves dovvv to an H5TmpFile). Here pyscf's scratch is on the ext4 disk (PYSCF_TMPDIR and TMPDIR), so the cgroup and ru_maxrss measure arrays, not files. Otherwise the same: frozen-core CCSD(T)/cc-pVDZ gradient of naphthalene through the fast (T) density and lambda, old (master) then new (branch cc-grad-memory, worktree CapstonePlan-wt-ccmem, 03ac1877), each in its own process, two threads beside the training v14_final.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/t_density_memory_2026-12-03",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 6144 -- env OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYSCF_TMPDIR=/home/thebreadishard/pyscf_scratch_tmem TMPDIR=/home/thebreadishard/pyscf_scratch_tmem bash /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe_pair.sh /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03 naphthalene",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe_pair.sh"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(TMEM\\) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*_pyscf.log"
+ },
+ "marker_regex": "Traceback|KILLED|Error",
+ "end_regex": "^=== \\(TMEM\\) all done",
+ "threads": 2,
+ "estimate": {
+  "hours": 4.0,
+  "basis": "the first attempt's old-code process ran 22:38-00:27 (1 h 49 min) up to the gradient after lambda; two processes: about 4 h"
+ },
+ "memory": {
+  "peak_gb": 5.0,
+  "basis": "the first attempt's old process held 3.97 GB anon RSS when killed (scratch now on disk); bounded by probes/wsl_capped.sh at 6,144 MB (a kill is itself a result)"
+ }
+}

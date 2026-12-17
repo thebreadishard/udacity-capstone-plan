@@ -1,0 +1,16 @@
+=== (SYM) starting: corpus\molecules -> corpus\molecules_symmetrized
+=== (SYM) progress 100/1368: written 99, kept 0, skipped 1, refused 0, 2 s
+=== (SYM) progress 200/1368: written 199, kept 0, skipped 1, refused 0, 4 s
+=== (SYM) progress 300/1368: written 299, kept 0, skipped 1, refused 0, 6 s
+=== (SYM) progress 400/1368: written 399, kept 0, skipped 1, refused 0, 9 s
+=== (SYM) progress 500/1368: written 498, kept 0, skipped 2, refused 0, 11 s
+=== (SYM) progress 600/1368: written 597, kept 0, skipped 3, refused 0, 13 s
+=== (SYM) progress 700/1368: written 697, kept 0, skipped 3, refused 0, 16 s
+=== (SYM) progress 800/1368: written 796, kept 0, skipped 4, refused 0, 18 s
+=== (SYM) progress 900/1368: written 896, kept 0, skipped 4, refused 0, 20 s
+=== (SYM) progress 1000/1368: written 995, kept 0, skipped 5, refused 0, 22 s
+=== (SYM) progress 1100/1368: written 1095, kept 0, skipped 5, refused 0, 25 s
+=== (SYM) progress 1200/1368: written 1194, kept 0, skipped 6, refused 0, 27 s
+=== (SYM) progress 1300/1368: written 1294, kept 0, skipped 6, refused 0, 30 s
+=== (SYM) progress 1368/1368: written 1362, kept 0, skipped 6, refused 0, 32 s
+=== (SYM) run done: written 1362, kept 0, skipped 6 without a geometry, refused 0; record molecules_symmetrized_record.json

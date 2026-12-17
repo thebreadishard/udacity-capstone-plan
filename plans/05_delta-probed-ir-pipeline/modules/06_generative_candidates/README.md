@@ -1,74 +1,145 @@
-# Module 06 — Generative AI Applications: candidate molecules for the atlas (prepared 24 September 2026; training after the 28th)
+# Module 06 — can a small Transformer write new aromatic molecules? (Udacity "Generative AI Applications")
 
-**Status.** Designed (`DESIGN_2026-09-24.md`), pre-registered (`PRE_REGISTRATION.md`, fixed before any training), dataset frozen from PubChem
-(`data/README.md` carries the query, the date, the filters, the counts and the SHA-256), code written with tests (`m06/`, six tests, seconds).
-**Run on 26 September 2026** (earlier than planned, on the rented CCX53 while the anchor laptop stayed untouched): three seeds and the conditioned model trained with
-`m06/train.py`, the pre-registered notebook executed with 10,000 samples per model — 6 of 7 registered read-outs met, the miss being a project-fit prediction
-(0.30–0.60) that the model exceeded (0.945); the 5-gram baseline beaten on every line. Numbers in `notebook/results.json`, the outcome section in
-`PRE_REGISTRATION.md`, the report `Generative_AI_Analysis_Report.docx/.pdf` built from the results file by `make_summary.py` (20:0x). On 5 October 2026 the generator became a registered source for the corpus (the batch route of TASKS 22: 2,272 new fused aromatic ring systems from 130,000 proposals, 308 of them PubChem molecules; [PreRegistration_2026-10-04_Candidate_Generator_Batch_Route.md](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/GoalGathering/notes/PreRegistration_2026-10-04_Candidate_Generator_Batch_Route.md)); its rows enter the manifest as layer G and reach version 1.0 at the first computed pool. The user's three decisions of the design note were taken as recommended and confirmed on 5 October 2026 (PubChem as the source; the dataset frozen at the 24 September snapshot; generated candidates only as a separately labelled source)
-on 24 September (PubChem; freeze now; candidates as a separately labelled source for the atlas) — to be confirmed or changed at any time.
+**In one line:** a character-level Transformer with 3.2 million parameters, trained on 160,972 public
+molecules written as text, writes valid molecules in 92 % of its samples and new ones in
+91 % of the distinct ones, returns a training molecule in 9.1 % of its
+samples, and follows a request for a kind of molecule in 71 % of its samples.
 
-## Project description (as it will read)
+## The capstone this module belongs to
 
-*For readers without chemistry:* This module is a language model for molecules. A molecule can be written as a line of text, a SMILES string (`c1ccccc1` is benzene), and the 'fused aromatic' molecules — flat carbon-ring systems whose rings share edges, the family the project's spectroscopy pipeline serves — are its sentences. Input: 161,000 such strings of real, deposited molecules from the public PubChem database. The model learns their grammar character by character, the way a language model learns from sentences, and then writes new strings. Output: proposals that look like the real ones but are not among them; chemistry software checks each one (a valid molecule? new? similar in size and composition to the real ones?). The purpose is a list of candidates for the pipeline to compute next, never a claim about any molecule. The proposals have not entered the pipeline or the Spectrum Atlas yet: the route that would take them there — an exported, gated list as a new layer of the corpus — is tracked in the plan repository's task list. Terms are defined in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).
+This repository is one of seven modules (02–08) of my Udacity AI Mastery capstone. The capstone builds a system that
+predicts a molecule's infrared spectrum — the frequencies of infrared light it absorbs and emits — for flat carbon-ring
+molecules (polycyclic aromatic hydrocarbons, PAHs), the family whose infrared glow astronomers see throughout space:
+a neural network corrects a cheap quantum-chemical calculation, and the system states how well each number is known.
+Module 02 mapped the predictions that already exist, Module 03 collected the laboratory measurements they are compared
+with, Module 04 tested classical models on the existing predictions' errors and Module 05 trained the capstone's first
+neural network. Module 06, this repository, is the generative one: a model that proposes molecules of the family, as
+candidates for a later calculation. The later modules add an agent that watches the long calculations (07) and join
+everything into one pipeline (08). All seven are planned and developed in the capstone's planning repository,
+[udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan).
 
-*Re-execution of 5 October 2026, not adopted:* the lay-reader pass's execution half re-ran the notebook with `M06_REUSE=1`. Seeds 0 and 1 reproduced the 26 September numbers to the digit, but seed 2's checkpoint had never been saved on 26 September (only its training log), so the reuse path trained seed 2 anew (20 epochs, 6 threads): a different model with validity 0.647 at T 1.0 against 0.923, which flipped two of the seven pre-registered read-outs. A retrained seed is a new run, not a reproduction, so the 26 September record stands (notebook, `results.json`, report restored from git; the 4 October plain-language opening is in them), and the retrained checkpoint is registered `invalid` in `MODELS.md`. What follows, as a dated follow-up if the user wants it (TASKS 26): retrain seed 2 with the recipe and save it, and store the drawn samples so a re-execution evaluates stored artefacts instead of redrawing.
+## Project description
 
-**Task type: sequence generation with a Transformer.** A molecule is written as a SMILES string; a small decoder-only Transformer (the project's **candidate generator**, versions 0.1 and 0.2 in `MODELS.md` — an experiment outside the pipeline; 4 layers,
-4 heads, d 256, ≈ 3 M parameters, own PyTorch code) trained on public fused-aromatic chemistry generates new substituted and heteroatom PAH
-candidates, optionally conditioned on ring count and heteroatom set. The candidates are ranked by how close they sit to the families the project's
-learned correction layer is licensed for and offered to the atlas as *what to compute next*. The success criterion is a valid, diverse, novel and
-on-distribution generator whose candidates the pipeline can run — not a beautiful sample.
+**Transformer-based sequence generation (PyTorch).** A molecule can be written as a line of text, a SMILES string:
+`c1ccccc1` is benzene, a ring of six carbon atoms. The model reads such lines token by token and learns to predict the next
+token; sampled token by token, it writes new lines. The generative task is to write new fused-aromatic molecules —
+molecules with flat rings of atoms that share an edge — as valid SMILES strings that are not copies of the training data. A generated
+string is a proposal for a calculation, never a claim about a molecule.
 
-**Dataset.** PubChem compound records with a fused-aromatic core (naphthalene, quinoline, isoquinoline, indole, benzofuran, benzothiophene,
-quinoxaline, benzimidazole, azulene), retrieved through PUG-REST, filtered with RDKit (neutral; C, H, N, O, S, F, Cl; ≤ 30 heavy atoms; no
-isotopes; ≥ 2 fused aromatic rings; one canonical SMILES each) and frozen as `data/pubchem_aromatics_2026-09-24.csv` with a checksum (committed as two gzip parts). Public domain,
-deposited real chemistry — not synthetic, not AI-generated, not the dataset of any earlier module.
+The model is a decoder-only Transformer, defined and trained in the notebook's own cells in plain PyTorch. The Hugging Face
+Transformers library is not used: its pretrained models and tokenizers are for natural language, and this task has an
+alphabet of 30 chemical symbols and no pretrained model to start from.
 
-## How to run
+**Result** (mean of three models that differ in their random seed, 10,000 samples each at sampling temperature
+1.0; each threshold was written down before the first full training):
+
+| measure | measured | threshold | verdict |
+|---|---|---|---|
+| valid molecules among the samples | 92.5 % | at least 85 % | met |
+| distinct among the valid | 99.2 % | at least 95 % | met |
+| not in the training part, among the distinct | 90.7 % | at least 50 % | met |
+| with a ring skeleton the training part does not hold | 53.8 % | at least 30 % | met |
+| training molecules among the samples | 9.1 % | at most 10 % | met |
+| of the dataset's kind, among the new molecules | 94.5 % | 30 % to 60 % | not met |
+| spread of validity over the three seeds | 0.3 % | at most 3 % | met |
+| samples that give what is asked for (conditioned model) | 71.1 % | at least 80 % | not met |
+
+Of the 8 thresholds that were written down before training, 6 were met; not met: project fit (0.945, predicted between 0.3 and 0.6); obedience (0.711, predicted at least 0.8). The project fit lies above its range: the prediction assumed that many new molecules would leave the dataset's kind, and 94 % stay within it. The prediction was wrong. Part of the reason is the model's alphabet, which has no sign for a charge and no element outside the dataset's: of the ways to leave the kind (a charged atom, another element, too many atoms, no fused rings) the samples of seed 0 show only: more than 30 heavy atoms and no fused aromatic rings. The high value also says that the model stays close to the kind of molecule it was shown. Obedience was written down as a share of all samples, the strings that
+are no molecule included; among the valid samples it is 86.1 %.
+
+- **The notation is learned.** A control that only counts which token follows the previous four writes valid molecules in
+  3 % of its samples; the Transformer in 92 %.
+- **It fails in three measurable ways.** Of 10,000 samples of one model, 761 are no molecule;
+  9.1 % of the samples are training molecules; and of 8,309 new molecules,
+  454 are not of the dataset's kind.
+- **Careful means repetitive.** At temperature 0.7 validity rises to 98 % and the share of copies to
+  18.4 %.
+- **Steering works in part.** Two tokens that name the number of rings and which of nitrogen, oxygen and sulfur the
+  molecule holds are obeyed in 71 % of all samples over twelve requests, and in
+  86 % of the valid ones; among the valid ones least for two rings with sulfur
+  (69 %).
+
+**What I built:** a notebook that loads and inspects the data, defines the tokenizer, the model and the training function,
+trains a demonstration model, loads the four fully trained models, generates samples and evaluates them
+(`notebook/generative_model.ipynb`), and the Generative AI Analysis and Ethics Report (`module_summary.pdf`).
+
+**Dataset:** 160,972 fused-aromatic molecules from [PubChem](https://pubchem.ncbi.nlm.nih.gov), the public database
+of molecules that chemists have deposited (public domain), retrieved through its programming interface on 24 September 2026
+and filtered to neutral molecules of C, H, N, O, S, F and Cl with at most 30 heavy atoms and at least two fused aromatic
+rings. `data/README.md` gives the query, the count after every filter and the checksums of the two files. The records are real and
+human-made, not synthetic and not AI-generated, and no earlier project of my capstone uses them. The split is by ring
+skeleton (125,065 training, 15,434 validation, 20,473 test molecules), so
+that no ring skeleton of the test part occurs in the training part.
+
+## How to run the project
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q m06/tests                       # the model code's tests, seconds
-jupyter notebook notebook/generative_model.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebook/generative_model.ipynb
 ```
 
-Run all cells top to bottom. The full run trains three seeds and the conditioned model (hours on a CPU); the stored notebook is that run
-(26 September 2026). `M06_QUICK=1 jupyter notebook notebook/generative_model.ipynb` runs the same cells as a pipeline check (2,000 training
-molecules, one seed; the notebook labels its numbers as not a result). The notebook reads the dataset from the two committed gzip parts in
-`data/` (the frozen CSV is 12.8 MB; header and rows of the parts are the CSV row for row). Before submission the pipeline check was executed
-in a fresh clone of this repository, with nothing else present. `requirements.txt` was created with `pip freeze > requirements.txt`.
+The pinned versions need Python 3.14. The notebook was made and tested with Python 3.14.6 on Windows 11, on the CPU. It
+downloads nothing. The stored run, of 14 December 2026, took about 42 minutes on a laptop with four CPU threads (the
+environment variable `M06_THREADS` sets the number).
 
-### Where the data come from
+**What runs and what is loaded.** Training one full model takes 10 to 17
+hours on a CPU, 50 hours for the four, so the notebook does not repeat those trainings. It trains a
+demonstration model live with the same training function, on 4,000 molecules for 3 epochs,
+and loads the four full models from `notebook/weights/` (`seed0`, `seed1`, `seed2`, `conditioned`: the weights as `.pt`,
+the per-epoch record of each training as `.json`). Every sample is generated and every measure computed when the notebook
+runs. The demonstration model writes valid molecules in 2 % of its samples, the full models in
+92 %.
 
-`data/README.md` records the PubChem query (PUG-REST, 24 September 2026), the filters, the counts at every step and the SHA-256 of the
-frozen CSV. The script that ran the query (`m06/fetch_pubchem_aromatics.py`), the notebook's builder (`notebook/make_notebook.py`), the
-report's builder (`make_summary.py`), the design note and the provenance notes stay in the plan's repository, in the module's folder
-[`modules/06_generative_candidates`](https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates).
+The command runs every cell top to bottom and stores the outputs in the notebook file; it also writes
+`notebook/results.json` and the figures in `notebook/figures/` again. Sections 6 and 8 of the notebook are text
+written from the stored run's numbers; they do not change when the notebook is run again.
+
+For a check of the pipeline in a few minutes, run a shorter demonstration with fewer samples into a copy, which leaves the
+stored notebook, its results and its figures untouched (the copy's results go to `results_quick.json`, its figures to
+`figures_quick/`; its closing cells still show the stored run's text):
+
+```bash
+M06_QUICK=1 jupyter nbconvert --to notebook --execute --output generative_model.quick.ipynb notebook/generative_model.ipynb
+```
+
+On Windows PowerShell, set the variable first with `$env:M06_QUICK = "1"`. To step through the cells in a browser instead,
+install the notebook interface as well (`pip install notebook`; it is not in `requirements.txt`) and open the file with
+`jupyter notebook notebook/generative_model.ipynb`.
+
+The notebook needs only the files in this repository; before submission it was executed in full in a fresh clone, with
+nothing else present. `requirements.txt` was created with `pip freeze > requirements.txt` in a new virtual environment
+that holds only what the notebook needs: PyTorch (the CPU build that `pip` installs on Windows), RDKit, NumPy, pandas,
+Matplotlib, seaborn and Pillow, nbconvert and ipykernel to execute it, and what those install. The stored outputs of the
+notebook come from a run in that environment.
+
+### Where the rest is
+
+The script that retrieved and filtered the PubChem records, the training script the four full models were trained with,
+`notebook/make_notebook.py` (writes and executes the notebook), `make_summary.py` (builds the report) and the note in which
+the thresholds were fixed before training (`PRE_REGISTRATION.md`) stay in the capstone's planning repository, in the
+module's folder [`modules/06_generative_candidates`](https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates).
+
+## Use of AI assistance
+
+All code and text of this module — the notebook, the scripts that made its data and its models, this README and the written
+report — were written with Claude (Anthropic), an AI assistant, under my direction. What is mine: the question, the choice
+of the data, the decisions along the way, and the review of the code, the outputs and the text.
 
 ## Files
 
-- `PRE_REGISTRATION.md` — split, tokenizer, model, metrics and predictions, fixed before training; its outcome section.
-- `notebook/generative_model.ipynb` — task and model choice, load and inspect, the model, training with curves, sampling and the
-  pre-registered metrics with a failure gallery and nearest neighbours, the conditioning change, ethics, summary.
-- `notebook/results.json` (the numbers), `notebook/figures/`, `notebook/out/` (the training logs of the three seeds and the conditioned model,
-  and `samples_seed0_T1.0.txt`, seed 0's 10,000 samples).
-- `notebook/pahdb_comparison.json` — how far the samples sit from the astrochemical distribution (PAHdb v4.00), made by
-  `m06/pahdb_compare.py` from the samples and `data/pahdb_theoretical_4.00_neutral_chno.csv`.
-- `m06/` — `data.py` (dataset, Murcko scaffold split, tokenizer, conditioning prefixes), `model.py` (the Transformer, sampling), `train.py`
-  (protocol, per-epoch log, early stopping, `generate`), `evaluate.py` (the pre-registered metrics), `baseline_ngram.py` (the 5-gram
-  baseline), `tests/test_m06.py`.
-- `data/` — `README.md` and the dataset as two gzip parts.
-- `Generative_AI_Analysis_Report.pdf` — the report in the Udacity APA 7 template; `MODELS.md` — the generator's versions;
-  `MODEL_CARD.md` — the model card.
+- `notebook/generative_model.ipynb` — the project: Setup · Load and inspect · Model · Training · Sampling and evaluation ·
+  Conditioning · What the outputs show · Ethics · Summary.
+- `notebook/weights/` — the four fully trained models and their per-epoch training records.
+- `data/` — the dataset in two gzip parts, and its description.
+- `notebook/results.json` — the measures the report and the notebook's closing cells are built from.
+- `notebook/figures/` — the three figures the notebook writes.
+- `module_summary.pdf` — the Generative AI Analysis and Ethics Report in the Udacity APA 7 template.
+- `requirements.txt` — the pinned environment.
 - `SUBMISSION.txt` — the list of files this repository holds.
 
 ## Repository
 
-Submitted as the public repository `udacity-generative-ai-applications` (its default branch `main` is the one the review reads). Its
-commit history is this module's own, carried over from the plan's repository
-[udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan), where the module lives as
-`plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates/`. The last commit on `main` keeps only the files listed in
-`SUBMISSION.txt`.
-
-*Parked, not dropped (26 Sep 10:0x): the module's original idea — a generative proposer of coupled-cluster *measurement patterns* scored by pattern efficiency — is kept as a standout candidate in [Standout_2026-09-26_Pattern_Proposal_Generator.md](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/GoalGathering/notes/Standout_2026-09-26_Pattern_Proposal_Generator.md), with the reading of when its response data exist.*
+Submitted as the public repository `udacity-generative-ai-applications`, on its one branch `main`. Its commit history is
+this module's own, carried over from the capstone's planning repository [udacity-capstone-plan](https://github.com/thebreadishard/udacity-capstone-plan), where the module
+lives as `plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates/`. The last commit on `main` keeps only the
+files listed in `SUBMISSION.txt`.

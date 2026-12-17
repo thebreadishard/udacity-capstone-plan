@@ -54,6 +54,8 @@ def test_settings_that_do_not_combine_are_refused_when_built(tmp_path, kw, match
 
 
 def test_the_carried_networks_are_three_seeds_of_one_version_per_kind_the_same_for_both():
+    """Three measurement seeds, and three release seeds of the same version or none (a version carried before its release
+    networks are trained has none)."""
     with pytest.raises(ValueError, match="network kind"):
         P.carried_models("both")
     status = P.MR.read_status(P.MR.STATUS_FILE)
@@ -62,7 +64,8 @@ def test_the_carried_networks_are_three_seeds_of_one_version_per_kind_the_same_f
         models = P.carried_models(kind)
         keys = sorted(P.MR.checkpoint_key(m, P.MR.OUT) for m in models)      # the registry keys a checkpoint by its path under out/
         assert keys == P.MR.carried_keys(status, P.NETWORK, kind)
-        assert sorted(m.stem.rpartition("_seed")[2] for m in models) == ["0", "1", "2"]
+        seeds = sorted(m.stem.rpartition("_seed")[2] for m in models)
+        assert seeds == ["0", "1", "2"] or (kind == P.NK.RELEASE and seeds == [])
         assert all(status[k]["network"] == P.NETWORK and status[k]["status"] == "carried" for k in keys)
         versions |= {str(status[k]["version"]) for k in keys}
     assert len(versions) == 1
@@ -192,7 +195,9 @@ def test_the_optimisation_job_is_deck_v1_without_hessians(tmp_path, monkeypatch)
     def fake_run(argv, log, what):
         seen["argv"] = argv
         (cfg.folder / "result.json").write_text(json.dumps({"status": "done", "e_opt": -1.0}), encoding="utf-8")
-        (cfg.folder / "geometry.json").write_text("{}", encoding="utf-8")
+        atoms, _ = P.start_geometry(cfg)
+        geometry = {"symbols": [a[0] for a in atoms], "coords_bohr": [[x / P.R.BOHR_ANGSTROM for x in a[1:]] for a in atoms]}
+        (cfg.folder / "geometry.json").write_text(json.dumps(geometry), encoding="utf-8")
         return 0
 
     monkeypatch.setattr(P, "_run", fake_run)
@@ -352,10 +357,11 @@ def test_the_record_names_the_commit_at_launch_and_the_commit_at_the_end(tmp_pat
     monkeypatch.setattr(P, "low_level", lambda cfg: {})
     monkeypatch.setattr(P, "correction", lambda models, d: (np.zeros(1), []))
     monkeypatch.setattr(P, "save_correction", lambda *a: None)
+    monkeypatch.setattr(P, "measure_own_spread", lambda models, d, smiles: calls.append("own spread") or 7.5)
     monkeypatch.setattr(P, "spectra", lambda d, dH, dH_seeds: {"network": {"sticks": []}})
     # the stubbed steps give no geometry; the corpus holds benzene at the reuse settings since 2 Nov, so reuse stays out of this test,
     # and so does step 6, which reads the geometry (its own tests: tests/test_m08_anharmonic.py)
     rec = P.run(config(tmp_path, reuse_corpus=False, anharmonic_minutes=0))
-    assert calls == ["provenance", "start_geometry"]
+    assert calls == ["provenance", "start_geometry", "own spread"] and rec["seconds"]["own_spread"] == 7.5
     assert rec["provenance"]["commit"] == "launch" and rec["commit_at_end"] == "end"
     assert json.loads((tmp_path / "mol" / "pipeline.json").read_text(encoding="utf-8"))["commit_at_end"] == "end"

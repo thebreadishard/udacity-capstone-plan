@@ -1,0 +1,72 @@
+{
+ "name": "anc2_pyscf_rows_furan_tz",
+ "purpose": "TASKS 340 (the user, 29 Nov 2026, on psi4 being four times slower: 'Er moet een reden zijn'): a test of one candidate reason. psi4 took 172 s for furan's 15 cc-pVTZ rows on this server at 4 threads (5.7 s a gradient, 206 functions) and 412 s a gradient in ano-pVQZ (395 functions): 72 times the time for 1.9 times the functions. If the cost sits in psi4's handling of the generally contracted ano basis, the pyscf draft should be about as fast as psi4 in cc-pVTZ and four times faster only in ano-pVQZ. All 15 cc-pVTZ rows of furan by the draft, same threads and cap, log level 6.",
+ "host": "anc2",
+ "workdir": "/root/pyscf_draft/out",
+ "command": "bash /root/pyscf_draft/probes/wsl_capped.sh 7000 -- env PYTHONPATH=/root/pyscf_draft/pyscf OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYSCF_TMPDIR=/root/pyscf_draft/tmp /root/miniforge3/envs/pyscfdraft/bin/python /root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py --geometry /root/dft2/molecules/M_b911597a90/geometry.json --basis cc-pvtz --max-memory-mb 5000 --pyscf-log-level 6 --out /root/pyscf_draft/out_tz/M_b911597a90_ccpvtz_pyscf_rows.npz",
+ "sources": [
+  {
+   "local": "probes/upstream_dfmp2_grad/pyscf_rows.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/pyscf_rows.py"
+  },
+  {
+   "local": "probes/upstream_dfmp2_grad/draft_env.py",
+   "remote": "/root/pyscf_draft/probes/upstream_dfmp2_grad/draft_env.py"
+  },
+  {
+   "local": "probes/dfmp2_rows.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_rows.py"
+  },
+  {
+   "local": "probes/library_log.py",
+   "remote": "/root/pyscf_draft/probes/library_log.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh",
+   "remote": "/root/pyscf_draft/probes/wsl_capped.sh"
+  },
+  {
+   "local": "probes/e8_symmetry.py",
+   "remote": "/root/pyscf_draft/probes/e8_symmetry.py"
+  },
+  {
+   "local": "probes/cc_composite_full_check.py",
+   "remote": "/root/pyscf_draft/probes/cc_composite_full_check.py"
+  },
+  {
+   "local": "probes/dfmp2_swap_check.py",
+   "remote": "/root/pyscf_draft/probes/dfmp2_swap_check.py"
+  },
+  {
+   "local": "probes/qc_common.py",
+   "remote": "/root/pyscf_draft/probes/qc_common.py"
+  },
+  {
+   "local": "src/dpir/__init__.py",
+   "remote": "/root/pyscf_draft/src/dpir/__init__.py"
+  },
+  {
+   "local": "src/dpir/symmetry.py",
+   "remote": "/root/pyscf_draft/src/dpir/symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/constants.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/constants.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/vibrations.py",
+   "remote": "/root/pyscf_draft/modules/05_support_predictor/corpus/vibrations.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== |^\\[[0-9:]+\\] ",
+  "max_gap_minutes": 60
+ },
+ "marker_regex": "FAILED|refusing|Traceback|KILLED",
+ "end_regex": "^=== PYSCF ROWS (DONE|PARTIAL)",
+ "threads": 4,
+ "estimate": {
+  "hours": 0.1,
+  "basis": "psi4's 172 s for the same rows here; the draft's time is what the run measures"
+ }
+}

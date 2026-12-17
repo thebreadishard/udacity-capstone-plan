@@ -1,0 +1,254 @@
+order,id,parent_id,name,parent_smiles,kind,charge,multiplicity,n_atoms,functions_631gs,laptop_hours,peak_gb_fit,peak_gb_with_margin,extrapolated,near_cap,in_manifest
+1,P3c_fdc27f1bd1,A_fdc27f1bd1,biphenyl,c1ccc(-c2ccccc2)cc1,aromatic hydrocarbon,1,2,22,200,2.5,5.8,7.4,no,no,pending
+2,P3c_018f8ce9da,P3_018f8ce9da,perylene,c1cc2cccc3c4cccc5cccc(c(c1)c23)c54,aromatic hydrocarbon,1,2,32,324,7.8,13.6,17.4,yes,no,no
+3,P3c_2b5a6c3201,P3_2b5a6c3201,benzo[e]pyrene,c1ccc2c(c1)c1cccc3ccc4cccc2c4c31,aromatic hydrocarbon,1,2,32,324,7.8,13.6,17.4,yes,no,no
+4,P3c_a48efac7c7,P3_a48efac7c7,benzo[a]pyrene,c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34,aromatic hydrocarbon,1,2,32,324,7.8,13.6,17.4,yes,no,no
+5,P3c_cb85f79bc2,P3_cb85f79bc2,benzo[k]fluoranthene,c1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12,aromatic hydrocarbon,1,2,32,324,7.8,13.6,17.4,yes,no,no
+6,P3c_210c3076e6,D_210c3076e6,PAHdb 284 C22H12,c1cc2ccc3ccc4ccc5cccc6c(c1)c2c3c4c56,aromatic hydrocarbon,1,2,34,354,9.6,15.8,20.3,yes,no,no
+7,P3c_71cd75ce8c,P3_71cd75ce8c,picene,c1ccc2c(c1)ccc1c2ccc2c3ccccc3ccc12,aromatic hydrocarbon,1,2,36,358,9.9,16.2,20.7,yes,no,no
+8,P3c_86e3432c8b,P3_86e3432c8b,"dibenz[a,h]anthracene",c1ccc2c(c1)ccc1cc3c(ccc4ccccc43)cc12,aromatic hydrocarbon,1,2,36,358,9.9,16.2,20.7,yes,no,no
+9,P3c_94b3a9d13a,T_94b3a9d13a,coronene,c1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61,aromatic hydrocarbon,1,2,36,384,11.7,18.3,23.5,yes,no,no
+10,P3c_ac28161d06,D_ac28161d06,PAHdb 538 C24H14,c1ccc2c(c1)c1cccc3c4ccccc4c4cccc2c4c13,aromatic hydrocarbon,1,2,38,388,12.0,18.6,23.9,yes,no,no
+11,P3c_2f846bd4a9,T_2f846bd4a9,peropyrene,c1cc2ccc3c4ccc5cccc6ccc(c7ccc(c1)c2c37)c4c56,aromatic hydrocarbon,1,2,40,418,14.3,21.2,27.2,yes,no,no
+12,P3c_e1a31cd772,D_e1a31cd772,PAHdb 2281 C26H16,c1ccc2c(c1)ccc1c2ccc2c1ccc1ccc3ccccc3c12,aromatic hydrocarbon,1,2,42,422,14.6,21.6,27.7,yes,no,no
+13,P3c_d9fa7459f3,D_d9fa7459f3,PAHdb 2221 C28H16,c1ccc2c(c1)cc1c3c4ccccc4ccc3c3cccc4ccc2c1c43,aromatic hydrocarbon,1,2,44,452,17.1,24.4,31.3,yes,yes,no
+14,P3c_0f265bbf9e,B_0f265bbf9e,oxazole+CHO,O=Cc1cocn1,carbonyl: aldehyde,1,2,10,111,0.6,2.1,2.6,no,no,no
+15,P3c_130bab9818,B_130bab9818,imidazole+CHO,O=Cc1ncc[nH]1,carbonyl: aldehyde,1,2,11,113,0.7,2.1,2.7,no,no,no
+16,P3c_1c8899b178,B_1c8899b178,benzene+NH2+CHO,Nc1ccc(C=O)cc1,carbonyl: aldehyde,1,2,16,149,1.3,3.5,4.4,no,no,pending
+17,P3c_0ec7d51e06,B_0ec7d51e06,pyridine+CHO+OCH3,COc1cc(C=O)ccn1,carbonyl: aldehyde,1,2,17,164,1.6,4.1,5.2,no,no,no
+18,P3c_12e55a5e44,B_12e55a5e44,pyridine+CHO+COOH,O=Cc1ccc(C(=O)O)cn1,carbonyl: aldehyde,1,2,16,175,1.8,4.6,5.9,no,no,no
+19,P3c_147b7f73bc,B_147b7f73bc,benzofuran+CHO,O=Cc1coc2ccccc12,carbonyl: aldehyde,1,2,17,177,1.9,4.7,6.0,no,no,no
+20,P3c_056f1c70fa,B_056f1c70fa,naphthalene+NH2+CHO,Nc1cccc2cc(C=O)ccc12,carbonyl: aldehyde,1,2,22,213,2.9,6.5,8.3,no,no,no
+21,P3c_520cc9455f,B_520cc9455f,naphthalene+NH2+CHO,Nc1ccc2ccc(C=O)cc2c1,carbonyl: aldehyde,1,2,22,213,2.9,6.5,8.3,no,no,no
+22,P3c_9ebe6f4920,B_9ebe6f4920,naphthalene+NH2+CHO,Nc1cc(C=O)cc2ccccc12,carbonyl: aldehyde,1,2,22,213,2.9,6.5,8.3,no,no,no
+23,P3c_15877240da,B_15877240da,naphthalene+CHO+SH,O=Cc1cccc2c(S)cccc12,carbonyl: aldehyde,1,2,21,215,3.0,6.6,8.4,no,no,no
+24,P3c_55aa555efc,B_55aa555efc,naphthalene+CH3+CHO,O=CCc1ccc2ccccc2c1,carbonyl: aldehyde,1,2,23,215,3.0,6.6,8.4,no,no,no
+25,P3c_0b93df3e1a,A2_0b93df3e1a,acenaphthylene+CHO,O=Cc1cc2c3c(cccc3c1)C=C2,carbonyl: aldehyde,1,2,22,226,3.4,7.2,9.2,no,no,pending
+26,P3c_e5484f2f60,A2_e5484f2f60,acenaphthylene+CHO,O=Cc1ccc2c3c(cccc13)C=C2,carbonyl: aldehyde,1,2,22,226,3.4,7.2,9.2,no,no,no
+27,P3c_0368c1511a,B_0368c1511a,naphthalene+CHO+vinyl,C=Cc1ccc2ccc(C=O)cc2c1,carbonyl: aldehyde,1,2,24,230,3.5,7.4,9.5,no,no,no
+28,P3c_14706606cd,B_14706606cd,naphthalene+CHO+OCH3,COc1cccc2cc(C=O)ccc12,carbonyl: aldehyde,1,2,24,230,3.5,7.4,9.5,no,no,no
+29,P3c_2d8a02ed8b,B_2d8a02ed8b,naphthalene+CHO+OCH3,COc1ccc2cccc(C=O)c2c1,carbonyl: aldehyde,1,2,24,230,3.5,7.4,9.5,no,no,no
+30,P3c_5a1b7a4384,B_5a1b7a4384,naphthalene+CHO+OCH3,COc1cccc2ccc(C=O)cc12,carbonyl: aldehyde,1,2,24,230,3.5,7.4,9.5,no,no,no
+31,P3c_a5ffd3dfba,A2_a5ffd3dfba,dibenzofuran+CHO,O=Cc1cccc2oc3ccccc3c12,carbonyl: aldehyde,1,2,23,241,3.9,8.1,10.3,no,no,no
+32,P3c_0e9c101f58,B_0e9c101f58,naphthalene+CHO+COOH,O=Cc1ccc2cc(C(=O)O)ccc2c1,carbonyl: aldehyde,1,2,23,241,3.9,8.1,10.3,no,no,no
+33,P3c_2326ac497c,B_2326ac497c,naphthalene+CHO+COOH,O=Cc1cc2ccccc2cc1C(=O)O,carbonyl: aldehyde,1,2,23,241,3.9,8.1,10.3,no,no,no
+34,P3c_647bd1dd1b,A2_647bd1dd1b,carbazole+CHO,O=Cc1ccc2c(c1)[nH]c1ccccc12,carbonyl: aldehyde,1,2,24,243,4.0,8.2,10.5,no,no,no
+35,P3c_056fab47cf,B_056fab47cf,naphthalene+CHO+CONH2,NC(=O)c1c(C=O)ccc2ccccc12,carbonyl: aldehyde,1,2,24,243,4.0,8.2,10.5,no,no,no
+36,P3c_3de534542a,B_3de534542a,naphthalene+CHO+CONH2,NC(=O)c1ccc(C=O)c2ccccc12,carbonyl: aldehyde,1,2,24,243,4.0,8.2,10.5,no,no,no
+37,P3c_6868787d3d,A2_6868787d3d,dibenzothiophene+CHO,O=Cc1cccc2sc3ccccc3c12,carbonyl: aldehyde,1,2,23,245,4.1,8.3,10.6,yes,no,no
+38,P3c_0814eb7409,A2_0814eb7409,phenazine+CHO,O=Cc1cccc2nc3ccccc3nc12,carbonyl: aldehyde,1,2,24,256,4.5,9.0,11.5,yes,no,pending
+39,P3c_1b2d1b7caf,A2_1b2d1b7caf,phenanthridine+CHO,O=Cc1cccc2c1ncc1ccccc12,carbonyl: aldehyde,1,2,25,258,4.6,9.1,11.6,yes,no,pending
+40,P3c_0a4f4be63f,P3_0a4f4be63f,aza-pyrene-3+CHO,O=Cc1cc2ccc3cccc4ncc(c1)c2c34,carbonyl: aldehyde,1,2,27,288,5.9,11.0,14.1,yes,no,pending
+41,P3c_54129467f7,A2_54129467f7,fluoranthene+CHO,O=Cc1ccc2cccc3c2c1-c1ccccc1-3,carbonyl: aldehyde,1,2,28,290,6.0,11.2,14.3,yes,no,no
+42,P3c_a748e707a3,A2_a748e707a3,pyrene+CHO,O=Cc1cc2ccc3cccc4ccc(c1)c2c34,carbonyl: aldehyde,1,2,28,290,6.0,11.2,14.3,yes,no,no
+43,P3c_07f1917382,B_07f1917382,pyridine+CHO+vinyl,C=CC(=O)c1ccccn1,carbonyl: ketone,1,2,17,164,1.6,4.1,5.2,no,no,pending
+44,P3c_08dde334d8,A_08dde334d8,benzophenone,O=C(c1ccccc1)c1ccccc1,carbonyl: ketone,1,2,24,230,3.5,7.4,9.5,no,no,pending
+45,P3c_07e6c03ae6,B_07e6c03ae6,oxazole+CONH2,NC(=O)c1cnco1,carbonyl: other,1,2,12,128,0.9,2.6,3.4,no,no,no
+46,P3c_026a2accef,B_026a2accef,benzene+NH2+CONH2,NC(=O)c1ccc(N)cc1,carbonyl: other,1,2,18,166,1.6,4.2,5.4,no,no,pending
+47,P3c_0f65cb0031,B_0f65cb0031,pyridine+COOH+vinyl,C=Cc1ccc(C(=O)O)cn1,carbonyl: other,1,2,18,179,1.9,4.8,6.1,no,no,no
+48,P3c_1f8b44299e,B_1f8b44299e,benzofuran+COOH,O=C(O)c1cc2ccccc2o1,carbonyl: other,1,2,18,192,2.3,5.4,6.9,no,no,no
+49,P3c_8e68ad97ce,B_8e68ad97ce,naphthalene+CONH2,NC(=O)c1cccc2ccccc12,carbonyl: other,1,2,22,213,2.9,6.5,8.3,no,no,pending
+50,P3c_19128bd4d7,B_19128bd4d7,naphthalene+NH2+COOH,Nc1cc(C(=O)O)cc2ccccc12,carbonyl: other,1,2,23,228,3.4,7.3,9.4,no,no,no
+51,P3c_040c7f9490,B_040c7f9490,naphthalene+CH3+COOH,Cc1cccc2cccc(C(=O)O)c12,carbonyl: other,1,2,24,230,3.5,7.4,9.5,no,no,no
+52,P3c_1d00850716,B_1d00850716,naphthalene+CONH2+SH,NC(=O)c1ccc2c(S)cccc2c1,carbonyl: other,1,2,23,232,3.6,7.5,9.7,no,no,no
+53,P3c_2bb0e5721b,A2_2bb0e5721b,acenaphthylene+COOH,O=C(O)C1=Cc2cccc3cccc1c23,carbonyl: other,1,2,23,241,3.9,8.1,10.3,no,no,pending
+54,P3c_52f62c79be,B_52f62c79be,naphthalene+CN+CONH2,N#Cc1c(C(N)=O)ccc2ccccc12,carbonyl: other,1,2,23,241,3.9,8.1,10.3,no,no,no
+55,P3c_18cef7be2e,B_18cef7be2e,naphthalene+ethynyl+CONH2,C#Cc1cccc2ccc(C(N)=O)cc12,carbonyl: other,1,2,24,243,4.0,8.2,10.5,no,no,no
+56,P3c_6216abc398,B_6216abc398,naphthalene+COOH+OCH3,COc1cc(C(=O)O)cc2ccccc12,carbonyl: other,1,2,25,245,4.1,8.3,10.6,yes,no,no
+57,P3c_23a7c9c6b2,B_23a7c9c6b2,biphenyl+CONH2,NC(=O)c1ccccc1-c1ccccc1,carbonyl: other,1,2,26,247,4.1,8.4,10.8,yes,no,pending
+58,P3c_55aca4840c,A2_55aca4840c,dibenzofuran+COOH,O=C(O)c1ccc2c(c1)oc1ccccc12,carbonyl: other,1,2,24,256,4.5,9.0,11.5,yes,no,no
+59,P3c_35aac9ed8f,B_35aac9ed8f,naphthalene+COOH+CONH2,NC(=O)c1cc2ccccc2cc1C(=O)O,carbonyl: other,1,2,25,258,4.6,9.1,11.6,yes,no,no
+60,P3c_44ee40f5e7,A2_44ee40f5e7,dibenzothiophene+COOH,O=C(O)c1ccc2sc3ccccc3c2c1,carbonyl: other,1,2,24,260,4.7,9.2,11.8,yes,no,no
+61,P3c_04719edc88,A2_04719edc88,phenanthridine+COOH,O=C(O)c1cccc2c1cnc1ccccc12,carbonyl: other,1,2,26,273,5.2,10.0,12.9,yes,no,pending
+62,P3c_00b0ff5a24,A2_00b0ff5a24,fluoranthene+COOH,O=C(O)c1ccc2cccc3c2c1-c1ccccc1-3,carbonyl: other,1,2,29,305,6.8,12.2,15.6,yes,yes,no
+63,P3c_ff6da56848,A2_ff6da56848,fluoranthene+CONH2,NC(=O)c1ccc2c3c(cccc13)-c1ccccc1-2,carbonyl: other,1,2,30,307,6.9,12.3,15.8,yes,yes,no
+64,P3c_a848c04a21,A_a848c04a21,phenylacetylene,C#Cc1ccccc1,hydrocarbon with side group,1,2,14,132,0.9,2.8,3.6,no,no,pending
+65,P3c_90df3e4aa9,A_90df3e4aa9,indene,C1=Cc2ccccc2C1,hydrocarbon with side group,1,2,17,151,1.3,3.5,4.5,no,no,pending
+66,P3c_ea73419366,A_ea73419366,1-methylnaphthalene,Cc1cccc2ccccc12,hydrocarbon with side group,1,2,21,185,2.1,5.1,6.5,no,no,pending
+67,P3c_8d1f3c46b0,A_8d1f3c46b0,acenaphthene,c1cc2c3c(cccc3c1)CC2,hydrocarbon with side group,1,2,22,200,2.5,5.8,7.4,no,no,no
+68,P3c_40b320240f,A2_40b320240f,acenaphthylene+CH3,Cc1cc2c3c(cccc3c1)C=C2,hydrocarbon with side group,1,2,23,215,3.0,6.6,8.4,no,no,no
+69,P3c_e72997e726,A_e72997e726,fluorene,c1ccc2c(c1)Cc1ccccc1-2,hydrocarbon with side group,1,2,23,215,3.0,6.6,8.4,no,no,pending
+70,P3c_54b643d16d,B_54b643d16d,naphthalene+CH3+ethynyl,C#Cc1cc2ccccc2cc1C,hydrocarbon with side group,1,2,23,215,3.0,6.6,8.4,no,no,no
+71,P3c_62df344e7f,B_62df344e7f,naphthalene+CH3+ethynyl,C#Cc1ccc2cc(C)ccc2c1,hydrocarbon with side group,1,2,23,215,3.0,6.6,8.4,no,no,no
+72,P3c_3fd27f495b,B_3fd27f495b,naphthalene+CH3+vinyl,C=CCc1ccc2ccccc2c1,hydrocarbon with side group,1,2,25,219,3.1,6.8,8.7,no,no,no
+73,P3c_4fd87edc8b,B_4fd87edc8b,naphthalene+CH3+vinyl,C=Cc1ccc(C)c2ccccc12,hydrocarbon with side group,1,2,25,219,3.1,6.8,8.7,no,no,no
+74,P3c_76e115d204,A2_76e115d204,acenaphthylene+ethynyl,C#Cc1ccc2cccc3c2c1C=C3,hydrocarbon with side group,1,2,22,226,3.4,7.2,9.2,no,no,no
+75,P3c_3802542cb6,A2_3802542cb6,acenaphthylene+vinyl,C=Cc1ccc2c3c(cccc13)C=C2,hydrocarbon with side group,1,2,24,230,3.5,7.4,9.5,no,no,pending
+76,P3c_04b217a4ae,B_04b217a4ae,naphthalene+vinyl+ethynyl,C#Cc1cc(C=C)c2ccccc2c1,hydrocarbon with side group,1,2,24,230,3.5,7.4,9.5,no,no,no
+77,P3c_13b3641de3,B_13b3641de3,naphthalene+vinyl+ethynyl,C#Cc1ccc2ccccc2c1C=C,hydrocarbon with side group,1,2,24,230,3.5,7.4,9.5,no,no,no
+78,P3c_5da5a2a135,B_5da5a2a135,naphthalene+vinyl+ethynyl,C#Cc1ccc2cccc(C=C)c2c1,hydrocarbon with side group,1,2,24,230,3.5,7.4,9.5,no,no,no
+79,P3c_21b688db0c,A2_21b688db0c,fluorene+CH3,Cc1ccc2c(c1)-c1ccccc1C2,hydrocarbon with side group,1,2,26,234,3.6,7.6,9.8,no,no,pending
+80,P3c_7a57a52879,A_7a57a52879,stilbene_E,C(=C\c1ccccc1)/c1ccccc1,hydrocarbon with side group,1,2,26,234,3.6,7.6,9.8,no,no,pending
+81,P3c_25d37efcaa,B_25d37efcaa,naphthalene+vinyl+vinyl,C=Cc1cccc2c(C=C)cccc12,hydrocarbon with side group,1,2,26,234,3.6,7.6,9.8,no,no,no
+82,P3c_3c8ba41624,B_3c8ba41624,naphthalene+vinyl+vinyl,C=Cc1cccc2cccc(C=C)c12,hydrocarbon with side group,1,2,26,234,3.6,7.6,9.8,no,no,no
+83,P3c_13eea56ee5,A2_13eea56ee5,phenanthrene+CH3,Cc1ccc2ccc3ccccc3c2c1,hydrocarbon with side group,1,2,27,249,4.2,8.5,10.9,yes,no,pending
+84,P3c_78896cfe24,A_78896cfe24,9-methylanthracene,Cc1c2ccccc2cc2ccccc12,hydrocarbon with side group,1,2,27,249,4.2,8.5,10.9,yes,no,no
+85,P3c_2ef47ebcc1,A2_2ef47ebcc1,anthracene+ethynyl,C#Cc1ccc2cc3ccccc3cc2c1,hydrocarbon with side group,1,2,26,260,4.7,9.2,11.8,yes,no,pending
+86,P3c_048ea73dab,A2_048ea73dab,fluoranthene+CH3,Cc1ccc2c3c(cccc13)-c1ccccc1-2,hydrocarbon with side group,1,2,29,279,5.5,10.4,13.4,yes,no,no
+87,P3c_9ca7d76762,A2_9ca7d76762,fluoranthene+CH3,Cc1ccc2c(c1)-c1cccc3cccc-2c13,hydrocarbon with side group,1,2,29,279,5.5,10.4,13.4,yes,no,no
+88,P3c_d132085db5,A2_d132085db5,pyrene+CH3,Cc1cc2cccc3ccc4cccc1c4c32,hydrocarbon with side group,1,2,29,279,5.5,10.4,13.4,yes,no,pending
+89,P3c_39baaea0dd,A2_39baaea0dd,fluoranthene+ethynyl,C#Cc1cccc2c1-c1cccc3cccc-2c13,hydrocarbon with side group,1,2,28,290,6.0,11.2,14.3,yes,no,no
+90,P3c_02c8833bd5,A2_02c8833bd5,fluoranthene+vinyl,C=Cc1ccc2c3c(cccc13)-c1ccccc1-2,hydrocarbon with side group,1,2,30,294,6.2,11.4,14.7,yes,yes,no
+91,P3c_6ad9241b55,A2_6ad9241b55,pyrene+vinyl,C=Cc1cc2ccc3cccc4ccc(c1)c2c34,hydrocarbon with side group,1,2,30,294,6.2,11.4,14.7,yes,yes,no
+92,P3c_04927bf562,B_04927bf562,imidazole+CH3,Cc1ncc[nH]1,nitrogen in ring,1,2,12,102,0.5,1.8,2.3,no,no,no
+93,P3c_00f2e907c2,B_00f2e907c2,pyrimidine+NH2,Nc1ncccn1,nitrogen in ring,1,2,12,115,0.7,2.2,2.8,no,no,no
+94,P3c_2fb0914530,B_2fb0914530,pyrimidine+CN,N#Cc1ncccn1,nitrogen in ring,1,2,11,126,0.8,2.6,3.3,no,no,no
+95,P3c_08267d7c1c,B_08267d7c1c,pyridine+CH3+NH2,Cc1cccc(N)n1,nitrogen in ring,1,2,16,136,1.0,2.9,3.8,no,no,pending
+96,P3c_76e053ce6a,A_76e053ce6a,indole,c1ccc2[nH]ccc2c1,nitrogen in ring,1,2,16,149,1.3,3.5,4.4,no,no,pending
+97,P3c_1249219829,B_1249219829,pyridine+CN+ethynyl,C#Cc1cccnc1C#N,nitrogen in ring,1,2,14,158,1.4,3.8,4.9,no,no,pending
+98,P3c_d09f8d1ef8,A_d09f8d1ef8,isoquinoline,c1ccc2cnccc2c1,nitrogen in ring,1,2,17,164,1.6,4.1,5.2,no,no,pending
+99,P3c_83e78e75ce,B_83e78e75ce,indole+NH2,Nc1ccc2[nH]ccc2c1,nitrogen in ring,1,2,18,166,1.6,4.2,5.4,no,no,no
+100,P3c_0040149ee1,B_0040149ee1,indole+CH3,Cc1cccc2[nH]ccc12,nitrogen in ring,1,2,19,168,1.7,4.3,5.5,no,no,pending
+101,P3c_46e4e95ab6,B_46e4e95ab6,indole+CN,N#Cc1cc2ccccc2[nH]1,nitrogen in ring,1,2,17,177,1.9,4.7,6.0,no,no,no
+102,P3c_079e66d017,B_079e66d017,isoquinoline+CH3,Cc1cncc2ccccc12,nitrogen in ring,1,2,20,183,2.0,5.0,6.4,no,no,pending
+103,P3c_dac5790e6d,A2_dac5790e6d,quinoxaline+CN,N#Cc1ccc2nccnc2c1,nitrogen in ring,1,2,17,190,2.2,5.3,6.8,no,no,no
+104,P3c_0674939e7f,A_0674939e7f,4-phenylpyridine,c1ccc(-c2ccncc2)cc1,nitrogen in ring,1,2,21,198,2.5,5.7,7.3,no,no,pending
+105,P3c_a6412e1ae4,A_a6412e1ae4,acridine,c1ccc2nc3ccccc3cc2c1,nitrogen in ring,1,2,23,228,3.4,7.3,9.4,no,no,no
+106,P3c_af7ae92c22,A2_af7ae92c22,carbazole+NH2,Nc1cccc2c1[nH]c1ccccc12,nitrogen in ring,1,2,24,230,3.5,7.4,9.5,no,no,no
+107,P3c_c7459d6e8f,A2_c7459d6e8f,carbazole+CN,N#Cc1ccc2c(c1)[nH]c1ccccc12,nitrogen in ring,1,2,23,241,3.9,8.1,10.3,no,no,pending
+108,P3c_bef8fb3f46,A2_bef8fb3f46,carbazole+ethynyl,C#Cc1ccc2c(c1)[nH]c1ccccc12,nitrogen in ring,1,2,24,243,4.0,8.2,10.5,no,no,no
+109,P3c_197913eb9c,A2_197913eb9c,carbazole+vinyl,C=Cc1cccc2c1[nH]c1ccccc12,nitrogen in ring,1,2,26,247,4.1,8.4,10.8,yes,no,pending
+110,P3c_3250fa71cc,A2_3250fa71cc,phenanthridine+CH3,Cc1cccc2c1cnc1ccccc12,nitrogen in ring,1,2,26,247,4.1,8.4,10.8,yes,no,pending
+111,P3c_05a9e0e4c8,A2_05a9e0e4c8,phenanthridine+CN,N#Cc1ccc2c(cnc3ccccc32)c1,nitrogen in ring,1,2,24,256,4.5,9.0,11.5,yes,no,pending
+112,P3c_3468258fcf,A2_3468258fcf,phenanthridine+CN,N#Cc1ccc2cnc3ccccc3c2c1,nitrogen in ring,1,2,24,256,4.5,9.0,11.5,yes,no,pending
+113,P3c_1a3e9f41ee,A2_1a3e9f41ee,acridine+ethynyl,C#Cc1ccc2nc3ccccc3cc2c1,nitrogen in ring,1,2,25,258,4.6,9.1,11.6,yes,no,pending
+114,P3c_5592613777,P3_5592613777,aza-fluoranthene-1,c1cc2c3c(cccc3c1)-c1cnccc1-2,nitrogen in ring,1,2,25,258,4.6,9.1,11.6,yes,no,pending
+115,P3c_330b4d6d8d,A2_330b4d6d8d,phenazine+vinyl,C=Cc1cccc2nc3ccccc3nc12,nitrogen in ring,1,2,26,260,4.7,9.2,11.8,yes,no,pending
+116,P3c_2be56a1e2f,A2_2be56a1e2f,phenanthridine+vinyl,C=Cc1ccc2c(c1)ncc1ccccc12,nitrogen in ring,1,2,27,262,4.7,9.3,12.0,yes,no,pending
+117,P3c_0e18b0e4b1,P3_0e18b0e4b1,aza-fluoranthene-5+CN,N#Cc1cccc2c1-c1ccnc3cccc-2c13,nitrogen in ring,1,2,26,286,5.8,10.9,14.0,yes,no,no
+118,P3c_2b83793839,P3_2b83793839,aza-pyrene-2+ethynyl,C#Cc1ccc2ccc3ccnc4ccc1c2c34,nitrogen in ring,1,2,27,288,5.9,11.0,14.1,yes,no,no
+119,P3c_3100da3761,B_3100da3761,benzene+CN,N#Cc1ccccc1,nitrogen side group,1,2,13,130,0.9,2.7,3.5,no,no,pending
+120,P3c_c66f269f67,B_c66f269f67,benzene+CH3+NH2,Cc1ccc(N)cc1,nitrogen side group,1,2,17,138,1.0,3.0,3.9,no,no,pending
+121,P3c_74e12973b2,B_74e12973b2,benzene+NH2+ethynyl,C#Cc1ccccc1N,nitrogen side group,1,2,16,149,1.3,3.5,4.4,no,no,pending
+122,P3c_89ae0e3368,B_89ae0e3368,naphthalene+NH2,Nc1cccc2ccccc12,nitrogen side group,1,2,20,183,2.0,5.0,6.4,no,no,pending
+123,P3c_28670f0f01,B_28670f0f01,naphthalene+NH2+NH2,Nc1cccc2cccc(N)c12,nitrogen side group,1,2,22,200,2.5,5.8,7.4,no,no,no
+124,P3c_59db3ebea5,B_59db3ebea5,naphthalene+CH3+NH2,Cc1cccc2ccc(N)cc12,nitrogen side group,1,2,23,202,2.6,5.9,7.6,no,no,no
+125,P3c_89b6724a77,B_89b6724a77,naphthalene+CH3+NH2,NCc1cccc2ccccc12,nitrogen side group,1,2,23,202,2.6,5.9,7.6,no,no,pending
+126,P3c_a5f0c72b89,B_a5f0c72b89,naphthalene+CH3+NH2,Cc1ccc2ccccc2c1N,nitrogen side group,1,2,23,202,2.6,5.9,7.6,no,no,no
+127,P3c_d8161c5fd7,B_d8161c5fd7,naphthalene+CH3+NH2,Cc1ccc2cc(N)ccc2c1,nitrogen side group,1,2,23,202,2.6,5.9,7.6,no,no,no
+128,P3c_25677bf069,B_25677bf069,naphthalene+NH2+CN,N#Cc1cccc2cc(N)ccc12,nitrogen side group,1,2,21,211,2.9,6.4,8.2,no,no,no
+129,P3c_981a8056e6,A2_981a8056e6,acenaphthylene+NH2,Nc1cc2c3c(cccc3c1)C=C2,nitrogen side group,1,2,22,213,2.9,6.5,8.3,no,no,no
+130,P3c_089a8027aa,B_089a8027aa,naphthalene+CH3+CN,Cc1ccc2c(C#N)cccc2c1,nitrogen side group,1,2,22,213,2.9,6.5,8.3,no,no,no
+131,P3c_2824cc3445,B_2824cc3445,naphthalene+NH2+ethynyl,C#Cc1ccc2cc(N)ccc2c1,nitrogen side group,1,2,22,213,2.9,6.5,8.3,no,no,no
+132,P3c_4891e3d7c4,B_4891e3d7c4,naphthalene+NH2+ethynyl,C#Cc1cc2ccccc2cc1N,nitrogen side group,1,2,22,213,2.9,6.5,8.3,no,no,no
+133,P3c_66d9a51e5c,B_66d9a51e5c,naphthalene+CH3+CN,Cc1cccc2cc(C#N)ccc12,nitrogen side group,1,2,22,213,2.9,6.5,8.3,no,no,no
+134,P3c_23e629c14f,B_23e629c14f,naphthalene+NH2+vinyl,C=Cc1cc2ccccc2cc1N,nitrogen side group,1,2,24,217,3.0,6.7,8.6,no,no,no
+135,P3c_197e66be73,B_197e66be73,naphthalene+CN+CN,N#Cc1cccc2cccc(C#N)c12,nitrogen side group,1,2,20,222,3.2,7.0,8.9,no,no,no
+136,P3c_b6d3f4c3a4,A2_b6d3f4c3a4,acenaphthylene+CN,N#CC1=Cc2cccc3cccc1c23,nitrogen side group,1,2,21,224,3.3,7.1,9.1,no,no,pending
+137,P3c_2befc3fbbc,B_2befc3fbbc,naphthalene+CN+vinyl,C=Cc1ccc2cccc(C#N)c2c1,nitrogen side group,1,2,23,228,3.4,7.3,9.4,no,no,no
+138,P3c_770485dd23,B_770485dd23,naphthalene+CN+vinyl,C=Cc1cccc2c(C#N)cccc12,nitrogen side group,1,2,23,228,3.4,7.3,9.4,no,no,no
+139,P3c_06873ee7ad,A2_06873ee7ad,fluorene+NH2,Nc1cccc2c1-c1ccccc1C2,nitrogen side group,1,2,25,232,3.6,7.5,9.7,no,no,pending
+140,P3c_d551b360c3,A_d551b360c3,1-aminoanthracene,Nc1cccc2cc3ccccc3cc12,nitrogen side group,1,2,26,247,4.1,8.4,10.8,yes,no,pending
+141,P3c_06222c33e3,A2_06222c33e3,fluoranthene+NH2,Nc1ccc2cccc3c2c1-c1ccccc1-3,nitrogen side group,1,2,28,277,5.4,10.3,13.2,yes,no,no
+142,P3c_a446301566,A2_a446301566,pyrene+NH2,Nc1cc2ccc3cccc4ccc(c1)c2c34,nitrogen side group,1,2,28,277,5.4,10.3,13.2,yes,no,pending
+143,P3c_c57ef05eac,A2_c57ef05eac,fluoranthene+NH2,Nc1cccc2c1-c1cccc3cccc-2c13,nitrogen side group,1,2,28,277,5.4,10.3,13.2,yes,no,no
+144,P3c_7fbfba93fa,A2_7fbfba93fa,fluoranthene+CN,N#Cc1ccc2c(c1)-c1cccc3cccc-2c13,nitrogen side group,1,2,27,288,5.9,11.0,14.1,yes,no,no
+145,P3c_cca8340b51,A2_cca8340b51,pyrene+CN,N#Cc1ccc2ccc3cccc4ccc1c2c34,nitrogen side group,1,2,27,288,5.9,11.0,14.1,yes,no,no
+146,P3c_15f6f91ace,B_15f6f91ace,oxazole+CH3,Cc1cocn1,oxygen in ring,1,2,11,100,0.5,1.7,2.2,no,no,no
+147,P3c_29ee41c012,B_29ee41c012,furan+CH3,Cc1ccco1,oxygen in ring,1,2,12,102,0.5,1.8,2.3,no,no,no
+148,P3c_052693bd01,B_052693bd01,oxazole+CN,N#Cc1cocn1,oxygen in ring,1,2,9,109,0.6,2.0,2.6,no,no,no
+149,P3c_1e0fa2d7f0,B_1e0fa2d7f0,furan+vinyl,C=Cc1ccoc1,oxygen in ring,1,2,13,117,0.7,2.3,2.9,no,no,no
+150,P3c_fead28d796,A_fead28d796,benzofuran,c1ccc2occc2c1,oxygen in ring,1,2,15,147,1.2,3.4,4.3,no,no,no
+151,P3c_071cda70d4,B_071cda70d4,benzofuran+OH,Oc1ccc2ccoc2c1,oxygen in ring,1,2,16,162,1.5,4.0,5.1,no,no,no
+152,P3c_0087b72fef,B_0087b72fef,benzofuran+CN,N#Cc1ccc2occc2c1,oxygen in ring,1,2,16,175,1.8,4.6,5.9,no,no,no
+153,P3c_06d3bff79c,B_06d3bff79c,benzofuran+CN,N#Cc1cccc2ccoc12,oxygen in ring,1,2,16,175,1.8,4.6,5.9,no,no,no
+154,P3c_002e6e1550,B_002e6e1550,benzofuran+vinyl,C=Cc1ccc2ccoc2c1,oxygen in ring,1,2,19,181,2.0,4.9,6.2,no,no,no
+155,P3c_01fa206cd5,B_01fa206cd5,benzofuran+vinyl,C=Cc1cccc2occc12,oxygen in ring,1,2,19,181,2.0,4.9,6.2,no,no,no
+156,P3c_0c6c144a7f,B_0c6c144a7f,benzofuran+vinyl,C=Cc1ccc2occc2c1,oxygen in ring,1,2,19,181,2.0,4.9,6.2,no,no,no
+157,P3c_20db5837c9,A_20db5837c9,dibenzofuran,c1ccc2c(c1)oc1ccccc12,oxygen in ring,1,2,21,211,2.9,6.4,8.2,no,no,no
+158,P3c_2b7c0323a9,A2_2b7c0323a9,dibenzofuran+OH,Oc1cccc2c1oc1ccccc12,oxygen in ring,1,2,22,226,3.4,7.2,9.2,no,no,no
+159,P3c_683fc80974,A2_683fc80974,dibenzofuran+OH,Oc1cccc2oc3ccccc3c12,oxygen in ring,1,2,22,226,3.4,7.2,9.2,no,no,no
+160,P3c_843b0c7ea2,A2_843b0c7ea2,dibenzofuran+OH,Oc1ccc2c(c1)oc1ccccc12,oxygen in ring,1,2,22,226,3.4,7.2,9.2,no,no,no
+161,P3c_94546d1c5a,A2_94546d1c5a,dibenzofuran+OH,Oc1ccc2oc3ccccc3c2c1,oxygen in ring,1,2,22,226,3.4,7.2,9.2,no,no,no
+162,P3c_3a5def0ce1,A2_3a5def0ce1,dibenzofuran+NH2,Nc1cccc2oc3ccccc3c12,oxygen in ring,1,2,23,228,3.4,7.3,9.4,no,no,no
+163,P3c_94dbd0aeae,A2_94dbd0aeae,dibenzofuran+NH2,Nc1cccc2c1oc1ccccc12,oxygen in ring,1,2,23,228,3.4,7.3,9.4,no,no,no
+164,P3c_c9fd94d2fe,A2_c9fd94d2fe,dibenzofuran+NH2,Nc1ccc2oc3ccccc3c2c1,oxygen in ring,1,2,23,228,3.4,7.3,9.4,no,no,no
+165,P3c_e5137e852f,A2_e5137e852f,dibenzofuran+NH2,Nc1ccc2c(c1)oc1ccccc12,oxygen in ring,1,2,23,228,3.4,7.3,9.4,no,no,no
+166,P3c_34bb1210bc,A2_34bb1210bc,dibenzofuran+CH3,Cc1ccc2oc3ccccc3c2c1,oxygen in ring,1,2,24,230,3.5,7.4,9.5,no,no,no
+167,P3c_64807935c6,A2_64807935c6,dibenzofuran+CH3,Cc1cccc2oc3ccccc3c12,oxygen in ring,1,2,24,230,3.5,7.4,9.5,no,no,no
+168,P3c_79f5b634ce,A2_79f5b634ce,dibenzofuran+CN,N#Cc1ccc2c(c1)oc1ccccc12,oxygen in ring,1,2,22,239,3.8,7.9,10.2,no,no,no
+169,P3c_7fb917c8c9,A2_7fb917c8c9,dibenzofuran+CN,N#Cc1cccc2c1oc1ccccc12,oxygen in ring,1,2,22,239,3.8,7.9,10.2,no,no,no
+170,P3c_f65ff65cf5,A2_f65ff65cf5,dibenzofuran+CN,N#Cc1ccc2oc3ccccc3c2c1,oxygen in ring,1,2,22,239,3.8,7.9,10.2,no,no,no
+171,P3c_32ca7a9d34,A2_32ca7a9d34,dibenzofuran+ethynyl,C#Cc1ccc2c(c1)oc1ccccc12,oxygen in ring,1,2,23,241,3.9,8.1,10.3,no,no,no
+172,P3c_6e6f1fd9d1,A2_6e6f1fd9d1,dibenzofuran+ethynyl,C#Cc1cccc2oc3ccccc3c12,oxygen in ring,1,2,23,241,3.9,8.1,10.3,no,no,no
+173,P3c_8f86dcdc1e,A2_8f86dcdc1e,dibenzofuran+ethynyl,C#Cc1cccc2c1oc1ccccc12,oxygen in ring,1,2,23,241,3.9,8.1,10.3,no,no,no
+174,P3c_b005c76dbf,A2_b005c76dbf,dibenzofuran+ethynyl,C#Cc1ccc2oc3ccccc3c2c1,oxygen in ring,1,2,23,241,3.9,8.1,10.3,no,no,no
+175,P3c_1aa4c0cfbc,A2_1aa4c0cfbc,dibenzofuran+vinyl,C=Cc1ccc2c(c1)oc1ccccc12,oxygen in ring,1,2,25,245,4.1,8.3,10.6,yes,no,no
+176,P3c_8547b2389b,B_8547b2389b,pyrimidine+OH,Oc1cncnc1,oxygen side group,1,2,11,113,0.7,2.1,2.7,no,no,no
+177,P3c_0cd01dba4e,B_0cd01dba4e,pyridine+CH3+OCH3,COc1cccnc1C,oxygen side group,1,2,18,153,1.3,3.6,4.6,no,no,pending
+178,P3c_19305ef5e7,B_19305ef5e7,pyridine+OCH3+ethynyl,C#Cc1ncccc1OC,oxygen side group,1,2,17,164,1.6,4.1,5.2,no,no,pending
+179,P3c_05aa97d0f9,B_05aa97d0f9,styrene+OCH3,C=Cc1ccc(OC)cc1,oxygen side group,1,2,20,170,1.7,4.4,5.6,no,no,pending
+180,P3c_7e51f8a806,B_7e51f8a806,quinoline+OH,Oc1cccc2ncccc12,oxygen side group,1,2,18,179,1.9,4.8,6.1,no,no,no
+181,P3c_05cf3dae05,B_05cf3dae05,naphthalene+OH+OH,Oc1ccc(O)c2ccccc12,oxygen side group,1,2,20,196,2.4,5.6,7.2,no,no,no
+182,P3c_5d5f51a3ae,B_5d5f51a3ae,naphthalene+OH+NH2,Nc1cccc2cc(O)ccc12,oxygen side group,1,2,21,198,2.5,5.7,7.3,no,no,pending
+183,P3c_63e282724f,B_63e282724f,naphthalene+OH+CN,N#Cc1cccc2cc(O)ccc12,oxygen side group,1,2,20,209,2.8,6.3,8.0,no,no,no
+184,P3c_df987fb28b,B_df987fb28b,naphthalene+OH+CN,N#Cc1cccc2ccc(O)cc12,oxygen side group,1,2,20,209,2.8,6.3,8.0,no,no,no
+185,P3c_03e4f559ac,B_03e4f559ac,naphthalene+OH+OCH3,COc1c(O)ccc2ccccc12,oxygen side group,1,2,23,215,3.0,6.6,8.4,no,no,no
+186,P3c_5154ff74ea,B_5154ff74ea,naphthalene+OH+vinyl,C=Cc1c(O)ccc2ccccc12,oxygen side group,1,2,23,215,3.0,6.6,8.4,no,no,no
+187,P3c_6b7a868c44,B_6b7a868c44,naphthalene+NH2+OCH3,COc1ccc2ccc(N)cc2c1,oxygen side group,1,2,24,217,3.0,6.7,8.6,no,no,no
+188,P3c_d434eb4a2f,B_d434eb4a2f,naphthalene+NH2+OCH3,COc1ccc2cc(N)ccc2c1,oxygen side group,1,2,24,217,3.0,6.7,8.6,no,no,no
+189,P3c_0b76f8c1dc,B_0b76f8c1dc,naphthalene+CN+OCH3,COc1cccc2cc(C#N)ccc12,oxygen side group,1,2,23,228,3.4,7.3,9.4,no,no,no
+190,P3c_39403a7b59,B_39403a7b59,naphthalene+OCH3+ethynyl,C#Cc1ccc2cccc(OC)c2c1,oxygen side group,1,2,24,230,3.5,7.4,9.5,no,no,no
+191,P3c_2ef08f1b16,B_2ef08f1b16,naphthalene+OCH3+vinyl,C=Cc1cc(OC)c2ccccc2c1,oxygen side group,1,2,26,234,3.6,7.6,9.8,no,no,no
+192,P3c_177784139f,A2_177784139f,phenazine+OH,Oc1cccc2nc3ccccc3nc12,oxygen side group,1,2,23,241,3.9,8.1,10.3,no,no,pending
+193,P3c_372920f181,A2_372920f181,fluoranthene+OH,Oc1ccc2cccc3c2c1-c1ccccc1-3,oxygen side group,1,2,27,275,5.3,10.2,13.0,yes,no,no
+194,P3c_081c1afebd,P3_081c1afebd,aza-pyrene-3+OCH3,COc1cc2ccc3cccc4cnc(c1)c2c34,oxygen side group,1,2,29,292,6.1,11.3,14.5,yes,yes,pending
+195,P3c_a93989fbcf,A2_a93989fbcf,fluoranthene+OCH3,COc1ccc2cccc3c2c1-c1ccccc1-3,oxygen side group,1,2,30,294,6.2,11.4,14.7,yes,yes,no
+196,P3c_25401903ed,B_25401903ed,thiazole+NH2,Nc1nccs1,sulfur in ring,1,2,10,102,0.5,1.8,2.3,no,no,no
+197,P3c_12997d50c3,B_12997d50c3,thiazole+ethynyl,C#Cc1nccs1,sulfur in ring,1,2,10,115,0.7,2.2,2.8,no,no,no
+198,P3c_2d18aa2dde,B_2d18aa2dde,thiophene+CN,N#Cc1ccsc1,sulfur in ring,1,2,10,115,0.7,2.2,2.8,no,no,no
+199,P3c_0c2d4078dc,B_0c2d4078dc,thiazole+OCH3,COc1nccs1,sulfur in ring,1,2,12,119,0.7,2.3,3.0,no,no,no
+200,P3c_9d7c66d274,A_9d7c66d274,benzothiophene,c1ccc2sccc2c1,sulfur in ring,1,2,15,151,1.3,3.5,4.5,no,no,no
+201,P3c_0e2c92bb4c,B_0e2c92bb4c,benzothiophene+ethynyl,C#Cc1cccc2ccsc12,sulfur in ring,1,2,17,181,2.0,4.9,6.2,no,no,no
+202,P3c_25e5c7e1e6,B_25e5c7e1e6,benzothiophene+OCH3,COc1cccc2ccsc12,sulfur in ring,1,2,19,185,2.1,5.1,6.5,no,no,no
+203,P3c_d037c0ed95,A_d037c0ed95,dibenzothiophene,c1ccc2c(c1)sc1ccccc12,sulfur in ring,1,2,21,215,3.0,6.6,8.4,no,no,no
+204,P3c_606c11e73b,A2_606c11e73b,dibenzothiophene+OH,Oc1ccc2sc3ccccc3c2c1,sulfur in ring,1,2,22,230,3.5,7.4,9.5,no,no,no
+205,P3c_761a97450a,A2_761a97450a,dibenzothiophene+OH,Oc1ccc2c(c1)sc1ccccc12,sulfur in ring,1,2,22,230,3.5,7.4,9.5,no,no,no
+206,P3c_d3535ed84a,A2_d3535ed84a,dibenzothiophene+OH,Oc1cccc2c1sc1ccccc12,sulfur in ring,1,2,22,230,3.5,7.4,9.5,no,no,no
+207,P3c_dbde9db548,A2_dbde9db548,dibenzothiophene+OH,Oc1cccc2sc3ccccc3c12,sulfur in ring,1,2,22,230,3.5,7.4,9.5,no,no,no
+208,P3c_0e7288334d,A2_0e7288334d,dibenzothiophene+NH2,Nc1ccc2c(c1)sc1ccccc12,sulfur in ring,1,2,23,232,3.6,7.5,9.7,no,no,no
+209,P3c_156fe03a44,A2_156fe03a44,dibenzothiophene+NH2,Nc1cccc2c1sc1ccccc12,sulfur in ring,1,2,23,232,3.6,7.5,9.7,no,no,no
+210,P3c_71fb2f42fb,A2_71fb2f42fb,dibenzothiophene+NH2,Nc1cccc2sc3ccccc3c12,sulfur in ring,1,2,23,232,3.6,7.5,9.7,no,no,no
+211,P3c_099cb8d5d4,A2_099cb8d5d4,dibenzothiophene+CH3,Cc1ccc2sc3ccccc3c2c1,sulfur in ring,1,2,24,234,3.6,7.6,9.8,no,no,no
+212,P3c_3c982d4d3f,A2_3c982d4d3f,dibenzothiophene+SH,Sc1cccc2sc3ccccc3c12,sulfur in ring,1,2,22,234,3.6,7.6,9.8,no,no,no
+213,P3c_442dbe2a98,A2_442dbe2a98,dibenzothiophene+SH,Sc1ccc2sc3ccccc3c2c1,sulfur in ring,1,2,22,234,3.6,7.6,9.8,no,no,no
+214,P3c_4b62cc40cd,A2_4b62cc40cd,dibenzothiophene+CH3,Cc1cccc2sc3ccccc3c12,sulfur in ring,1,2,24,234,3.6,7.6,9.8,no,no,no
+215,P3c_708af09a29,A2_708af09a29,dibenzothiophene+SH,Sc1cccc2c1sc1ccccc12,sulfur in ring,1,2,22,234,3.6,7.6,9.8,no,no,no
+216,P3c_88a56f31c0,A2_88a56f31c0,dibenzothiophene+CH3,Cc1ccc2c(c1)sc1ccccc12,sulfur in ring,1,2,24,234,3.6,7.6,9.8,no,no,no
+217,P3c_89953a471d,A2_89953a471d,dibenzothiophene+SH,Sc1ccc2c(c1)sc1ccccc12,sulfur in ring,1,2,22,234,3.6,7.6,9.8,no,no,no
+218,P3c_3c35334467,A2_3c35334467,dibenzothiophene+CN,N#Cc1cccc2sc3ccccc3c12,sulfur in ring,1,2,22,243,4.0,8.2,10.5,no,no,no
+219,P3c_7024e3f7d1,A2_7024e3f7d1,dibenzothiophene+CN,N#Cc1cccc2c1sc1ccccc12,sulfur in ring,1,2,22,243,4.0,8.2,10.5,no,no,no
+220,P3c_b76df16b2a,A2_b76df16b2a,dibenzothiophene+CN,N#Cc1ccc2sc3ccccc3c2c1,sulfur in ring,1,2,22,243,4.0,8.2,10.5,no,no,no
+221,P3c_889a05b823,A2_889a05b823,dibenzothiophene+ethynyl,C#Cc1ccc2c(c1)sc1ccccc12,sulfur in ring,1,2,23,245,4.1,8.3,10.6,yes,no,no
+222,P3c_d1d8e27750,A2_d1d8e27750,dibenzothiophene+ethynyl,C#Cc1cccc2sc3ccccc3c12,sulfur in ring,1,2,23,245,4.1,8.3,10.6,yes,no,no
+223,P3c_e2d8bf5239,A2_e2d8bf5239,dibenzothiophene+ethynyl,C#Cc1cccc2c1sc1ccccc12,sulfur in ring,1,2,23,245,4.1,8.3,10.6,yes,no,no
+224,P3c_e695fe91d0,A2_e695fe91d0,dibenzothiophene+ethynyl,C#Cc1ccc2sc3ccccc3c2c1,sulfur in ring,1,2,23,245,4.1,8.3,10.6,yes,no,no
+225,P3c_356dcf6450,A2_356dcf6450,dibenzothiophene+vinyl,C=Cc1cccc2sc3ccccc3c12,sulfur in ring,1,2,25,249,4.2,8.5,10.9,yes,no,no
+226,P3c_56a1db2b9b,B_56a1db2b9b,pyrimidine+SH,Sc1cncnc1,sulfur side group,1,2,11,117,0.7,2.3,2.9,no,no,no
+227,P3c_1e9ccb2ea3,B_1e9ccb2ea3,pyridine+SH+SH,Sc1cncc(S)c1,sulfur side group,1,2,13,138,1.0,3.0,3.9,no,no,no
+228,P3c_742780afae,B_742780afae,indole+SH,Sc1cccc2cc[nH]c12,sulfur side group,1,2,17,168,1.7,4.3,5.5,no,no,no
+229,P3c_b6b62a2451,B_b6b62a2451,indole+SH,Sc1ccc2cc[nH]c2c1,sulfur side group,1,2,17,168,1.7,4.3,5.5,no,no,no
+230,P3c_3740d0ba57,A2_3740d0ba57,quinoxaline+SH,Sc1ccc2nccnc2c1,sulfur side group,1,2,17,181,2.0,4.9,6.2,no,no,pending
+231,P3c_1a05c94d86,B_1a05c94d86,quinoline+SH,Sc1cnc2ccccc2c1,sulfur side group,1,2,18,183,2.0,5.0,6.4,no,no,pending
+232,P3c_b540cb34e9,B_b540cb34e9,naphthalene+SH,Sc1cccc2ccccc12,sulfur side group,1,2,19,185,2.1,5.1,6.5,no,no,pending
+233,P3c_031abf30e2,B_031abf30e2,naphthalene+NH2+SH,Nc1ccc2ccccc2c1S,sulfur side group,1,2,21,202,2.6,5.9,7.6,no,no,no
+234,P3c_149d544a5c,B_149d544a5c,naphthalene+NH2+SH,Nc1ccc2cccc(S)c2c1,sulfur side group,1,2,21,202,2.6,5.9,7.6,no,no,pending
+235,P3c_026983edcc,B_026983edcc,naphthalene+CH3+SH,Cc1ccc2ccccc2c1S,sulfur side group,1,2,22,204,2.6,6.0,7.7,no,no,no
+236,P3c_113b95ee85,B_113b95ee85,naphthalene+CH3+SH,Cc1ccc2c(S)cccc2c1,sulfur side group,1,2,22,204,2.6,6.0,7.7,no,no,no
+237,P3c_23da468730,B_23da468730,naphthalene+SH+SH,Sc1ccc2ccc(S)cc2c1,sulfur side group,1,2,20,204,2.6,6.0,7.7,no,no,no
+238,P3c_34decc4ca8,A2_34decc4ca8,acenaphthylene+SH,Sc1ccc2c3c(cccc13)C=C2,sulfur side group,1,2,21,215,3.0,6.6,8.4,no,no,pending
+239,P3c_781fb48872,A2_781fb48872,acenaphthylene+SH,SC1=Cc2cccc3cccc1c23,sulfur side group,1,2,21,215,3.0,6.6,8.4,no,no,pending
+240,P3c_1e03da0643,B_1e03da0643,naphthalene+ethynyl+SH,C#Cc1cccc2c(S)cccc12,sulfur side group,1,2,21,215,3.0,6.6,8.4,no,no,no
+241,P3c_2396e12b85,B_2396e12b85,naphthalene+vinyl+SH,C=Cc1cc(S)cc2ccccc12,sulfur side group,1,2,23,219,3.1,6.8,8.7,no,no,no
+242,P3c_2a36ca9ac1,B_2a36ca9ac1,biphenyl+SH,Sc1ccc(-c2ccccc2)cc1,sulfur side group,1,2,23,219,3.1,6.8,8.7,no,no,pending
+243,P3c_41b77b2d26,B_41b77b2d26,naphthalene+vinyl+SH,C=Cc1ccc2ccccc2c1S,sulfur side group,1,2,23,219,3.1,6.8,8.7,no,no,no
+244,P3c_67fde0ce90,A2_67fde0ce90,dibenzofuran+SH,Sc1cccc2oc3ccccc3c12,sulfur side group,1,2,22,230,3.5,7.4,9.5,no,no,no
+245,P3c_bef69ccc81,A2_bef69ccc81,dibenzofuran+SH,Sc1ccc2oc3ccccc3c2c1,sulfur side group,1,2,22,230,3.5,7.4,9.5,no,no,no
+246,P3c_13327d8d52,A2_13327d8d52,carbazole+SH,Sc1cccc2c1[nH]c1ccccc12,sulfur side group,1,2,23,232,3.6,7.5,9.7,no,no,pending
+247,P3c_22d0e8105c,A2_22d0e8105c,carbazole+SH,Sc1ccc2[nH]c3ccccc3c2c1,sulfur side group,1,2,23,232,3.6,7.5,9.7,no,no,pending
+248,P3c_198d828af1,A2_198d828af1,phenanthridine+SH,Sc1cccc2c1ncc1ccccc12,sulfur side group,1,2,24,247,4.1,8.4,10.8,yes,no,pending
+249,P3c_2176a9ba15,P3_2176a9ba15,aza-pyrene-3+SH,Sc1cc2cccc3ncc4cccc1c4c23,sulfur side group,1,2,26,277,5.4,10.3,13.2,yes,no,pending
+250,P3c_043da5bed2,A2_043da5bed2,fluoranthene+SH,Sc1cccc2c1-c1cccc3cccc-2c13,sulfur side group,1,2,27,279,5.5,10.4,13.4,yes,no,no
+251,P3c_5d08d2da6f,A2_5d08d2da6f,pyrene+SH,Sc1ccc2ccc3cccc4ccc1c2c34,sulfur side group,1,2,27,279,5.5,10.4,13.4,yes,no,no
+252,P3c_bd2f772579,A2_bd2f772579,fluoranthene+SH,Sc1cc2c3c(cccc3c1)-c1ccccc1-2,sulfur side group,1,2,27,279,5.5,10.4,13.4,yes,no,pending
+253,P3c_f050f29a85,A2_f050f29a85,pyrene+SH,Sc1cc2ccc3cccc4ccc(c1)c2c34,sulfur side group,1,2,27,279,5.5,10.4,13.4,yes,no,pending

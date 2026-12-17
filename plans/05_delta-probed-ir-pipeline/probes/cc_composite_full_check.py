@@ -320,6 +320,21 @@ def oop_block_replaced(H: np.ndarray, V: np.ndarray, block_r: np.ndarray) -> np.
     return T @ (H_r - oop_part(H_r) + oop_part(block_r)) @ T.T
 
 
+def oop_block(rows: str | Path, pf: PlaneFrame) -> tuple[np.ndarray, float, float]:
+    """(the symmetrised out-of-plane block of a plane-frame row file, its symmetry spread, and the largest difference between an
+    element two of its rows hold — H[k, k'] from the row of k against the row of k'); refuses rows of another geometry."""
+    n = len(pf.symbols)
+    with np.load(rows) as z:
+        if np.abs(np.asarray(z["coords_bohr"], float) - pf.coords).max() > FRAME_TOL_BOHR:
+            raise SystemExit(f"{rows}: not at the plane-frame geometry")
+        row = {int(k): np.asarray(z[f"row_{int(k):02d}"], float) for k in z["ks"]}
+    asymmetry = max((abs(row[a][b] - row[b][a]) for a in row for b in row if a < b), default=0.0)
+    ops = SYM.point_group_ops(pf.symbols, pf.coords)
+    _, reps = SYM.unique_displacements(ops, n)
+    block_r, spread = assemble(Path(rows), ops, reps, n, OUT_OF_PLANE)
+    return block_r, float(spread), float(asymmetry)
+
+
 def step_method_of(mp2_tz: str) -> str:
     with np.load(mp2_tz) as z:
         return str(z["method"]) if "method" in z.files else CONVENTIONAL_STEP

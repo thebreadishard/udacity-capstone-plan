@@ -1,0 +1,106 @@
+{
+ "_about": "decision 66: the steps of release_v18 that remained after its training and registration - the in-sample reads, now on the corpus the networks trained on (the first read of release_v18 took the reader's default corpus and was refused), and the release checks",
+ "name": "RELR",
+ "poll_s": 600,
+ "wait": [],
+ "steps": [
+  {
+   "kind": "cmd",
+   "label": "in-sample read seed 0",
+   "cwd": "modules/05_support_predictor",
+   "log": "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_insample_seed0.log",
+   "argv": [
+    "{python}",
+    "../../probes/rungC_eval_saved.py",
+    "out/v18/E7_rungC_v18_c07_release_model_n*_seed0.pt",
+    "out/v18/E7_rungC_v18_c07_release_insample_seed0",
+    "--use-analytic",
+    "--threads",
+    "8",
+    "--molecules",
+    "corpus/molecules_symmetrized",
+    "--allow-any-model",
+    "--holdout-b-file",
+    "corpus/holdout_b_frozen_2026-10-08.txt",
+    "--eval-ids-file",
+    "a8=out/holdout_a_clean_2026-10-30.txt",
+    "--insample-read"
+   ],
+   "glob_args": true
+  },
+  {
+   "kind": "cmd",
+   "label": "in-sample read seed 1",
+   "cwd": "modules/05_support_predictor",
+   "log": "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_insample_seed1.log",
+   "argv": [
+    "{python}",
+    "../../probes/rungC_eval_saved.py",
+    "out/v18/E7_rungC_v18_c07_release_model_n*_seed1.pt",
+    "out/v18/E7_rungC_v18_c07_release_insample_seed1",
+    "--use-analytic",
+    "--threads",
+    "8",
+    "--molecules",
+    "corpus/molecules_symmetrized",
+    "--allow-any-model",
+    "--holdout-b-file",
+    "corpus/holdout_b_frozen_2026-10-08.txt",
+    "--eval-ids-file",
+    "a8=out/holdout_a_clean_2026-10-30.txt",
+    "--insample-read"
+   ],
+   "glob_args": true
+  },
+  {
+   "kind": "cmd",
+   "label": "in-sample read seed 2",
+   "cwd": "modules/05_support_predictor",
+   "log": "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_insample_seed2.log",
+   "argv": [
+    "{python}",
+    "../../probes/rungC_eval_saved.py",
+    "out/v18/E7_rungC_v18_c07_release_model_n*_seed2.pt",
+    "out/v18/E7_rungC_v18_c07_release_insample_seed2",
+    "--use-analytic",
+    "--threads",
+    "8",
+    "--molecules",
+    "corpus/molecules_symmetrized",
+    "--allow-any-model",
+    "--holdout-b-file",
+    "corpus/holdout_b_frozen_2026-10-08.txt",
+    "--eval-ids-file",
+    "a8=out/holdout_a_clean_2026-10-30.txt",
+    "--insample-read"
+   ],
+   "glob_args": true
+  },
+  {
+   "kind": "cmd",
+   "label": "release checks",
+   "cwd": "modules/05_support_predictor",
+   "log": "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_release_checks.log",
+   "argv": [
+    "{python}",
+    "../../probes/release_checks.py",
+    "out/v18/E7_rungC_v18_c07_release_model_n*_seed0.pt",
+    "out/v18/E7_rungC_v18_c07_release_model_n*_seed1.pt",
+    "out/v18/E7_rungC_v18_c07_release_model_n*_seed2.pt",
+    "--measurement",
+    "out/v18/E7_rungC_v18_c07_model_n1196_seed0.pt",
+    "out/v18/E7_rungC_v18_c07_model_n1196_seed1.pt",
+    "out/v18/E7_rungC_v18_c07_model_n1196_seed2.pt",
+    "--threads",
+    "2"
+   ],
+   "glob_args": true
+  }
+ ],
+ "outputs": [
+  "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_insample_seed0.json",
+  "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_insample_seed1.json",
+  "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_insample_seed2.json",
+  "modules/05_support_predictor/out/v18/E7_rungC_v18_c07_release_release_checks.json"
+ ]
+}

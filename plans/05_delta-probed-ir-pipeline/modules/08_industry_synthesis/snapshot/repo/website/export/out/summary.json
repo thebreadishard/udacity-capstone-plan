@@ -1,0 +1,363 @@
+{
+ "built_utc": "2026-12-16T10:14:08Z",
+ "n_molecules": 14258,
+ "rung_counts": {
+  "listed": 12896,
+  "cheap_level_done": 1327,
+  "correction_predicted": 0,
+  "spectrum_predicted": 0,
+  "anchored": 34,
+  "validated": 1
+ },
+ "layer_counts": {
+  "A": 46,
+  "A2": 868,
+  "B": 4353,
+  "C": 6055,
+  "P3": 60,
+  "P3c": 444,
+  "G": 2272,
+  "R4": 150,
+  "T": 4,
+  "D": 6
+ },
+ "source_counts": {
+  "parent molecules chosen by hand (benzene, naphthalene, the PAH cores and their relatives)": 46,
+  "substituted three- and four-ring cores, enumerated from the parents (layer A\u2032)": 868,
+  "cores with one or two substituents, enumerated from the parents": 4353,
+  "Hessian-QM9 (small molecules of up to nine heavy atoms)": 6055,
+  "pool 3, chosen by rule (decision 54): aza four-rings and five-ring systems": 60,
+  "pool 3, chosen by rule (decision 54): cations of finished parents": 444,
+  "proposed by the candidate generator (module 06): a new fused ring system, known to PubChem": 308,
+  "proposed by the candidate generator (module 06): a new fused ring system, not in PubChem": 1964,
+  "rung 4 of the size ladder, chosen by rule: four-ring families as broad sets (TASKS 61)": 150,
+  "large PAHs from NASA Ames PAHdb (coronene to hexa-peri-hexabenzocoronene), computed to test how the method scales with size": 4,
+  "PAHs of 22 to 34 carbons from NASA Ames PAHdb, computed to test how the method scales with size": 6
+ },
+ "rungs": [
+  "listed",
+  "cheap_level_done",
+  "correction_predicted",
+  "spectrum_predicted",
+  "anchored",
+  "validated"
+ ],
+ "sources": {
+  "manifest": "3b9b62780c0a45d159c41844f342ed5d79c337e897141133fd638e69e3ee97c8",
+  "ledger": "273c8e3c9ab3dc59d50aa3908178b50e56455c7a11ac033fa105ceddd756bf72"
+ },
+ "releases": [
+  "layerA2_2026-09-23",
+  "layerA2_2026-09-23b",
+  "layerA2_2026-09-24",
+  "layerA_2026-09-22",
+  "layerB_interim_2026-09-25"
+ ],
+ "n_changelog": 943,
+ "n_with_intensities": 888,
+ "n_anchor_spectra": 35,
+ "shape_accuracy": {
+  "higher_level": "\u03c9B97X/6-31G* (the DFT proxy: the network's \u0394H is trained on \u03c9B97X \u2212 B3LYP Hessians)",
+  "holdouts": {
+   "a": {
+    "description": "hold-out (a) on its eight molecules never trained on in any version (the set fixed on 30 Oct 2026): eight layer-A molecules held out on 19 Sep 2026; this version's training left out the twins of the hold-out molecules, so the other two, 2-naphthoic acid and benzonitrile, are clean too, and the eight are kept for comparability with v1.3",
+    "n_molecules": 8,
+    "readouts": {
+     "ring-ip": {
+      "mean": 1.08,
+      "seeds": [
+       0.89,
+       1.17,
+       1.17
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-stretch": {
+      "mean": 0.99,
+      "seeds": [
+       1.43,
+       1.0,
+       0.54
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-oop": {
+      "mean": 1.48,
+      "seeds": [
+       1.21,
+       1.71,
+       1.53
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "other": {
+      "mean": 3.71,
+      "seeds": [
+       4.07,
+       2.45,
+       4.61
+      ],
+      "target": 3.0,
+      "within_target": false
+     },
+     "coupling_ratio": {
+      "mean": 0.095,
+      "seeds": [
+       0.095,
+       0.101,
+       0.09
+      ],
+      "target": 0.25,
+      "within_target": true
+     }
+    },
+    "product": {
+     "ring-ip": {
+      "rms": 0.76,
+      "n_modes": 199,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.54,
+       1.0
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-stretch": {
+      "rms": 0.85,
+      "n_modes": 73,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.35,
+       1.36
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-oop": {
+      "rms": 1.21,
+      "n_modes": 46,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 5,
+      "interval": [
+       0.79,
+       1.66
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "other": {
+      "rms": 2.35,
+      "n_modes": 156,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       1.21,
+       3.46
+      ],
+      "share_below_line": 0.87,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": true
+     }
+    },
+    "shape": {
+     "n_molecules": 8,
+     "cheap": {
+      "spectrum_overlap": 0.277,
+      "intensity_error": 0.226
+     },
+     "corrected": {
+      "spectrum_overlap": 0.981,
+      "intensity_error": 0.078
+     }
+    }
+   },
+   "b": {
+    "description": "hold-out (b): every substituted molecule of two scaffold cores, frozen on 8 Oct 2026 \u2014 scaffolds the measurement networks never saw",
+    "n_molecules": 40,
+    "readouts": {
+     "ring-ip": {
+      "mean": 1.3,
+      "seeds": [
+       1.11,
+       1.36,
+       1.42
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-stretch": {
+      "mean": 2.01,
+      "seeds": [
+       2.52,
+       1.94,
+       1.55
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "CH-oop": {
+      "mean": 1.03,
+      "seeds": [
+       1.1,
+       1.02,
+       0.99
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "other": {
+      "mean": 2.86,
+      "seeds": [
+       2.8,
+       2.51,
+       3.27
+      ],
+      "target": 3.0,
+      "within_target": true
+     },
+     "coupling_ratio": {
+      "mean": 0.141,
+      "seeds": [
+       0.14,
+       0.151,
+       0.132
+      ],
+      "target": 0.25,
+      "within_target": true
+     }
+    },
+    "product": {
+     "ring-ip": {
+      "rms": 0.91,
+      "n_modes": 1194,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       0.8,
+       1.01
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-stretch": {
+      "rms": 1.66,
+      "n_modes": 410,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.37,
+       1.94
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "CH-oop": {
+      "rms": 0.85,
+      "n_modes": 84,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.7,
+       1.02
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     },
+     "other": {
+      "rms": 1.85,
+      "n_modes": 1258,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.61,
+       2.09
+      ],
+      "share_below_line": 1.0,
+      "target": 3.0,
+      "within_target": true,
+      "interval_crosses_line": false
+     }
+    },
+    "shape": {
+     "n_molecules": 31,
+     "cheap": {
+      "spectrum_overlap": 0.366,
+      "intensity_error": 0.508
+     },
+     "corrected": {
+      "spectrum_overlap": 0.979,
+      "intensity_error": 0.177
+     }
+    }
+   }
+  },
+  "quantities": {
+   "readouts": "first-order diagonal error of each seed's correction, averaged over the seeds",
+   "product": "error of the corrected band positions of the seed-mean correction"
+  },
+  "licence_quantity": "product",
+  "target_source": "3 cm\u207b\u00b9 per family \u2014 decision 53's line for ring-ip, CH-oop and 'other', every family's under decision 65 (the licence) \u2014 and the coupling ratio \u2264 0.25 of chain 35's T1 line (probes/chain35_read.py)",
+  "sources": [
+   "E7_rungC_v18_c07_eval_v18_seed0.json",
+   "E7_rungC_v18_c07_eval_v18_seed1.json",
+   "E7_rungC_v18_c07_eval_v18_seed2.json",
+   "E7_rungC_v18_c07_a8read_seed0.json",
+   "E7_rungC_v18_c07_a8read_seed1.json",
+   "E7_rungC_v18_c07_a8read_seed2.json",
+   "E7_rungC_v18_c07_product_error.json"
+  ],
+  "definitions": {
+   "family": "rms over the family's B3LYP modes of the first-order diagonal error of a seed's \u0394H against the higher level, per seed, and the seeds' mean (cm\u207b\u00b9); families by module 05's rule (m05/learning_curve_layerA.molecule_features)",
+   "product": "rms over the family's bands of the corrected band position's error against the higher level (cm\u207b\u00b9): the seeds' mean \u0394H added to the B3LYP Hessian and diagonalised, each corrected band paired to its higher-level band by mode overlap and counted in the family of its B3LYP partner \u2014 what the pipeline prints; with the 95 % interval of a bootstrap over whole molecules",
+   "coupling_ratio": "rms of the predicted mode couplings' error over the rms of the couplings themselves; 0 = exact, 1 = no better than none",
+   "spectrum_overlap": "cosine similarity of the two Lorentzian-broadened spectra (FWHM 10 cm\u207b\u00b9, 500\u20133500 cm\u207b\u00b9); 1 = identical shape",
+   "intensity_error": "intensity-weighted rms of the relative height error per band, bands paired by the shape of the motion (eigenvector overlap); 0 = identical heights"
+  },
+  "coupled_cluster": "not measured for this network version: the coupled-cluster reads (T3) were made on an earlier network (chain 34)",
+  "version": "1.8"
+ },
+ "licence": {
+  "licensed_families": [
+   "ring-ip",
+   "CH-stretch",
+   "CH-oop",
+   "other"
+  ],
+  "statement": "licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not licensed: none \u2014 error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm\u207b\u00b9 against 3 (decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.21\u20133.46 cm\u207b\u00b9 and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence",
+  "rule_source": "README.md, decision 65 as amended on 16 Nov 2026",
+  "line_cm": 3.0
+ },
+ "higher_level_name": "\u03c9B97X/6-31G*",
+ "networks": {
+  "kind": "release",
+  "n_networks": 3,
+  "held_back": null,
+  "pool_atoms": [
+   8,
+   40
+  ],
+  "measurement_networks": 3,
+  "trained_on_entries": 1253,
+  "distinct_entries": 1249,
+  "fitting": "each of the 3 networks is fitted on a random 85 % of the molecules and stopped on the other 15 %, a different 15 % per seed, so not every molecule is fitted by every network (with 3 networks about 0.15\u00b3 \u2248 0.3 % by none)"
+ }
+}

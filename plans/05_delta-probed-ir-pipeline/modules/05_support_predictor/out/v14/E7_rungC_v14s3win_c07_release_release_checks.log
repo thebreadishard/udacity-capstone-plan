@@ -1,0 +1,43 @@
+release checks: pool sample 1/40 A2_0805297aa2
+release checks: pool sample 2/40 A2_204c06557b
+release checks: pool sample 3/40 A2_51d8a85e45
+release checks: pool sample 4/40 A2_7cc90ee92d
+release checks: pool sample 5/40 A2_abff7c9519
+release checks: pool sample 6/40 A2_b8ee4f6fea
+release checks: pool sample 7/40 A2_c8c8fc67ae
+release checks: pool sample 8/40 A_90df3e4aa9
+release checks: pool sample 9/40 B_0038ff1d79
+release checks: pool sample 10/40 B_02083cff69
+release checks: pool sample 11/40 B_03c829ab97
+release checks: pool sample 12/40 B_056dec31a6
+release checks: pool sample 13/40 B_0a482de015
+release checks: pool sample 14/40 B_0a9abc7d70
+release checks: pool sample 15/40 B_0cc073823e
+release checks: pool sample 16/40 B_1122184732
+release checks: pool sample 17/40 B_1173965032
+release checks: pool sample 18/40 B_16e43d27e7
+release checks: pool sample 19/40 B_2232d11740
+release checks: pool sample 20/40 B_2326ac497c
+release checks: pool sample 21/40 B_2396e12b85
+release checks: pool sample 22/40 B_26455e55e3
+release checks: pool sample 23/40 B_27a2fd4324
+release checks: pool sample 24/40 B_28670f0f01
+release checks: pool sample 25/40 B_2bbf278502
+release checks: pool sample 26/40 B_2d8a02ed8b
+release checks: pool sample 27/40 B_2de7227ecb
+release checks: pool sample 28/40 B_3638ab2de7
+release checks: pool sample 29/40 B_37f403ab50
+release checks: pool sample 30/40 B_3db4fe6829
+release checks: pool sample 31/40 B_3dcbd985e3
+release checks: pool sample 32/40 B_3e2fb1ee7e
+release checks: pool sample 33/40 B_3fd27f495b
+release checks: pool sample 34/40 B_48f50d9800
+release checks: pool sample 35/40 B_56a1db2b9b
+release checks: pool sample 36/40 B_5a5ce9e235
+release checks: pool sample 37/40 B_69ed1a9d7b
+release checks: pool sample 38/40 B_9b8d1fd189
+release checks: pool sample 39/40 B_e8d50a50b5
+release checks: pool sample 40/40 P3c_049751d07c
+release checks: hold-out (a8) read on 8 molecules
+release checks: hold-out (b) read on 40 molecules
+release checks passed: record C:\Users\thebr\Documents\CapstonePlan\plans\05_delta-probed-ir-pipeline\modules\05_support_predictor\out\v14\E7_rungC_v14s3win_c07_release_release_checks.json

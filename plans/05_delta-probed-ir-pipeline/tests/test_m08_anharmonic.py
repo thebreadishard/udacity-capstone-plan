@@ -26,7 +26,7 @@ from m08 import positions as POS
 import anharmonic_step as AS  # probes/, on the path through m08.pipeline
 
 SETTINGS = AN.FieldSettings.of(4, 2, 1536, 120)
-BARS = {"ring-ip": 3.37, "other": 3.84, "CH-oop": 8.38, "CH-stretch": 6.21}
+BARS = {"ring-ip": 3.37, "other": 3.84, "CH-oop": 8.38, "CH-stretch": 9.15}     # CH-stretch: amendment 2, pooled (TASKS 211)
 BENZENE = "c1ccccc1"
 SWAPPED, SCRAMBLED = (13, 18), (4, 5, 10)      # the scrambled three are modes without a degenerate partner (TASKS 255):
 #                                                 a member of a pair is read against its pair's partners, and two of three
@@ -102,6 +102,20 @@ def any_host(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---------------------------------------------------------------- the step
+
+def test_an_amended_bar_is_said_with_what_it_rests_on(result, artefact, monkeypatch):  # noqa: F811
+    """TASKS 211, amendment 2: the certificate's caution on what the bars rest on names the CH-stretch bar's own basis and that a
+    substituted molecule can fare worse; a result written before the amendment states none and is not given one."""
+    summary = stepped(result, artefact, monkeypatch)["anharmonic"]
+    said = POS.cautions(summary)["targets"]
+    assert "The CH-stretch bar printed here is not the targets' (6.21)" in said and "39 molecules and 304 CH-stretch modes" in said
+    assert "on a substituted molecule the step's error can be larger (benzonitrile: 17.76 cm⁻¹)" in said
+    older = json.loads(json.dumps(summary))
+    del older["artefact"]["bar_amendments"]
+    assert said.startswith("the bars (all but the CH-stretch bar, below) rest on 2 target molecules")
+    then = POS.cautions(older)["targets"]
+    assert then.startswith("the bars rest on 2 target molecules") and "not the targets'" not in then
+
 
 def test_the_step_gives_every_band_its_position_and_its_reason(result, artefact, monkeypatch):  # noqa: F811
     out = stepped(result, artefact, monkeypatch)
@@ -575,6 +589,7 @@ def stubbed_run(monkeypatch: pytest.MonkeyPatch, calls: list[str], preflight: bo
     monkeypatch.setattr(P, "low_level", lambda cfg: {})
     monkeypatch.setattr(P, "correction", lambda models, d: (np.zeros(1), []))
     monkeypatch.setattr(P, "save_correction", lambda *a: None)
+    monkeypatch.setattr(P, "measure_own_spread", lambda models, d, smiles: 0.0)     # its own tests: tests/test_m08_own_spread.py
     monkeypatch.setattr(P, "spectra", lambda d, dH, dH_seeds: {"network": {"sticks": [{"omega_cm": 700.0}]}})
 
 
@@ -638,7 +653,7 @@ def test_the_harmonic_result_is_delivered_complete_before_step_6_starts(tmp_path
     assert [(x["number"], x["delivery"]) for x in final["deliveries"]] == [(1, P.FIRST_DELIVERY), (2, P.SECOND_DELIVERY)]
     assert final["deliveries"][1]["final_by"] is None and final["spectra"]["note"] == "said"
     assert final["spectra"]["network"]["sticks"][0]["nu_cm"] == 690.0 and "anharmonic" in final["seconds"] == rec["seconds"]
-    assert all(x["seconds_since_start"] >= 0 and x["at"] for x in final["deliveries"]) and rec["pipeline_version"] == P.PIPELINE_VERSION == "0.13"
+    assert all(x["seconds_since_start"] >= 0 and x["at"] for x in final["deliveries"]) and rec["pipeline_version"] == P.PIPELINE_VERSION == "0.15"
 
 
 def test_a_step_over_its_budget_ends_in_the_harmonic_result_with_the_reason(tmp_path, monkeypatch):

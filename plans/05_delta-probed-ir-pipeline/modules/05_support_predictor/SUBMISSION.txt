@@ -1,27 +1,19 @@
-# What module 05's submission repository holds (read by tools/make_module_repo.sh, 18 Oct 2026).
+# What module 05's submission repository holds (read by tools/make_module_repo.sh).
 # The notebook must run in a fresh clone of that repository alone; the scripts that made its data stay in the plan repository.
-# The standalone check runs the notebook's labelled pipeline check (M05_QUICK=1: fewer epochs, one seed, never a result); the stored notebook
-# is the full run.
+# The standalone check executes the graded notebook in full (about 25 minutes with eight threads). notebook/followups.ipynb is a stored record of the
+# follow-up experiments: it is not executed, and the records and scripts it names stay in the plan repository.
 README.md
 requirements.txt
-Deep_Learning_Systems_Analysis_Report.pdf
 module_summary.pdf
-RECIPE.md
-MODELS.md
 SUBMISSION.txt
 notebook/deep_learning.ipynb
 notebook/results.json
-notebook/results_followup.json
-notebook/results_followup2.json
-notebook/results_followup3.json
-notebook/results_followup4.json
-notebook/results_followup5.json
-notebook/figures/
-m05/deltah_model.py
-data/corpus_release/
-data/second_route/
-data/e8/
-data/e9/
-out/
-corpus/manifest.csv
-run: notebook/deep_learning.ipynb M05_QUICK=1
+notebook/figures/fig1_targets.png
+notebook/figures/figure2_baseline.png
+notebook/figures/figure3_4layers.png
+notebook/figures/fig4_test_errors.png
+notebook/followups.ipynb
+notebook/results_2026-10-08.json
+data/corpus_release/layerA2_2026-09-23.npz
+data/corpus_release/layerA2_2026-09-23_manifest.json
+run: notebook/deep_learning.ipynb M05_THREADS=8

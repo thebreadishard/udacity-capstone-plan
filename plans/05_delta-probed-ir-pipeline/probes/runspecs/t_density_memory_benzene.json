@@ -1,0 +1,40 @@
+{
+ "name": "t_density_memory_benzene",
+ "purpose": "TASKS 346, on the user's word of 2 Dec ('Werk er maar aan zodra dat kan zonder een run te schaden'): the peak memory of one frozen-core CCSD(T)/cc-pVDZ gradient through the fast (T) density and lambda, first with t_density_fast as on master, then with the version of branch cc-grad-memory (worktree CapstonePlan-wt-ccmem, 03ac1877) that keeps no whole o·v³ array beyond the C pass; same molecule, settings and threads, each in its own process. Naphthalene (180 functions, 24 active occupied, 146 virtual; o·v³ ≈ 0.6 GB), not benzene, whose o·v³ (0.1 GB) the reviewer showed would vanish under pyscf's own memory; the name of the spec is kept from its first draft. Two threads beside the training v14_final.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/t_density_memory_2026-12-02",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 6144 -- env OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 bash /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe_pair.sh /home/thebreadishard/qc05/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-02 naphthalene",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe_pair.sh"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(TMEM\\) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*_pyscf.log"
+ },
+ "marker_regex": "Traceback|KILLED|Error",
+ "end_regex": "^=== \\(TMEM\\) all done",
+ "threads": 2,
+ "estimate": {
+  "hours": 4.0,
+  "basis": "naphthalene CCSD(T)/cc-pVDZ gradients took about half an hour on 8 threads in the anchor waves (my recollection, not looked up); two of them on 2 threads beside the training: a few hours"
+ },
+ "memory": {
+  "peak_gb": 5.0,
+  "basis": "pyscf's max_memory is 4000 MB in the probe, which pyscf exceeds by about 15 %; the old code adds up to three 0.6 GB arrays; bounded by probes/wsl_capped.sh at 6,144 MB (a kill there is itself a result for the old code)"
+ }
+}

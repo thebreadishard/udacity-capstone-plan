@@ -67,6 +67,7 @@ def _record() -> dict:
             "molecules": {"m1": "c1ccccc1", "m2": "c1ccncc1", "m3": "c1ccc2ccccc2c1"}, "targets": {"t1": "c1ccc2cc3ccccc3cc2c1"},
             "elements": ["C", "H", "N"], "compositions": {"C,H": 2, "C,H,N": 1}, "target_composition": {"t1": "C,H"},
             "bars": {"printed_cm": {"ring-ip": 3.37}, "own_cm": {"ring-ip": 3.37}, "note": "printed as registered"},
+            "bar_amendments": [],
             "probes": [row for name, w in windows.items() for row in _probes(name, w)], "windows": windows}
 
 
@@ -139,6 +140,42 @@ def _no_elements(r: dict) -> None:
     del r["elements"]
 
 
+def _amend(r: dict, **change) -> None:
+    r["bar_amendments"] = [{"family": "CH-stretch", "registered_cm": 6.21, "printed_cm": 9.15, "molecules": 39, "modes": 304,
+                           "basis": "a pooled read", "larger_on": {"molecule": "benzonitrile", "rms_cm": 17.76},
+                           "record": "pooled.json", "registration": "reg.md, amendment 2"} | change]
+
+
+def _no_amendments(r: dict) -> None:
+    del r["bar_amendments"]
+
+
+def _amendment_of_no_model(r: dict) -> None:
+    _amend(r, family="CH-oop")
+
+
+def _amendment_twice(r: dict) -> None:
+    _amend(r)
+    r["bar_amendments"] *= 2
+
+
+def _amendment_of_another_bar(r: dict) -> None:
+    _amend(r, registered_cm=6.2)
+
+
+def _amendment_without_record(r: dict) -> None:
+    _amend(r)
+    del r["bar_amendments"][0]["record"]
+
+
+def _amendment_not_a_number(r: dict) -> None:
+    _amend(r, printed_cm="9.15")
+
+
+def _amendment_larger_on_smaller(r: dict) -> None:
+    _amend(r, larger_on={"molecule": "benzonitrile", "rms_cm": 9.0})
+
+
 @pytest.mark.parametrize(("spoil", "match"), [
     (_other_format, "this code reads format"), (_no_commit, "cannot be traced"), (_no_read, "cannot be traced"),
     (_no_molecules, "cannot be traced"), (_short_column, "differ in length"), (_unknown_config, "not one of the read's"),
@@ -146,7 +183,12 @@ def _no_elements(r: dict) -> None:
     # review finding 3: the probe rows are the equivalence with the fit that needs no force field, checked at every load
     (_other_shift, "this code or its libraries are not the fit's"), (_other_feature, "not the fit's"),
     (_few_probes, "at least 10, over every modelled family"), (_family_without_probe, "over every modelled family"),
-    (_no_elements, "cannot be traced")])
+    (_no_elements, "cannot be traced"),
+    # TASKS 211, amendment 2: a printed bar that is not the registered one says what it replaces and what it rests on
+    (_no_amendments, "no list 'bar_amendments'"), (_amendment_of_no_model, "one modelled family"),
+    (_amendment_twice, "one modelled family"), (_amendment_of_another_bar, "the registered bar is 6.21"),
+    (_amendment_without_record, "lacks \\['record'\\]"), (_amendment_not_a_number, "not a positive number"),
+    (_amendment_larger_on_smaller, "is not larger than 9.15")])
 def test_an_artefact_that_cannot_be_trusted_is_refused(tmp_path: Path, spoil, match: str):
     record = _record()
     spoil(record)
@@ -195,6 +237,21 @@ def test_every_route_a_mode_can_take(artefact: A.Artefact, monkeypatch: pytest.M
     assert all(np.isfinite(s.delta_anh_cm) for s in steps if s.reason is None)
     # family 'other' at o 0.85 keeps its step and loses the bar's claim; at 0.79 it does not; a refused mode never carries the flag
     assert [s.error_not_measured for s in steps] == [False, False, False, False, True, False, False, False, False]
+
+
+def test_an_amended_bar_is_the_one_a_step_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """TASKS 211, amendment 2: the CH stretch's step carries the amended bar, the other families their registered ones, and the
+    shifts do not move (the amendment is a statement about the error, not another model)."""
+    record = _record()
+    plain = A.load_artefact(_write(tmp_path, record))
+    _amend(record)
+    amended = A.load_artefact(_write(tmp_path, record))
+    assert A.bars(amended) == {"ring-ip": 3.37, "other": 3.84, "CH-stretch": 9.15}
+    monkeypatch.setattr(A, "describe", lambda modes, xtb: _synthetic_rec())
+    modes = A.Modes((), np.zeros((0, 3)), np.array(ROUTES["omega"]), np.zeros((0, 9)))
+    before, after = A.mode_steps(modes, None, plain), A.mode_steps(modes, None, amended)
+    assert [s.bar_cm for s in after] == [None, 3.37, None, None, None, 3.84, None, 9.15, None]
+    assert [s.delta_anh_cm for s in after] == [s.delta_anh_cm for s in before]
 
 
 def test_a_marked_xtb_partner_alone_refuses_the_step(artefact: A.Artefact, monkeypatch: pytest.MonkeyPatch):
@@ -282,7 +339,8 @@ def test_the_committed_artefact_holds_the_registered_bars():
     and named as not printed."""
     art = A.load_artefact()
     models = {fa: m for w in art.windows for fa, m in w.families.items()}
-    assert A.bars(art) == {"CH-oop": 8.38, "other": 3.84, "ring-ip": 3.37, "CH-stretch": 6.21}
+    assert A.bars(art) == {"CH-oop": 8.38, "other": 3.84, "ring-ip": 3.37, "CH-stretch": 9.15}     # amendment 2
+    assert {fa: m.bar_cm for fa, m in models.items()} == {"CH-oop": 8.38, "other": 3.84, "ring-ip": 3.37, "CH-stretch": 6.21}
     assert all(abs(m.bar_one_to_one_cm - m.bar_cm) <= 0.01 and abs(m.bar_refit_cm - m.bar_cm) <= 0.05 for m in models.values())
     assert {fa: round(m.bar_refit_cm, 3) for fa, m in models.items()} == {"CH-oop": 8.381, "other": 3.839, "ring-ip": 3.369, "CH-stretch": 6.199}
     assert all(models[fa].bar_refit_cm == models[fa].bar_one_to_one_cm for fa in ("CH-oop", "other", "ring-ip"))    # the same table
@@ -291,16 +349,40 @@ def test_the_committed_artefact_holds_the_registered_bars():
     assert art.header["match"] == {"rule": "sets", "set_tolerance_cm": 1.0, "set_min_overlap": 0.8, "set_max_modes": 4,
                                    "registered_rule": "single", "change_limit_cm": 0.05}
     bars = art.header["bars"]
-    assert bars["printed_cm"] == A.bars(art) and bars["own_cm"] == {fa: round(m.bar_refit_cm, 4) for fa, m in models.items()}
+    assert bars["printed_cm"] == {fa: m.bar_cm for fa, m in models.items()} and bars["own_cm"] == {fa: round(m.bar_refit_cm, 4) for fa, m in models.items()}
     assert "prints the registered bars" in bars["note"] and "not printed until a dated amendment of the registration" in bars["note"]
     assert len(art.header["training_molecules"]) == 37 and art.header["commit"]
     assert sorted(A.elements(art)) == ["C", "H", "N", "O"]
     assert art.header["compositions"] == {"C,H": 14, "C,H,N": 18, "C,H,N,O": 2, "C,H,O": 3}
     assert art.header["target_composition"] == {"coronene": "C,H", "tetracene": "C,H"} and len(art.header["probes"]) == 12
     assert A.seen(art, "c1ccccc1") == {"role": "training", "id": "A_8448043181"} and A.composition(art, ["C", "H", "O"])["few"] is True
+
     assert {fa: m.n_target_rows for w in art.windows for fa, m in w.families.items()} == {"CH-oop": 22, "other": 23, "ring-ip": 56,
                                                                                          "CH-stretch": 20}
     assert all(m.per_target_rms_cm["coronene"] > m.per_target_rms_cm["tetracene"] for w in art.windows for m in w.families.values())
+
+
+def test_a_records_registered_bars_put_the_amended_one_back():
+    """The 20 Nov reads and the first-run tolerance judge with the registered bars: a result's record printed the amended one."""
+    record = {"bars_cm": {"ring-ip": 3.37, "CH-stretch": 9.15},
+              A.AMENDMENTS: [{"family": "CH-stretch", "registered_cm": 6.21, "printed_cm": 9.15}]}
+    assert A.registered_bars_of(record) == {"ring-ip": 3.37, "CH-stretch": 6.21}
+    assert A.registered_bars_of({"bars_cm": {"CH-stretch": 6.21}}) == {"CH-stretch": 6.21}     # written before amendment 2
+    with pytest.raises(ValueError, match="not its amendments'"):
+        A.registered_bars_of(record | {"bars_cm": {"ring-ip": 3.37, "CH-stretch": 6.21}})
+
+
+def test_the_committed_amendment_is_its_records_number():
+    """Amendment 2 (17 Dec 2026): the CH-stretch bar the artefact prints is the pooled rms its record holds, on the molecules
+    and modes it names, and benzonitrile — the molecule it names as faring worse — is the record's own part."""
+    (amendment,) = A.load_artefact().header[A.AMENDMENTS]
+    pooled = json.loads((PLAN / amendment["record"]).read_text(encoding="utf-8"))["families"][amendment["family"]]
+    assert round(pooled["pooled_cm"], 2) == amendment["printed_cm"] == 9.15
+    assert (pooled["molecules"], pooled["modes"]) == (amendment["molecules"], amendment["modes"]) == (39, 304)
+    own = [p for p in pooled["parts"] if p["source"].startswith(amendment["larger_on"]["molecule"])]
+    assert len(own) == 1 and round(own[0]["rms_cm"], 2) == amendment["larger_on"]["rms_cm"]
+    assert pooled["printed_until_now_cm"] == amendment["registered_cm"]
+    assert "## Amendment 2 (17 December 2026" in (PLAN / amendment["registration"].split(",")[0]).read_text(encoding="utf-8")
 
 
 def test_the_pipelines_modes_are_the_training_paths_modes():
@@ -505,7 +587,7 @@ def test_a_training_molecule_gets_exactly_the_training_paths_shift(tmp_path: Pat
                 for omega, ref in zip(test["omega"][sel], reference, strict=True):
                     assert mine[float(omega)].delta_anh_cm == pytest.approx(float(ref), abs=1e-9)
                     step = mine[float(omega)]
-                    assert step.family == fa and step.bar_cm == (None if step.error_not_measured else model.bar_cm)
+                    assert step.family == fa and step.bar_cm == (None if step.error_not_measured else A.bars(art)[fa])
                     compared += 1
     assert compared > 60
 

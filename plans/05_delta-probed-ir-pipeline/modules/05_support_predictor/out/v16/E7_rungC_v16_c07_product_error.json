@@ -1,0 +1,661 @@
+{
+ "kind": "product error read",
+ "network": "ΔH-network",
+ "network_version": "candidate (read with --models; not a carried version)",
+ "network_kind": "measurement",
+ "models": [
+  "E7_rungC_v16_c07_model_n1196_seed0.pt",
+  "E7_rungC_v16_c07_model_n1196_seed1.pt",
+  "E7_rungC_v16_c07_model_n1196_seed2.pt"
+ ],
+ "model_sha16": {
+  "E7_rungC_v16_c07_model_n1196_seed0.pt": "2201924590888c36",
+  "E7_rungC_v16_c07_model_n1196_seed1.pt": "efbdae5d205ad7a6",
+  "E7_rungC_v16_c07_model_n1196_seed2.pt": "11789bdb5268f7e0"
+ },
+ "labels": {
+  "kind": "analytic",
+  "files": [
+   "hessian_b3lyp_analytic.npz",
+   "hessian_wb97x_analytic.npz"
+  ]
+ },
+ "sets_from": [
+  "eval_v16_seed0.json",
+  "eval_v16_seed1.json",
+  "eval_v16_seed2.json"
+ ],
+ "line_cm": 3.0,
+ "definitions": {
+  "first_order": "rms over the family's B3LYP modes of the first-order diagonal error of a seed's ΔH against the ωB97X − B3LYP Hessian difference, per seed; 'seed_mean' is the mean of the seeds' values (the evaluation records' diag_rms, which m08.accuracy averages)",
+  "product": "rms over the family's bands of the corrected band position's error: H_B3LYP + the seeds' mean ΔH diagonalised, each band paired to its ωB97X band by mode overlap and counted in the family of its B3LYP partner (what the pipeline prints)",
+  "record_families": "the evaluation records' families: the corpus loader's (finite-difference B3LYP modes), kept by mode index when the analytic Hessians replace them (e7_rungB_reread_analytic.substitute)",
+  "certificate_families": "the live certificate's families: learning_curve_layerA.molecule_features on the analytic B3LYP Hessian",
+  "family_differences": "per hold-out, the B3LYP modes whose record family and certificate family differ — one rule on the finite-difference and on the analytic Hessian, a mode near a threshold falling either side — by molecule, mode index and analytic frequency; they are why a family's first_order and first_order_certificate_families (and the product) can count different modes. The evaluation records keep the loader's families (the trainer's), the live certificate has only the analytic Hessian",
+  "interval": "2.5th and 97.5th percentile of the set's rms under resampling of whole molecules; a statement about this hold-out's molecules as a sample",
+  "label_sha16": "per hold-out and molecule, the sha16 of the two label files that were read; stored so that a later reader can tell whether the corpus still holds these labels — not compared when the record is read (the corpus is not in git)",
+  "run": "this run on file: its start and end (local time), seconds and peak memory (this process; Windows: peak working set)"
+ },
+ "bootstrap": {
+  "seed": 20261116,
+  "draws": 4000,
+  "unit": "molecule"
+ },
+ "holdouts": {
+  "a": {
+   "set": "a8",
+   "n_molecules": 8,
+   "ids": [
+    "A_08dde334d8",
+    "A_428228e5a5",
+    "A_541c53d1a5",
+    "A_72b86c2331",
+    "A_8448043181",
+    "A_bce5bae234",
+    "A_e72997e726",
+    "A_fdc27f1bd1"
+   ],
+   "families": {
+    "ring-ip": {
+     "first_order": {
+      "seeds": [
+       0.8613537324724907,
+       1.1192197351319524,
+       1.3196619246260566
+      ],
+      "seed_mean": 1.100078464076833,
+      "n_modes": 199
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       0.8613537324724907,
+       1.1192197351319524,
+       1.3196619246260566
+      ],
+      "seed_mean": 1.100078464076833,
+      "n_modes": 199
+     },
+     "product": {
+      "rms": 0.7766458743275606,
+      "n_modes": 199,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.4950639956980722,
+       1.0769744902967762
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 1.4953896522164958
+     }
+    },
+    "CH-stretch": {
+     "first_order": {
+      "seeds": [
+       0.7028057330251,
+       0.7842191648045187,
+       1.139592532032
+      ],
+      "seed_mean": 0.8755391432872063,
+      "n_modes": 73
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       0.7028057330251,
+       0.7842191648045187,
+       1.139592532032
+      ],
+      "seed_mean": 0.8755391432872063,
+      "n_modes": 73
+     },
+     "product": {
+      "rms": 0.6478481599010012,
+      "n_modes": 73,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.4657676013591342,
+       0.8528694219626741
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 1.1612882802636126
+     }
+    },
+    "CH-oop": {
+     "first_order": {
+      "seeds": [
+       1.1408969128005981,
+       1.0963589206712436,
+       1.116845157732
+      ],
+      "seed_mean": 1.118033663734614,
+      "n_modes": 46
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.1408969128005981,
+       1.0963589206712436,
+       1.116845157732
+      ],
+      "seed_mean": 1.118033663734614,
+      "n_modes": 46
+     },
+     "product": {
+      "rms": 0.9239525715709869,
+      "n_modes": 46,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 5,
+      "interval": [
+       0.655013053839676,
+       1.2172047357988305
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 1.4310566025438083
+     }
+    },
+    "other": {
+     "first_order": {
+      "seeds": [
+       3.029072118117723,
+       4.504096880394902,
+       4.5066715780272455
+      ],
+      "seed_mean": 4.013280192179956,
+      "n_modes": 156
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       3.029072118117723,
+       4.504096880394902,
+       4.5066715780272455
+      ],
+      "seed_mean": 4.013280192179956,
+      "n_modes": 156
+     },
+     "product": {
+      "rms": 2.0572475861454054,
+      "n_modes": 156,
+      "n_molecules": 8,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       1.0616749156048657,
+       3.002172275751972
+      ],
+      "share_below_line": 0.97375,
+      "largest_single_molecule_rms": 4.170709174187006
+     }
+    }
+   },
+   "family_differences": {
+    "n_modes": 0,
+    "modes": []
+   },
+   "label_sha16": {
+    "A_08dde334d8": {
+     "hessian_b3lyp_analytic.npz": "d60271147d06e746",
+     "hessian_wb97x_analytic.npz": "ff479e41f43858bc"
+    },
+    "A_428228e5a5": {
+     "hessian_b3lyp_analytic.npz": "1149b4d8a69a75aa",
+     "hessian_wb97x_analytic.npz": "579f7c03fbbedeca"
+    },
+    "A_541c53d1a5": {
+     "hessian_b3lyp_analytic.npz": "ce0ae219c9d85c37",
+     "hessian_wb97x_analytic.npz": "0be1bc6b993a4490"
+    },
+    "A_72b86c2331": {
+     "hessian_b3lyp_analytic.npz": "92e1c94e2af0bb8a",
+     "hessian_wb97x_analytic.npz": "da447a8bd5350e17"
+    },
+    "A_8448043181": {
+     "hessian_b3lyp_analytic.npz": "3a78b6f3711fa348",
+     "hessian_wb97x_analytic.npz": "fca8f1a45b125bfd"
+    },
+    "A_bce5bae234": {
+     "hessian_b3lyp_analytic.npz": "1e48e99ea752652a",
+     "hessian_wb97x_analytic.npz": "438b1e258db272d4"
+    },
+    "A_e72997e726": {
+     "hessian_b3lyp_analytic.npz": "e7e8632f3c7dd825",
+     "hessian_wb97x_analytic.npz": "e9ca8cf93c75754c"
+    },
+    "A_fdc27f1bd1": {
+     "hessian_b3lyp_analytic.npz": "c6dc7dd54b51e89a",
+     "hessian_wb97x_analytic.npz": "b00607dc4cec222f"
+    }
+   }
+  },
+  "b": {
+   "set": "b",
+   "n_molecules": 40,
+   "ids": [
+    "A2_00b0ff5a24",
+    "A2_0101e57296",
+    "A2_02c8833bd5",
+    "A2_041da590e8",
+    "A2_043da5bed2",
+    "A2_048ea73dab",
+    "A2_05f5ff045c",
+    "A2_06222c33e3",
+    "A2_066237c4f5",
+    "A2_06873ee7ad",
+    "A2_097651503c",
+    "A2_0dc3aa4eb9",
+    "A2_0e1c741b76",
+    "A2_10d7d03408",
+    "A2_11c681aefb",
+    "A2_1543119d9d",
+    "A2_16521f2764",
+    "A2_1b389dc1d8",
+    "A2_1bb2e3fbf1",
+    "A2_1c2781e93a",
+    "A2_20d3215ce3",
+    "A2_210c322595",
+    "A2_21b688db0c",
+    "A2_27130c4c79",
+    "A2_27370742a0",
+    "A2_27edf7297c",
+    "A2_28eed45ad3",
+    "A2_2931e48c62",
+    "A2_2e154f6054",
+    "A2_2f079d63a1",
+    "A2_3058513f57",
+    "A2_311e979a14",
+    "A2_331729cd47",
+    "A2_372920f181",
+    "A2_3825e7205b",
+    "A2_39baaea0dd",
+    "A2_3b6ae59b2d",
+    "A2_3cf20db4ac",
+    "A2_3f25a88e27",
+    "A2_42ab9eb0a0"
+   ],
+   "families": {
+    "ring-ip": {
+     "first_order": {
+      "seeds": [
+       1.107215201532132,
+       1.6117109560736158,
+       1.613979977755515
+      ],
+      "seed_mean": 1.444302045120421,
+      "n_modes": 1194
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.107259125583472,
+       1.6116653466776723,
+       1.6140230246097025
+      ],
+      "seed_mean": 1.4443158322902823,
+      "n_modes": 1194
+     },
+     "product": {
+      "rms": 1.040900990378829,
+      "n_modes": 1194,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       0.9082221103486172,
+       1.1623797771348654
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 1.7553118817965796
+     }
+    },
+    "CH-stretch": {
+     "first_order": {
+      "seeds": [
+       1.3423209736417527,
+       1.654620537243109,
+       2.0650374088643995
+      ],
+      "seed_mean": 1.6873263065830872,
+      "n_modes": 410
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.3423209736417527,
+       1.654620537243109,
+       2.0650374088643995
+      ],
+      "seed_mean": 1.6873263065830872,
+      "n_modes": 410
+     },
+     "product": {
+      "rms": 1.4304089550037111,
+      "n_modes": 410,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.0573967698522826,
+       1.7899193021624324
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 3.8103142635756315
+     }
+    },
+    "CH-oop": {
+     "first_order": {
+      "seeds": [
+       1.2833061903521288,
+       1.0791203242351028,
+       1.3709411526909334
+      ],
+      "seed_mean": 1.2444558890927218,
+      "n_modes": 83
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       1.2850156112626987,
+       1.0849364124281493,
+       1.3669236602411523
+      ],
+      "seed_mean": 1.2456252279773334,
+      "n_modes": 84
+     },
+     "product": {
+      "rms": 0.8933447414701358,
+      "n_modes": 84,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 8,
+      "interval": [
+       0.7109923336765134,
+       1.0582812483114576
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 1.2337538018332377
+     }
+    },
+    "other": {
+     "first_order": {
+      "seeds": [
+       2.7076622640045818,
+       2.7599834014454308,
+       2.59098141616994
+      ],
+      "seed_mean": 2.686209027206651,
+      "n_modes": 1259
+     },
+     "first_order_certificate_families": {
+      "seeds": [
+       2.7084254077090524,
+       2.7607855886223205,
+       2.5918390462327654
+      ],
+      "seed_mean": 2.687016680854713,
+      "n_modes": 1258
+     },
+     "product": {
+      "rms": 1.8355598989850834,
+      "n_modes": 1258,
+      "n_molecules": 40,
+      "n_molecules_with_modes": 40,
+      "interval": [
+       1.5983928369426144,
+       2.076922700621857
+      ],
+      "share_below_line": 1.0,
+      "largest_single_molecule_rms": 3.6150844462621903
+     }
+    }
+   },
+   "family_differences": {
+    "n_modes": 3,
+    "modes": [
+     {
+      "molecule": "A2_2931e48c62",
+      "mode": 34,
+      "freq_cm": 949.9832201578639,
+      "record_family": "ring-ip",
+      "certificate_family": "other"
+     },
+     {
+      "molecule": "A2_2f079d63a1",
+      "mode": 34,
+      "freq_cm": 950.1150986859667,
+      "record_family": "other",
+      "certificate_family": "ring-ip"
+     },
+     {
+      "molecule": "A2_3825e7205b",
+      "mode": 32,
+      "freq_cm": 853.9011674056061,
+      "record_family": "other",
+      "certificate_family": "CH-oop"
+     }
+    ]
+   },
+   "label_sha16": {
+    "A2_00b0ff5a24": {
+     "hessian_b3lyp_analytic.npz": "54645c8e26793a96",
+     "hessian_wb97x_analytic.npz": "e6fd93d1b500de5f"
+    },
+    "A2_0101e57296": {
+     "hessian_b3lyp_analytic.npz": "ba27112fb0f9eef9",
+     "hessian_wb97x_analytic.npz": "79079e6c90c8972b"
+    },
+    "A2_02c8833bd5": {
+     "hessian_b3lyp_analytic.npz": "8b3e2c1f6f0270c7",
+     "hessian_wb97x_analytic.npz": "1444456a77f3215f"
+    },
+    "A2_041da590e8": {
+     "hessian_b3lyp_analytic.npz": "d6c3030c84b5b144",
+     "hessian_wb97x_analytic.npz": "753452ce8a5764fe"
+    },
+    "A2_043da5bed2": {
+     "hessian_b3lyp_analytic.npz": "7a4963bef29a15f1",
+     "hessian_wb97x_analytic.npz": "2a2c95737eab432e"
+    },
+    "A2_048ea73dab": {
+     "hessian_b3lyp_analytic.npz": "26be81d5c267feb8",
+     "hessian_wb97x_analytic.npz": "ad32ad3d32138434"
+    },
+    "A2_05f5ff045c": {
+     "hessian_b3lyp_analytic.npz": "0d303d18bcce015e",
+     "hessian_wb97x_analytic.npz": "8263cc7a1e5cc1d7"
+    },
+    "A2_06222c33e3": {
+     "hessian_b3lyp_analytic.npz": "f6c562923150f78a",
+     "hessian_wb97x_analytic.npz": "11545bc565424d07"
+    },
+    "A2_066237c4f5": {
+     "hessian_b3lyp_analytic.npz": "cd8012aad870b167",
+     "hessian_wb97x_analytic.npz": "81cf465e53770208"
+    },
+    "A2_06873ee7ad": {
+     "hessian_b3lyp_analytic.npz": "efda6b33deef3b16",
+     "hessian_wb97x_analytic.npz": "ec84b32fc6731ece"
+    },
+    "A2_097651503c": {
+     "hessian_b3lyp_analytic.npz": "b8bb13e09b7b1d4f",
+     "hessian_wb97x_analytic.npz": "c069ce21119d9475"
+    },
+    "A2_0dc3aa4eb9": {
+     "hessian_b3lyp_analytic.npz": "168057bf626f277a",
+     "hessian_wb97x_analytic.npz": "4891663b061e5f2b"
+    },
+    "A2_0e1c741b76": {
+     "hessian_b3lyp_analytic.npz": "069f84ad7ad0bb42",
+     "hessian_wb97x_analytic.npz": "a2e15fb2b13a6e1b"
+    },
+    "A2_10d7d03408": {
+     "hessian_b3lyp_analytic.npz": "d1cfc01287729d15",
+     "hessian_wb97x_analytic.npz": "a5c4fbaf9159d5d2"
+    },
+    "A2_11c681aefb": {
+     "hessian_b3lyp_analytic.npz": "dd6313ac20041a5f",
+     "hessian_wb97x_analytic.npz": "788f92c65373b2f4"
+    },
+    "A2_1543119d9d": {
+     "hessian_b3lyp_analytic.npz": "d129e83be6ffb9a5",
+     "hessian_wb97x_analytic.npz": "0833da425a4b84ea"
+    },
+    "A2_16521f2764": {
+     "hessian_b3lyp_analytic.npz": "1bfcc726784cf87d",
+     "hessian_wb97x_analytic.npz": "26ee128983084d11"
+    },
+    "A2_1b389dc1d8": {
+     "hessian_b3lyp_analytic.npz": "d0c5f4ac9d1542ea",
+     "hessian_wb97x_analytic.npz": "3316ace1540c3b7a"
+    },
+    "A2_1bb2e3fbf1": {
+     "hessian_b3lyp_analytic.npz": "6812afb65b5d1eb7",
+     "hessian_wb97x_analytic.npz": "27fa3db57b9b4ce5"
+    },
+    "A2_1c2781e93a": {
+     "hessian_b3lyp_analytic.npz": "1251c7fa079e6513",
+     "hessian_wb97x_analytic.npz": "7b5262ed90fa0737"
+    },
+    "A2_20d3215ce3": {
+     "hessian_b3lyp_analytic.npz": "f8c585f3c5960424",
+     "hessian_wb97x_analytic.npz": "9fcff82c776a4c35"
+    },
+    "A2_210c322595": {
+     "hessian_b3lyp_analytic.npz": "af86cf91ae1bb2a7",
+     "hessian_wb97x_analytic.npz": "992897ec59f350ce"
+    },
+    "A2_21b688db0c": {
+     "hessian_b3lyp_analytic.npz": "8430f969ce21de39",
+     "hessian_wb97x_analytic.npz": "f612b236d21b96f9"
+    },
+    "A2_27130c4c79": {
+     "hessian_b3lyp_analytic.npz": "1365839672597891",
+     "hessian_wb97x_analytic.npz": "793496808f25f2c1"
+    },
+    "A2_27370742a0": {
+     "hessian_b3lyp_analytic.npz": "805b605c78e499d2",
+     "hessian_wb97x_analytic.npz": "0d9593601aa67561"
+    },
+    "A2_27edf7297c": {
+     "hessian_b3lyp_analytic.npz": "e0b89e95f94db799",
+     "hessian_wb97x_analytic.npz": "04a845600d931650"
+    },
+    "A2_28eed45ad3": {
+     "hessian_b3lyp_analytic.npz": "1f9a0f877d03fe43",
+     "hessian_wb97x_analytic.npz": "1cb13347b5680fa4"
+    },
+    "A2_2931e48c62": {
+     "hessian_b3lyp_analytic.npz": "27d5442a5e1f2c99",
+     "hessian_wb97x_analytic.npz": "7b6f06810a443214"
+    },
+    "A2_2e154f6054": {
+     "hessian_b3lyp_analytic.npz": "94ccf87464067539",
+     "hessian_wb97x_analytic.npz": "b460f98a4735f9df"
+    },
+    "A2_2f079d63a1": {
+     "hessian_b3lyp_analytic.npz": "6a720d13ff52a30d",
+     "hessian_wb97x_analytic.npz": "b3de104062f4d343"
+    },
+    "A2_3058513f57": {
+     "hessian_b3lyp_analytic.npz": "48b07fe3af9141d5",
+     "hessian_wb97x_analytic.npz": "704e74b27972322f"
+    },
+    "A2_311e979a14": {
+     "hessian_b3lyp_analytic.npz": "f3c05356bc23c0e8",
+     "hessian_wb97x_analytic.npz": "474220939f71adf3"
+    },
+    "A2_331729cd47": {
+     "hessian_b3lyp_analytic.npz": "4a2533249ce59e27",
+     "hessian_wb97x_analytic.npz": "0efc291ab3336118"
+    },
+    "A2_372920f181": {
+     "hessian_b3lyp_analytic.npz": "abb5c11412df9ad9",
+     "hessian_wb97x_analytic.npz": "0aeea8146e40a8b4"
+    },
+    "A2_3825e7205b": {
+     "hessian_b3lyp_analytic.npz": "31303c24a149bcf4",
+     "hessian_wb97x_analytic.npz": "12aa2b361d423263"
+    },
+    "A2_39baaea0dd": {
+     "hessian_b3lyp_analytic.npz": "ecfb560044f3313c",
+     "hessian_wb97x_analytic.npz": "3cd8fcdc8b4b002c"
+    },
+    "A2_3b6ae59b2d": {
+     "hessian_b3lyp_analytic.npz": "499161754373e6cd",
+     "hessian_wb97x_analytic.npz": "805365ce629ce54f"
+    },
+    "A2_3cf20db4ac": {
+     "hessian_b3lyp_analytic.npz": "a4a88e0b94a76e50",
+     "hessian_wb97x_analytic.npz": "d910b4e8f470a94b"
+    },
+    "A2_3f25a88e27": {
+     "hessian_b3lyp_analytic.npz": "9b3404b4feb30152",
+     "hessian_wb97x_analytic.npz": "814383bbc53f3ca3"
+    },
+    "A2_42ab9eb0a0": {
+     "hessian_b3lyp_analytic.npz": "28b164e56407dd73",
+     "hessian_wb97x_analytic.npz": "1d20c9ad6395b712"
+    }
+   }
+  }
+ },
+ "checks": {
+  "first_order_reproduces_evaluation_records": {
+   "tolerance_cm": 0.005,
+   "largest_difference_cm": 1.190835181574812e-07,
+   "cells": {
+    "a": {
+     "ring-ip": {
+      "here": 1.100078464076833,
+      "evaluation_records": 1.1000783664993437,
+      "difference": 9.757748942185174e-08
+     },
+     "CH-stretch": {
+      "here": 0.8755391432872063,
+      "evaluation_records": 0.8755392345857992,
+      "difference": -9.12985929080179e-08
+     },
+     "CH-oop": {
+      "here": 1.118033663734614,
+      "evaluation_records": 1.1180337748154014,
+      "difference": -1.1108078745714067e-07
+     },
+     "other": {
+      "here": 4.013280192179956,
+      "evaluation_records": 4.013280073096438,
+      "difference": 1.190835181574812e-07
+     }
+    },
+    "b": {
+     "ring-ip": {
+      "here": 1.444302045120421,
+      "evaluation_records": 1.4443020378951823,
+      "difference": 7.22523862961566e-09
+     },
+     "CH-stretch": {
+      "here": 1.6873263065830872,
+      "evaluation_records": 1.6873262932540776,
+      "difference": 1.3329009673768155e-08
+     },
+     "CH-oop": {
+      "here": 1.2444558890927218,
+      "evaluation_records": 1.244455985755217,
+      "difference": -9.666249534134863e-08
+     },
+     "other": {
+      "here": 2.686209027206651,
+      "evaluation_records": 2.686209095831676,
+      "difference": -6.862502521798319e-08
+     }
+    }
+   }
+  }
+ },
+ "data_root": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor",
+ "provenance": {
+  "timestamp_utc": "2026-12-10 06:24:25",
+  "host": "Asus18",
+  "python": "3.14.6",
+  "numpy": "2.5.1",
+  "command": "product_error_read.py --threads 2 --out out/v16/E7_rungC_v16_c07_product_error.json --models out/v16/E7_rungC_v16_c07_model_n1196_seed0.pt out/v16/E7_rungC_v16_c07_model_n1196_seed1.pt out/v16/E7_rungC_v16_c07_model_n1196_seed2.pt --records out/v16/eval_v16_seed0.json out/v16/eval_v16_seed1.json out/v16/eval_v16_seed2.json",
+  "commit": "2fb29f894ceebb3e902ffa33c9e3c270edc1c04f",
+  "dirty": "yes"
+ },
+ "run": {
+  "started": "2026-12-10 07:23:02",
+  "ended": "2026-12-10 07:24:26",
+  "seconds": 83.6,
+  "peak_memory_gb": 0.42,
+  "threads": 2
+ }
+}

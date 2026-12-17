@@ -14,6 +14,7 @@ model once, so a missing library or a changed feature shows before any force fie
 
 Three functions, none of which reads a file it was not handed:
 - `load_artefact`: the artefact as a checked object;
+- `bars`: each family's printed bar — the registered one, or the one a dated amendment of the registration put in its place;
 - `mode_steps`: per B3LYP mode the step, or no step with its reason (the label-free rule of 16 Nov: a large-amplitude mode, a mode
   without an xtb partner, a mode whose xtb partner is outside VPT2's domain; and a mode in a family and range nothing was measured in),
   the family's bar — the rms of the step against its VPT2 label, not an error of a position — and whether that bar was measured
@@ -59,6 +60,9 @@ MIN_PROBES = 10                   # ridge's solve by about 1e-10 cm⁻¹; a wron
 FEW_MOLECULES = 5                 # a composition the training table holds fewer molecules of than this is named on the certificate
 NOT_MEASURED_FAMILY = "other"     # decision 2 of 16 Nov: every mode a B3LYP label marked lies in this family with o ≥ 0.83, and only
 NOT_MEASURED_O = 0.8              # two of the six are caught without the label; such a band keeps its step and loses its bar's claim
+AMENDMENTS = "bar_amendments"     # a list in every artefact, empty where every printed bar is the registered one
+AMENDMENT_KEYS = ("family", "registered_cm", "printed_cm", "molecules", "modes", "basis", "larger_on", "record",
+                  "registration")
 
 LARGE_AMPLITUDE = "large-amplitude"
 NO_XTB_PARTNER = "no-xtb-partner"
@@ -90,7 +94,8 @@ NOT_MEASURED_TEXT = (f"the step's error is not measured for this kind of mode (f
 @dataclass(frozen=True)
 class FamilyModel:
     """One family's model in one window: S2b's configuration, the registered bar (the rms of the step against the targets' VPT2
-    labels, read with the one-to-one match), that read reproduced, the same rms with this artefact's table (the set-wise match,
+    labels, read with the one-to-one match; what is printed is `bars`, which an amendment may replace), that read reproduced,
+    the same rms with this artefact's table (the set-wise match,
     TASKS 255: the model that runs) and that rms on each target molecule; and how many rows the set-wise match added to the table."""
     config: str
     bar_cm: float
@@ -231,6 +236,7 @@ def load_artefact(path: str = ARTEFACT) -> Artefact:
     if len(set(seen)) != len(seen):
         raise ValueError(f"{path}: a family has a model in two windows: {sorted(seen)}")
     check_probes(path, windows, raw["probes"])
+    check_amendments(path, windows, raw)
     return Artefact(windows, {k: v for k, v in raw.items() if k != "windows"}
                     | {"window_sources": {n: {k: v for k, v in w.items() if k != "table"} for n, w in raw["windows"].items()}})
 
@@ -251,6 +257,33 @@ def check_probes(path: str, windows: tuple[WindowModel, ...], probes: list[dict[
         if not abs(got - p["shift_cm"]) <= PROBE_TOLERANCE_CM:
             raise ValueError(f"{path}: the probe at {p['omega']:.1f} cm⁻¹ ({p['family']}) gives {got:.6f} cm⁻¹ here against the fit's "
                              f"{p['shift_cm']:.6f}: this code or its libraries are not the fit's")
+
+
+def check_amendments(path: str, windows: tuple[WindowModel, ...], raw: dict[str, Any]) -> None:
+    """The bars a dated amendment of the registration prints in place of the registered ones (TASKS 211, amendment 2). Refused:
+    no list, an entry without its fields, a family that is not modelled or is named twice, a registered bar that is not the
+    family's, a bar that is not a positive number, and a molecule named as faring worse on which the step did not fare worse.
+    That the printed number is its record's is a test (`tests/test_anharmonic_step.py`): the record is a read's output, not
+    something every machine that runs the step holds."""
+    amendments = raw.get(AMENDMENTS)
+    if not isinstance(amendments, list):
+        raise ValueError(f"{path}: no list {AMENDMENTS!r}; an artefact whose printed bars are all registered states an empty one")
+    models = {fa: m for w in windows for fa, m in w.families.items()}
+    named = [a.get("family") for a in amendments]
+    if len(set(named)) != len(named) or not set(named) <= set(models):
+        raise ValueError(f"{path}: amendments name {named}; each must name one modelled family ({sorted(models)}) once")
+    for a in amendments:
+        missing = [k for k in AMENDMENT_KEYS if k not in a]
+        if missing:
+            raise ValueError(f"{path}: the {a['family']} amendment lacks {missing}")
+        if a["registered_cm"] != models[a["family"]].bar_cm:
+            raise ValueError(f"{path}: the {a['family']} amendment replaces {a['registered_cm']}, the registered bar is "
+                             f"{models[a['family']].bar_cm}")
+        if not (isinstance(a["printed_cm"], float) and a["printed_cm"] > 0):
+            raise ValueError(f"{path}: the {a['family']} amendment prints {a['printed_cm']!r}, not a positive number")
+        if not a["larger_on"]["rms_cm"] > a["printed_cm"]:
+            raise ValueError(f"{path}: the {a['family']} amendment says the error can be larger on {a['larger_on']['molecule']}, "
+                             f"whose rms {a['larger_on']['rms_cm']} is not larger than {a['printed_cm']}")
 
 
 def elements(artefact: Artefact) -> frozenset[str]:
@@ -288,9 +321,26 @@ def agree_on_family(steps: list[ModeStep], families: list[str]) -> list[ModeStep
             for s, f in zip(steps, families, strict=True)]
 
 
-def bars(artefact: Artefact) -> dict[str, float]:
-    """Each modelled family's registered error bar in cm⁻¹, as the certificate prints it."""
+def registered_bars(artefact: Artefact) -> dict[str, float]:
+    """Each modelled family's registered bar in cm⁻¹ — the step's rms on the two targets — whether or not it is printed."""
     return {fa: m.bar_cm for w in artefact.windows for fa, m in w.families.items()}
+
+
+def registered_bars_of(artefact_record: dict[str, Any]) -> dict[str, float]:
+    """The registered bars of a result's artefact record (`m08.anharmonic.artefact_record`): its printed bars with each amended
+    one put back — what a read or a check registered against the targets' bars judges with. A record written before
+    amendment 2 of the registration (17 Dec 2026) printed the registered bars and names no amendment."""
+    printed, amendments = dict(artefact_record["bars_cm"]), artefact_record.get(AMENDMENTS, [])
+    stray = [a["family"] for a in amendments if printed.get(a["family"]) != a["printed_cm"]]
+    if stray:
+        raise ValueError(f"the record's printed bars {printed} are not its amendments' for {stray}: a record not written by one artefact")
+    return printed | {a["family"]: a["registered_cm"] for a in amendments}
+
+
+def bars(artefact: Artefact) -> dict[str, float]:
+    """Each modelled family's error bar in cm⁻¹ as the certificate prints it: the registered bar, or the amended one."""
+    amended = {a["family"]: a["printed_cm"] for a in artefact.header[AMENDMENTS]}
+    return {fa: amended.get(fa, bar) for fa, bar in registered_bars(artefact).items()}
 
 
 def describe(modes: Modes, xtb: XtbField) -> dict[str, np.ndarray]:
@@ -303,8 +353,10 @@ def describe(modes: Modes, xtb: XtbField) -> dict[str, np.ndarray]:
     return attach_xtb(rec, {"delta": xtb.delta, "vpt2_marked": xtb.marked, "vpt2_checked": True}, modes.q, xtb.q)
 
 
-def predict_window(rec: dict[str, np.ndarray], usable: np.ndarray, window: WindowModel) -> tuple[np.ndarray, np.ndarray]:
-    """x2*'s shift for the usable modes of one window (nan elsewhere), each family at its own configuration, and each mode's bar."""
+def predict_window(rec: dict[str, np.ndarray], usable: np.ndarray, window: WindowModel,
+                   printed: dict[str, float]) -> tuple[np.ndarray, np.ndarray]:
+    """x2*'s shift for the usable modes of one window (nan elsewhere), each family at its own configuration, and each mode's
+    printed bar (`printed`, from `bars`)."""
     delta, bar = np.full(len(usable), np.nan), np.full(len(usable), np.nan)
     at = np.flatnonzero(usable & in_window(rec["omega"], window.bounds))
     if not len(at):
@@ -314,7 +366,7 @@ def predict_window(rec: dict[str, np.ndarray], usable: np.ndarray, window: Windo
         sel = test["family"] == fa
         if sel.any():
             delta[at[sel]] = np.asarray(predictors(model.config)[MODEL](window.table, test), float)[sel]
-            bar[at[sel]] = model.bar_cm
+            bar[at[sel]] = printed[fa]
     return delta, bar
 
 
@@ -327,8 +379,9 @@ def mode_steps(modes: Modes, xtb: XtbField, artefact: Artefact) -> list[ModeStep
         reason[(reason == None) & flag] = code  # noqa: E711  an object array is compared element by element
     usable = reason == None  # noqa: E711
     delta, bar, name = np.full(n, np.nan), np.full(n, np.nan), np.full(n, None, object)
+    printed = bars(artefact)
     for w in artefact.windows:
-        d, b = predict_window(rec, usable, w)
+        d, b = predict_window(rec, usable, w, printed)
         got = np.isfinite(d)
         delta[got], bar[got], name[got] = d[got], b[got], w.name
     reason[usable & ~np.isfinite(delta)] = UNMEASURED

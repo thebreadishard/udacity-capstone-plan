@@ -2,8 +2,10 @@
 family's value on both hold-outs under both quantities, the licensed families and the statement as certificates print it. A change of the
 quantity the licence reads, of a record or of the wording shows here first. The records are read as JSON; no model file is loaded.
 
-Pinned on version 1.4, carried since 17 Nov 2026 (chain v14_clean's three seeds; the registry says which version is carried), read on
-the product's error as decision 65 has since its amendment of 16 Nov 2026; hold-out (b) holds 40 molecules for this version."""
+Pinned on version 1.8, carried since 14 Dec 2026 (chain v18_retrain, three seeds; the registry says which version is carried), read
+on the product's error as decision 65 has since its amendment of 16 Nov 2026; hold-out (a) is read on the eight molecules of
+out/holdout_a_clean_2026-10-30.txt (the set a8), hold-out (b) holds 40. Its clean (a) reads are byte copies of its evaluation records,
+which hold the set a8 (as every version's since v1.4 did)."""
 from __future__ import annotations
 
 import json
@@ -15,28 +17,26 @@ sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 from m08 import accuracy as A
 from m08 import licence
 
-VERSION = "1.4"
-RECORDS = [f"E7_rungC_v14s3clean_c00_control_{kind}_seed{s}.json" for kind in ("eval_clean", "a8read") for s in range(3)]
-FIRST_ORDER = {"a": {"ring-ip": (1.55, [1.77, 1.52, 1.37]), "CH-stretch": (1.15, [1.34, 1.19, 0.92]), "CH-oop": (2.22, [2.22, 2.1, 2.35]),
-                     "other": (2.91, [2.79, 3.1, 2.84]), "coupling_ratio": (0.147, [0.15, 0.147, 0.143])},
-               "b": {"ring-ip": (1.64, [1.53, 1.49, 1.89]), "CH-stretch": (2.02, [2.32, 2.2, 1.55]), "CH-oop": (1.72, [1.8, 1.96, 1.41]),
-                     "other": (3.68, [3.2, 4.15, 3.7]), "coupling_ratio": (0.17, [0.168, 0.164, 0.177])}}
+VERSION = "1.8"
+RECORDS = [f"E7_rungC_v18_c07_{kind}_seed{s}.json" for kind in ("eval_v18", "a8read") for s in range(3)]
+FIRST_ORDER = {"a": {"ring-ip": (1.08, [0.89, 1.17, 1.17]), "CH-stretch": (0.99, [1.43, 1.0, 0.54]), "CH-oop": (1.48, [1.21, 1.71, 1.53]),
+                     "other": (3.71, [4.07, 2.45, 4.61]), "coupling_ratio": (0.095, [0.095, 0.101, 0.09])},
+               "b": {"ring-ip": (1.3, [1.11, 1.36, 1.42]), "CH-stretch": (2.01, [2.52, 1.94, 1.55]), "CH-oop": (1.03, [1.1, 1.02, 0.99]),
+                     "other": (2.86, [2.8, 2.51, 3.27]), "coupling_ratio": (0.141, [0.14, 0.151, 0.132])}}
 N_MOLECULES = {"a": 8, "b": 40}
-PRODUCT_RECORD = "E7_rungC_v14s3clean_c00_control_product_error.json"
+PRODUCT_RECORD = "E7_rungC_v18_c07_product_error.json"
 WITH_BANDS = {"a": {"ring-ip": 8, "CH-stretch": 8, "CH-oop": 5, "other": 8}, "b": {"ring-ip": 40, "CH-stretch": 40, "CH-oop": 8, "other": 40}}
-PRODUCT = {"a": {"ring-ip": (1.17, [0.9, 1.41], 199), "CH-stretch": (0.8, [0.44, 1.2], 73), "CH-oop": (1.86, [0.93, 3.2], 46),
-                 "other": (2.38, [1.45, 3.19], 156)},
-           "b": {"ring-ip": (1.22, [1.09, 1.34], 1194), "CH-stretch": (1.67, [1.37, 1.95], 410), "CH-oop": (1.26, [0.98, 1.59], 84),
-                 "other": (2.1, [1.88, 2.34], 1258)}}
-CROSSING = [("a", "CH-oop"), ("a", "other")]
-STATEMENT = ("licensed at the DFT proxy: ring-ip (1.17 / 1.22), CH-stretch (0.8 / 1.67), CH-oop (1.86 / 1.26), other (2.38 / 2.1); not "
-             "licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 "
-             "(decision 65 as amended on 16 Nov 2026); CH-oop on hold-out (a) rests on 5 of the hold-out's 8 molecules (the others have no "
-             "such band): the 95 % interval of a bootstrap over molecules is 0.93–3.2 cm⁻¹ and crosses the line (96 % of the resamples lie "
-             "under it); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over molecules is 1.45–3.19 cm⁻¹ and "
-             "crosses the line (93 % of the resamples lie under it); the first-order diagonal error of each seed's correction, averaged over "
-             "the seeds, which the licence read until then: ring-ip (1.55 / 1.64), CH-stretch (1.15 / 2.02), CH-oop (2.22 / 1.72), other "
-             "(2.91 / 3.68); no coupled-cluster licence")
+PRODUCT = {"a": {"ring-ip": (0.76, [0.54, 1.0], 199), "CH-stretch": (0.85, [0.35, 1.36], 73), "CH-oop": (1.21, [0.79, 1.66], 46),
+                 "other": (2.35, [1.21, 3.46], 156)},
+           "b": {"ring-ip": (0.91, [0.8, 1.01], 1194), "CH-stretch": (1.66, [1.37, 1.94], 410), "CH-oop": (0.85, [0.7, 1.02], 84),
+                 "other": (1.85, [1.61, 2.09], 1258)}}
+CROSSING = [("a", "other")]
+STATEMENT = ('licensed at the DFT proxy: ring-ip (0.76 / 0.91), CH-stretch (0.85 / 1.66), CH-oop (1.21 / 0.85), other (2.35 / 1.85); not '
+             'licensed: none — error of the corrected band positions of the seed-mean correction on hold-outs (a) / (b) in cm⁻¹ against 3 '
+             '(decision 65 as amended on 16 Nov 2026); other on hold-out (a) rests on 8 molecules: the 95 % interval of a bootstrap over '
+             'molecules is 1.21–3.46 cm⁻¹ and crosses the line (87 % of the resamples lie under it); the first-order diagonal error of each '
+             "seed's correction, averaged over the seeds, which the licence read until then: ring-ip (1.08 / 1.3), CH-stretch (0.99 / 2.01), "
+             'CH-oop (1.48 / 1.03), other (3.71 / 2.86); no coupled-cluster licence')
 
 
 def test_the_carried_versions_read_outs_per_seed_and_their_means():
@@ -86,9 +86,8 @@ def test_the_carried_record_names_what_it_was_read_on():
 
 
 def test_the_carried_record_agrees_with_the_package():
-    """The second route: aromir's own code on the stored Hessians with v1.4's measurement networks, in the corpus atom order
-    (probes/results_m1/aromir_v14_release_2026-11-18/product_error.py, 18 Nov 2026), agrees with the carried read."""
-    rec = carried_record()
-    package = rec["checks"]["agrees_with_package"]
-    assert package["source"] == "probes/results_m1/aromir_v14_release_2026-11-18/product_error.json"
+    """The second route: aromir's own code (branch v18-catch-up, v1.8's measurement networks converted by it) on the stored Hessians
+    agrees with the carried read in every family and set (probes/results_m1/aromir_v18_release_2026-12-17/product_error.json)."""
+    package = carried_record()["checks"]["agrees_with_package"]
     assert package["largest_difference_cm"] < 0.01
+    assert package["source"] == "probes/results_m1/aromir_v18_release_2026-12-17/product_error.json"

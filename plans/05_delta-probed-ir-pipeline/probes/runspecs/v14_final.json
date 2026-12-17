@@ -1,0 +1,45 @@
+{
+ "name": "v14_final",
+ "purpose": "v1.4 final: target check, whole-pool retraining, hold-out reads, product error, promotion",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/v14_final.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/v14_search.py"
+  },
+  {
+   "local": "probes/promotion_read.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "probes/product_error_read.py"
+  },
+  {
+   "local": "modules/08_industry_synthesis/m08/accuracy.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(V14F\\) progress: |^\\(V14F\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(V14F\\) starting: "
+ },
+ "marker_regex": "^=== \\(V14F\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(V14F\\) run done",
+ "fail_regex": "^=== \\(V14F\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 7.7,
+  "basis": "chain 41's trainer peak (7.7 GB at n = 972-978, 19 Oct 2026); v1.4's pool ≈ 1,200"
+ },
+ "estimate": {
+  "hours": 23.94785949506037,
+  "basis": "six trainings at the winner's schedule: three with the other target, three on the whole pool at 1080/911 of that time; three hold-out evals ≈ 10 min, three selection evals and the product-error read ≈ 2 min (102 s for the carried version on 16 Nov 2026)"
+ }
+}

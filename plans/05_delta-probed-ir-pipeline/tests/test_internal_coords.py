@@ -103,6 +103,162 @@ def test_with_symmetry_canonical_and_cos_give_the_same_feature_set_in_every_orde
         np.testing.assert_allclose(np.sort(feat2, axis=0), np.sort(feat, axis=0), atol=1e-6)   # the geometry is C2v to ~1e-7 bohr
 
 
+def twisted_diphenyl_ether() -> tuple[list[str], np.ndarray]:
+    """Diphenyl ether embedded by RDKit without symmetry: each ring's two ortho carbons are equivalent in the graph, not in space."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    mol = Chem.AddHs(Chem.MolFromSmiles("c1ccc(Oc2ccccc2)cc1"))
+    if AllChem.EmbedMolecule(mol, randomSeed=7) != 0:
+        raise RuntimeError("RDKit could not embed diphenyl ether")
+    coords = mol.GetConformer().GetPositions() / 0.529177210903
+    return [a.GetSymbol().upper() for a in mol.GetAtoms()], coords
+
+
+def test_the_spatial_order_lands_on_the_same_atoms_in_every_writing_where_the_canonical_one_does_not() -> None:
+    symbols, coords = twisted_diphenyl_ether()
+    spatial, canonical = IC.spatial_order(symbols, coords), IC.canonical_order(symbols, coords)
+    rng = np.random.default_rng(0)
+    canonical_moves = False
+    for _ in range(3 * ORDERS):
+        perm = rng.permutation(len(symbols))                   # written atom i is atom perm[i]
+        s2, c2 = [symbols[k] for k in perm], coords[perm]
+        np.testing.assert_array_equal(perm[IC.spatial_order(s2, c2)], spatial)
+        canonical_moves |= not np.array_equal(perm[IC.canonical_order(s2, c2)], canonical)
+    assert canonical_moves, "the canonical order should depend on the writing here; the test would prove nothing"
+
+
+def test_the_spatial_choice_builds_the_same_b_in_every_writing() -> None:
+    symbols, coords = twisted_diphenyl_ether()
+    spatial = IC.PrimitiveSettings(angle_choice="canonical_spatial")
+    B, _ = T2.internals(symbols, coords, spatial)
+    dx = np.random.default_rng(1).normal(size=coords.size)
+    for seed in range(ORDERS):
+        order = np.random.default_rng(10 + seed).permutation(len(symbols))
+        B2, _ = T2.internals([symbols[k] for k in order], coords[order], spatial)
+        np.testing.assert_allclose(B2 @ dx[IC.cartesian_columns(order)], B @ dx, atol=1e-10)
+
+
+def test_without_ties_the_spatial_order_is_the_canonical_one(asymmetric) -> None:
+    symbols, coords, _H = asymmetric
+    np.testing.assert_array_equal(IC.spatial_order(symbols, coords), IC.canonical_order(symbols, coords))
+
+
+# master's canonical_order before the spatial choice existed (10 Dec 2026), pinned: v1.6 was trained on these orders
+PINNED_CANONICAL = {"B_0da4a5aea1": [16, 13, 17, 18, 14, 19, 15, 0, 1, 8, 3, 9, 10, 4, 12, 6, 2, 7, 11, 5],
+                    "A_fdc27f1bd1": [12, 17, 13, 21, 16, 18, 14, 20, 15, 19, 0, 7, 1, 11, 6, 8, 2, 10, 5, 9, 3, 4]}
+
+
+@pytest.mark.parametrize("mol_id", sorted(PINNED_CANONICAL))
+def test_the_canonical_order_is_the_pinned_one(mol_id: str) -> None:
+    g = json.loads((PIN_CORPUS / "molecules" / mol_id / "geometry.json").read_text(encoding="utf-8"))
+    coords = np.asarray(g["coords_bohr"], float)
+    assert IC.canonical_order(g["symbols"], coords).tolist() == PINNED_CANONICAL[mol_id]
+    assert IC.build_order(g["symbols"], coords, CANONICAL).tolist() == PINNED_CANONICAL[mol_id]
+    assert IC.build_order(g["symbols"], coords, IC.CARRIED) is None
+
+
+@pytest.mark.parametrize("mol_id", ["A_fdc27f1bd1", "B_410ac0fb2f"])
+def test_another_writing_gives_a_symmetry_image_of_the_spatial_order(mol_id: str) -> None:
+    """The atoms in spatial order sit at the same distances from each other in every writing (to the geometry's symmetry noise):
+    the order is the stored one or its image under a symmetry. Breaking all ties at once fails here by 2–4 bohr (review, 10 Dec)."""
+    g = json.loads((PIN_CORPUS / "molecules" / mol_id / "geometry.json").read_text(encoding="utf-8"))
+    symbols, coords = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+    D = np.linalg.norm(coords[:, None] - coords[None], axis=-1)
+    ref = IC.spatial_order(symbols, coords)
+    rng = np.random.default_rng(5)
+    for _ in range(3 * ORDERS):
+        perm = rng.permutation(len(symbols))
+        o = perm[IC.spatial_order([symbols[k] for k in perm], coords[perm])]
+        np.testing.assert_allclose(D[np.ix_(o, o)], D[np.ix_(ref, ref)], atol=1e-3)
+
+
+@pytest.mark.parametrize("mol_id", ["A_fdc27f1bd1", "B_410ac0fb2f", "A_541c53d1a5"])
+def test_a_rotation_and_a_reflection_leave_the_spatial_order_as_it_is(mol_id: str) -> None:
+    g = json.loads((PIN_CORPUS / "molecules" / mol_id / "geometry.json").read_text(encoding="utf-8"))
+    symbols, coords = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+    ref = IC.spatial_order(symbols, coords)
+    q, _r = np.linalg.qr(np.random.default_rng(2).normal(size=(3, 3)))
+    for M in (q, q @ np.diag([1.0, 1.0, -1.0])):
+        np.testing.assert_array_equal(IC.spatial_order(symbols, (coords - coords.mean(0)) @ M.T + 3.0), ref)
+
+
+def exactly_d2_biphenyl() -> tuple[list[str], np.ndarray]:
+    """The pin corpus's twisted biphenyl made exactly D2: centred on its principal axes, each atom averaged with its images under the
+    three twofold axes (found by nearest atom), so that symmetric distances differ only by rounding."""
+    g = json.loads((PIN_CORPUS / "molecules" / "A_fdc27f1bd1" / "geometry.json").read_text(encoding="utf-8"))
+    symbols, x = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+    x = x - x.mean(axis=0)
+    _w, axes = np.linalg.eigh(x.T @ x)
+    x = x @ axes
+    ops = [np.diag(d) for d in ((1.0, 1.0, 1.0), (1.0, -1.0, -1.0), (-1.0, 1.0, -1.0), (-1.0, -1.0, 1.0))]
+    images = [np.argmin(np.linalg.norm((x @ op)[:, None] - x[None], axis=-1), axis=1) for op in ops]
+    if any(sorted(im.tolist()) != list(range(len(x))) for im in images):
+        raise RuntimeError("biphenyl is not D2 to within an atom; the test geometry would not be symmetric")
+    return symbols, np.mean([x[im] @ op for op, im in zip(ops, images, strict=True)], axis=0)
+
+
+def test_an_exactly_symmetric_geometry_keeps_its_spatial_order_under_rotation_and_reflection() -> None:
+    """Noise-free symmetry leaves distances of different parts equal but for rounding, which a rotation changes (review, 10 Dec)."""
+    symbols, coords = exactly_d2_biphenyl()
+    D = np.linalg.norm(coords[:, None] - coords[None], axis=-1)
+    ref = IC.spatial_order(symbols, coords)
+    rng = np.random.default_rng(4)
+    for k in range(2 * ORDERS):
+        q, _r = np.linalg.qr(rng.normal(size=(3, 3)))
+        M = q if k % 2 else q @ np.diag([1.0, 1.0, -1.0])
+        o = IC.spatial_order(symbols, coords @ M.T + 1.5)
+        np.testing.assert_allclose(D[np.ix_(o, o)], D[np.ix_(ref, ref)], atol=1e-9)
+
+
+def test_a_chain_of_near_equal_atoms_is_split_alike_in_every_writing() -> None:
+    """Three atoms of one class at 1, 1 + 0.6 tol and 1 + 1.2 tol from a fourth: the ends differ by more than the tolerance, the
+    neighbours by less. A tolerance compared pairwise splits them by the writing; the components keep them together in every one."""
+    from itertools import permutations
+
+    tol = IC.TIE_DISTANCE_BOHR
+    D = np.full((4, 4), 5.0)
+    np.fill_diagonal(D, 0.0)
+    for i, d in enumerate((1.0, 1.0 + 0.6 * tol, 1.0 + 1.2 * tol)):
+        D[i, 3] = D[3, i] = d
+    for perm in permutations(range(4)):
+        p = np.asarray(perm)
+        labels = IC.refined_classes(np.array([0, 0, 0, 1])[p], D[np.ix_(p, p)])
+        assert len({labels[k] for k in range(4) if p[k] < 3}) == 1
+
+
+@pytest.mark.parametrize("mol_id", sorted(p.name for p in (PIN_CORPUS / "molecules").iterdir()))
+def test_the_spatial_order_is_the_same_up_to_symmetry_on_every_pin_molecule(mol_id: str) -> None:
+    g = json.loads((PIN_CORPUS / "molecules" / mol_id / "geometry.json").read_text(encoding="utf-8"))
+    symbols, coords = list(g["symbols"]), np.asarray(g["coords_bohr"], float)
+    D = np.linalg.norm(coords[:, None] - coords[None], axis=-1)
+    ref = IC.spatial_order(symbols, coords)
+    perm = np.random.default_rng(11).permutation(len(symbols))
+    o = perm[IC.spatial_order([symbols[k] for k in perm], coords[perm])]
+    np.testing.assert_allclose(D[np.ix_(o, o)], D[np.ix_(ref, ref)], atol=1e-2)
+
+
+def test_with_symmetry_spatial_and_cos_give_the_same_feature_set_in_every_order(phenanthrene) -> None:
+    """Phenanthrene is C2v: another writing may give the symmetry image of the primitive set, whose features are the same set."""
+    symbols, coords, H = phenanthrene
+    spatial_cos = IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos")
+    feat = pair_build(symbols, coords, H, spatial_cos)[1]
+    rng = np.random.default_rng(3)
+    for _ in range(ORDERS):
+        feat2 = pair_build(*renumbered(symbols, coords, H, rng.permutation(len(symbols))), spatial_cos)[1]
+        assert feat2.shape == feat.shape
+        np.testing.assert_allclose(np.sort(feat2, axis=0), np.sort(feat, axis=0), atol=1e-6)
+
+
+def test_ties_within_the_distance_tolerance_stay_tied() -> None:
+    classes = np.array([0, 0, 1])
+    distances = np.array([[0.0, 2.0, 1.0], [2.0, 0.0, 1.0 + IC.TIE_DISTANCE_BOHR / 2], [1.0, 1.0 + IC.TIE_DISTANCE_BOHR / 2, 0.0]])
+    assert IC.split_by_distances(classes, distances).tolist() == [0, 0, 1]
+    np.testing.assert_array_equal(IC.refined_classes(classes, distances), [0, 0, 1])
+    distances[1, 2] = distances[2, 1] = 1.0 + 2 * IC.TIE_DISTANCE_BOHR
+    np.testing.assert_array_equal(IC.refined_classes(classes, distances), [0, 1, 2])
+
+
 @pytest.mark.parametrize("folder", [ASYMMETRIC, PHENANTHRENE], ids=["asymmetric", "phenanthrene"])
 def test_the_loader_and_the_pair_builder_agree_under_the_canonical_choice(folder: Path) -> None:
     symbols, coords, H = load(folder, "hessian_b3lyp_analytic.npz" if folder == PHENANTHRENE else "hessian_b3lyp.npz")

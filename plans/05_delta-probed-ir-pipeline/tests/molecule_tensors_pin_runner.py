@@ -35,7 +35,7 @@ def main() -> int:
     a = ap.parse_args()
     model, ck = load_hybrid_model(Path(a.model))
     cfg = tensor_config(ck)
-    mols, *_rest, substituted = load_corpus(a.molecules, use_analytic=True, log=lambda _s: None)
+    mols, *_rest, substituted = load_corpus(a.molecules, use_analytic=True, log=lambda _s: None, settings=cfg.primitives)
     out = {"training": {}}
     for i in sorted(substituted):
         d = Path(a.molecules) / i

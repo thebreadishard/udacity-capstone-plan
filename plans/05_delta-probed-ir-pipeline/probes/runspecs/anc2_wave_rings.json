@@ -1,0 +1,33 @@
+{
+ "name": "anc2_wave_rings",
+ "purpose": "TASKS 336 (the user, 28 Nov 2026: 'Ja, start'): CCSD(T)/cc-pVDZ FD Hessian + CC APT for the fourteen measured single rings (7 to 10 atoms; furan, pyrrole, thiophene, pyrazine, pyrimidine, pyridazine, s-triazine, both oxazoles, thiazole, imidazole, pyrazole, 1H- and 2H-tetrazole), smallest first, at the B3LYP/6-31G* geometries the DFT step of this morning wrote on the server (/root/dft2/molecules/<id>/geometry.json; each compared by sha256 with the fetched copy). List probes/results_m1/measured_rings_cc_2026-11-28/anc2/wave_rings.txt (sha256 86c6ca3e…), copied to /root/dpir/wave_rings.txt. The code, environment and settings are those of anc2_wave1, which ended 'wave done' on 27 Nov 21:29 with every APT passing: /root/dpir at commit 1854f34b, pyscf 2.15.1 (gate 1 at bootstrap), two workers of eight threads and 10 GB per molecule. Results go to /root/dpir/probes/results/<id>_ccpvdz/ beside wave 1's, which is fetched in full (anc2_full, 27 Nov 22:52). The rings have no manifest row: nothing collects them into the corpus or the anchor registry; `collect_anchor.sh` is not run on them.",
+ "host": "anc2",
+ "workdir": "/root/dpir",
+ "command": "bash probes/anchor_wave_progress.sh /root/dpir/wave_rings.txt",
+ "sources": [
+  {
+   "local": "probes/results_m1/measured_rings_cc_2026-11-28/anc2/wave_rings.txt",
+   "remote": "/root/dpir/wave_rings.txt"
+  },
+  {
+   "local": "probes/anchor_wave_progress.sh",
+   "remote": "/root/dpir/probes/anchor_wave_progress.sh"
+  },
+  {
+   "local": "probes/anchor_wave.sh",
+   "remote": "/root/dpir/probes/anchor_wave.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(AS3W\\) progress: ",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(AS3W\\) wave",
+ "end_regex": "^=== \\(AS3W\\) wave done",
+ "dry_run_args": "--dry-run",
+ "threads": 16,
+ "estimate": {
+  "hours": 14,
+  "basis": "probes/anchor_plan.py's hour rule (4.6 gradients/h on a CPX62 at 175 cc-pVDZ functions, scaled by (functions/175)^5): 74 to 104 functions give 60 to 340 gradients an hour by the rule, 42 to 60 displaced gradients per ring before symmetry — under an hour each by the rule, which was fitted on molecules twice this size; the fixed costs per gradient and the APT's field route will dominate, so about an hour per ring is assumed. The first ring's lines correct it."
+ }
+}

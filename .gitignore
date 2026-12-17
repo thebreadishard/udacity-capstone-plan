@@ -79,6 +79,9 @@ plans/*/**/*.cmd.sh
 # every .out and every corpus/molecules/ folder, as tools/check_staged_paths.py refuses them
 plans/*/**/*.out
 plans/*/**/corpus/molecules/
+# the symmetrized corpus and its record (m05/symmetrize_corpus.py, TASKS 388): derived from corpus/molecules in under a minute
+plans/*/**/corpus/molecules_symmetrized/
+plans/*/**/corpus/molecules_symmetrized_record.json
 plans/*/**/*.psi4.log
 plans/*/**/worker_stdout.txt
 # a laptop run's live log (TASKS 195, 10 Nov 2026): a commit's pre-commit stash rewrote chain42.log and chain44.log under their runners;
@@ -109,6 +112,9 @@ plans/*/modules/06_generative_candidates/out/*
 *.pt
 !plans/*/modules/06_generative_candidates/data/README.md
 !plans/*/modules/06_generative_candidates/data/*.csv.gz
+# the four trained models the notebook loads, with their per-epoch records (the user, 14 Dec 2026: ship the weights)
+!plans/*/modules/06_generative_candidates/notebook/weights/*.pt
+!plans/*/modules/06_generative_candidates/notebook/weights/*.json
 !plans/*/modules/*/notebook/results_followup2.json
 !plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/data/e9/
 !plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/data/e9/*
@@ -189,3 +195,11 @@ plans/*/modules/05_support_predictor/out/**/smoke_*
 plans/*/modules/*/*.log
 # The v1.4 search's stage trainings write their logs live; a finished stage's log is committed by name (`git add -f`).
 plans/*/modules/05_support_predictor/out/v14/E7_rungC_v14s[12]*.log
+
+# A notebook builder's pipeline check and its unfinished execution are never a result
+plans/*/modules/*/notebook/figures_quick/
+plans/*/modules/*/notebook/figures_building/
+plans/*/modules/*/notebook/*.quick.ipynb
+plans/*/modules/*/notebook/*.building.ipynb
+plans/*/modules/*/notebook/*.failed.json
+plans/*/modules/*/m06_notebook*

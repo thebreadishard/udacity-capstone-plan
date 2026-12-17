@@ -1,0 +1,43 @@
+{
+ "name": "t_density_memory_lowmem_smoke_qc215",
+ "purpose": "run in qc215 (pyscf 2.15.0): the first attempt in qc05 (2.14.0) crashed master's process in grad/ccsd.py with an empty shell block (ValueError: cannot reshape array of size 0), the bug of grad.mp2._shell_prange that our pyscf#3545 fixed, once the memory in use (3,465 MB) had passed max_memory. TASKS 346, smoke test before t_density_memory_profile_pair_2500: memory_profile_pair.sh with the new max_memory argument (branch cc-grad-memory, memory_probe.py --max-memory) on benzene at 2,500 MB, master's and the branch's t_density_fast one after the other.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/t_density_memory_2026-12-03/lowmem_smoke_qc215",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 6144 -- env OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1 PYSCF_TMPDIR=/home/thebreadishard/pyscf_scratch_tmem TMPDIR=/home/thebreadishard/pyscf_scratch_tmem bash /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_profile_pair.sh /home/thebreadishard/qc215/bin/python /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/t_density_memory_2026-12-03/lowmem_smoke_qc215 benzene /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/memory_profile.py 2500",
+ "sources": [
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_profile_pair.sh"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/memory_probe.py"
+  },
+  {
+   "local": "../../../CapstonePlan-wt-ccmem/plans/05_delta-probed-ir-pipeline/probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/t_density_kernel/t_density_fast.py"
+  },
+  {
+   "local": "probes/memory_profile.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(TMEM\\) ",
+  "max_gap_minutes": 30,
+  "heartbeat_glob": "*_pyscf.log"
+ },
+ "marker_regex": "Traceback|KILLED|Error",
+ "end_regex": "^=== \\(TMEM\\) all done",
+ "threads": 2,
+ "estimate": {
+  "hours": 0.2,
+  "basis": "benzene/cc-pVDZ CCSD(T) lambda and gradient took about 90 s with the fast kernels (ledger, fused pass); CCSD and SCF a few minutes on two threads beside the training"
+ },
+ "memory": {
+  "peak_gb": 2.0,
+  "basis": "benzene/cc-pVDZ (nao 114) is far below naphthalene's 4.1-4.7 GB; bounded by probes/wsl_capped.sh at 6,144 MB"
+ }
+}

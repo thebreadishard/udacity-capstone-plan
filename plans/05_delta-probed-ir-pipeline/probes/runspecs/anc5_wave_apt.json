@@ -1,0 +1,33 @@
+{
+ "name": "anc5_wave_apt",
+ "purpose": "TASKS 344 (the user, 29 Nov 2026, on judging an anchor on its composite and collecting the three: 'Ja, pas aan'): the CC APT by the field route for A2_2ca281c2d5, B_10592ae395, whose CCSD(T)/cc-pVDZ Hessian is imaginary and whose APT the wave of 21 Nov therefore skipped. The Hessians are not recomputed: probes/anchor_wave.sh (commit f5da14b6, reviewed) finds hessian_ccsd_t_IMAGINARY.npz, marks it, makes the field APT (probes/cc_apt_field.py, 16 threads, as the wave's every other molecule) and checks it against the FD run's own APT (line 1e-3 e, sum rule 1e-6). The server is rented and idle since its wave ended on 29 Nov. After 'wave done': the local cc and server folders of these molecules are moved aside and probes/collect_anchor.sh brings them home again, builds the composite and registers it.",
+ "host": "anc5",
+ "workdir": "/root/dpir",
+ "command": "bash probes/anchor_wave_progress.sh /root/dpir/wave_apt.txt",
+ "sources": [
+  {
+   "local": "probes/results_m1/anchor_waves_2026-11-21/anc5/wave_apt.txt",
+   "remote": "/root/dpir/wave_apt.txt"
+  },
+  {
+   "local": "probes/anchor_wave_progress.sh",
+   "remote": "/root/dpir/probes/anchor_wave_progress.sh"
+  },
+  {
+   "local": "probes/anchor_wave.sh",
+   "remote": "/root/dpir/probes/anchor_wave.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(AS3W\\) progress: ",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(AS3W\\) wave",
+ "end_regex": "^=== \\(AS3W\\) wave done",
+ "dry_run_args": "--dry-run",
+ "threads": 16,
+ "estimate": {
+  "hours": 5.6,
+  "basis": "measured on the same kind of server: quinoline+OH's field APT (18 atoms) took 9,605 s on 27 Nov; one per molecule"
+ }
+}

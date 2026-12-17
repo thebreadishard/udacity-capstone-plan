@@ -1,21 +1,35 @@
 #!/usr/bin/env python
-"""Writes and executes the Module 05 notebook `deep_learning.ipynb` from source cells kept here (22 September 2026 rebuild in the
-rubric's structure around the ΔH model; replaces the 12 September skeleton whose stub cells raised by design).
+"""Writes and executes the Module 05 notebook `deep_learning.ipynb` from the source cells kept here.
 
-Rubric (Rubrics/05, Tasks 1–6): task type declared · dataset loaded and inspected with representative samples · baseline Transformer
-in PyTorch with the architecture shown and the design choices explained · training with loss curves · exactly one controlled change ·
-evaluation of both with metrics fit for the task and a direct comparison · a 4–6 sentence summary.
+The notebook is the graded experiment and nothing else (Rubrics/05, Tasks 1–6): task type declared · dataset loaded and inspected with
+representative samples · baseline Transformer in PyTorch with the architecture definition shown · training with loss curves · exactly
+one controlled change · evaluation of both with a direct comparison · a reading of the comparison · a 4–6 sentence summary as the last
+cell. The follow-up experiments are the stored record `followups.ipynb`, split off on 13 December 2026 with their outputs; this builder
+does not rebuild them.
 
-Data: `data/corpus_release/<release>.npz` written by `m05/build_release.py` (default: the layer-A file of 22 September; the E6 layer-A2
-release replaces it when the corpus factory finishes). Model: `m05/deltah_model.py` (copy of the architecture sheet). Results go to
-`notebook/results.json` for `make_summary.py`. Environment knobs for a quick pipeline check (not a result): M05_QUICK=1 → 3 epochs,
-one seed. Run:  python notebook/make_notebook.py  (`--check-only` compiles every code cell and writes nothing; `--draft-to PATH` writes
-the unexecuted notebook to PATH and nothing else, for `execute_section8.py`; while executing, one
-`[m05nb] cell i/n start|done` line per cell for the run's watch)
+Data: `data/corpus_release/<release>.npz` written by `m05/build_release.py`. Model: the cell of section 2. Results go to
+`notebook/results.json`; the reading and the summary are written from that record after the execution by `m05/comparison_read.py`, the
+one implementation `make_summary.py` words the report from as well.
+
+The notebook on its own (opened in Jupyter, or `jupyter nbconvert --execute`) writes its figures to `figures/`. This builder names
+another folder for the kernel it starts, in the environment variable M05_FIGURES: a full run's figures go to `figures_building/` and are
+moved into `figures/` (which the report embeds) only after the execution and the closing cells have succeeded, like the notebook itself.
+When anything fails after the execution has started, the stored notebook, `figures/` and `results.json` are as they were before the run,
+and the notebook as far as it was executed stays on disk as `deep_learning.building.ipynb`.
+M05_QUICK=1 is a pipeline check (3 epochs, one seed): results to `results_quick.json`, figures to `figures_quick/`, the notebook to
+`deep_learning.quick.ipynb`, never a result.
+
+Run:  python notebook/make_notebook.py   with exactly one of: no flag (execute) · `--check-only` (compile every code cell, write
+nothing) · `--refill` (rewrite the stored notebook's two closing cells from results.json, execute nothing) · `--draft-to PATH` (write
+the unexecuted notebook to PATH and nothing else). While executing, one `[m05nb] cell i/n start|done` line per cell for the run's watch.
 """
+import contextlib
+import hashlib
+import inspect
 import json
 import os
 import sys
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import nbformat
@@ -24,95 +38,317 @@ from nbclient import NotebookClient
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "m05"))   # section 12's readers, shared with make_summary.py
-import followup_reads as reads  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "m05"))   # the reading of a results record, shared with the report's builder
+import comparison_read as cr  # noqa: E402
 
-_names, _FAM, HINGE_MOLECULES = reads.CC_ANCHORS, reads.FAMILIES, reads.HINGE_MOLECULES
-_rc, _rb, _t3, _cov, _cov_mol = reads.seed_mean, reads.pair_model_mean, reads.cc_transfer, reads.coverage_mean, reads.coverage_parent
-_fam_read, _json_or_none = reads.family_read, reads.record
-RELEASE = os.environ.get("M05_RELEASE", "layerA2_2026-09-23")   # 2 Oct 2026: the release the executed notebook carries; sections 7+ assert the follow-ups against its ids
+USAGE = "usage: python notebook/make_notebook.py [--check-only | --refill | --draft-to PATH]"
+RELEASE = os.environ.get("M05_RELEASE", "layerA2_2026-09-23")
+EPOCHS, SEEDS = 30, [0, 1, 2]
+NOTEBOOK = HERE / "deep_learning.ipynb"
+FIGURES = HERE / "figures"
+STAGING_NAME, QUICK_FIGURES_NAME = "figures_building", "figures_quick"
+FIGURES_VARIABLE = "M05_FIGURES"   # the setup cell writes its figures to the folder this names, when it is set
+BUILDING_NAME, QUICK_NOTEBOOK_NAME = "deep_learning.building.ipynb", "deep_learning.quick.ipynb"
+FIGURE_FILES = ("fig1_targets.png", "figure2_baseline.png", "figure3_4layers.png", "fig4_test_errors.png")
+GLOSSARY = "https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md"
+DATA_URL = ("https://github.com/thebreadishard/udacity-capstone-plan/tree/master/plans/05_delta-probed-ir-pipeline/modules/"
+            "05_support_predictor/data/corpus_release")
+RECIPE_URL = ("https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/"
+              "05_support_predictor/RECIPE.md")
+READING_TAG, SUMMARY_TAG = "m05-reading", "m05-summary"
+PLACEHOLDER = "*Written from `results.json` after the execution; this notebook has not been executed yet.*"
+
+
+def split_of(mol_id: str) -> str:
+    """The split of a molecule, from a hash of its identifier: of the ten hash values one is test and one is validation."""
+    h = int(hashlib.sha1(mol_id.encode()).hexdigest(), 16) % 10
+    return "test" if h == 0 else ("val" if h == 1 else "train")
+
+
+with np.load(HERE.parent / "data" / "corpus_release" / f"{RELEASE}.npz") as _release:
+    N_MOL, N_MODES, D_IN = int(_release["mask"].shape[0]), int(_release["mask"].sum()), int(_release["tokens"].shape[2])
+    _splits = [split_of(str(mol_id)) for mol_id in _release["ids"]]
+    _same_family = (_release["family"][:, :, None] == _release["family"][:, None, :]) & _release["mask"][:, :, None] & _release["mask"][:, None, :]
+    N_LABELS = int(_same_family.sum())
+N_SPLIT = {name: _splits.count(name) for name in ("train", "val", "test")}
+P3_ZERO, P3_BEST = cr.project3_errors(json.loads((HERE.parents[1] / "04_calibrated_harmonic" / "notebook" / "model_results.json")
+                                                 .read_text(encoding="utf-8")))
 cells = []
 
 
-def md(s):
+MODEL_CELL = '''# the architecture definition
+@dataclass(frozen=True)
+class DeltaHConfig:
+    # input: one token per vibration
+    n_families: int = 4          # C–H stretch, C–H out-of-plane, ring in-plane, other (one-hot)
+    n_elements: int = 4          # mass-weighted share of C, H, N, O in the motion
+    n_env: int = 13              # twelve atom-environment classes and the out-of-plane share
+    max_charge: int = 2          # the charge token has 5 classes (−2 … +2)
+    max_mult: int = 4            # the multiplicity token covers 1 … 4
+    # backbone
+    d_model: int = 64
+    n_heads: int = 4
+    n_layers: int = 2            # the one setting the controlled comparison changes
+    d_ff: int = 256              # 4 × d_model, the usual ratio
+    dropout: float = 0.1
+    # heads
+    d_pair: int = 64             # width of the two pair networks
+    # optimiser
+    lr: float = 1e-3
+    weight_decay: float = 1e-2
+
+    @property
+    def d_in(self) -> int:
+        # ω/1000 (1) + family + element shares + localisation (1) + environment features
+        return 1 + self.n_families + self.n_elements + 1 + self.n_env
+
+
+class TokenEmbedding(nn.Module):
+    """Vibration token (d_in numbers) → vector of width d_model; charge and multiplicity → one vector each.
+
+    No positional encoding: the order of the vibrations carries no information, and the frequency is already in the token.
+    The features arrive on a fixed scale (ω/1000, shares in [0, 1]) and pass through a two-layer MLP.
+    """
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        self.mode_mlp = nn.Sequential(
+            nn.Linear(cfg.d_in, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model)
+        )
+        self.charge_emb = nn.Embedding(2 * cfg.max_charge + 1, cfg.d_model)   # index = charge + max_charge
+        self.mult_emb = nn.Embedding(cfg.max_mult + 1, cfg.d_model)           # index = multiplicity
+        self.type_emb = nn.Embedding(3, cfg.d_model)                          # 0 = vibration, 1 = charge, 2 = multiplicity
+        self.max_charge = cfg.max_charge
+        self.norm = nn.LayerNorm(cfg.d_model)
+        self.drop = nn.Dropout(cfg.dropout)
+
+    def forward(self, tokens, charge, mult, mask):
+        B = tokens.shape[0]
+        h_modes = self.mode_mlp(tokens) + self.type_emb.weight[0]                                   # (B, M, d)
+        h_charge = (self.charge_emb(charge + self.max_charge) + self.type_emb.weight[1])[:, None]   # (B, 1, d)
+        h_mult = (self.mult_emb(mult) + self.type_emb.weight[2])[:, None]                           # (B, 1, d)
+        h = torch.cat([h_charge, h_mult, h_modes], dim=1)                                           # (B, 2 + M, d)
+        full_mask = torch.cat([torch.ones(B, 2, dtype=torch.bool, device=mask.device), mask], dim=1)
+        return self.drop(self.norm(h)), full_mask
+
+
+class Backbone(nn.Module):
+    """Transformer encoder: n_layers × (multi-head self-attention → feed-forward), normalisation before each sub-layer.
+
+    Every vibration attends to every other vibration of the same molecule and to the two molecule tokens, so a ring vibration
+    can use which other ring vibrations there are and how far they lie from it in frequency.
+    """
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        layer = nn.TransformerEncoderLayer(
+            d_model=cfg.d_model, nhead=cfg.n_heads, dim_feedforward=cfg.d_ff, dropout=cfg.dropout,
+            activation="gelu", batch_first=True, norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=cfg.n_layers, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(cfg.d_model)
+
+    def forward(self, h, full_mask):
+        h = self.encoder(h, src_key_padding_mask=~full_mask)  # PyTorch masks True = ignore
+        return self.norm(h)                                    # (B, 2 + M, d): one context vector per token
+
+
+def pair_features(h, omega):
+    """Symmetric features of a pair of vibrations [h_i + h_j, |h_i − h_j|, h_i ⊙ h_j, |ω_i − ω_j|/1000] → (B, M, M, 3d + 1)."""
+    hi, hj = h[:, :, None, :], h[:, None, :, :]
+    d_omega = (omega[:, :, None] - omega[:, None, :]).abs()[..., None]
+    return torch.cat([hi + hj, (hi - hj).abs(), hi * hj, d_omega], dim=-1)
+
+
+class BlockHead(nn.Module):
+    """The correction matrix K inside each family: K_ii from the context vector of vibration i, K_ij (i ≠ j) from the pair
+    features; zero between families and outside the molecule.
+
+    The pair features are symmetric, so K_ij = K_ji in evaluation mode; with dropout on, (i, j) and (j, i) draw different
+    masks, so the block is symmetrised explicitly.
+    """
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        d = cfg.d_model
+        self.diag = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Dropout(cfg.dropout), nn.Linear(d, 1))
+        self.offdiag = nn.Sequential(nn.Linear(3 * d + 1, cfg.d_pair), nn.GELU(), nn.Dropout(cfg.dropout), nn.Linear(cfg.d_pair, 1))
+
+    def forward(self, h, omega, family, mask):
+        diag = self.diag(h).squeeze(-1)                                       # (B, M)
+        off = self.offdiag(pair_features(h, omega)).squeeze(-1)               # (B, M, M)
+        off = 0.5 * (off + off.transpose(1, 2))                               # exactly symmetric, also with dropout on
+        same_family = family[:, :, None] == family[:, None, :]
+        valid = mask[:, :, None] & mask[:, None, :]
+        eye = torch.eye(h.shape[1], dtype=torch.bool, device=h.device)[None]
+        block = torch.where(eye, torch.diag_embed(diag), off)
+        return block * (same_family & valid)                                  # (B, M, M), symmetric
+
+
+class PairHead(nn.Module):
+    """One logit per pair of vibrations: does the pair carry a large correction (the label of section 3)?"""
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        d = cfg.d_model
+        self.mlp = nn.Sequential(nn.Linear(3 * d + 1, cfg.d_pair), nn.GELU(), nn.Dropout(cfg.dropout), nn.Linear(cfg.d_pair, 1))
+
+    def forward(self, h, omega, mask):
+        logits = self.mlp(pair_features(h, omega)).squeeze(-1)                # (B, M, M)
+        valid = mask[:, :, None] & mask[:, None, :]
+        return logits.masked_fill(~valid, -1e4)
+
+
+class DeltaHModel(nn.Module):
+    """Token embedding → Transformer backbone → the block head and the pair head."""
+
+    def __init__(self, cfg: DeltaHConfig):
+        super().__init__()
+        self.embed = TokenEmbedding(cfg)
+        self.backbone = Backbone(cfg)
+        self.block_head = BlockHead(cfg)
+        self.pair_head = PairHead(cfg)
+        self.apply(self._init)
+
+    @staticmethod
+    def _init(m):
+        # Xavier for linear layers with zero bias; embeddings from a narrow normal distribution
+        if isinstance(m, nn.Linear):
+            nn.init.xavier_uniform_(m.weight)
+            if m.bias is not None:
+                nn.init.zeros_(m.bias)
+        elif isinstance(m, nn.Embedding):
+            nn.init.normal_(m.weight, std=0.02)
+
+    def forward(self, tokens, family, charge, mult, mask):
+        omega = tokens[..., 0]                                               # ω/1000 is the first token feature
+        h, full_mask = self.embed(tokens, charge, mult, mask)
+        ctx_modes = self.backbone(h, full_mask)[:, 2:]                       # the two molecule tokens are dropped after the encoder
+        return {"block": self.block_head(ctx_modes, omega, family, mask), "pair_logits": self.pair_head(ctx_modes, omega, mask)}
+
+    def n_parameters(self) -> int:
+        return sum(p.numel() for p in self.parameters() if p.requires_grad)
+
+
+def block_loss(pred_block, target_block, family, mask):
+    """Mean squared error over the elements of K inside the family blocks of each molecule: shifts and couplings both count."""
+    same = ((family[:, :, None] == family[:, None, :]) & mask[:, :, None] & mask[:, None, :]).float()
+    return (same * (pred_block - target_block) ** 2).sum() / same.sum().clamp_min(1.0)'''
+
+
+def md(s: str) -> None:
     cells.append(new_markdown_cell(s))
 
 
-def code(s):
+def code(s: str) -> None:
     cells.append(new_code_cell(s))
 
 
-def check_cells(notebook_cells: list) -> None:
-    """Compiles every code cell, IPython magics left out, so a queued execution cannot fail on a syntax error."""
-    for index, cell in enumerate(notebook_cells, start=1):
-        if cell.cell_type == "code":
-            source = "\n".join(line for line in cell.source.splitlines() if not line.lstrip().startswith("%"))
-            compile(source, f"<cell {index}>", "exec")
+md(f"""# Module 05 — a Transformer that learns how a cheap calculation of a molecule's vibrations must be corrected
 
+**Author:** Frederic Petrignani — the course's Project 4, Deep Learning Systems (my Module 05)
 
-def cell_reporter(phase: str):
-    """An nbclient hook printing one flushed line per cell: the cells run inside one library call, so the watch sees no other output."""
-    def report(cell, cell_index: int, **_) -> None:
-        print(f"[m05nb] cell {cell_index + 1}/{len(cells)} {phase}", flush=True)
-    return report
+**Task type: sequence modelling with a Transformer** (PyTorch). A molecule enters as a sequence of tokens, one token per vibration
+(normal mode) of a cheap quantum-chemical calculation. It is a sequence in the Transformer's sense — a variable-length list of tokens;
+their order carries no information here, so no positional encoding is used. For every pair of vibrations of the same kind the network
+predicts one element of a correction matrix `K` towards a second calculation. The diagonal of `K` is how far each absorption band
+shifts. An off-diagonal element is a *coupling*: how much two vibrations of the cheap calculation mix when the second calculation is
+used; a coupling moves bands and shares intensity between them. A second output head predicts which pairs carry a large correction at
+all.
 
+**Dataset.** My own corpus of computed molecular force fields: for each molecule the Hessian (the table of second derivatives of the
+energy, which fixes the vibrations) at two levels of density-functional theory, B3LYP/6-31G* and ωB97X/6-31G*, on the same geometry. The
+release used here, `data/corpus_release/{RELEASE}.npz`, holds **{N_MODES:,} samples (vibrations) in {N_MOL} molecules, which carry
+{N_LABELS:,} labels (elements of `K`)**. It is in this
+repository with a manifest of checksums, and public in the capstone's planning repository ([data folder]({DATA_URL})). The numbers are
+the output of the quantum-chemistry program psi4 for real molecules: computed reference data of the kind this field publishes and
+trains on, not data drawn from a generative model and not AI-generated. The dataset was not used in my earlier capstone projects,
+which used NASA's PAH database and laboratory spectra from NIST.
 
-md(f"""# Module 05 — the ΔH model: a Transformer that predicts, per family of vibrations, how a cheap Hessian must be corrected
+**Set-up of the experiment.** Task, split, seeds and the one controlled change were written down before the first run,
+in a recipe file that is kept in the planning repository ([RECIPE.md]({RECIPE_URL})).
+Baseline: an encoder with two layers. The one change: four layers, everything else equal. That file is the capstone's planning
+record and holds more than this experiment; the cells below are what ran. Beside the depth comparison the recipe planned a second
+one, a learned against a structural prior, which this module does not run. The training differs from the plan in three places. It
+planned batches of 32 molecules; the runs use batches of 8, which give
+{-(-N_SPLIT['train'] // 8)} weight updates per epoch on the {N_SPLIT['train']} training molecules where batches of 32 give
+{-(-N_SPLIT['train'] // 32)}. It planned early stopping on the pair head's validation average
+precision; the runs stop on the validation loss, which covers both heads. It planned to weight the
+two classes of the pair label by their share in the training set; the runs weight them by their share in each batch. Gradient
+clipping, weight decay and the patience of the early stopping were not in the plan and are set in the cells that use them; the token
+features and the pair features are the ones section 1 and the model cell define, and of the planned pair metrics the notebook
+reports the average precision.
 
-**Author:** Frederic Petrignani
-
-**Task type (declared for the rubric): sequence modelling with a Transformer.** A molecule enters as a *sequence of normal-mode tokens* —
-one token per vibration of a cheap density-functional Hessian (B3LYP/6-31G*) — and the network predicts the *family block* of the
-correction matrix towards a better level of theory (ωB97X/6-31G* here as the stand-in for coupled cluster): the block's diagonal is the
-per-mode band shift, its off-diagonal elements are the couplings between modes of one family. A second head predicts which
-mode pairs carry a large correction at all (the *support*). This is the learned prior of the Δ-probed IR pipeline (plan 05): it tells the
-expensive measurement where to look.
-
-**Dataset.** The project's own corpus of molecule Hessians, computed by its corpus factory at two levels of theory on the same
-geometries (`data/corpus_release/{RELEASE}.npz` with its manifest of checksums;
-public in this repository and, since 27 September 2026, in the plan's public GitHub repository).
-Computed ab initio data — public, not synthetic in the sense of generated by a model, not AI-generated, not used in Modules 02–04
-(those used the NASA PAHdb and NIST laboratory libraries). Recipe, splits, seeds and the one controlled change were fixed in
-`RECIPE.md` before this notebook existed (dated amendments of 13 and 19 September 2026 restate the target as the family block).
+**After this notebook.** What I investigated after this experiment (a faulty label found by a second calculation route, why the
+couplings were not learned, and the model designs that followed) is in `followups.ipynb`, a dated record outside the graded experiment.
 
 Sections: **Setup · 1 Load and inspect · 2 Baseline model · 3 Training · 4 Controlled comparison · 5 Evaluation · 6 Summary**.""")
 
-md("""*Reading this without chemistry.* The colours at which a molecule absorbs infrared light follow from a table of spring stiffnesses between its atoms (the Hessian). A cheap calculation (DFT) gives that table with systematic errors; the expensive one (coupled cluster) gets it right but is affordable only for small molecules. This network learns the *difference* between the two tables from the molecule's structure and the cheap table, trained on a corpus of cheap-against-cheap differences and checked against the few expensive ones (the anchors). It is judged on molecules it never saw (hold-outs), per kind of vibration (family), in cm⁻¹ — a small unit of colour; the goal is a few cm⁻¹ where the cheap calculation is off by tens. Terms are defined in the [glossary](https://github.com/thebreadishard/udacity-capstone-plan/blob/master/plans/05_delta-probed-ir-pipeline/modules/GLOSSARY.md).""")
+md(f"""*Reading this without chemistry.* The colours at which a molecule absorbs infrared light (its bands) follow from a table of
+spring stiffnesses between its atoms (the Hessian). A cheap calculation gives that table with systematic errors; an expensive one gets
+it right but is affordable only for small molecules. My capstone trains a network to predict the *difference* between two such tables
+from the cheap one, so that the expensive calculation is needed for a few molecules only. In this notebook both tables are cheap ones
+(two variants of density-functional theory): such differences can be computed for hundreds of molecules, and they show whether the
+difference can be learned at all before expensive data are spent on it. The network is judged on molecules it never saw, per kind of
+vibration (*family*: C–H stretch, C–H out-of-plane bend, ring in-plane, other), in cm⁻¹, the unit in which band positions are given;
+uncorrected, the two calculations differ by tens of cm⁻¹. The notebook follows the course's Project 3 (my Module 04), in which three
+models could not learn the mismatch between a published library of computed spectra and laboratory measurements: the mean absolute
+error against the laboratory band positions was {P3_ZERO:.2f} cm⁻¹ without a model and {P3_BEST:.2f} cm⁻¹ with the best one. A
+difference between two calculations holds no measurement conditions and no wrongly paired bands. Terms are defined in the
+[glossary]({GLOSSARY}).""")
 md("## Setup")
-code(f"""import json, hashlib, os, sys, time
+code(f"""import json, hashlib, os, time
+from dataclasses import dataclass
 from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn as nn
 %matplotlib inline
 import matplotlib.pyplot as plt
-sys.path.insert(0, str(Path("..") / "m05"))
-from deltah_model import DeltaHModel, DeltaHConfig, block_loss
 torch.set_num_threads(int(os.environ.get("M05_THREADS", "2")))
 QUICK = os.environ.get("M05_QUICK") == "1"          # pipeline check only: fewer epochs, one seed — never a result
 RELEASE = Path("..") / "data" / "corpus_release" / "{RELEASE}.npz"
-FIG = Path("figures"); FIG.mkdir(exist_ok=True)
+# figures go to figures/ (a pipeline check: {QUICK_FIGURES_NAME}/), or to the folder the environment variable {FIGURES_VARIABLE} names
+FIG = Path(os.environ.get("{FIGURES_VARIABLE}", "{QUICK_FIGURES_NAME}" if QUICK else "{FIGURES.name}")); FIG.mkdir(exist_ok=True)
 FAMILIES = ["CH-stretch", "CH-oop", "ring-ip", "other"]
-THETA = 0.1                                          # pair label: |K_ij| >= THETA * max_k |K_kk| (RECIPE)
-EPOCHS, SEEDS = (3, [0]) if QUICK else (30, [0, 1, 2])
+FAMILY_WORDS = {cr.FAMILY_WORDS!r}
+THETA = 0.1                                          # a pair carries a large correction when |K_ij| >= THETA * the molecule's largest |K_kk|
+PATIENCE = {cr.PATIENCE}                                         # early stopping: epochs without a better validation loss before a run ends
+EPOCHS, SEEDS = (3, [0]) if QUICK else ({EPOCHS}, {SEEDS})
+AP_LINE = {cr.AP_LINE!r}
 print("torch", torch.__version__, "| release:", RELEASE.name, RELEASE.exists(), "| quick mode:", QUICK)""")
 
-md("""## 1. Load and inspect the dataset
+md(f"""## 1. Load and inspect the dataset
 
-Each molecule is one sequence. A token holds only cheap-level information: ω/1000, the family one-hot, the mass-weighted shares of C, H,
-N and O in the motion, a localisation number, the out-of-plane share and twelve atom-environment classes (which kinds of hydrogens and
-carbons move). The target `K` is the correction matrix in the cheap-level mode basis, in cm⁻¹; the model never sees it as input.""")
+**What a sample is.** The unit the network learns from is one vibration: a token of {D_IN} numbers computed at the cheap level, with
+its row of the correction matrix as the label. As in the token-level labelling of text, where every token carries its own label, every
+vibration here carries its own: the release holds {N_MODES:,} labelled vibrations, in {N_MOL} sequences (molecules); the cells below
+count them. A molecule is one sequence, because the label of a vibration involves the other vibrations of the same molecule.
+
+A token holds only cheap-level information: ω/1000 (the vibration's frequency), the family one-hot, the mass-weighted shares of C, H,
+N and O in the motion, a localisation number (1 when the motion is spread evenly over all atoms, small when a few atoms carry it), the
+out-of-plane share (how much of the motion is perpendicular to the plane of the molecule) and twelve atom-environment classes (the
+share of the motion on each of twelve kinds of atom, told apart by element and surroundings). The target `K` is the correction matrix
+in the basis of the cheap calculation's vibrations, in cm⁻¹; the model never sees it as input. A diagonal element is the *first-order
+shift* of a band: its shift before any coupling is taken into account. The part of `K` whose rows and columns are vibrations of one
+family is that family's *block*; the network predicts the family blocks.""")
 code("""z = np.load(RELEASE); man = json.load(open(str(RELEASE).replace(".npz", "_manifest.json")))
 ids, mask, tokens, family, omega, K = z["ids"], z["mask"], z["tokens"], z["family"], z["omega_cm"], z["K"]
 N, M, D = tokens.shape
-print(f"{N} molecules, up to {M} modes each, {D} token features; total modes {int(mask.sum()):,}; built {man['built_utc']} UTC from {man['n_molecules']} folders")
+print(f"{N} molecules, up to {M} modes each, {D} token features; total modes {int(mask.sum()):,}; "
+      f"built {man['built_utc']} UTC from {man['n_molecules']} folders")
 print("token layout:", man["token_layout"]); print("target:", man["target"])
 print("dtypes:", tokens.dtype, family.dtype, K.dtype, "| shapes:", tokens.shape, family.shape, K.shape)
 print("modes per family:", man["mode_counts_per_family"])""")
-code("""# representative samples: three molecules, first six modes each
+code("""# the sample count: vibrations (tokens), and the labels they carry (pairs of vibrations of one family, each an element of K)
+same_family = (family[:, :, None] == family[:, None, :]) & mask[:, :, None] & mask[:, None, :]
+print(f"samples: {int(mask.sum()):,} vibrations in {N} molecules ({int(mask.sum(1).min())} to {int(mask.sum(1).max())} per molecule)")
+print(f"labels: {int(same_family.sum()):,} elements of K inside the family blocks, of which {int(mask.sum()):,} on the diagonal")""")
+code("""# representative samples: for three molecules, the first two vibrations of each family (some token features and the diagonal label)
 rows = []
 for i in [0, N // 2, N - 1]:
-    for j in range(min(6, int(mask[i].sum()))):
-        rows.append(dict(molecule=ids[i], mode=j, omega_cm=round(float(omega[i, j]), 1), family=FAMILIES[family[i, j]],
-                         share_C=round(float(tokens[i, j, 5]), 2), share_H=round(float(tokens[i, j, 6]), 2), K_ii_cm=round(float(K[i, j, j]), 1)))
+    for f, name in enumerate(FAMILIES):
+        for j in np.where(mask[i] & (family[i] == f))[0][:2]:
+            rows.append(dict(molecule=ids[i], mode=int(j), omega_cm=round(float(omega[i, j]), 1), family=name,
+                             share_C=round(float(tokens[i, j, 5]), 2), share_H=round(float(tokens[i, j, 6]), 2), K_ii_cm=round(float(K[i, j, j]), 1)))
 pd.DataFrame(rows)""")
 code("""# data quality: padding, symmetry of K, magnitude of the diagonal and couplings, family balance
 diag = np.concatenate([np.diag(K[i])[mask[i]] for i in range(N)])
@@ -122,43 +358,51 @@ print(f"padded positions: {int((~mask).sum()):,} of {mask.size:,}; K symmetric t
 print(f"diagonal (first-order shifts): median {np.median(diag):+.1f}, 5–95 % {np.percentile(diag, 5):+.1f} … {np.percentile(diag, 95):+.1f} cm⁻¹")
 print(f"couplings |K_ij|: median {np.median(np.abs(off)):.2f}, 95 % {np.percentile(np.abs(off), 95):.2f}, max {np.abs(off).max():.1f} cm⁻¹")
 fig, axes = plt.subplots(1, 2, figsize=(10, 3.4))
-axes[0].hist(diag, bins=60, color="steelblue"); axes[0].set_xlabel("K_ii (cm$^{-1}$)"); axes[0].set_title("Figure 1a. Per-mode first-order shifts")
-axes[1].hist(np.log10(np.abs(off) + 1e-3), bins=60, color="darkorange"); axes[1].set_xlabel("log10 |K_ij| (cm$^{-1}$)"); axes[1].set_title("Figure 1b. Couplings")
+axes[0].hist(diag, bins=60, color="steelblue"); axes[0].set_xlabel("K_ii (cm$^{-1}$)"); axes[0].set_title("Per-mode first-order shifts")
+axes[1].hist(np.log10(np.abs(off) + 1e-3), bins=60, color="darkorange"); axes[1].set_xlabel("log10 |K_ij| (cm$^{-1}$)"); axes[1].set_title("Couplings")
 plt.tight_layout(); fig.savefig(FIG / "fig1_targets.png", dpi=140); plt.show()""")
-md("""*Preprocessing considerations.* Sequences have different lengths, so molecules are padded to the longest one and a mask keeps padding
-out of attention, loss and metrics. Targets are in cm⁻¹ and are not standardised: the loss is a plain squared error over the filled family-block
-elements, so a 1 cm⁻¹ error means the same thing everywhere. Splits are **by molecule** (a hash of the identifier: 80 % train, 10 %
-validation, 10 % test), never by mode, because the modes of one molecule are strongly correlated.""")
-code("""def split_of(mol_id):
-    h = int(hashlib.sha1(mol_id.encode()).hexdigest(), 16) % 10
-    return "test" if h == 0 else ("val" if h == 1 else "train")
-split = np.array([split_of(s) for s in ids])
+md(f"""*Preprocessing considerations.* Sequences have different lengths, so molecules are padded to the longest one and a mask keeps
+padding out of attention, loss and metrics. Targets are in cm⁻¹ and are not standardised: the loss is a plain squared error over the
+filled family-block elements, so a 1 cm⁻¹ error means the same thing everywhere. Splits are **by molecule**, never by mode, because the
+modes of one molecule are strongly correlated: a hash of the molecule's identifier assigns {N_SPLIT['train']} molecules to training,
+{N_SPLIT['val']} to validation and {N_SPLIT['test']} to test (the next cell prints the counts).""")
+code(inspect.getsource(split_of) + """split = np.array([split_of(s) for s in ids])
 idx = {s: np.where(split == s)[0] for s in ("train", "val", "test")}
 print({s: len(v) for s, v in idx.items()})
 T = dict(tokens=torch.tensor(tokens), family=torch.tensor(family).clamp_min(0), mask=torch.tensor(mask), K=torch.tensor(K),
          charge=torch.tensor(z["charge"]).long(), mult=torch.tensor(z["mult"]).long(), omega=torch.tensor(omega))""")
 
-md("""## 2. Baseline model (PyTorch)
+md(f"""## 2. Baseline model (PyTorch)
 
-The ΔH model (design sheet `architecture/50_deltaH_model_components.mmd`, code `m05/deltah_model.py`): a **token embedding** (a linear layer
-with GELU and LayerNorm on the 23 mode features, plus two learned molecule tokens for charge and spin multiplicity, so that cations can join
-later without a change of architecture), an **encoder-only Transformer backbone** (2 layers, 4 heads, width 64, feed-forward 256, dropout 0.1,
-pre-norm), and two output heads on the contextualised mode vectors: the **block head** reads the pair of vectors (i, j) together with their
-frequencies and writes K_ij, applied to every pair inside a family; the **pair head** writes a logit for "this pair carries a large correction".
+The next cell defines the model. It has three parts. A **token embedding**: two linear
+layers with a GELU activation between them turn the {D_IN} features of a vibration into a vector of width 64; two learned molecule
+tokens, for the charge and for the spin multiplicity (one more than the number of unpaired electrons), join the sequence, so that
+ions can be added later without a change of architecture; a learned vector per kind of token (vibration, charge, multiplicity) is
+added, and a LayerNorm follows. An **encoder-only Transformer backbone**: 2 layers, 4
+attention heads, width 64, feed-forward width 256, dropout 0.1, normalisation before each sub-layer and once more after the last
+layer. Two **output heads** on the resulting vectors: the *block head* writes a diagonal element K_ii from the vector of vibration i
+alone, and a coupling K_ij from the vectors of the two vibrations (i, j) with their frequency difference, for every pair inside a
+family; the *pair head* writes a logit for "this pair carries a large correction" (at least a tenth of the
+molecule's largest shift: THETA in the setup cell). The outputs are real numbers in cm⁻¹ (a regression) and one logit per pair (a
+binary classification).
 
-*Why a Transformer.* The input is a set of variable length whose elements interact through pairs (a coupling is a statement about two
-modes at once); self-attention is permutation-aware and sees every pair in one layer. A recurrent network would impose an order the
-modes do not have; a convolution would impose locality in frequency that couplings do not respect. *Why small.* The corpus is hundreds of
-molecules, not millions; the design keeps 136 k parameters and relies on the physics in the tokens rather than on capacity.""")
-code("""cfg = DeltaHConfig(n_families=4, n_irreps=0, n_env=13, n_layers=2)    # n_env 13 = 12 environment classes + the out-of-plane share
-model = DeltaHModel(cfg); assert cfg.d_in == D, (cfg.d_in, D)
+*Why a Transformer.* The input is a variable-length list of tokens that interact through pairs (a coupling is a statement about two
+vibrations at once). Self-attention relates every token to every other in one layer and, without a positional encoding, treats the
+tokens without regard to their order. A recurrent network reads its input in an order and its result depends on that order, which the
+vibrations do not have; a convolution would impose a locality in frequency that couplings do not respect. *Why small.* The corpus is
+hundreds of molecules, not millions; the second cell below prints the number of parameters.""")
+code(MODEL_CELL)
+code("""cfg = DeltaHConfig(n_layers=2)
+model = DeltaHModel(cfg)
+if cfg.d_in != D: raise ValueError(f"the model expects {cfg.d_in} token features, the release holds {D}")
 print(model); print("parameters:", f"{model.n_parameters():,}")""")
 
-md("""## 3. Training
+md(f"""## 3. Training
 
-Loss = block loss (mean squared error over the filled family-block elements; the block rule of 19 September) + the pair head's binary
-cross-entropy with the positive class weighted by its rarity. AdamW (lr 1e-3, weight decay 1e-2), batches of 8 molecules, early stopping on
-the validation loss, three seeds. Training progress is shown as loss curves.""")
+Loss = block loss (mean squared error over the label elements: the pairs of vibrations of one family) + the pair head's binary
+cross-entropy with the positive class weighted by its rarity. Optimiser: AdamW (learning rate 1e-3, weight decay 1e-2), batches of 8
+molecules, gradient clipping at norm 1, at most {EPOCHS} epochs with early stopping on the validation loss (patience {cr.PATIENCE}
+epochs), {len(SEEDS)} seeds. Training progress is shown as loss curves; epochs are counted from 1 in everything printed.""")
 code("""def batches(ix, bs, rng=None):
     ix = np.array(ix);
     if rng is not None: rng.shuffle(ix)
@@ -179,7 +423,7 @@ def losses(m, b):
     lp = (nn.functional.binary_cross_entropy_with_logits(out["pair_logits"], lab, weight=w, reduction="none") * valid).sum() / valid.sum().clamp_min(1)
     return lb, lp, out
 
-def train(cfg, seed, epochs=EPOCHS, bs=8, patience=6):
+def train(cfg, seed, epochs=EPOCHS, bs=8, patience=PATIENCE):
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     m = DeltaHModel(cfg); opt = torch.optim.AdamW(m.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     hist = {"train": [], "val": []}; best = (float("inf"), None, 0)
@@ -187,7 +431,7 @@ def train(cfg, seed, epochs=EPOCHS, bs=8, patience=6):
         m.train(); tl = []
         for b in batches(idx["train"], bs, rng):
             lb, lp, _ = losses(m, torch.tensor(b)); loss = lb + lp
-            opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step(); tl.append(float(loss))
+            opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step(); tl.append(loss.item())
         m.eval()
         with torch.no_grad():
             lb, lp, _ = losses(m, torch.tensor(idx["val"])); vl = float(lb + lp)
@@ -195,44 +439,54 @@ def train(cfg, seed, epochs=EPOCHS, bs=8, patience=6):
         if vl < best[0] - 1e-4: best = (vl, {k: v.clone() for k, v in m.state_dict().items()}, ep)
         elif ep - best[2] >= patience: break
     m.load_state_dict(best[1]); m.eval()
-    return m, hist, best[2]
+    return m, hist, best[2]                                                                 # best[2]: the best epoch, counted from 0
 
 t0 = time.time(); runs = {"baseline": [train(cfg, s) for s in SEEDS]}
-print(f"baseline: {len(SEEDS)} seed(s), best epochs {[r[2] for r in runs['baseline']]}, {time.time() - t0:.0f} s")""")
-code("""def plot_curves(runs, name, fname):
+print(f"baseline: {len(SEEDS)} seed(s), best epochs (counted from 1) {[r[2] + 1 for r in runs['baseline']]}, {time.time() - t0:.0f} s")""")
+code("""def plot_curves(runs, title, file_name):
     fig, ax = plt.subplots(figsize=(6, 3.4))
     for k, (m, h, be) in enumerate(runs):
-        ax.plot(h["train"], color="steelblue", alpha=0.6, label="train" if k == 0 else None); ax.plot(h["val"], color="darkorange", alpha=0.8, label="validation" if k == 0 else None)
-    ax.set_xlabel("epoch"); ax.set_ylabel("loss (block MSE + pair BCE)"); ax.set_title(f"{fname}. {name}: loss per epoch, {len(runs)} seed(s)"); ax.legend(); plt.tight_layout()
-    fig.savefig(FIG / f"{fname.lower().replace(' ', '')}_{name}.png", dpi=140); plt.show()
-plot_curves(runs["baseline"], "baseline", "Figure 2")""")
+        epoch = range(1, len(h["train"]) + 1)
+        ax.plot(epoch, h["train"], color="steelblue", alpha=0.6, label="training" if k == 0 else None)
+        ax.plot(epoch, h["val"], color="darkorange", alpha=0.8, label="validation" if k == 0 else None)
+    ax.set_xlabel("epoch"); ax.set_ylabel("loss (block MSE + pair BCE)"); ax.legend()
+    ax.set_title(f"{title}: loss per epoch, {len(runs)} seed(s)"); plt.tight_layout()
+    fig.savefig(FIG / file_name, dpi=140); plt.show()
+plot_curves(runs["baseline"], "Baseline (two layers)", "figure2_baseline.png")""")
 
 md("""## 4. Controlled comparison: one change
 
 **What changed:** the depth of the backbone, 2 → 4 encoder layers. **Everything else is identical:** tokens, heads, width, dropout, optimiser,
-learning rate, batch size, epochs, early-stopping rule, splits and seeds. **Why this change:** the block target couples every mode of a family
+learning rate, batch size, epochs, early-stopping rule, splits and seeds. **Why this change:** the label couples every vibration of a family
 with every other; one attention layer sees pairs, two layers see pairs of pairs. If the corrections are governed by longer chains of
-interaction (a substituent changing a ring mode changing a C–H bend), depth should help; if the tokens already carry what matters, the deeper
-model should only overfit on a corpus of this size. Either outcome is informative for the pipeline's design (recipe, controlled change).""")
-code("""cfg4 = DeltaHConfig(n_families=4, n_irreps=0, n_env=13, n_layers=4)
+interaction (a substituent changing a ring vibration changing a C–H bend), depth should help; if the tokens already carry what matters, the
+deeper model should only overfit (fit the training molecules more closely without a gain on unseen ones) on a corpus of this size. Either
+outcome is informative for the design of the larger system.""")
+code("""cfg4 = DeltaHConfig(n_layers=4)
 t0 = time.time(); runs["4 layers"] = [train(cfg4, s) for s in SEEDS]
-print(f"4 layers: parameters {DeltaHModel(cfg4).n_parameters():,} (baseline {model.n_parameters():,}); best epochs {[r[2] for r in runs['4 layers']]}, {time.time() - t0:.0f} s")
-plot_curves(runs["4 layers"], "4layers", "Figure 3")""")
+print(f"4 layers: parameters {DeltaHModel(cfg4).n_parameters():,} (baseline {model.n_parameters():,}); "
+      f"best epochs (counted from 1) {[r[2] + 1 for r in runs['4 layers']]}, {time.time() - t0:.0f} s")
+plot_curves(runs["4 layers"], "Four layers", "figure3_4layers.png")""")
 
 md("""## 5. Evaluation and comparison
 
 Metrics fit for the task, on the held-out test molecules. **Block head:** root-mean-square error of the predicted family-block elements in
 cm⁻¹, per family and separately for the diagonal (band shifts) and the couplings, against two rules that need no learning — the *zero rule*
 (no correction) and the *family-median rule* (each mode gets the training-set median shift of its family, couplings zero). **Pair head:**
-average precision of the support prediction against the *resonance-denominator rule* of the recipe (score 1/|ω_i² − ω_j²| within a family),
-so the learned head has to beat a free physical rule, not chance.""")
+average precision of its ranking of the pairs, against the *resonance rule*, which also needs no learning: two vibrations
+of nearly equal frequency mix most easily, so the rule ranks the pairs of one family by how close their frequencies lie (score
+1/|ω_i² − ω_j²|) and gives a pair of two different families the score zero. The learned head has to beat a free physical rule, not
+chance.""")
 code("""def average_precision(score, label):
     o = np.argsort(-score); l = label[o];
     if l.sum() == 0: return float("nan")
     prec = np.cumsum(l) / (np.arange(len(l)) + 1); return float((prec * l).sum() / l.sum())
 
+def rms(x):
+    return float(x.pow(2).mean().sqrt()) if x.numel() else float("nan")
+
 def evaluate(models, ix):
-    b = torch.tensor(ix); res = {F: {"diag": [], "coup": []} for F in FAMILIES}; ap_model = []
+    b = torch.tensor(ix); res = {}
     fam = T["family"][b]; mk = T["mask"][b]; Kt = T["K"][b]
     same = (fam[:, :, None] == fam[:, None, :]) & mk[:, :, None] & mk[:, None, :]
     eye = torch.eye(Kt.shape[1], dtype=torch.bool)[None]
@@ -242,8 +496,7 @@ def evaluate(models, ix):
     err = (preds - Kt)
     for k, F in enumerate(FAMILIES):
         inF = same & (fam[:, :, None] == k)
-        d = err[inF & eye]; c = err[inF & ~eye]
-        res[F]["diag"] = float(d.pow(2).mean().sqrt()) if d.numel() else float("nan"); res[F]["coup"] = float(c.pow(2).mean().sqrt()) if c.numel() else float("nan")
+        res[F] = {"diag": rms(err[inF & eye]), "coup": rms(err[inF & ~eye])}
     lab, valid = pair_labels(Kt, mk)
     ap = average_precision(logits[valid].numpy(), lab[valid].numpy())
     return res, ap
@@ -258,10 +511,8 @@ def rules(ix):
     out = {"zero": {}, "family-median": {}}
     for k, F in enumerate(FAMILIES):
         inF = same & (fam[:, :, None] == k)
-        dz = Kt[inF & eye]; cz = Kt[inF & ~eye]
-        out["zero"][F] = {"diag": float(dz.pow(2).mean().sqrt()) if dz.numel() else float("nan"), "coup": float(cz.pow(2).mean().sqrt()) if cz.numel() else float("nan")}
-        dm = Kt[inF & eye] - med[k]
-        out["family-median"][F] = {"diag": float(dm.pow(2).mean().sqrt()) if dm.numel() else float("nan"), "coup": out["zero"][F]["coup"]}
+        out["zero"][F] = {"diag": rms(Kt[inF & eye]), "coup": rms(Kt[inF & ~eye])}
+        out["family-median"][F] = {"diag": rms(Kt[inF & eye] - med[k]), "coup": out["zero"][F]["coup"]}
     lab, valid = pair_labels(Kt, mk)
     w2 = om.pow(2); score = 1.0 / (w2[:, :, None] - w2[:, None, :]).abs().clamp_min(1.0); score = torch.where(same, score, torch.zeros_like(score))
     return out, average_precision(score[valid].numpy(), lab[valid].numpy())
@@ -271,923 +522,188 @@ table = []; aps = {}
 for name, ms in runs.items():
     r, ap = evaluate(ms, idx["test"])
     for F in FAMILIES: table.append(dict(model=name, family=F, rms_diag=r[F]["diag"], rms_coup=r[F]["coup"]))
-    print(f"{name}: pair-head average precision {ap:.3f} (resonance rule {ap_rule:.3f})"); aps[name] = ap
+    print(AP_LINE.format(name=name, ap=ap, rule=ap_rule)); aps[name] = ap
 for rule in ("zero", "family-median"):
     for F in FAMILIES: table.append(dict(model=rule, family=F, rms_diag=rule_rms[rule][F]["diag"], rms_coup=rule_rms[rule][F]["coup"]))
 tab = pd.DataFrame(table).pivot(index="family", columns="model", values=["rms_diag", "rms_coup"]).round(2)
 tab""")
-code("""fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
-for ax, what, title in ((axes[0], "rms_diag", "Figure 4a. Band shifts (diagonal): RMS error, cm$^{-1}$"), (axes[1], "rms_coup", "Figure 4b. Couplings: RMS error, cm$^{-1}$")):
-    sub = tab[what][["zero", "family-median", "baseline", "4 layers"]]; sub.plot.bar(ax=ax, width=0.8); ax.set_title(title); ax.set_ylabel("cm$^{-1}$"); ax.tick_params(axis="x", rotation=0)
-plt.tight_layout(); fig.savefig(FIG / "fig4_test_errors.png", dpi=140); plt.show()
-results = dict(release=RELEASE.name, n_molecules=int(N), n_modes_total=int(mask.sum()), splits={s: int(len(v)) for s, v in idx.items()}, quick=QUICK, epochs=EPOCHS, seeds=SEEDS,
-               parameters={"baseline": model.n_parameters(), "4 layers": DeltaHModel(cfg4).n_parameters()}, best_epochs={k: [r[2] for r in v] for k, v in runs.items()},
-               test_rms={F: {m_: {"diag": float(tab["rms_diag"].loc[F, m_]), "coup": float(tab["rms_coup"].loc[F, m_])} for m_ in ("zero", "family-median", "baseline", "4 layers")} for F in FAMILIES},
-               pair_ap={"baseline": aps["baseline"], "4 layers": aps["4 layers"], "resonance-rule": ap_rule}, final_val_loss={k: [r[1]["val"][r[2]] for r in v] for k, v in runs.items()})
-json.dump(results, open("results.json", "w"), indent=1); print("results.json written")""")
-
-# ---- summary: from results.json when it exists (a previous execution), else a placeholder that says so
-res_path = HERE / "results.json"
-if res_path.exists():
-    R = json.load(open(res_path, encoding="utf-8"))
-    rip = R["test_rms"]["ring-ip"]; oop = R["test_rms"]["CH-oop"]
-    better = "the deeper model" if np.nanmean([R["test_rms"][F]["4 layers"]["diag"] for F in R["test_rms"]]) < np.nanmean([R["test_rms"][F]["baseline"]["diag"] for F in R["test_rms"]]) else "the baseline"
-    summary = (f"""## 6. Summary
-
-The task was to predict, from cheap-level normal-mode tokens alone, the family blocks of the correction matrix between two levels of
-theory for {R['n_molecules']} molecules ({R['n_modes_total']:,} modes; release `{R['release']}`), split by molecule into
-{R['splits']['train']}/{R['splits']['val']}/{R['splits']['test']}. The baseline was the ΔH model with a two-layer encoder ({R['parameters']['baseline']:,}
-parameters); the one controlled change was depth, four layers ({R['parameters']['4 layers']:,} parameters), everything else fixed, {len(R['seeds'])} seed(s).
-On the test molecules the ring-in-plane band shifts came out at RMS {rip['baseline']['diag']:.1f} cm⁻¹ (baseline) and {rip['4 layers']['diag']:.1f} (four layers) against
-{rip['zero']['diag']:.1f} for the zero rule and {rip['family-median']['diag']:.1f} for the family-median rule; the C–H out-of-plane shifts {oop['baseline']['diag']:.1f} / {oop['4 layers']['diag']:.1f}
-against {oop['zero']['diag']:.1f} / {oop['family-median']['diag']:.1f}; the pair head reached average precision {R['pair_ap']['baseline']:.2f} / {R['pair_ap']['4 layers']:.2f} against
-{R['pair_ap']['resonance-rule']:.2f} for the resonance-denominator rule. The most important difference between the two configurations is therefore
-{('small' if abs(rip['baseline']['diag'] - rip['4 layers']['diag']) < 1.0 else 'in favour of ' + better)} on this corpus. The unexpected part is recorded with the numbers above; """
-               + ("this was a quick pipeline check (fewer epochs, one seed) and not a result." if R.get("quick") else "the comparison stands as pre-registered."))
-else:
-    summary = ("## 6. Summary\n\n*Written from `results.json` after the first full execution (the builder fills this section from the recorded numbers); "
-               "not yet executed.*")
-md(summary)
-
-# ---- 7. follow-up cells (23 September 2026): kept *after* the original run so that the change of understanding stays visible
-md("""## 7. Follow-up (23 September 2026): a corrupted target found by a second route, and what the couplings needed
-
-*Added after the first full run; sections 1–6 are unchanged, so a reader can see what was learned and from what. Everything below runs in the
-same environment and with the same split.*
-
-Two things happened after section 6, both outside this notebook and both recorded in the project's pre-registrations (E6 of 19 September, E7 of
-23 September). **First**, a learning curve on the same corpus showed that the couplings — the off-diagonal elements of the family block — were
-not learned by the model above at any data size (their error equals the zero rule to two decimals in Table 1 above), and the cause was traced to
-the target, not to the network: in the normal-mode basis K_ij changes sign when one mode vector is flipped, and every per-mode token is a square of
-that vector, so a least-squares model on these tokens has its optimum at exactly zero. In a local pairwise force-constant representation the same
-corpus does teach the couplings; the numbers are shown in 7.3 for comparison. **Second**, one molecule's target was simply wrong: benzene's ωB97X
-Hessian from finite differences disagreed with an analytic second calculation at the same geometry by up to 133 cm⁻¹. The corpus was screened,
-the one molecule was replaced by its second route, and the baseline is retrained below with nothing else changed.""")
-code("""import os
-SR = Path("..") / "data" / "second_route"
-chk = json.load(open(SR / "benzene_analytic_check.json", encoding="utf-8"))
-screen = json.load(open(SR / "corpus_screen_2026-09-23.json", encoding="utf-8"))
-fa = np.array(chk["wb97x"]["freq_analytic"]); fc = np.array(chk["wb97x"]["freq_corpus"])
-print("benzene, ωB97X at the B3LYP geometry — analytic (pyscf) vs corpus finite differences (psi4), the ten largest disagreements (cm⁻¹):")
-order = np.argsort(-np.abs(fa - fc))[:10]
-display(pd.DataFrame({"analytic": fa[order].round(0), "corpus FD": fc[order].round(0), "difference": (fa - fc)[order].round(0)}).sort_values("analytic").reset_index(drop=True))
-print(f"|H_analytic − H_corpus|: ωB97X max {chk['wb97x']['dH_max']:.1e} a.u., B3LYP max {chk['b3lyp']['dH_max']:.1e} a.u.")
-sc = pd.DataFrame(screen["rows"]).sort_values("max_abs_shift", ascending=False)
-print(f"\\ncorpus screen: max |ω(ωB97X) − ω(B3LYP)| over sorted frequency lists, {len(sc)} molecules — median {sc['max_abs_shift'].median():.0f} cm⁻¹; "
-      f"molecules above 100: {(sc['max_abs_shift'] > 100).sum()}")
-display(sc.head(6).reset_index(drop=True))""")
-md("""*Reading.* At a geometry that is D6h to 10⁻⁴ Å, degenerate pairs must be degenerate; the corpus Hessian splits them (563/605, 1223/1343) and the
-analytic one does not (625/625, 1210/1210). The "+151 cm⁻¹ ring shift" in benzene's target was an artefact of the finite-difference Hessian. The
-screen shows benzene as the only molecule above 100 cm⁻¹; the corpus is sound apart from it. The lesson is the project's noise principle: every
-derived quantity gets a second route before it is trusted.""")
-code("""RELEASE_B = Path("..") / "data" / "corpus_release" / (os.environ.get("M05_RELEASE_FOLLOWUP", "layerA2_2026-09-23b") + ".npz")
-zb = np.load(RELEASE_B); man_b = json.load(open(str(RELEASE_B).replace(".npz", "_manifest.json")))
-print("follow-up release:", RELEASE_B.name, "| molecules:", len(zb["ids"]), "| second-route Hessians for:", man_b.get("analytic_second_route"))
-assert list(zb["ids"]) == list(ids), "the follow-up release must contain the same molecules in the same order"
-split_b = np.array([split_of(s) for s in zb["ids"]]); idx_b = {s: np.where(split_b == s)[0] for s in ("train", "val", "test")}
-bz = [k for k, s in enumerate(ids) if s == "A_8448043181"]
-print("benzene is in the", split_b[bz[0]] if bz else "—", "split")
-T_b = dict(tokens=torch.tensor(zb["tokens"]), family=torch.tensor(zb["family"]).clamp_min(0), mask=torch.tensor(zb["mask"]), K=torch.tensor(zb["K"]),
-           charge=torch.tensor(zb["charge"]).long(), mult=torch.tensor(zb["mult"]).long(), omega=torch.tensor(zb["omega_cm"]))
-# retrain the baseline on the corrected release with the identical protocol; the functions above read the globals T and idx, so swap them for the duration
-T_v1, idx_v1 = T, idx
-T, idx = T_b, idx_b
-t0 = time.time(); runs_b = {"baseline (corrected release)": [train(cfg, s) for s in SEEDS]}
-print(f"retrained: best epochs {[r[2] for r in runs_b['baseline (corrected release)']]}, {time.time() - t0:.0f} s")
-rule_b, ap_rule_b = rules(idx["test"]); r_b, ap_b = evaluate(runs_b["baseline (corrected release)"], idx["test"])
-T, idx = T_v1, idx_v1
-rows = []
-for F in FAMILIES:
-    rows.append(dict(family=F, **{"zero (v1)": tab["rms_diag"].loc[F, "zero"], "baseline v1 (section 3)": tab["rms_diag"].loc[F, "baseline"],
-                                  "zero (corrected)": rule_b["zero"][F]["diag"], "baseline retrained (corrected)": r_b[F]["diag"]}))
-tab_b = pd.DataFrame(rows).set_index("family").round(2)
-print("band shifts (diagonal), test RMS in cm⁻¹ — the original run beside the retrained baseline on the corrected release:"); display(tab_b)
-print(f"pair-head average precision: v1 {aps['baseline']:.3f} → corrected {ap_b:.3f} (resonance rule {ap_rule_b:.3f})")""")
-md("""*Reading.* The retrained numbers move little: benzene is one molecule, and the diagonal was never the problem. The table is here because a reader
-must be able to see that correcting one target did not rewrite the result — and because the same second route would have caught the artefact
-before the first run, had it been in place.""")
-code("""E7 = Path("..") / "out" / "E7_rungB_2026-09-23_analytic.json"
-E6 = Path("..") / "out" / "E6_learning_curve_in_data_2026-09-23_excl_imaginary.json"
-followup = dict(release_followup=RELEASE_B.name, analytic_second_route=man_b.get("analytic_second_route"), benzene_split=(split_b[bz[0]] if bz else None),
-                test_rms_diag_corrected={F: {"zero": float(rule_b["zero"][F]["diag"]), "baseline_retrained": float(r_b[F]["diag"])} for F in FAMILIES},
-                test_rms_coup_corrected={F: {"zero": float(rule_b["zero"][F]["coup"]), "baseline_retrained": float(r_b[F]["coup"])} for F in FAMILIES},
-                pair_ap_corrected=float(ap_b), benzene_check=dict(wb97x_dH_max=chk["wb97x"]["dH_max"], max_freq_disagreement_cm=float(np.abs(fa - fc).max())),
-                screen=dict(n=int(len(sc)), median_max_shift=float(sc["max_abs_shift"].median()), above_100=int((sc["max_abs_shift"] > 100).sum())))
-if E7.exists() and E6.exists():
-    e7 = json.load(open(E7, encoding="utf-8")); e6 = json.load(open(E6, encoding="utf-8")); nf = str(e7["sizes"][-1])
-    cmp = pd.DataFrame({"training molecules": e7["sizes"],
-                        "mode basis, block model (E6, hold-out a)": [e6["curve"][str(n)]["M2"]["mean"]["a"]["coupling_ratio"] for n in e6["sizes"]],
-                        "local pairs, MLP (E7, hold-out a)": e7["readings"]["coupling_ratio_curve_mlp"]["a"],
-                        "local pairs, MLP (E7, hold-out b: unseen cores)": e7["readings"]["coupling_ratio_curve_mlp"]["b"]}).round(2)
-    print("ring coupling RMS / zero-rule RMS (1.00 = predicting no coupling), from the pre-registered curves E6 and E7:"); display(cmp)
-    ma, mb = e7["curve"][nf]["B1_mlp"]["mean"]["a"], e7["curve"][nf]["B1_mlp"]["mean"]["b"]
-    print(f"corrected-frequency RMS with the local pairwise model at {nf} molecules: hold-out (a) {ma['corrected_freq_rms']:.1f} cm⁻¹ (zero rule {ma['corrected_freq_rms_zero_rule']:.1f}), "
-          f"hold-out (b) {mb['corrected_freq_rms']:.1f} ({mb['corrected_freq_rms_zero_rule']:.1f})")
-    followup["e7"] = dict(sizes=e7["sizes"], ratio_a=e7["readings"]["coupling_ratio_curve_mlp"]["a"], ratio_b=e7["readings"]["coupling_ratio_curve_mlp"]["b"],
-                          corrected_freq_rms_a=ma["corrected_freq_rms"], corrected_freq_rms_b=mb["corrected_freq_rms"], zero_rule_a=ma["corrected_freq_rms_zero_rule"], zero_rule_b=mb["corrected_freq_rms_zero_rule"])
-else:
-    print("E6/E7 result files not present in this checkout; the comparison is in the project notes.")
-json.dump(followup, open("results_followup.json", "w"), indent=1); print("results_followup.json written")""")
-md("""### 7.4 What we learned
-
-- **A target can be wrong, and a model will faithfully fail on it.** One finite-difference Hessian out of 244 carried a 133 cm⁻¹ artefact; it sat in
-  a held-out set and looked like a learning failure for a day. A second, independent route for every derived quantity is now part of the corpus
-  check, not a thing done afterwards.
-- **The network was never the limit; the representation was.** Asked for a sign-ambiguous, basis-dependent object, the model above learned the only
-  thing consistent with its inputs — zero couplings — and no amount of data changed that (flat curve, E6). Asked for the local, chemically named object
-  the correction actually is (bond–bond interaction constants inside rings, pairs of internals sharing an atom), the same 175 molecules taught the
-  couplings on molecules of cores never seen in training (E7). The model of sections 2–5 is kept as the pre-registered baseline of this module; the
-  next version of the module would put the pairwise local target in its place.
-- **Pre-registration made both findings legible.** The predictions, the win/lose rules and the outcomes — including the ones that lost — are in the
-  project's notes with dates, so the reader can tell what was expected from what was found.""")
-
-md("""## 8. Follow-up (24 September 2026): the imaginary-mode molecules read along the second route, and what the coupled-cluster correction needs
-
-Section 7 replaced one corrupted target and retrained. The day after, the same second route (analytic pyscf Hessians at the corpus geometry,
-grid 99/590) was run for **every** molecule the release rule had dropped for an imaginary mode — twenty — and a coupled-cluster Hessian of benzene
-(CCSD(T)/cc-pVDZ, 72 gradients) was read with the projections of E7 to see whether the *real* correction lives where the DFT proxy's does. Both
-change what this module should say about its data and its target, so both are added here as follow-up cells; sections 1–7 stand as run.""")
-md("""### 8.1 Twenty imaginary modes: five were the deck's noise, fifteen are real""")
-code("""SR2 = Path("..") / "data" / "second_route" / "imaginary_second_route_2026-09-24.json"
-imag = json.load(open(SR2, encoding="utf-8"))
-rows = []
-for r in imag["rows"]:
-    if r.get("status") != "ok":
-        continue
-    f = r["functionals"]
-    rows.append(dict(molecule=r["name"], **{"B3LYP corpus → analytic": f"{f['b3lyp']['corpus_lowest']} → {f['b3lyp']['analytic_lowest']}",
-                                          "ωB97X corpus → analytic": f"{f['wb97x']['corpus_lowest']} → {f['wb97x']['analytic_lowest']}",
-                                          "verdict": r["molecule_verdict"].split(" — ")[0]}))
-imag_tab = pd.DataFrame(rows)
-n_heal = sum(r["verdict"].startswith("healed") for r in rows); n_gen = sum(r["verdict"].startswith("genuine") for r in rows)
-print(f"{len(rows)} molecules read along the second route: {n_heal} healed (the finite-difference deck flipped a soft torsion), {n_gen} genuine imaginary modes")
-display(imag_tab[imag_tab["verdict"] != "no imaginary mode in the corpus"].reset_index(drop=True))""")
-md("""*Reading.* The four ωB97X-only flips all heal — the range-separated functional on psi4's default grid, the same mechanism as benzene's 133 cm⁻¹
-artefact — and one B3LYP case heals too. The twelve B3LYP-only cases do not: the analytic Hessian agrees, to a few cm⁻¹, that the substituent
-torsion (NO2, CF3, vinyl, Cl) is imaginary, so those geometries are saddle points of the optimiser, a *geometry* fault rather than a Hessian
-one, to be fixed by re-optimising from a twisted start. The release rule of section 1 ("drop imaginary-mode molecules") was therefore right for
-fifteen and wrong for five; the release builder now reads the rule from the analytic frequencies when a second route exists.""")
-md("""### 8.2 The baseline retrained on the 229-molecule release""")
-code("""# the v1 numbers come from results.json and results_followup.json (written by sections 5 and 7), so this section can also run append-only
-# in a kernel that did not retrain sections 3–5 (execute_section8.py; the trained models of those sections are not needed here)
-r_v1 = json.load(open("results.json", encoding="utf-8")); followup = json.load(open("results_followup.json", encoding="utf-8"))
-RELEASE_C = Path("..") / "data" / "corpus_release" / (os.environ.get("M05_RELEASE_FOLLOWUP2", "layerA2_2026-09-24") + ".npz")
-zc = np.load(RELEASE_C); man_c = json.load(open(str(RELEASE_C).replace(".npz", "_manifest.json")))
-new_ids = [s for s in zc["ids"] if s not in set(ids)]
-print("release:", RELEASE_C.name, "| molecules:", len(zc["ids"]), "| new since section 7:", len(new_ids), "| analytic second route for:", len(man_c.get("analytic_second_route", [])), "molecules")
-split_c = np.array([split_of(s) for s in zc["ids"]]); idx_c = {s: np.where(split_c == s)[0] for s in ("train", "val", "test")}
-print("splits by the same sha rule:", {s: int(len(v)) for s, v in idx_c.items()}, "| the five new molecules fall into:", [split_of(s) for s in new_ids])
-T_c = dict(tokens=torch.tensor(zc["tokens"]), family=torch.tensor(zc["family"]).clamp_min(0), mask=torch.tensor(zc["mask"]), K=torch.tensor(zc["K"]),
-           charge=torch.tensor(zc["charge"]).long(), mult=torch.tensor(zc["mult"]).long(), omega=torch.tensor(zc["omega_cm"]))
-T_v1, idx_v1 = T, idx
-T, idx = T_c, idx_c
-t0 = time.time(); runs_c = {"baseline (229-molecule release)": [train(cfg, s) for s in SEEDS]}
-print(f"retrained: best epochs {[r[2] for r in runs_c['baseline (229-molecule release)']]}, {time.time() - t0:.0f} s")
-rule_c, ap_rule_c = rules(idx["test"]); r_c, ap_c = evaluate(runs_c["baseline (229-molecule release)"], idx["test"])
-T, idx = T_v1, idx_v1
-rows = []
-for F in FAMILIES:
-    rows.append(dict(family=F, **{"zero (v1)": r_v1["test_rms"][F]["zero"]["diag"], "baseline v1 (section 3)": r_v1["test_rms"][F]["baseline"]["diag"],
-                                  "baseline retrained (7.2, 224)": followup["test_rms_diag_corrected"][F]["baseline_retrained"],
-                                  "zero (229)": rule_c["zero"][F]["diag"], "baseline retrained (229)": r_c[F]["diag"]}))
-tab_c = pd.DataFrame(rows).set_index("family").round(2)
-print("band shifts (diagonal), test RMS in cm⁻¹ — v1, the 224-molecule retrain of 7.2, and the 229-molecule retrain:"); display(tab_c)
-print(f"pair-head average precision: v1 {r_v1['pair_ap']['baseline']:.3f} → 224 {followup['pair_ap_corrected']:.3f} → 229 {ap_c:.3f} (resonance rule {ap_rule_c:.3f})")""")
-md("""*Reading.* Five molecules more, all of them with a soft torsion that is now real; the test set changes only by whichever of them the sha rule
-sends there, so the numbers are comparable within the seed scatter of section 3. The point of the cell is the same as 7.2's: the reader sees
-that a data correction did not rewrite the result, and that the rule which drops molecules is now evidence-based per molecule.""")
-md("""### 8.3 E8: does the coupled-cluster correction live where the proxy's does?""")
-code("""E8D = Path("..") / "data" / "e8"
-e8 = json.load(open(E8D / "E8_locality_benzene.json", encoding="utf-8")); e8b = json.load(open(E8D / "E8_between_benzene.json", encoding="utf-8"))
-rows = []
-for pname, d in e8["patterns"].items():
-    for corr, r in d.items():
-        rows.append(dict(pattern=pname, correction=corr, **{"ΔH residual ratio": round(r["dH_residual_ratio"], 2), "ring coupling ratio": round(r["ring_coupling_ratio"], 2),
-                                                          "corrected ω RMS (cm⁻¹)": round(r["corrected_freq_rms"], 1), "zero rule (cm⁻¹)": round(r["corrected_freq_rms_zero_rule"], 1)}))
-for pname in ("(d) (c) + pairs two bonds apart",):
-    for corr in ("CC − B3LYP", "proxy ωB97X − B3LYP"):
-        r = e8b["patterns"][pname][f"{corr} | mask"]
-        rows.append(dict(pattern=pname, correction=corr, **{"ΔH residual ratio": round(r["dH_residual_ratio"], 2), "ring coupling ratio": round(r["ring_coupling_ratio"], 2),
-                                                          "corrected ω RMS (cm⁻¹)": round(r["corrected_freq_rms"], 1), "zero rule (cm⁻¹)": round(r["corrected_freq_rms_zero_rule"], 1)}))
-e8_tab = pd.DataFrame(rows)
-print("benzene, CCSD(T)/cc-pVDZ − B3LYP (the real correction) beside the DFT proxy, read by the parameter-free projections of E7 (masked minimum-norm ΔF):")
-display(e8_tab)
-print(f"verdict by the pre-registered rule: {e8['verdict']}; exploratory correlation of the CC and proxy ΔF on pattern (c): {e8['exploratory']['corr_CC_vs_proxy_on_pattern_c']:.2f}")""")
-md("""*Reading.* The real correction is *more* local than the proxy in norm — 92 % of it sits in the pattern of section 7 (diagonal, pairs sharing an
-atom, bond–bond pairs in a ring) and 98 % once pairs two bonds apart are added — but its ring couplings need that extra class: 0.80 with the
-section-7 pattern, 0.34 with pairs two bonds apart, against 0.15 for the proxy already at the smaller pattern. In words: the DFT proxy's
-couplings are nearest-neighbour, the coupled-cluster correction reaches one bond further. For the pairwise local model this is one more pair class
-in the mask (the feature "ring-path distance 2" already exists); for this module's mode-basis baseline it changes nothing, which is itself the
-finding — the mode basis cannot express any of this. One molecule; naphthalene (two rings, D2h) is being computed to read transfer between cores.""")
-md("""### 8.4 What we learned (continued)
-
-- **A data-quality rule should be evidence per molecule, not a blanket.** "Drop imaginary modes" removed five good molecules with the fifteen bad
-  ones; a second route per flagged molecule tells them apart in minutes of compute.
-- **The noisier route is the range-separated functional.** Every ωB97X-only flip healed; on the real modes the deck's finite differences disagree with
-  the analytic Hessian by up to 32 cm⁻¹ for ωB97X and 6 for B3LYP. New corpus layers use analytic Hessians.
-- **The real target is local like the proxy, one bond further.** E8 is the first measurement of the coupled-cluster correction itself; it confirms the
-  representation of section 7 and sharpens it by one pair class. The module's next version predicts that object; this version's baseline stays as the
-  pre-registered comparison point.""")
-code("""followup2 = dict(release_followup2=RELEASE_C.name, n_molecules=int(len(zc["ids"])), new_ids=new_ids,
-                 imaginary_second_route=dict(n_read=len(imag_tab), healed=int(n_heal), genuine=int(n_gen)),
-                 test_rms_diag_229={F: {"zero": float(rule_c["zero"][F]["diag"]), "baseline_retrained": float(r_c[F]["diag"])} for F in FAMILIES},
-                 pair_ap_229=float(ap_c), splits_229={s: int(len(v)) for s, v in idx_c.items()},
-                 e8=dict(verdict=e8["verdict"], pattern_c_cc=e8["patterns"]["(c) + ring bond-bond pairs"]["CC − B3LYP"],
-                         pattern_d_cc_mask=e8b["patterns"]["(d) (c) + pairs two bonds apart"]["CC − B3LYP | mask"],
-                         pattern_c_proxy=e8["patterns"]["(c) + ring bond-bond pairs"]["proxy ωB97X − B3LYP"]))
-json.dump(followup2, open("results_followup2.json", "w"), indent=1); print("results_followup2.json written")""")
-
-md("""## 9. Follow-up (25 September 2026): how far the correction carries — across a molecule, across molecules, across size
-
-Section 8 read the coupled-cluster correction as local, one bond further than the proxy. The next day three pre-registered tests asked what that
-locality buys: whether a substituted molecule's correction can be built from its parent core plus a probed neighbourhood (E9), whether that
-neighbourhood block can be measured once, on the smallest host, and transplanted (E10), and whether a model trained on small molecules predicts
-larger ones (a size-extrapolation split of section 7's pair model). None of them retrains this module's baseline; all read files already on disk,
-so they run append-only here. The reading rules were written before the numbers (`GoalGathering/notes/PreRegistration_2026-09-24_E9_*`,
-`..._E10_*`, `..._2026-09-25_Size_Extrapolation_*`).""")
-md("""### 9.1 E9 — transfer the core, probe the substituent""")
-code("""E9D = Path("..") / "data" / "e9"
-e9 = json.load(open(E9D / "e9_core_transfer_2026-09-24.json", encoding="utf-8")); e9p = json.load(open(E9D / "e9_posthoc_block_2026-09-24.json", encoding="utf-8"))
-rows = []
-for r in e9["radii"]:
-    for k, label in (("transfer_probe", "core block + probed columns (the claim)"), ("probe_only", "probed columns only"), ("transfer_only", "core block only")):
-        v = e9["variants"][f"{k}_r{r}"]
-        rows.append(dict(r=r, variant=label, **{"columns probed": round(v["column_fraction_mean"], 2), "ΔH residual ratio": round(v["dH_residual_ratio"], 3),
-                                                 "ring coupling ratio": round(v["coupling_ratio"], 2), "corrected ω RMS (cm⁻¹)": round(v["corrected_freq_rms"], 2)}))
-e9_tab = pd.DataFrame(rows)
-print(f"{e9['n_admitted']} substituted molecules, {len(e9['skipped'])} skipped; zero rule {e9['variants']['zero']['corrected_freq_rms']:.1f} cm⁻¹; registered verdict at r = 2: {e9['verdict_r2']}")
-display(e9_tab[e9_tab.r.isin([0, 2, 4])].reset_index(drop=True))
-d2 = e9p["variants"]["d_block_plus_core_couplings_r2"]; e2 = e9p["variants"]["e_block_only_far_core_r2"]
-print(f"energy-only variant (post-hoc): near×near block probed + the core's couplings → {d2['corrected_freq_rms']:.2f} cm⁻¹ (ratio {d2['coupling_ratio']:.2f}); without the core's near×far couplings {e2['corrected_freq_rms']:.2f}")
-fig, ax = plt.subplots(figsize=(5.5, 3.4))
-for k, label, mk in (("transfer_probe", "core block + probed columns", "o"), ("probe_only", "probed columns only", "s"), ("transfer_only", "core block only", "^")):
-    xs = [e9["variants"][f"{k}_r{r}"]["column_fraction_mean"] for r in e9["radii"]]; ys = [e9["variants"][f"{k}_r{r}"]["corrected_freq_rms"] for r in e9["radii"]]
-    ax.plot(xs, ys, marker=mk, label=label)
-ax.axhline(e9["variants"]["zero"]["corrected_freq_rms"], color="grey", ls=":", label="no correction"); ax.set_xlabel("fraction of Hessian columns probed (r = 0…4 bonds)")
-ax.set_ylabel("corrected ω RMS (cm⁻¹)"); ax.set_yscale("log"); ax.legend(fontsize=8); ax.set_title("E9: a substituted molecule's correction from its core plus a neighbourhood", fontsize=9)
-fig.tight_layout(); fig.savefig("figures/e9_core_transfer.png", dpi=150); plt.show()""")
-md("""*Reading.* With the parent core's block carried over, probing the Hessian columns of the atoms within two bonds of the substituent — a quarter of
-the molecule — reproduces the corrected frequencies to 1.7 cm⁻¹ against 23 for no correction; the substituent's own atoms alone (an eighth) give 2.2.
-Either half alone fails (19 and 10 cm⁻¹). The energy-only variant, which is what a local coupled-cluster method can measure, keeps the saving when
-the near–far couplings come from the core. In the language of this module: the target is not only local in its pattern (section 7) but additive
-across the molecule, which is what makes a label cheap.""")
-md("""### 9.2 E10 — measure each environment once, assemble the correction""")
-code("""e10 = json.load(open(E9D / "e10_environment_once_2026-09-24.json", encoding="utf-8")); e10t = json.load(open(E9D / "e10_environment_once_2026-09-24_nearest-torsion.json", encoding="utf-8"))
-rows = []
-for X, v in e10t["by_substituent"].items():
-    rows.append(dict(substituent=X, receivers=v["a_assembled"]["n"], **{"assembled: corrected ω RMS": round(v["a_assembled"]["corrected_freq_rms"], 2), "assembled: ring coupling ratio": round(v["a_assembled"]["coupling_ratio"], 2),
-                                                                      "own block (ceiling): corrected ω RMS": round(v["b_own_block"]["corrected_freq_rms"], 2)}))
-e10_tab = pd.DataFrame(rows).sort_values("assembled: corrected ω RMS").reset_index(drop=True)
-a_reg = e10["variants"]["a_assembled"]; a_tor = e10t["variants"]["a_assembled"]; ceil = e10t["variants"]["b_own_block"]
-print(f"registered rule (smallest host as donor): {a_reg['corrected_freq_rms']:.2f} cm⁻¹, ratio {a_reg['coupling_ratio']:.2f} on {e10['n_receivers']} receivers → {e10['verdict']}")
-print(f"post-hoc, torsion-matched donor within the environment class: {a_tor['corrected_freq_rms']:.2f} cm⁻¹, ratio {a_tor['coupling_ratio']:.2f} on {e10t['n_receivers']} receivers; ceiling with the receiver's own block {ceil['corrected_freq_rms']:.2f}")
-display(e10_tab)""")
-md("""*Reading.* Between, as registered (3.75 cm⁻¹ against a bar of 3.3), and the per-substituent table says why: the planar and rigid substituents
-transplant to 1.8–3.1 cm⁻¹, within a cm⁻¹ of the ceiling, while the rotors (CH₃, OCH₃, SH, CONH₂) do not — their block depends on the conformation
-more finely than a rotated donor block captures. For eleven of fifteen environment types the label price becomes a property of the environment, not
-of the molecule; for the rotors it stays per molecule or per conformer. This is the data argument for the "environment once" strategy of the
-project's long-term note, and its limit.""")
-md("""### 9.3 Size extrapolation — a pair model trained on ≤ 26 atoms, read on 27–34""")
-code("""SZ = json.load(open(Path("..") / "out" / "E7_rungB_size26_2026-09-25.json", encoding="utf-8"))
-rows = []
-for n in SZ["sizes"]:
-    ma = SZ["curve"][str(n)]["B1_mlp"]["mean"]["a"]; mb = SZ["curve"][str(n)]["B1_mlp"]["mean"]["b"]
-    rows.append({"training molecules (≤ 26 atoms)": n, "> 26 atoms: ring coupling ratio": round(ma["coupling_ratio"], 2), "> 26 atoms: corrected ω RMS": round(ma["corrected_freq_rms"], 2),
-                 "≤ 26 scaffolds (control): ratio": round(mb["coupling_ratio"], 2), "≤ 26 scaffolds: corrected ω RMS": round(mb["corrected_freq_rms"], 2)})
-sz_tab = pd.DataFrame(rows)
-print(f"hold-out: {len(SZ['holdout_a'])} molecules of 27–34 atoms; control: {len(SZ['holdout_b'])} scaffold molecules ≤ 26; pool {SZ['pool']}; zero rule {SZ['zero_rule']['a']['corrected_freq_rms']:.1f} / {SZ['zero_rule']['b']['corrected_freq_rms']:.1f} cm⁻¹")
-display(sz_tab)
-fig, ax = plt.subplots(figsize=(5.0, 3.2))
-ax.plot(SZ["sizes"], [SZ["curve"][str(n)]["B1_mlp"]["mean"]["a"]["coupling_ratio"] for n in SZ["sizes"]], marker="o", label="27–34 atoms (extrapolation)")
-ax.plot(SZ["sizes"], [SZ["curve"][str(n)]["B1_mlp"]["mean"]["b"]["coupling_ratio"] for n in SZ["sizes"]], marker="s", label="≤ 26 atoms, unseen scaffolds (control)")
-ax.set_xscale("log"); ax.set_xlabel("training molecules (≤ 26 atoms)"); ax.set_ylabel("ring coupling ratio to the zero rule"); ax.set_ylim(0, 1.05); ax.legend(fontsize=8)
-ax.set_title("Size extrapolation of the pair model", fontsize=9); fig.tight_layout(); fig.savefig("figures/size_extrapolation.png", dpi=150); plt.show()""")
-md("""*Reading.* Encouraging on the registered bars, at the edge: ratio 0.66 → 0.62 → 0.59 and corrected RMS 6.6 → 6.0 → 5.8 cm⁻¹ on the larger
-molecules for 45 → 100 → 161 small training molecules, against 0.40 → 0.36 and 5.7 → 4.5 within size. Size costs about 0.2 in ratio and a cm⁻¹ at
-this range, and the curve is shallow. This is the first cut of the size hold-out of the proof-of-learning pre-registration; the decisive curve — layer
-B of the corpus, 100 to 1,200 small molecules, three hold-outs, reading rule on record — started the same morning on two rented machines.""")
-md("""### 9.4 What we learned (continued)
-
-- **Locality makes labels additive.** A substituted molecule's correction is its core's block plus a neighbourhood (E9), and for rigid substituents
-  that neighbourhood is a property of the environment, measurable once (E10). The cost of a coupled-cluster label then scales with the
-  environment, not the molecule — the argument that turns the expensive labels into a growing asset rather than a per-molecule price.
-- **Small teaches large, slowly.** Trained on ≤ 26 atoms the pair model carries to 27–34 atoms at 0.59 ratio; within size it reaches 0.36. The gap is
-  the size axis of the mandate, and it is now a number that a longer learning curve can move.
-- **A proof of learning is a pre-registered curve, not a table.** Three follow-up days each moved a number; none of them is the proof. The
-  layer-B run and its reading rule are.""")
-code("""followup3 = dict(e9=dict(verdict_r2=e9["verdict_r2"], n=e9["n_admitted"], r2=e9["variants"]["transfer_probe_r2"], r0=e9["variants"]["transfer_probe_r0"], energy_only_r2=d2),
-                 e10=dict(verdict=e10["verdict"], registered=a_reg, nearest_torsion=a_tor, ceiling=ceil, n_receivers=e10t["n_receivers"],
-                          within_bars=[X for X, v in e10t["by_substituent"].items() if v["a_assembled"]["corrected_freq_rms"] <= 3.3 and v["a_assembled"]["coupling_ratio"] <= 0.5]),
-                 size_extrapolation=dict(sizes=SZ["sizes"], holdout_a=len(SZ["holdout_a"]), holdout_b=len(SZ["holdout_b"]), pool=SZ["pool"],
-                                         a={str(n): SZ["curve"][str(n)]["B1_mlp"]["mean"]["a"] for n in SZ["sizes"]}, b={str(n): SZ["curve"][str(n)]["B1_mlp"]["mean"]["b"] for n in SZ["sizes"]}))
-json.dump(followup3, open("results_followup3.json", "w"), indent=1); print("results_followup3.json written")""")
-
-md("""## 10. Follow-up (25 September 2026, later): controls — what the metrics measure, a noise floor, a test that measured nothing, and predictions on record
-
-A learning curve is only evidence if its metric measures learning, if its floor is known, and if its predictions are written down before the data
-arrive. This section adds the controls that were run for that purpose (pre-registered as E11, `GoalGathering/notes/PreRegistration_2026-09-25_E11_*`),
-including one test whose first reading was wrong and was withdrawn the same hour — kept here because the mistake is the more useful lesson. Nothing
-retrains the baseline; every cell reads result files already on disk.""")
-md("""### 10.1 A control that must not learn: shuffled labels""")
-code("""OUT = Path("..") / "out"
-SH = json.load(open(OUT / "E11_shuffled_2026-09-25.json", encoding="utf-8")); RB = json.load(open(OUT / "E7_rungB_2026-09-23_analytic.json", encoding="utf-8"))
-rows = []
-for h, name in (("a", "(a) bare parents"), ("b", "(b) unseen scaffolds")):
-    real = RB["curve"]["175"]["B1_mlp"]["mean"][h]; ctrl = SH["curve"]["175"]["B1_mlp"]["mean"][h]
-    rows.append({"hold-out": name, "real model: ring coupling ratio": round(real["coupling_ratio"], 2), "shuffled control: ratio": round(ctrl["coupling_ratio"], 2),
-                 "real model: corrected ω RMS": round(real["corrected_freq_rms"], 1), "shuffled control: corrected ω RMS": round(ctrl["corrected_freq_rms"], 1),
-                 "no correction: corrected ω RMS": round(ctrl["corrected_freq_rms_zero_rule"], 1)})
-sh_tab = pd.DataFrame(rows); display(sh_tab)
-print("targets permuted within pair class across the training pool (175 molecules, 3 seeds); the control keeps the class means and loses everything else")""")
-md("""*Reading.* The coupling ratio of the control stays above one (1.12 / 1.09): shuffling destroys it, so that metric measures learning. The
-corrected-frequency RMS does not behave that way — the control reaches 13.6 / 12.4 cm⁻¹ against 23 for no correction, from the class means alone.
-That number is the **floor you reach without chemistry**; the real model's 4.7 / 5.1 cm⁻¹ is therefore read against 13, not against 23. The
-registered condition for this test had been set against 23 and was recalibrated in the open (the pre-registration carries the dated line).""")
-md("""### 10.2 The noise floor, by two routes""")
-code("""NF = json.load(open(OUT / "E11_noise_floor_2026-09-25.json", encoding="utf-8")); TS = json.load(open(OUT / "E11_target_orbit_symmetry_2026-09-25.json", encoding="utf-8"))
-rig = {i: v for i, v in TS["per_molecule"].items() if v["spread_ratio"] is not None and v["spread_ratio"] < 0.15}
-W = sum(v["within_rms"] ** 2 * v["n_pairs_classed"] for v in rig.values()); TT = sum(v["total_rms"] ** 2 * v["n_pairs_classed"] for v in rig.values())   # TT, not T: T is the tensor dict section 11 reuses (2 Oct 2026)
-medK = NF["median_per_molecule"]["K_diag_rms"]; pooledK = NF["pooled_rms"]["K_diag_rms"]; plateau = 3 * medK   # the pre-registration's bound is 3 × the median (the pooled value is benzene's artefact)
-print(f"route 1 — repeat spread of the K diagonal on {NF['n_molecules']} molecules with two routes: median {medK:.2f} cm⁻¹ per molecule (pooled {pooledK:.2f}, dominated by benzene's artefact); plateau bound 3× median → {plateau:.1f} cm⁻¹")
-print(f"route 2 — within-orbit spread of the coupling target on the {len(rig)} rigid hold-out molecules (mirror-image pairs must be equal in the truth): {np.sqrt(W / TT):.3f} of the target's RMS")""")
-md("""*Reading.* Two independent routes to the same quantity: the labels carry a numerical noise of about 2 cm⁻¹ on the diagonal and about a tenth of
-the signal on the couplings. A curve that reaches that floor and stops is the best that can be had from these labels; a curve that stays far above
-it says the model, not the data, is the limit. The plateau bound written into the proof-of-learning pre-registration (6.3 cm⁻¹) is three times route 1.""")
-md("""### 10.3 A test that measured nothing: symmetry consistency, before and after its control""")
-code("""RD = json.load(open(OUT / "E11_rungB_dump_2026-09-25_dump.json", encoding="utf-8")); TC = json.load(open(OUT / "E11_target_symmetry_2026-09-25.json", encoding="utf-8"))
-OD = json.load(open(OUT / "E11_orbit_dump_2026-09-25_dump.json", encoding="utf-8")); op = OD["orbit_symmetry_pooled"]
-sym_tab = pd.DataFrame([{"statistic": "within-class spread / RMS, coarse key (atom types of the two members)", "model": round(RD["symmetry_pooled"]["pooled_ratio"], 3), "target": round(TC["pooled_ratio"], 3)},
-                        {"statistic": "within-orbit spread / RMS, true pair orbits (graph automorphisms), rigid molecules", "model": round(op["rigid"]["pred_ratio"], 3), "target": round(op["rigid"]["target_ratio"], 3)}])
-display(sym_tab)
-per = {v["name"]: v for v in OD["orbit_symmetry"].values()}
-display(pd.DataFrame([{"molecule": n, "orbits": per[n]["n_orbits"], "model": round(per[n]["pred"]["spread_ratio"], 3), "target": round(per[n]["target"]["spread_ratio"], 3)} for n in ("benzene", "biphenyl", "fluorene", "phenanthrene", "fluoranthene") if n in per]))""")
-md("""*What happened.* The first reading, in the morning, used the coarse key and found 0.52 — far above the registered line of 0.30 — and concluded that
-the pair model does not respect molecular symmetry and that an equivariant model was required. The control that should have come first, the same
-statistic on the *target*, gave 0.575: the coarse classes had lumped benzene's ortho, meta and para pairs together, so the spread was real physics,
-not asymmetry. With true pair orbits the target is symmetric where the geometry is (benzene 0.026), and the model is at least as symmetric as its
-target (0.066 against 0.103). The reason is structural: the pair features are invariant scalars, so mirror-image pairs present identical inputs.
-Symmetry is built into this model, not learned, and the test could never have told the two apart. The conclusion was withdrawn in every document
-within the hour, and the project adopted the rule that any "the model respects X" statistic is read only beside the same statistic on the target.""")
-md("""### 10.4 A lever that failed: training on orbit-averaged labels""")
-code("""OA = json.load(open(OUT / "E11_orbit_avg_2026-09-25.json", encoding="utf-8"))
-rows = []
-for h, name in (("a", "(a) bare parents"), ("b", "(b) unseen scaffolds")):
-    r0 = RB["curve"]["175"]["B1_mlp"]["mean"][h]; r1 = OA["curve"]["175"]["B1_mlp"]["mean"][h]
-    rows.append({"hold-out": name, "original labels: ratio": round(r0["coupling_ratio"], 3), "orbit-averaged labels: ratio": round(r1["coupling_ratio"], 3),
-                 "original: corrected ω RMS": round(r0["corrected_freq_rms"], 2), "orbit-averaged: corrected ω RMS": round(r1["corrected_freq_rms"], 2)})
-display(pd.DataFrame(rows))
-PA = np.load(OUT / "E11_orbit_avg_2026-09-25_pairs.npz"); PO = np.load(OUT / "E11_orbit_dump_2026-09-25_pairs.npz")
-rigid_ids = [i for i, v in OD["orbit_symmetry"].items() if v["target"]["spread_ratio"] is not None and v["target"]["spread_ratio"] < 0.15]
-e_old = np.concatenate([PO[f"{i}__pred"] - PA[f"{i}__true"] for i in rigid_ids]); e_new = np.concatenate([PA[f"{i}__pred"] - PA[f"{i}__true"] for i in rigid_ids])
-pair_gain = 100 * (np.sqrt(np.mean(e_new ** 2)) / np.sqrt(np.mean(e_old ** 2)) - 1)
-print(f"per-pair RMS error on the {len(rigid_ids)} rigid hold-out molecules, both models read against the orbit-averaged targets: {pair_gain:+.1f} % (registered pass: −8 % or better)")""")
-md("""*Reading.* Averaging each label over its symmetry orbit removes the label noise of §10.2 at no cost, so it was registered as a lever with a pass line
-of 8 % on the per-pair error. It failed: the ratios did not move and the per-pair error changed by about a percent. Label noise of a tenth of the signal
-adds in quadrature to a model error of a third, and a model trained on 175 molecules already averages that noise across examples. The orbit average
-stays useful as a *reference* on rigid molecules, not as training data. Recorded as a fail in the pre-registration; the layer-B run is unchanged.""")
-md("""### 10.5 Where the error sits: per pair class""")
-code("""rows = []
-for h, name in (("a", "(a) bare parents"), ("b", "(b) unseen scaffolds")):
-    for c, v in RD["pair_class_rms"][h].items():
-        rows.append({"hold-out": name, "pair class": c, "n": v["n"], "RMS error": round(v["rms_error"], 4), "RMS of the truth": round(v["rms_true"], 4), "error / truth": round(v["rms_error"] / v["rms_true"], 2)})
-pc_tab = pd.DataFrame(rows); display(pc_tab)""")
-md("""*Reading.* The weakest class is the same on both hold-outs: the off-diagonal pairs of two bond primitives (`off_bondbond`), the couplings proper. The
-bare parents — the molecules closest to the large PAHs of the mandate — are learned at least as well as the unseen scaffolds, class by class; the
-morning's reading that their curve was "flat" had come from a superseded result file with benzene's corrupted target and was corrected the same day.""")
-md("""### 10.6 Predictions on record for the layer-B curve""")
-code("""PL = json.load(open(OUT / "E11_power_law_2026-09-25b_analytic.json", encoding="utf-8"))
-rows = []
-for cname, cv in PL["curves"].items():
-    for metric, label in (("ring_coupling_ratio", "ring coupling ratio"), ("corrected_freq_rms", "corrected ω RMS (cm⁻¹)")):
-        f = cv[metric]; p = f["predictions"]
-        rows.append({"curve": cname, "metric": label, "factor per decade": round(f["factor_per_decade"], 2), "fitted on": ", ".join(f"{k}: {v:.2f}" for k, v in f["fitted_on"].items()),
-                     "predicted at 300": f"{p['300']['point']:.2f} [{p['300']['lo68']:.2f}, {p['300']['hi68']:.2f}]", "at 600": f"{p['600']['point']:.2f}", "at 1,200": f"{p['1200']['point']:.2f} [{p['1200']['lo68']:.2f}, {p['1200']['hi68']:.2f}]"})
-pl_tab = pd.DataFrame(rows); display(pl_tab)
-fig, ax = plt.subplots(figsize=(5.5, 3.4))
-for cname, cv in PL["curves"].items():
-    f = cv["ring_coupling_ratio"]; xs = [int(k) for k in f["fitted_on"]]; ys = list(f["fitted_on"].values()); ax.plot(xs, ys, marker="o", label=cname)
-    px = [int(k) for k in f["predictions"]]; py = [f["predictions"][k]["point"] for k in f["predictions"]]; ax.plot([xs[-1]] + px, [ys[-1]] + py, ls="--", color=ax.lines[-1].get_color())
-ax.set_xscale("log"); ax.set_xlabel("training molecules"); ax.set_ylabel("ring coupling ratio to the zero rule"); ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
-ax.set_title("Power-law fits (solid) and their predictions (dashed) — written before the layer-B data", fontsize=9); fig.tight_layout(); fig.savefig("figures/power_law_predictions.png", dpi=150); plt.show()""")
-md("""*Reading.* These are the numbers the layer-B learning curve (100 → 300 → 600 → 1,200 molecules, three hold-outs, started 25 September on rented
-machines) is read against, and they were written down before that data existed. The registered pass asks for a monotone decrease of at least 1.5× per
-decade on the bare parents and on the size hold-out with a plateau no higher than 6.3 cm⁻¹; the fits from the present 45–175 molecules predict 1.14×
-and 1.22× on the ratio — short of the bar. If the curve comes in steeper than these fits, the small-data regime was misleading; if it comes in on them,
-the pair model is the floor the equivariant model (rung C, pre-registered the same day) must beat.""")
-md("""### 10.7 What we learned (continued)
-
-- **Every metric needs a control that must fail.** The coupling ratio passed it; the frequency RMS revealed a floor of 13 cm⁻¹ reachable without
-  chemistry, and is now read against that floor.
-- **A consistency statistic without its target control is not a result.** The symmetry test looked decisive at 0.52 and meant nothing; the target
-  had the same spread. The rule is now part of the project's quality policy, and the withdrawal is part of this notebook.
-- **Predictions before data, or the curve proves nothing.** The power-law fits and the pass lines are on record; whatever layer B shows is read
-  against them, not the other way round.""")
-code("""followup4 = dict(shuffled={h: dict(real=RB["curve"]["175"]["B1_mlp"]["mean"][h]["coupling_ratio"], control=SH["curve"]["175"]["B1_mlp"]["mean"][h]["coupling_ratio"],
-                                  real_rms=RB["curve"]["175"]["B1_mlp"]["mean"][h]["corrected_freq_rms"], control_rms=SH["curve"]["175"]["B1_mlp"]["mean"][h]["corrected_freq_rms"],
-                                  zero_rms=SH["curve"]["175"]["B1_mlp"]["mean"][h]["corrected_freq_rms_zero_rule"]) for h in "ab"},
-                 noise=dict(median_K=medK, pooled_K=pooledK, plateau=plateau, target_orbit_spread_rigid=float(np.sqrt(W / TT)), n_rigid=len(rig)),
-                 symmetry=dict(coarse_model=RD["symmetry_pooled"]["pooled_ratio"], coarse_target=TC["pooled_ratio"], orbit_model=op["rigid"]["pred_ratio"], orbit_target=op["rigid"]["target_ratio"],
-                               benzene=dict(model=per["benzene"]["pred"]["spread_ratio"], target=per["benzene"]["target"]["spread_ratio"])),
-                 orbit_avg=dict(pair_gain_pct=float(pair_gain), ratio_a=OA["curve"]["175"]["B1_mlp"]["mean"]["a"]["coupling_ratio"], ratio_b=OA["curve"]["175"]["B1_mlp"]["mean"]["b"]["coupling_ratio"]),
-                 weakest_class={h: max(RD["pair_class_rms"][h].items(), key=lambda kv: kv[1]["rms_error"] / kv[1]["rms_true"])[0] for h in "ab"},
-                 power_law={c: {m: dict(factor=v[m]["factor_per_decade"], at1200=v[m]["predictions"]["1200"]) for m in v} for c, v in PL["curves"].items()})
-json.dump(followup4, open("results_followup4.json", "w"), indent=1); print("results_followup4.json written")""")
-
-# ---- 11. follow-up (28 September 2026): decision 51 — the epoch cap; appended after sections 1–10, which stay as run
-md("""## 11. Follow-up (28 September 2026): decision 51 — the epoch cap raised from 30 to 100
-
-On 27 September the project adopted early stopping as a rule for every trained model (decision 51: a validation split, a patience, the best
-epoch recorded — and a best epoch within 10 % of the cap means the cap was binding and the run is repeated). Sections 3 and 4 chose best epochs
-25–29 under a cap of 30 (`results.json`, `best_epochs`), so this notebook is the first audit case. Both configurations are trained again here
-with the cap at 100 and everything else identical (patience 6, the same release, splits, seeds, tokens and optimiser); the read-outs of
-section 5 are repeated beside the numbers of 23 September. Sections 1–10 stand as run; this section is appended, not substituted.""")
-code("""EPOCHS_AUDIT = 3 if QUICK else 100                   # decision 51 (27 Sep 2026): the cap of 30 was binding (best epochs 25–29); QUICK = pipeline check only
-cfg4 = DeltaHConfig(n_families=4, n_irreps=0, n_env=13, n_layers=4)   # as in section 4
-t0 = time.time()
-runs_audit = {"baseline": [train(cfg, s, epochs=EPOCHS_AUDIT) for s in SEEDS], "4 layers": [train(cfg4, s, epochs=EPOCHS_AUDIT) for s in SEEDS]}
-be_audit = {k: [r[2] for r in v] for k, v in runs_audit.items()}
-print(f"cap {EPOCHS_AUDIT}, patience 6: best epochs {be_audit}, {time.time() - t0:.0f} s")
-plot_curves(runs_audit["baseline"], "baseline_cap100", "Figure 11a"); plot_curves(runs_audit["4 layers"], "4layers_cap100", "Figure 11b")""")
-code("""R23 = json.load(open("results.json", encoding="utf-8"))            # the run of 23 September (cap 30)
-ev = {name: evaluate(ms, idx["test"]) for name, ms in runs_audit.items()}
-rows = []
-for name, (r, ap) in ev.items():
-    for F in FAMILIES:
-        rows.append({"model": name, "family": F, "diag, cap 30": R23["test_rms"][F][name]["diag"], "diag, cap 100": r[F]["diag"],
-                     "coup, cap 30": R23["test_rms"][F][name]["coup"], "coup, cap 100": r[F]["coup"]})
-    print(f"{name}: best epochs cap 30 {R23['best_epochs'][name]} → cap 100 {be_audit[name]}; pair-head average precision {R23['pair_ap'][name]:.3f} → {ap:.3f}")
-audit_tab = pd.DataFrame(rows).round(2); display(audit_tab)
-flag = {k: [int(e) >= int(0.9 * EPOCHS_AUDIT) for e in v] for k, v in be_audit.items()}
-print("best epoch within 10 % of the new cap (decision 51 would ask for another repeat):", flag)
-followup5 = dict(date="2026-09-28", rule="decision 51 (27 Sep 2026)", epochs_cap=EPOCHS_AUDIT, epochs_cap_before=R23["epochs"], patience=6, seeds=SEEDS,
-                 best_epochs=be_audit, best_epochs_cap30=R23["best_epochs"], within_10pct_of_new_cap=flag,
-                 test_rms={F: {name: {"diag": ev[name][0][F]["diag"], "coup": ev[name][0][F]["coup"]} for name in runs_audit} for F in FAMILIES},
-                 test_rms_cap30={F: {name: R23["test_rms"][F][name] for name in runs_audit} for F in FAMILIES},
-                 pair_ap={name: ev[name][1] for name in runs_audit}, pair_ap_cap30={name: R23["pair_ap"][name] for name in runs_audit},
-                 final_val_loss={k: [r[1]["val"][r[2]] for r in v] for k, v in runs_audit.items()}, final_val_loss_cap30=R23["final_val_loss"])
-json.dump(followup5, open("results_followup5.json", "w"), indent=1); print("results_followup5.json written")""")
-
-# reading: from results_followup5.json when the section has run (the builder pattern of section 6), else a placeholder that says so
-f5_path = HERE / "results_followup5.json"
-if f5_path.exists():
-    F5 = json.load(open(f5_path, encoding="utf-8"))
-    d_diag = max(abs(F5["test_rms"][F][m]["diag"] - F5["test_rms_cap30"][F][m]["diag"]) for F in F5["test_rms"] for m in F5["test_rms"][F]
-                 if F5["test_rms"][F][m]["diag"] == F5["test_rms"][F][m]["diag"])
-    d_ap = max(abs(F5["pair_ap"][m] - F5["pair_ap_cap30"][m]) for m in F5["pair_ap"])
-    rip = F5["test_rms"]["ring-ip"]; rip0 = F5["test_rms_cap30"]["ring-ip"]
-    any_flag = any(any(v) for v in F5["within_10pct_of_new_cap"].values())
-    small = d_diag < 1.0 and d_ap < 0.05
-    verdict = (f"The largest movement of a test error is {d_diag:.2f} cm⁻¹ and of the pair-head average precision {d_ap:.3f}; the comparison of "
-               "section 5 stands as read on 23 September — the cap was binding on the epoch count, not on the numbers." if small else
-               f"The test errors moved by up to {d_diag:.2f} cm⁻¹ and the pair-head average precision by up to {d_ap:.3f}: the cap of 30 was binding on the "
-               "numbers as well, and the read-out of section 5 is superseded by this table for any later use.")
-    flag_line = ("One or more best epochs sit within 10 % of the new cap as well; under decision 51 that run is repeated with a higher cap before its numbers are quoted."
-                 if any_flag else "No best epoch sits within 10 % of the new cap, so the rule of decision 51 is satisfied and these runs need no further repeat.")
-    reading = (f"""### 11.1 Reading
-
-With the cap at 100 the best epochs were {F5['best_epochs']['baseline']} (baseline) and {F5['best_epochs']['4 layers']} (four layers), against
-{F5['best_epochs_cap30']['baseline']} and {F5['best_epochs_cap30']['4 layers']} under the cap of 30. On the test molecules the ring-in-plane band shifts came out at
-RMS {rip['baseline']['diag']:.1f} / {rip['4 layers']['diag']:.1f} cm⁻¹ (baseline / four layers) against {rip0['baseline']['diag']:.1f} / {rip0['4 layers']['diag']:.1f} on 23 September; the pair head
-reached average precision {F5['pair_ap']['baseline']:.2f} / {F5['pair_ap']['4 layers']:.2f} against {F5['pair_ap_cap30']['baseline']:.2f} / {F5['pair_ap_cap30']['4 layers']:.2f}. {verdict}
-{flag_line}
-
-**What we learned.** A cap chosen before the first run is a guess; the rule that turns the guess into a measurement is cheap — record the best epoch,
-compare it with the cap, repeat when they touch. This section is that rule applied to the module's own first run, and it {'did not change' if small else 'changed'} the numbers;
-either way the earlier sections stay as they were run, because the change of practice is part of what the module shows.""")
-else:
-    reading = ("### 11.1 Reading\n\n*Written from `results_followup5.json` after this section has run (the builder fills it from the recorded numbers); "
-               "not yet executed.*")
-md(reading)
-
-# ---- 12. follow-up (1 October 2026): the floor was the target and the support — appended after sections 1–11, which stay as run
-def _f(x, d=2):
-    return "—" if x is None else f"{x:.{d}f}"
-
-
-_rows = [("pair model (rung B), pattern c, projected target — the 27 Sep baseline", _rb("E7_rungB_A2B_point0_2026-09-27", 175), _rb("E7_rungB_A2B_point0_2026-09-27", 175, "b"), _rb("E7_rungB_A2B_point0_2026-09-27", 175, "a", "corrected_freq_rms"), None),
-         ("equivariant network, hybrid head, pattern d, projected target (lever 1)", _rc("E7_rungC_lever1_d_175_2026-10-01", 175), _rc("E7_rungC_lever1_d_175_2026-10-01", 175, "b"), _rc("E7_rungC_lever1_d_175_2026-10-01", 175, "a", "corrected_freq_rms"), _rc("E7_rungC_lever1_d_750_2026-10-01", 750)),
-         ("network, pattern d, ridge target (lever 4)", _rc("E7_rungC_lever4_ls_175_2026-10-01", 175), _rc("E7_rungC_lever4_ls_175_2026-10-01", 175, "b"), _rc("E7_rungC_lever4_ls_175_2026-10-01", 175, "a", "corrected_freq_rms"), None),
-         ("network, pattern f, ridge target", _rc("E7_rungC_lever1b_f_ls_175_2026-10-01", 175), _rc("E7_rungC_lever1b_f_ls_175_2026-10-01", 175, "b"), _rc("E7_rungC_lever1b_f_ls_175_2026-10-01", 175, "a", "corrected_freq_rms"), _rc("E7_rungC_lever1b_f_ls_750_2026-10-01", 750)),
-         ("pair model (rung B), pattern f, projected target", _rb("E7_rungB_f_175_2026-10-01", 175), _rb("E7_rungB_f_175_2026-10-01", 175, "b"), _rb("E7_rungB_f_175_2026-10-01", 175, "a", "corrected_freq_rms"), _rb("E7_rungB_f_750_2026-10-01", 750)),
-         ("**network, pattern f, projected target — the carried recipe**", _rc("E7_rungC_lever1b_f_proj_175_2026-10-01", 175), _rc("E7_rungC_lever1b_f_proj_175_2026-10-01", 175, "b"), _rc("E7_rungC_lever1b_f_proj_175_2026-10-01", 175, "a", "corrected_freq_rms"), _rc("E7_rungC_lever1b_f_proj_750_2026-10-01", 750))]
-_table = "\n".join(f"| {n} | {_f(a)} | {_f(b)} | {_f(w, 1)} | {_f(a750) if a750 is not None else 'running' if 'carried' in n else '—'} |" for n, a, b, w, a750 in _rows)
-_kring = (_rc("E7_rungC_lever3_kring_175_2026-10-01", 175), _rc("E7_rungC_lever3_kring_175_2026-10-01", 175, "a", "corrected_freq_rms"))
-_both = (_rc("E7_rungC_lever3b_both_175_2026-10-01", 175), _rc("E7_rungC_lever3b_both_175_2026-10-01", 175, "a", "corrected_freq_rms"))
-_pre = (_rc("E7_rungC_lever2a_fresh_mean_175_2026-10-01", 175), _rc("E7_rungC_lever2a_pretrained_mean_175_2026-10-01", 175), _rc("E7_rungC_lever2b_pretrained_long_175_2026-10-01", 175))
-_bounds_p = HERE.parent / "out" / "rungC_target_bound_holdouts_2026-10-01.json"
-_bounds = json.load(open(_bounds_p, encoding="utf-8"))["bounds"] if _bounds_p.exists() else {}
-_bd = {k: v["a"]["coupling_ratio"] for k, v in _bounds.items()}
-
-md(f"""## 12. Follow-up (1 October 2026): the floor was the target and the support, not the model
-
-Sections 7–11 ended with every model at a ring-coupling ratio of about 0.42 on the hold-out of unseen scaffolds, and section 10 asked whether that was
-the data, the metric or the model. On 1 October the question was taken apart by elimination, one registered run per hypothesis (the investigation log
-`GoalGathering/notes/Investigation_2026-10-01_RungC_Sherlock_Day.md` holds the chain of reasoning; every number below is read from the record files in
-`out/` when this cell is built).
-
-**What the floor was.** Two things, neither of them the network. (i) The pattern term trained the head on the projected truth B⁺ᵀ ΔH B⁺ read on the
-pattern pairs; reconstructed with zeros off the pattern that target itself leaves {_f(_bd.get("d:projected"))} of the ring couplings on hold-out (a) — a
-single-molecule overfit landed exactly on that bound (naphthalene 0.41). (ii) The pattern's reach: pairs of internal coordinates further than one bond
-apart carry a share of the CCSD(T) correction that no model restricted to the old pattern could express. The least-squares ceiling per pattern made this
-measurable without training (`probes/rungC_pattern_ceiling.py`, `probes/rungC_target_bound_holdouts.py`): projected target bound on (a) {_f(_bd.get("d:projected"))}
-with pattern d and {_f(_bd.get("f:projected"))} with pattern f (pairs up to three bonds apart).
-
-**What moved.** The same hold-outs, three seeds, the registered read-outs (ring-coupling ratio against the zero rule on hold-outs (a) and (b); corrected
-ω rms in cm⁻¹ on (a)):
-
-| model, support, target (175 molecules) | (a) ratio | (b) ratio | (a) ω | (a) ratio at 750 |
-|---|---|---|---|---|
-{_table}
-
-The support is the lever and it is model-independent: the hand-feature pair model gains as much from pattern f as the network does. With the registered
-target on the wide support the network is the best model of the day ({_f(_rc("E7_rungC_lever1b_f_proj_175_2026-10-01", 175))} against the pair model's
-{_f(_rb("E7_rungB_f_175_2026-10-01", 175))}); the pair model is flat between 175 and 750 molecules, the network's 750 read (chain 16) is running as this
-section is written and gets its own subsection when it lands.
-
-**What did not move, with numbers.** A ridge-anchored least-squares target with a lower bound ({_f(_bd.get("d:ridge"))} on pattern d) was learned worse
-by both models (network 0.44 against 0.40, pair model 0.48 against 0.43): the extra content sits along near-null combinations of the redundant internals,
-determined by the B matrix and not by chemistry the features see. A loss on the read-out block of K alone reached {_f(_kring[0])} on the couplings
-but ω {_f(_kring[1], 1)}; combined with the pattern term {_f(_both[0])} / {_f(_both[1], 1)} — the two read-outs trade off under this head. Pretraining the
-encoder on Hessian QM9 (geometry → Hessian, 3 and 20 epochs) was flat ({_f(_pre[1])} and {_f(_pre[2])} against a fresh body's {_f(_pre[0])}).
-
-**What stays open.** ω: every model sits at 4–5 cm⁻¹ while the target bound allows 0.4 — the next question. And the proof that the encoder earns its
-place over hand-made features must come from data volume (750 and beyond) and from the transfer to coupled-cluster level on molecules the network never
-saw, which is the project's actual goal.
-
-**What we learned about method.** A floor shared by every model is a property of what they are trained *towards*, not of the models; the first thing
-to measure is the bound of the target itself. Two blow-ups on the way (a plain least-squares target with entries of 1e10; a pseudo-inverse cutoff that
-differed between two machines) were caught by guards before a number was read — the practice of sections 9–11 doing its job.
-""")
-
-# ---- 12.1 the 750 reads (23:0x the same day)
-_c16 = [_rc("E7_rungC_lever1b_f_proj_750_2026-10-01", 750, h, k) for h, k in (("a", "coupling_ratio"), ("b", "coupling_ratio"), ("a", "corrected_freq_rms"), ("a", "dH_residual_ratio"))]
-_c17 = [_rc("E7_rungC_lever3b_fproj_kw0.3_750_2026-10-01", 750, h, k) for h, k in (("a", "coupling_ratio"), ("b", "coupling_ratio"), ("a", "corrected_freq_rms"), ("a", "dH_residual_ratio"))]
-_c14 = [_rc("E7_rungC_lever3b_fproj_kw0.3_175_2026-10-01", 175, h, k) for h, k in (("a", "coupling_ratio"), ("b", "coupling_ratio"), ("a", "corrected_freq_rms"), ("a", "dH_residual_ratio"))]
-_rb7 = [_rb("E7_rungB_f_750_2026-10-01", 750, h, k) for h, k in (("a", "coupling_ratio"), ("b", "coupling_ratio"), ("a", "corrected_freq_rms"), ("a", "dH_residual_ratio"))]
-md(f"""### 12.1 The 750 reads, the same evening
-
-| model, support, target, loss | n | (a) ratio | (b) ratio | (a) ω | (a) ΔH residual |
-|---|---|---|---|---|---|
-| pair model (rung B), pattern f, projected | 750 | {_f(_rb7[0])} | {_f(_rb7[1])} | {_f(_rb7[2], 1)} | {_f(_rb7[3])} |
-| network, pattern f, projected, pattern term | 750 | {_f(_c16[0])} | {_f(_c16[1])} | {_f(_c16[2], 1)} | {_f(_c16[3])} |
-| network, pattern f, projected, pattern + 0.3 × kring | 175 | {_f(_c14[0])} | {_f(_c14[1])} | {_f(_c14[2], 1)} | {_f(_c14[3])} |
-| **network, pattern f, projected, pattern + 0.3 × kring** | **750** | **{_f(_c17[0])}** | **{_f(_c17[1])}** | **{_f(_c17[2], 1)}** | **{_f(_c17[3])}** |
-
-Three seeds each; the last row's seeds span 0.21–0.22 on (a). Two things the morning table could not show: the network keeps improving from 175 to 750
-molecules where the hand-feature model does not move, and a small weight on the read-out block of K (the term that alone traded ω away in lever 3)
-now buys 0.04 on both hold-outs at no cost in ω. On the target proposal of the day, the ratio criterion of T1 (≤ 0.30 at 750) is met by both network
-rows; the ω criterion (≤ 3 cm⁻¹) is not — {_f(_c17[2], 1)} against a target bound of 0.4 — and that gap, which every model shares, is the next question.
-""")
-
-# ---- 12.2 the next day (2 October 2026): T1 met, the CC transfer, the error map, the first intensities
-
-
-_c23 = [_rc("E7_rungC_carried_kd_750_2026-10-01", 750, h, k) for h, k in (("a", "coupling_ratio"), ("b", "coupling_ratio"), ("a", "corrected_freq_rms"), ("a", "dH_residual_ratio"))]
-_c24 = [_rc("E7_rungC_carried_kd_750_saved_2026-10-02", 750, h, k) for h, k in (("a", "coupling_ratio"), ("b", "coupling_ratio"), ("a", "corrected_freq_rms"), ("a", "dH_residual_ratio"))]
-_cols = (("zero_rule", "zero rule"), ("alpha_scaling", "α scaling, no network"), ("network_alpha", "network, α tuned"), ("network_head", "network, head tuned"))
-_t3r = {c: _t3("T3_cc_transfer", c) for c, _ in _cols}
-_t3w = {c: _t3("T3_cc_transfer", c, family="ring-ip") for c, _ in _cols}
-_l2r, _l2w = _t3("T3b_l21", "network_head_l2"), _t3("T3b_l21", "network_head_l2", family="ring-ip")
-_t3_rows = []
-for i, nm in _names.items():
-    cells_ = [f"{_f(_t3r[c][i]) if _t3r[c] else '—'} / {_f(_t3w[c][i], 1) if _t3w[c] else '—'}" for c, _ in _cols]
-    cells_.append(f"{_f(_l2r[i]) if _l2r else '—'} / {_f(_l2w[i], 1) if _l2w else '—'}")
-    _t3_rows.append(f"| {nm} | " + " | ".join(cells_) + " |")
-_em_p = HERE.parent / "out" / "rungC_error_map_2026-10-02.json"
-_em = json.load(open(_em_p, encoding="utf-8"))["table"] if _em_p.exists() else []
-_em_pick = {"1ar|carbo|sub:none": "benzene", "3ar-fused|carbo|sub:none": "three fused rings (phenanthrene, biphenylene)", "2ar-fused|carbo|sub:none": "fluorene",
-            "4ar-fused|carbo|sub:none": "fluoranthene", "4ar-fused|carbo|sub:CF": "fluoranthene + CF₃"}
-_em_rows = "\n".join(f"| {_em_pick[t['kind']]} | {t['pool_count']} | {_f(t['coupling_ratio'])} | {_f(t['omega'], 1)} |" for t in _em if t["kind"] in _em_pick)
-_c24p = HERE.parent / "out" / "E7_rungC_carried_kd_750_saved_2026-10-02.json"
-_ov = None
-if _c24p.exists():
-    _s = json.load(open(_c24p, encoding="utf-8"))["curve"]["750"]["per_seed"]
-    if _s[0]["a"].get("intensity_n"):
-        _ov = (float(np.mean([x["a"]["spectrum_overlap"] for x in _s])), _s[0]["a"]["spectrum_overlap_zero_rule"],
-               float(np.mean([x["a"]["intensity_rel_rms"] for x in _s])), _s[0]["a"]["intensity_rel_rms_zero_rule"], _s[0]["a"]["intensity_n"])
-md(f"""### 12.2 The next day (2 October 2026): the target met, and what the network carries to coupled-cluster level
-
-**T1 met.** The carried recipe plus a small weight (0.1) on the diagonal of K, at 750 molecules, three seeds (`E7_rungC_carried_kd_750_2026-10-01`
-and its repeat with the models saved, `…_saved_2026-10-02`):
-
-| record | (a) ratio | (b) ratio | (a) ω (cm⁻¹) | (a) ΔH residual |
-|---|---|---|---|---|
-| chain 23 | {_f(_c23[0])} | {_f(_c23[1])} | {_f(_c23[2], 1)} | {_f(_c23[3])} |
-| chain 24 (repeat, models saved) | {_f(_c24[0])} | {_f(_c24[1])} | {_f(_c24[2], 1)} | {_f(_c24[3])} |
-
-The 1 October proposal asked for a ratio ≤ 0.25 and ω ≤ 3 cm⁻¹ on hold-out (a) at the full pool; both rows satisfy both, with best epochs 77–138 of 200.
-Hold-out (b) — the fluorene and fluoranthene scaffolds the pool never contains — stays at 0.33–0.34, and that is the open question (below).
-
-**The error follows the scaffold, not the substituent** (`probes/rungC_error_map.py` over fifteen records; hold-out error per kind of molecule, pool count = how many of that kind the training pool holds):
-
-| kind | in the pool | ratio | ω (cm⁻¹) |
-|---|---|---|---|
-{_em_rows}
-
-Within one scaffold a substituent moves the ratio by at most 0.1; across scaffolds it moves from 0.11 to 0.4. The pool has almost no four-ring scaffolds, and
-the manifest holds 93 four-ring and 441 three-ring pending rows: the next pool (200 ids, running on a rented machine since 07:33) is chosen for scaffold
-coverage, with the prediction registered that hold-out (b) falls to ≤ 0.28 when they are in.
-
-**T3 — transfer to CCSD(T)/cc-pVDZ, leave one anchor out** (`m05/rungC_cc_transfer.py`; the four CC anchors as the high level, the saved models fine-tuned on three,
-read on the fourth; ratio / ring-ip ω in cm⁻¹, mean over the three models):
-
-| held-out anchor | {' | '.join(lbl for _, lbl in _cols)} | network, head tuned with L2 to the proxy (λ = 1) |
-|---|---|---|---|---|---|
-{chr(10).join(_t3_rows)}
-
-The untouched proxy model does nothing at CC scale (its correction is 2.4× too small and differently shaped); with only its nine per-class scale factors tuned on
-three anchors, the network brings an unseen anchor's in-plane frequencies from 25–28 cm⁻¹ to 5–6 cm⁻¹ — below the scaling-without-a-network baseline on all four.
-The full last layer overfits three molecules (naphthalene 0.25–0.67 across the three models); an L2 pull toward the proxy weights (λ = 1) removes that and ties
-the α-tuned column. The ≤ 3 cm⁻¹ line of T3 is not met; anthracene (computing) joins as the fourth anchor before the next read.
-
-**Intensities, first numbers.** With atomic polar tensors from the CPHF response (`probes/dipole_derivs_cphf.py`, 1.3e-5 against finite differences on water),
-the spectrum overlap of the predicted against the true corrected spectrum on the {_ov[4] if _ov else '…'} hold-out (a) molecules whose tensor existed when
-chain 24 started: {_f(_ov[0], 3) if _ov else '—'} against {_f(_ov[1], 3) if _ov else '—'} for the zero rule; intensity-weighted relative intensity error
-{_f(_ov[2]) if _ov else '—'} against {_f(_ov[3]) if _ov else '—'}. The overlap is dominated by frequency positions at 10 cm⁻¹ FWHM (the zero rule's 23 cm⁻¹ shift
-alone destroys it); the relative error is the intensity-specific number. The full ten read in a later section once all tensors are in.
-""")
-
-# ---- 12.3 the night of 2–3 October: coverage per scaffold family, and where learning has to begin
-
-
-_cov_rows = [("all 123 three-ring children (control, 620 of 750)", "control620_2026-10-02"), ("none of the 130 three-and-more-ring molecules", "ablation620_2026-10-02"),
-             ("without the 7 pyrenes only", "noring4_2026-10-02"), ("without the 123 three-ring only", "noring3_2026-10-02"),
-             ("31 of the 123 kept", "ring3keep25_2026-10-03"), ("62 of the 123 kept", "ring3keep50_2026-10-03"),
-             ("without the 12 phenanthrene children", "nophenchildren_2026-10-03"), ("without the 34 phenanthridine children", "nophenanthridinechildren_2026-10-03")]
-_cov_table = "\n".join(f"| {lbl} | {_f(_cov(t))} | {_f(_cov_mol(t, 'phenanthrene'))} | {_f(_cov_mol(t, 'phenanthridine'))} | {_f(_cov_mol(t, 'benzene'))} | {_f(_cov(t, 'b'))} | {_f(_cov_mol(t, 'fluorene', 'b'))} |"
-                       for lbl, t in _cov_rows)
-md(f"""### 12.3 The night of 2–3 October: coverage is per scaffold family, and learning has to begin at one ring
-
-The error map of 12.2 said the hold-out error follows the size of the ring skeleton. Two explanations were open — large skeletons are harder, or the
-pool simply holds too few of them. The pool has 130 molecules with three or more aromatic rings (123 substituted three-ring systems, 7 pyrenes); the
-night's chains took them out, in parts, and in fractions (`probes/rungC_sherlock28_1002.sh` … `rungC_sherlock31_1003.sh`; the carried recipe, three
-seeds each). Ratios on hold-out (a) overall and for three of its parents, on hold-out (b) overall and for its fluorene scaffold:
-
-| training pool | (a) | phenanthrene | phenanthridine | benzene | (b) | fluorene scaffold |
-|---|---|---|---|---|---|---|
-{_cov_table}
-
-Three readings. **Coverage, not difficulty:** without the three-ring children the three-ring parents go from 0.15 to about 0.5 while benzene does not
-move, and the never-seen fluorene and fluoranthene scaffolds lose 0.06–0.10 too; the seven pyrenes carry none of it. **It saturates:** 31 of the 123
-children recover three quarters of the parents' gain and all of hold-out (b)'s, 62 recover nine tenths. **Families help each other a little:** the last two
-rows read a parent without its own children while the neighbouring three-ring families stay. This became decision 52 (how a pool is composed:
-≈ 30 mixed children per scaffold family the pipeline must serve, ≈ 60 where the best accuracy is wanted, breadth first over families).
-
-The same records answer a question asked this morning: could the learning have begun with water and carbon dioxide, since the physics of vibrational
-lines is the same? The physics is in the formula, not in the network; what the network learns is how the *correction to the couplings* depends on the
-ring skeleton, and that structure is absent from small molecules. Section 12 holds the matching evidence from the other side: an encoder pretrained on
-the Hessian-QM9 set of a hundred thousand small organic molecules brought nothing to the aromatic couplings ({_f(_pre[1])} and {_f(_pre[2])} against
-{_f(_pre[0])} fresh). Learning begins at one ring; a family is covered by a few dozen of its substituted children; small molecules remain the cheapest
-place to validate code and physics, which is how water is used throughout this project.
-""")
-
-# ---- 12.4 targets per family (decisions 53 and 54, 3 October 2026); chain 34's row is filled when its record exists (one rebuild after the read)
-_fc = json.load(open(HERE.parent / "out" / "rungC_family_floor_ceiling_2026-10-03.json", encoding="utf-8"))
-_cv = json.load(open(HERE.parent / "out" / "rungC_family_curve_2026-10-03.json", encoding="utf-8"))
-
-
-_c24f = _fam_read("E7_rungC_carried_kd_750_saved_2026-10-02")
-_c34f = _fam_read("E7_rungC_chain34_kdfamily_750_2026-10-05")
-_c34b = _fam_read("E7_rungC_chain34_kdfamily_750_2026-10-05", "b")
-_c34bw = _fam_read("E7_rungC_chain34b_kdfamily_w03_750_2026-10-04")            # 4 Oct: weight 0.3
-_c34cw = _fam_read("E7_rungC_chain34c_kdfamilylow_750_2026-10-04")            # 4 Oct: 'other' split at 700 cm⁻¹
-
-
-_lm, _lmc = _json_or_none("rungC_low_modes_noise_2026-10-04.json"), _json_or_none("rungC_low_modes_noise_c34c_2026-10-04.json")
-_oop, _t1 = _json_or_none("cc_basis_oop_check_benzene_2026-10-04.json"), _json_or_none("composite_test1_benzene_2026-10-04.json")
-if _c34f and _c34bw and _c34cw and _lm and _lmc and _oop and _t1:
-    _sh = {r["k"]: r for r in _oop["rows"]}; _tr = {r["k"]: r for r in _t1["rows"]}
-    _after34_txt = (
-        f"**What followed chain 34 (4 October).** Two more turns of the loss lever, then an answer of a different kind. Chain 34b raised the family "
-        f"term's weight from 0.1 to 0.3: 'other' {_f(_c34bw[0]['other'])} against chain 34's {_f(_c34f[0]['other'])} — saturated. Chain 34c gave the low "
-        f"modes (below 700 cm⁻¹, {100 * _lm['share_low']:.0f} % of the remaining 'other' error) a vote of their own in the term: other-low "
-        f"{_f(_lmc['pooled_pred']['other-low'])} against {_f(_lm['pooled_pred']['other-low'])}, 'other' {_f(_c34cw[0]['other'])}, and the C–H stretches paid "
-        f"{_f(_c34cw[0]['CH-stretch'] - _c34f[0]['CH-stretch'])} cm⁻¹ — the third registered line: the low modes do not respond to weighting. What does reach "
-        f"them is the labels: the finite-difference floor of the low modes is {_f(_lm['pooled_floor']['other-low'])} cm⁻¹ pooled over the hold-out molecules "
-        f"that have both routes, larger than the error itself. Step 3 computes the analytic Hessians of the eight finite-difference hold-out molecules; the "
-        f"re-read on them decides whether the remaining 'other' error is learning or labels, and only then is a new input (the environment of a torsion) "
-        f"designed.\n\nThe same afternoon the anchors' own ruler moved. Odds lever 2 compared benzene's CCSD(T) correction at cc-pVDZ and cc-pVTZ on three "
-        f"coordinates: the larger basis removes {100 * _sh[2]['basis_share_of_dz_correction']:.0f} % (carbon, out of plane) and "
-        f"{100 * _sh[20]['basis_share_of_dz_correction']:.0f} % (hydrogen, out of plane) of the small-basis correction and reverses the in-plane C–H one "
-        f"({100 * _sh[18]['basis_share_of_dz_correction']:.0f} %). The cc-pVDZ anchors are therefore not the truth for out-of-plane and C–H coordinates, and "
-        f"part of what the network 'failed' to reproduce on them was the basis, not the chemistry. The way out is a composite level — the full CCSD(T) Hessian "
-        f"at cc-pVDZ plus the TZ−DZ step measured at a cheaper method; MP2 reproduces that step on all three coordinates ({_tr[2]['ratio_mp2']:.2f}, "
-        f"{_tr[18]['ratio_mp2']:.2f}, {_tr[20]['ratio_mp2']:.2f} of it), B3LYP on none ({_tr[2]['ratio_b3lyp']:.2f}, {_tr[18]['ratio_b3lyp']:.2f}, "
-        f"{_tr[20]['ratio_b3lyp']:.2f}); the test on the full benzene anchor at cc-pVTZ runs in the night of 4–5 October "
-        f"(`GoalGathering/notes/Design_2026-10-04_Composite_Anchor_Level_DZ_TZ.md`).")
-else:
-    _after34_txt = "**What followed chain 34** is filled by the rebuild after the records of 4 October exist."
-_fam_tab = "\n".join("| " + f + " | " + _f(_c24f[0][f]) + " | " + _f(_fc["floor_median"][f]) + " | " + _f(_fc["ceiling_ls_pooled"][f]) + " | "
-                     + (_f(_c34f[0][f]) if _c34f else "running") + " |" for f in _FAM)
-_fall = {d["to"]: d for d in _cv["falls_a"]}[449]
-_fallb = {d["to"]: d for d in _cv["falls_b"]}[449]
-_kd = next((e for e in _cv["beside"] if e["label"].startswith("750")), None)
-_s449 = next(e for e in _cv["series"] if e["n"] == 449)
-_kd_other_a = (float(np.mean(_s449["a"]["other"])) - float(np.mean(_kd["a"]["other"]))) if _kd else None
-_kd_other_b = (float(np.mean(_s449["b"]["other"])) - float(np.mean(_kd["b"]["other"]))) if _kd else None
-if _c34f:
-    _c34_txt = (f"**Chain 34 read:** hold-out (a) other {_f(_c34f[0]['other'])}, ring-ip {_f(_c34f[0]['ring-ip'])}, CH-oop {_f(_c34f[0]['CH-oop'])}, "
-                f"CH-stretch {_f(_c34f[0]['CH-stretch'])} cm⁻¹, ratio {_f(_c34f[1])}, all-mode ω {_f(_c34f[3])}; hold-out (b) other {_f(_c34b[0]['other'])}, "
-                f"ratio {_f(_c34b[1])}; best epochs {_c34f[2]} of 200. Against the registered lines (other ≤ 3 with ring-ip ≤ 3 and ratio ≤ 0.25 on (a)): "
-                + ("**met**" if _c34f[0]["other"] <= 3 and _c34f[0]["ring-ip"] <= 3 and _c34f[1] <= 0.25 else "**not met**")
-                + "; the outcome section of the pre-registration (amendment 3 Oct 11:1x) carries the reading and what follows from it.")
-else:
-    _c34_txt = ("**Chain 34 is running** (three seeds at 750, started 23:06 on 3 October after the app restart of 21:5x cost the first attempt; ≈ 90 min per seed); "
-                "its column above and this paragraph are filled by the rebuild after the read.")
-md(f"""### 12.4 Targets per family (decisions 53 and 54, 3 October 2026): the all-mode average hid two open families
-
-Section 12.2 met the lines of the 1 October proposal — ratio ≤ 0.25 and corrected-ω rms ≤ 3 cm⁻¹ on hold-out (a) at the full pool. The user's decision 53
-replaced the all-mode number by one number per mode family: the network has to learn *all* the physics, out-of-plane and the rest included, so T1 and T3
-are met only when every family is under 3 cm⁻¹. Read per family, the same chain-24 models say: ring in-plane {_f(_c24f[0]['ring-ip'])}, C–H stretch
-{_f(_c24f[0]['CH-stretch'])}, C–H out-of-plane {_f(_c24f[0]['CH-oop'])}, other {_f(_c24f[0]['other'])} cm⁻¹ — two families under the line, two above it,
-hidden in an average of {_f(_c24f[3])}.
-
-**Measure before training (the pattern this week added).** Before any lever, two numbers per family that no training can move: the noise floor of the
-targets — the median difference between the finite-difference and the analytic DFT frequencies over the {len(_fc['floor_rows'])} molecules that have
-both — and the representation ceiling of the head — the error a ridge least-squares fit of the pattern-f head's own basis leaves on the hold-out
-(λ = {_fc['lam']}). Beside them, the model and the chain that followed:
-
-| family | chain 24, hold-out (a) ω rms (cm⁻¹) | FD noise floor (median) | head ceiling (ridge LS) | chain 34 (family-balanced K-diagonal term) |
-|---|---|---|---|---|
-{_fam_tab}
-
-The two open families are open for different reasons. C–H out-of-plane sits *on its floor*: the finite-difference targets cannot resolve 3 cm⁻¹ there,
-so the CH-oop line is read only on analytic targets (chain 34's step 3 computes the analytic B3LYP and ωB97X Hessians of the finite-difference hold-out
-molecules; the corpus has them for {len(_fc['analytic_pairs'])} molecules so far). 'Other' has room — floor {_f(_fc['floor_median']['other'])}, ceiling
-{_f(_fc['ceiling_ls_pooled']['other'])}, model {_f(_c24f[0]['other'])} — so its gap is in the learning, not in the labels or the head.
-
-**Which families still learn from data** (a reading rule written before the numbers were looked at, `probes/rungC_family_curve.py` over the existing
-records at 45, 100, 175 and 449 non-overlapping molecules): from 175 to 449 the hold-out (a) error fell by {_f(_fall['CH-oop'])} cm⁻¹ for C–H out-of-plane,
-{_f(_fall['other'])} for other, {_f(_fall['ring-ip'])} for ring in-plane and {_f(_fall['CH-stretch'])} for the C–H stretches; on the never-seen scaffolds of
-hold-out (b) the same step gave other {_f(_fallb['other'])} and CH-oop {_f(_fallb['CH-oop'])}. The K-diagonal term of 2 October moved 'other' by
-{_f(_kd_other_a)} cm⁻¹ on (a) and {_f(_kd_other_b)} on (b): a loss-function gap on scaffolds the pool contains, a coverage gap on scaffolds it does not — the
-first is chain 34's job, the second the next pool's (section 12.3, decision 52).
-
-**Chain 34 (pre-registration amendment of 3 October, 11:1x).** The K-diagonal term weighted every mode alike, so 'other' — a quarter of the modes with the
-largest residual — was outvoted by the ring modes. `rungC_train.py --kdiag-mode family` takes the mean over families of each family's relative error
-instead; everything else is the carried recipe at 750, three seeds, models saved (registry status `candidate` until read). {_c34_txt}
-
-{_after34_txt}
-
-**Decision 54 — the next pool after the 200 (pool 3).** The corpus has no charged species and few four-ring or five-ring systems, and the plan's gap
-list names cations first. Batch 1 is 60 radical cations on scaffolds the pool already covers, 30 aza-four-rings and 30 five-ring systems, with a third
-hold-out (c) of three parents per family, candidates frozen in `out/pool3_candidates_2026-10-03.csv`. The network received a charge-state input for it:
-`CHARGE_STATES` maps (charge, multiplicity) to an embedding added to the atom scalars, zero-initialised so that every neutral output stays
-bit-identical to the carried models (`tests/test_rungC_charge_input.py`), and `design_check.py` refuses a cation row that reaches training unlabelled.
-The question it will answer is whether the correction to a cation's couplings is learnable from the same ring-skeleton structure, or whether the open
-shell is a family of its own.
-""")
-code("""# 12.4 — the per-family table from the records (floor, ceiling, chain 24, chain 34 when present)
-FAM = ["ring-ip", "CH-stretch", "CH-oop", "other"]
-fc = json.load(open(Path("..") / "out" / "rungC_family_floor_ceiling_2026-10-03.json", encoding="utf-8"))
-def fam_read(name, hold="a"):
-    p = Path("..") / "out" / f"{name}.json"
-    if not p.exists():
-        return None
-    rec = json.load(open(p, encoding="utf-8")); n = next(iter(rec["curve"])); ps = rec["curve"][n]["per_seed"]
-    return {f: float(np.mean([s[hold]["diag_rms"][f] for s in ps if f in s[hold]["diag_rms"]])) for f in FAM}, float(np.mean([s[hold]["coupling_ratio"] for s in ps])), [s.get("best_epoch") for s in ps]
-c24 = fam_read("E7_rungC_carried_kd_750_saved_2026-10-02"); c34 = fam_read("E7_rungC_chain34_kdfamily_750_2026-10-05")
-tab = pd.DataFrame({"chain 24 (a) ω rms": {f: c24[0][f] for f in FAM}, "FD noise floor (median)": {f: fc["floor_median"][f] for f in FAM},
-                    "head ceiling (ridge LS)": {f: fc["ceiling_ls_pooled"][f] for f in FAM}, "chain 34 (a) ω rms": {f: (c34[0][f] if c34 else np.nan) for f in FAM}}).round(2)
-display(tab)
-print(f"chain 24 ratio {c24[1]:.3f}, best epochs {c24[2]}" + (f" | chain 34 ratio {c34[1]:.3f}, best epochs {c34[2]}" if c34 else " | chain 34: no record yet"))""")
-
-# ---- 12.5 (5–7 October 2026): clean labels, the anchors' ruler, the fifth anchor, two tests of the low modes — numbers from the records
-_r34a = _json_or_none("read_chain34_analytic_2026-10-05.json")
-_r36a = _json_or_none("read_chain36_analytic_2026-10-07.json")
-_t2 = _json_or_none("composite_test2_benzene_2026-10-06.json")
-_t3 = _json_or_none("composite_test3_anthracene_2026-10-07.json")
-_t3m = _json_or_none("T3_seed_means_four_vs_five_c34_2026-10-07.json")
-_rd = _json_or_none("low_modes_range_diag_2026-10-07.json")
-_lm36 = _json_or_none("rungC_low_modes_noise_c36_analytic_2026-10-07.json")
-_lm34 = _json_or_none("rungC_low_modes_noise_c34_analytic_2026-10-05.json")
-if all(x is not None for x in (_r34a, _r36a, _t2, _t3, _t3m, _rd, _lm36, _lm34)):
-    _a34, _rec34, _a36 = _r34a["results"]["a"], _r34a["record"]["a"], _r36a["results"]["a"]
-    _clean_tab = "\n".join(f"| {f} | {_f(_rec34[f])} | {_f(_a34[f]['mean'])} | {_f(_a36[f]['mean'])} |" for f in _FAM)
-    _t2r = _t2["results"]
-    _t2_tab = "\n".join(f"| {f} | {_f(_t2r['low'][f])} | {_f(_t2r['dz'][f])} | {_f(_t2r['comp'][f])} |" for f in _FAM)
-    _sets = list(_t3m)
-    _four = next(s for s in _sets if "four_anchors" in s)
-    _five = next(s for s in _sets if "five_anchors" in s)
-    _nap4, _nap5 = _t3m[_four]["A_01f3186607|network_alpha"], _t3m[_five]["A_01f3186607|network_alpha"]
-    _ant5 = _t3m[_five]["A_a1e6ec1862|network_alpha"]
-    _hinge = HINGE_MOLECULES
-    _lo34 = {r["id"]: r["pred"].get("other-low", float("nan")) for r in _lm34["rows"]}
-    _lo36 = {r["id"]: r["pred"].get("other-low", float("nan")) for r in _lm36["rows"]}
-    _h34, _h36 = float(np.mean([_lo34[i] for i in _hinge])), float(np.mean([_lo36[i] for i in _hinge]))
-    md(f"""### 12.5 Follow-up (5–7 October 2026): clean labels, a better ruler for the anchors, and two tests of the low modes
-
-**Clean labels.** A label is the answer a network is graded against. Until 5 October the hold-out molecules were graded against Hessians made by finite
-differences — small steps of every atom, with a numerical error of its own. The analytic route computes the same Hessian exactly. Re-reading chain 34
-(the carried model, v1.1) against analytic labels on the ten hold-out molecules it never saw:
-
-| family | graded on finite-difference labels | graded on analytic labels | chain 36 (+ hinge input), analytic labels |
-|---|---|---|---|
-{_clean_tab}
-
-The out-of-plane C–H family now meets the 3 cm⁻¹ line: its earlier miss was the ruler, not the network. Three of the four families are under the line
-on clean labels; 'other' — mostly the soft, low-frequency modes — is the one left.
-
-**A better ruler for the anchors.** The anchors are the few molecules computed with the expensive coupled-cluster method, CCSD(T), which the network is
-finally tuned to. They were computed with a small basis set (cc-pVDZ, the building blocks the electrons are described with). On 6 October benzene was
-computed with the larger cc-pVTZ basis as well, and the small-basis anchor turned out to sit farther from it than the cheap B3LYP starting point does
-(corrected-ω rms against CCSD(T)/cc-pVTZ, cm⁻¹):
-
-| family | B3LYP | CCSD(T)/cc-pVDZ | composite: cc-pVDZ + the MP2 basis step |
-|---|---|---|---|
-{_t2_tab}
-
-The composite — the small-basis anchor plus the change from small to large basis measured with the much cheaper MP2 method — removes most of that
-difference; this is the additivity scheme quantum chemists have used for benchmarks for thirty years. It also repaired anthracene, whose small-basis
-anchor came out unphysical (its two softest out-of-plane modes at {_t3['freq_dz'][0]:.0f} and {_t3['freq_dz'][1]:.0f} cm⁻¹ — the known small-basis artefact of
-correlated methods on arenes): with the out-of-plane block repaired they are {_t3['freq_composite'][0]:.0f} and {_t3['freq_composite'][1]:.0f} cm⁻¹, against
-{_t3['dft']['wb97x'][0]:.0f} and {_t3['dft']['wb97x'][1]:.0f} from ωB97X. Since 7 October every anchor version is kept in a registry with its level and checks,
-and exactly one per molecule — the best — is used (decision 62).
-
-**The fifth anchor.** With anthracene's repaired anchor added, the network's transfer to coupled-cluster level on naphthalene — held out, never tuned on
-— improved in the plane from {_f(_nap4['ring-ip'])} to {_f(_nap5['ring-ip'])} cm⁻¹ (same models, three seeds); anthracene held out lands at
-{_f(_ant5['ring-ip'])}. Out of plane the numbers moved both ways, because four anchors still carried the small-basis error there and one did not. The
-read with every anchor on the composite level (chain 33c) is registered and runs when the server's MP2 rows are in.
-
-**Two tests of the low modes.** Before designing a new input, a test without training: the network only predicts corrections between atoms within
-5 Å; cutting the *true* correction at 5 Å costs the low modes {_f(_rd['pooled']['keep_5.0']['other-low'])} cm⁻¹, but molecule by molecule that cost does
-not follow the network's errors (Spearman ρ {_rd['spearman']['keep']:.2f}). The five molecules where the network is worst share a hinge — a single bond
-between rings, a four- or five-membered ring, a linear group. Chain 36 gave the network that information as an input; the test registered before the
-run said whether it helped. It did not: on the five hinge molecules the low-mode error went from {_f(_h34)} to {_f(_h36)} cm⁻¹, and over all low modes from
-{_f(_lm34['pooled_pred']['other-low'])} to {_f(_lm36['pooled_pred']['other-low'])}. A plausible cause, tested and rejected, is a result too: the leading
-candidate is now the labels the network is *trained* on, which still carry the finite-difference error of the low modes — chain 35 retrains on analytic
-labels once the labels server has made them.
-""")
-    code("""# 12.5 — the clean-label read of chain 34 and chain 36 (analytic hold-out (a) targets), from the records
-ra = json.load(open(Path("..") / "out" / "read_chain34_analytic_2026-10-05.json", encoding="utf-8"))
-rb = json.load(open(Path("..") / "out" / "read_chain36_analytic_2026-10-07.json", encoding="utf-8"))
-FAM = ["ring-ip", "CH-stretch", "CH-oop", "other"]
-display(pd.DataFrame({"chain 34, FD labels": {f: ra["record"]["a"][f] for f in FAM}, "chain 34, analytic labels": {f: ra["results"]["a"][f]["mean"] for f in FAM},
-                      "chain 36, analytic labels": {f: rb["results"]["a"][f]["mean"] for f in FAM}}).round(2))""")
-else:
-    md("### 12.5 Follow-up (5–7 October 2026)\n\nFilled by the rebuild once the records of 5–7 October are on disk.")
-
-md("""### 12.6 Follow-up (9–10 October 2026): the height read-out paired bands in the wrong order — corrected numbers
-
-§12.2 reported the network's spectra on hold-out (a) with a height error of about 0.15 against 0.59 for no correction. On 9 October the coupled-cluster
-version of the same read-out gave 0.73 in *every* column for benzene, including the column without any correction — a number that cannot tell a
-corrected molecule from an uncorrected one is measuring something else. It was: the read-out paired bands in order of position, and benzene's strong
-out-of-plane band and a dark neighbour swap places between the two levels, so a bright band was compared with a dark one. The read-out now also
-pairs bands by the shape of the motion (eigenvector overlap; `m05/rungC_intensities.py`, with a test that a crossing reads as zero error); the old,
-sorted numbers stay in the records so that earlier reads keep their meaning. Re-read of chain 34's three saved models on hold-out (a):""")
-code("""# 12.6 — sorted against matched pairing, from the records of 9 October (seed means over 3 seeds, 10 molecules with an APT)
-_mt = [json.load(open(Path("..") / "out" / f"E7_rungC_chain34_eval_matched_2026-10-09_seed{s}.json", encoding="utf-8")) for s in range(3)]
-def _avg(key):
-    vals = []
-    for r in _mt:
-        pm = [v for v in r["a"]["per_molecule"].values() if v.get("spectrum_overlap") is not None]
-        vals.append(np.mean([v[key] for v in pm]))
-    return round(float(np.mean(vals)), 3)
-display(pd.DataFrame({"network": {"spectrum overlap": _avg("spectrum_overlap"), "height error, sorted pairing": _avg("intensity_rel_rms"),
-                                  "height error, matched pairing": _avg("intensity_rel_rms_matched")},
-                      "no correction": {"spectrum overlap": _avg("spectrum_overlap_zero_rule"), "height error, sorted pairing": _avg("intensity_rel_rms_zero_rule"),
-                                        "height error, matched pairing": _avg("intensity_rel_rms_zero_rule_matched")}}))""")
-md("""*Reading.* The network still halves the height error (0.13 against 0.30), but the baseline was overstated twofold by the pairing; the spectrum
-overlap (0.97 against 0.27) did not depend on pairing and is unchanged. At coupled-cluster level on benzene the corrected read-out gives about 0.003 for
-every column: benzene's symmetry fixes its band heights, so that molecule cannot test this part, and the test moves to a low-symmetry molecule with a
-coupled-cluster dipole derivative. These numbers are what module 08's certificate now quotes beside the spectral shape.""")
-
-# ---- 12.7 a dated note (3 November 2026): section 12.4's family count corrected, appended so that 12.4 stays as written
-_under = [f for f in _FAM if _c24f[0][f] <= reads.FAMILY_LINE_CM]
-_over = [f for f in _FAM if f not in _under]
-md(f"""### 12.7 Note (3 November 2026): a count in section 12.4 corrected
-
-Section 12.4 says that chain 24's numbers per family put "two families under the line, two above it". Its own numbers put {len(_under)} of the
-{len(_FAM)} families at or under {reads.FAMILY_LINE_CM:g} cm⁻¹ — {", ".join(f"{f} {_c24f[0][f]:.2f}" for f in _under)} — and
-{", ".join(f"{f} {_c24f[0][f]:.2f}" for f in _over)} above it. The C–H out-of-plane number lies inside that family's label noise
-({_fc["floor_median"]["CH-oop"]:.2f} cm⁻¹), so it could not be counted as met, which is what section 12.4 goes on to say; the count itself was
-wrong. Section 12.4 stays as it was written and run; this note is the correction, found while the report's Addendum 6 was written, which
-counts from the numbers.""")
-
-nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
-path = HERE / "deep_learning.ipynb"
-if "--check-only" in sys.argv:
-    check_cells(nb.cells)
-    print(f"check-only: {len(nb.cells)} cells, every code cell compiles; nothing written")
-    sys.exit(0)
-if "--draft-to" in sys.argv:
-    position = sys.argv.index("--draft-to") + 1
-    if position == len(sys.argv):
-        raise SystemExit("--draft-to needs a path")
-    nbformat.write(nb, sys.argv[position])
-    print(f"draft: {len(nb.cells)} cells written to {sys.argv[position]}")
-    sys.exit(0)
-# 2 Oct 2026 15:1x: the executed notebook on disk is replaced only after a successful execution — a failed run (a wrong M05_RELEASE) had left it
-# without outputs for a few minutes; the draft goes to a temporary name and is moved over the original at the end.
-tmp = HERE / "deep_learning.building.ipynb"
-nbformat.write(nb, tmp)
-if "--no-execute" not in sys.argv:
-    # timeout per cell: 3 Oct 2026, the cap-100 audit cell took > 1 h beside two CC jobs
-    NotebookClient(nb, timeout=10800, kernel_name="python3", resources={"metadata": {"path": str(HERE)}},
+code("""# the same table as a bar chart, with the legend below the panels so that it covers no bar
+MODEL_WORDS = {"zero": "zero rule", "family-median": "family-median rule", "baseline": "baseline (2 layers)", "4 layers": "4 layers"}
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.0))
+for ax, what, title in ((axes[0], "rms_diag", "Band shifts (diagonal): RMS error on the test molecules"),
+                        (axes[1], "rms_coup", "Couplings: RMS error on the test molecules")):
+    sub = tab[what].loc[FAMILIES, list(MODEL_WORDS)].rename(index=FAMILY_WORDS, columns=MODEL_WORDS)
+    sub.plot.bar(ax=ax, width=0.8, legend=False); ax.set_title(title); ax.set_ylabel("cm$^{-1}$"); ax.set_xlabel(""); ax.tick_params(axis="x", rotation=0)
+handles, labels = axes[0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="lower center", ncol=len(labels), frameon=False)
+plt.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(FIG / "fig4_test_errors.png", dpi=140); plt.show()
+results = dict(release=RELEASE.name, n_molecules=int(N), n_modes_total=int(mask.sum()), splits={s: int(len(v)) for s, v in idx.items()},
+               quick=QUICK, epochs=EPOCHS, seeds=SEEDS,
+               parameters={"baseline": model.n_parameters(), "4 layers": DeltaHModel(cfg4).n_parameters()},
+               best_epochs={k: [r[2] for r in v] for k, v in runs.items()},                             # counted from 0
+               test_rms={F: {m_: {"diag": float(tab["rms_diag"].loc[F, m_]), "coup": float(tab["rms_coup"].loc[F, m_])} for m_ in MODEL_WORDS}
+                         for F in FAMILIES},
+               pair_ap={"baseline": aps["baseline"], "4 layers": aps["4 layers"], "resonance-rule": ap_rule},
+               final_val_loss={k: [r[1]["val"][r[2]] for r in v] for k, v in runs.items()},
+               # per epoch, for the reading below and the report
+               loss_curves={k: [{"train": r[1]["train"], "val": r[1]["val"]} for r in v] for k, v in runs.items()})
+RESULTS = Path("results_quick.json" if QUICK else "results.json")      # the pipeline check never overwrites a result
+RESULTS.write_text(json.dumps(results, indent=1), encoding="utf-8"); print(RESULTS.name, "written")""")
+
+cells.append(new_markdown_cell(f"{cr.READING_HEADING}\n\n{PLACEHOLDER}", metadata={"tags": [READING_TAG]}))
+cells.append(new_markdown_cell(f"{cr.SUMMARY_HEADING}\n\n{PLACEHOLDER}", metadata={"tags": [SUMMARY_TAG]}))
+
+
+def check_cells(notebook_cells: list) -> None:
+    """Compiles every code cell, IPython magics left out, so a queued execution cannot fail on a syntax error."""
+    for index, cell in enumerate(notebook_cells, start=1):
+        if cell.cell_type == "code":
+            source = "\n".join(line for line in cell.source.splitlines() if not line.lstrip().startswith("%"))
+            compile(source, f"<cell {index}>", "exec")
+
+
+def cell_reporter(phase: str):
+    """An nbclient hook printing one flushed line per cell: the cells run inside one library call, so the watch sees no other output."""
+    def report(cell, cell_index: int, **_) -> None:
+        print(f"[m05nb] cell {cell_index + 1}/{len(cells)} {phase}", flush=True)
+    return report
+
+
+def parse_mode(arguments: list[str]) -> tuple[str, Path | None]:
+    """The one thing this call does — execute, check-only, refill or draft-to — and the draft's path; anything else is refused."""
+    if not arguments:
+        return "execute", None
+    if arguments in (["--check-only"], ["--refill"]):
+        return arguments[0].removeprefix("--"), None
+    if len(arguments) == 2 and arguments[0] == "--draft-to" and not arguments[1].startswith("--"):
+        if Path(arguments[1]).resolve() == NOTEBOOK.resolve():
+            raise SystemExit(f"--draft-to refused: {arguments[1]} is the stored notebook, and a draft holds no outputs")
+        return "draft-to", Path(arguments[1])
+    raise SystemExit(f"{USAGE}\nnot understood: {' '.join(arguments)}")
+
+
+def fill_closing_cells(notebook: nbformat.NotebookNode, recorded: dict) -> None:
+    """Writes the reading and the summary into their tagged cells from a results record; both texts are built before a cell changes."""
+    texts = {READING_TAG: cr.reading_text(recorded), SUMMARY_TAG: cr.summary_text(recorded)}
+    for cell in notebook.cells:
+        for tag in cell.metadata.get("tags", []):
+            if tag in texts:
+                cell.source = texts.pop(tag)
+    if texts:
+        raise SystemExit(f"closing cells not found for {sorted(texts)}")
+
+
+def refill(notebook_path: Path, results_path: Path) -> None:
+    """Rewrites the stored notebook's closing cells from the results record of its own execution; nothing is executed. A record of
+    another execution is refused, and so is one without loss curves (`comparison_read.reading_text`)."""
+    recorded = json.loads(results_path.read_text(encoding="utf-8"))
+    stored = nbformat.read(notebook_path, as_version=4)
+    lacking = cr.stored_output_mismatches(cr.notebook_output_text(stored), recorded)
+    if lacking:
+        raise SystemExit(f"--refill refused: {results_path.name} is not the record of the execution stored in {notebook_path.name}; "
+                         f"the stored outputs lack {'; '.join(lacking)}")
+    fill_closing_cells(stored, recorded)
+    refilled = notebook_path.with_name("deep_learning.refilling.ipynb")
+    nbformat.write(stored, refilled)
+    os.replace(refilled, notebook_path)
+    print(f"refilled the closing cells of {notebook_path} from {results_path.name}; nothing executed")
+
+
+def require_figures(staging: Path) -> None:
+    """Stops when the execution did not leave every figure the report embeds."""
+    absent = [name for name in FIGURE_FILES if not (staging / name).is_file()]
+    if absent:
+        raise SystemExit(f"the execution left no {', '.join(absent)} in {staging}; the stored figures are unchanged")
+
+
+def promote_figures(staging: Path, target: Path) -> None:
+    """Moves a successful full run's figures over the stored ones; every figure must be there before the first is moved."""
+    require_figures(staging)
+    for name in FIGURE_FILES:
+        os.replace(staging / name, target / name)
+    staging.rmdir()
+
+
+@contextlib.contextmanager
+def kernel_figures(folder_name: str) -> Iterator[None]:
+    """Names the figure folder for the kernel an execution starts (the setup cell reads the variable) and puts the variable back."""
+    before = os.environ.get(FIGURES_VARIABLE)
+    os.environ[FIGURES_VARIABLE] = folder_name
+    try:
+        yield
+    finally:
+        if before is None:
+            del os.environ[FIGURES_VARIABLE]
+        else:
+            os.environ[FIGURES_VARIABLE] = before
+
+
+def run_cells(notebook: nbformat.NotebookNode, folder: Path) -> None:
+    """Executes every cell, in a kernel started in `folder`."""
+    NotebookClient(notebook, timeout=10800, kernel_name="python3", resources={"metadata": {"path": str(folder)}},
                    on_cell_start=cell_reporter("start"), on_cell_executed=cell_reporter("done")).execute()
-    nbformat.write(nb, tmp)
-    os.replace(tmp, path)
-    print("executed and written:", path)
-else:
-    os.replace(tmp, path)
-    print("written (not executed):", path)
+
+
+def restore_record(path: Path, before: bytes | None) -> None:
+    """Puts a results record back as it was before a failed run: its bytes of then, or no file when there was none."""
+    if before is None:
+        path.unlink(missing_ok=True)
+        return
+    restoring = path.with_name(path.name + ".restoring")
+    restoring.write_bytes(before)
+    os.replace(restoring, path)
+
+
+def execute(notebook: nbformat.NotebookNode, quick: bool, folder: Path = HERE,
+            run: Callable[[nbformat.NotebookNode, Path], None] = run_cells) -> None:
+    """Executes the notebook and replaces the stored notebook and figures only after the execution, the closing cells and the figures
+    succeeded (a failed run once left the notebook without outputs). On any failure after the start the results record is put back,
+    nothing stored is touched, and the notebook as far as it was executed stays under the building name. A quick check is written beside
+    the stored result and replaces nothing."""
+    building = folder / BUILDING_NAME
+    results = folder / ("results_quick.json" if quick else "results.json")
+    staging = folder / (QUICK_FIGURES_NAME if quick else STAGING_NAME)
+    results_before = results.read_bytes() if results.is_file() else None
+    nbformat.write(notebook, building)
+    try:
+        with kernel_figures(staging.name):
+            run(notebook, folder)
+        nbformat.write(notebook, building)     # executed, closing cells not yet written: what stays on disk when their text is refused
+        fill_closing_cells(notebook, json.loads(results.read_text(encoding="utf-8")))
+        require_figures(staging)
+    except BaseException:
+        nbformat.write(notebook, building)     # after a cell error: the outputs up to that cell
+        restore_record(results, results_before)
+        print(f"FAILED: the stored notebook, {FIGURES.name}/ and {results.name} are as they were before this run; the notebook as far as "
+              f"it was executed is {building}", flush=True)
+        raise
+    nbformat.write(notebook, building)
+    if quick:
+        os.replace(building, folder / QUICK_NOTEBOOK_NAME)
+        print(f"pipeline check executed; written beside the stored notebook: {QUICK_NOTEBOOK_NAME}, figures in {QUICK_FIGURES_NAME}/")
+        return
+    promote_figures(staging, folder / FIGURES.name)
+    os.replace(building, folder / NOTEBOOK.name)
+    print("executed and written:", folder / NOTEBOOK.name)
+
+
+def main(arguments: list[str]) -> None:
+    mode, draft_path = parse_mode(arguments)
+    quick = os.environ.get("M05_QUICK") == "1"
+    if mode == "refill" and quick:
+        raise SystemExit("--refill rewrites the closing cells of the stored result from results.json; it is refused under M05_QUICK=1")
+    notebook = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
+    if mode == "check-only":
+        check_cells(notebook.cells)
+        print(f"check-only: {len(notebook.cells)} cells, every code cell compiles; nothing written")
+    elif mode == "refill":
+        refill(NOTEBOOK, HERE / "results.json")
+    elif mode == "draft-to":
+        nbformat.write(notebook, draft_path)
+        print(f"draft: {len(notebook.cells)} cells written to {draft_path}")
+    else:
+        execute(notebook, quick)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
