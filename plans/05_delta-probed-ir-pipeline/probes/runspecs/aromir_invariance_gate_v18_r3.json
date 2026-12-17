@@ -1,0 +1,28 @@
+{
+ "name": "aromir_invariance_gate_v18_r3",
+ "purpose": "TASKS 380, 17 Dec 2026: aromir's invariance gate on v1.8's release networks at the branch's final commit 08be0e5. Since 9f82461 (the review of part C) the gate gives the networks the stored molecule, as aromir spectrum does, and judges bands on the molecule averaged once with that averaging's maps as images; aromir_invariance_gate_v18_r2 passed with the copy averaged again. Same eleven molecules and presentations; must pass for v1.8 to ship. No QC, no training. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/home/thebreadishard/aromir-v18/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; C=\\$P/modules/05_support_predictor/corpus; O=\\$P/probes/results_m1/aromir_v18_release_2026-12-17; cd /home/thebreadishard/aromir-v18 && echo '=== (AGATE18C) start' && bash \\$P/probes/wsl_capped.sh 3072 -- /usr/bin/time -f '(AGATE18C) max RSS %M kB, wall %e s' /home/thebreadishard/aromir_dev/bin/python scripts/invariance_gate.py \\$C/molecules \\$C/manifest.csv \\$O/gate_v18_r3.json --table \\$O/gate_v18_r3.md --release \\$O/release; echo \\\"=== (AGATE18C) done, exit \\$?\\\"\"",
+ "sources": [
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(AGATE18C\\)|: PASS$|: FAIL$|\\(AGATE18C\\)",
+  "max_gap_minutes": 20
+ },
+ "marker_regex": "^=== \\(AGATE18C\\) |Traceback|Error|KILLED",
+ "end_regex": "^=== \\(AGATE18C\\) done",
+ "threads": 2,
+ "estimate": {
+  "hours": 0.1,
+  "basis": "aromir_invariance_gate_v18_r2 took 66 s"
+ },
+ "memory": {
+  "peak_gb": 3.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the run at 3072 MB; v1.5's gate peaked at 445 MB"
+ },
+ "resumable": false
+}

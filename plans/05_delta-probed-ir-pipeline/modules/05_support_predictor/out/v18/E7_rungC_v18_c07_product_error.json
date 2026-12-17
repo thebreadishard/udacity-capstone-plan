@@ -649,22 +649,205 @@
      }
     }
    }
+  },
+  "agrees_with_package": {
+   "source": "probes/results_m1/aromir_v18_release_2026-12-17/product_error.json",
+   "tolerance_cm": 0.01,
+   "largest_difference_cm": 0.001740652989493885,
+   "cells": {
+    "a": {
+     "product": {
+      "ring-ip": {
+       "here": 0.7626695332897435,
+       "package": 0.7630712470066693,
+       "difference": -0.00040171371692576674
+      },
+      "CH-stretch": {
+       "here": 0.8488644924773409,
+       "package": 0.84886281037952,
+       "difference": 1.682097820809858e-06
+      },
+      "CH-oop": {
+       "here": 1.2087756278156752,
+       "package": 1.2079642846900365,
+       "difference": 0.000811343125638686
+      },
+      "other": {
+       "here": 2.35481674660712,
+       "package": 2.3559567641726846,
+       "difference": -0.0011400175655644773
+      }
+     },
+     "first_order_certificate_families": {
+      "ring-ip": {
+       "here": 1.0780145313258382,
+       "package": 1.0782564817640552,
+       "difference": -0.0002419504382169535
+      },
+      "CH-stretch": {
+       "here": 0.991590996447098,
+       "package": 0.9915941586452014,
+       "difference": -3.1621981033680413e-06
+      },
+      "CH-oop": {
+       "here": 1.480960967175604,
+       "package": 1.4809571985948642,
+       "difference": 3.7685807399157056e-06
+      },
+      "other": {
+       "here": 3.710439339455873,
+       "package": 3.7099051045098945,
+       "difference": 0.0005342349459782625
+      }
+     },
+     "product_interval": {
+      "ring-ip": {
+       "here": [
+        0.5376366198690385,
+        1.0020601601003762
+       ],
+       "package": [
+        0.5383807927607378,
+        1.0031474454281792
+       ]
+      },
+      "CH-stretch": {
+       "here": [
+        0.3530457410589159,
+        1.3568439119636375
+       ],
+       "package": [
+        0.35303666851849463,
+        1.3568472711930204
+       ]
+      },
+      "CH-oop": {
+       "here": [
+        0.790009654003147,
+        1.6564399067932103
+       ],
+       "package": [
+        0.7879602452300214,
+        1.65644132916483
+       ]
+      },
+      "other": {
+       "here": [
+        1.2065254418683704,
+        3.45854314916663
+       ],
+       "package": [
+        1.2066590562577706,
+        3.4583907437477888
+       ]
+      }
+     }
+    },
+    "b": {
+     "product": {
+      "ring-ip": {
+       "here": 0.9098211029709277,
+       "package": 0.909757014614544,
+       "difference": 6.408835638371801e-05
+      },
+      "CH-stretch": {
+       "here": 1.6633657119766685,
+       "package": 1.663366975947665,
+       "difference": -1.2639709965345247e-06
+      },
+      "CH-oop": {
+       "here": 0.851104666190644,
+       "package": 0.8506349375906634,
+       "difference": 0.0004697285999805123
+      },
+      "other": {
+       "here": 1.8489343929033377,
+       "package": 1.8506750458928316,
+       "difference": -0.001740652989493885
+      }
+     },
+     "first_order_certificate_families": {
+      "ring-ip": {
+       "here": 1.296701159300681,
+       "package": 1.2966990680324988,
+       "difference": 2.091268182180528e-06
+      },
+      "CH-stretch": {
+       "here": 2.006327008058181,
+       "package": 2.00632734675698,
+       "difference": -3.3869879922932e-07
+      },
+      "CH-oop": {
+       "here": 1.063778613194325,
+       "package": 1.062189722529044,
+       "difference": 0.0015888906652810064
+      },
+      "other": {
+       "here": 2.8587650307121937,
+       "package": 2.8589334613413513,
+       "difference": -0.0001684306291576121
+      }
+     },
+     "product_interval": {
+      "ring-ip": {
+       "here": [
+        0.8030912214490031,
+        1.0075401089842773
+       ],
+       "package": [
+        0.8031231256262494,
+        1.0073543505951101
+       ]
+      },
+      "CH-stretch": {
+       "here": [
+        1.3710796096276445,
+        1.9439812419762073
+       ],
+       "package": [
+        1.3710823908074592,
+        1.9439822210572748
+       ]
+      },
+      "CH-oop": {
+       "here": [
+        0.701326075609731,
+        1.0207004810314906
+       ],
+       "package": [
+        0.7008682030063814,
+        1.0205781905701174
+       ]
+      },
+      "other": {
+       "here": [
+        1.6093523530415885,
+        2.0901705952185243
+       ],
+       "package": [
+        1.6102606749932558,
+        2.0912040821845053
+       ]
+      }
+     }
+    }
+   }
   }
  },
- "data_root": "C:\\Users\\thebr\\Documents\\CapstonePlan\\plans\\05_delta-probed-ir-pipeline\\modules\\05_support_predictor",
+ "data_root": "modules/05_support_predictor",
  "provenance": {
-  "timestamp_utc": "2026-12-16 10:08:41",
+  "timestamp_utc": "2026-12-17 04:55:41",
   "host": "Asus18",
   "python": "3.14.6",
   "numpy": "2.5.1",
-  "command": "product_error_read.py --threads 2",
-  "commit": "4f9b7e073674efc0484fb8c8fa3dbbf18977b003",
+  "command": "product_error_read.py --threads 2 --package ../aromir_v18_release_2026-12-17/product_error.json",
+  "commit": "be21600a96dcedde3e88d08de05d0f3269a54596",
   "dirty": "yes"
  },
  "run": {
-  "started": "2026-12-16 11:07:01",
-  "ended": "2026-12-16 11:08:41",
-  "seconds": 99.5,
+  "started": "2026-12-17 05:54:04",
+  "ended": "2026-12-17 05:55:41",
+  "seconds": 97.1,
   "peak_memory_gb": 0.42,
   "threads": 2
  }

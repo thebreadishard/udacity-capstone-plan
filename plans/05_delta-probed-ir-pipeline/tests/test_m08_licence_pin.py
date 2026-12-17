@@ -85,8 +85,9 @@ def test_the_carried_record_names_what_it_was_read_on():
     assert rec["checks"]["first_order_reproduces_evaluation_records"]["largest_difference_cm"] < 0.005
 
 
-def test_the_carried_record_has_no_package_route_yet():
-    """The second route — aromir's own code on the stored Hessians, compared with the carried read — needs aromir to build v1.8's
-    repaired inputs on the symmetrized molecule, which it does not yet (TASKS 380). Until then the record holds no package check;
-    when it does, this test is replaced by the agreement test v1.5 had (largest difference under 0.01 cm⁻¹)."""
-    assert "agrees_with_package" not in carried_record()["checks"]
+def test_the_carried_record_agrees_with_the_package():
+    """The second route: aromir's own code (branch v18-catch-up, v1.8's measurement networks converted by it) on the stored Hessians
+    agrees with the carried read in every family and set (probes/results_m1/aromir_v18_release_2026-12-17/product_error.json)."""
+    package = carried_record()["checks"]["agrees_with_package"]
+    assert package["largest_difference_cm"] < 0.01
+    assert package["source"] == "probes/results_m1/aromir_v18_release_2026-12-17/product_error.json"
