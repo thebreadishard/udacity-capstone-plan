@@ -250,6 +250,14 @@ def test_the_dipole_is_nuclei_minus_electrons_with_half_the_symmetrised_correlat
 
 # ---- with pyscf (slow)
 
+@pytest.fixture
+def needs_pull_request_3548() -> None:
+    """The tests on real pyscf that run the open-shell (T) need pyscf's blocked code, in no release yet (TASKS 233)."""
+    missing = C.blocked_open_shell_t_missing()
+    if missing is not None:
+        pytest.skip(f"{missing} (TASKS 233)")
+
+
 WATER_BOHR = [("O", (0.0, 0.0, 0.2217)), ("H", (0.0, 1.4309, -0.8867)), ("H", (0.0, -1.4309, -0.8867))]
 OPEN_SHELLS = {
     "water⁺": dict(atoms=WATER_BOHR, charge=1, spin=1, frozen=1),
@@ -267,6 +275,7 @@ def molecule(name: str, shift_o_z: float = 0.0, max_memory: int = 4000) -> Any:
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 @pytest.mark.parametrize("name", list(OPEN_SHELLS))
 def test_the_gradient_is_the_derivative_of_the_energy(name: str) -> None:
     """Central differences at 1e-3 and 2e-3 bohr, extrapolated (Richardson): at 1e-3 alone NO's h² term leaves 1.1e-6, which is above
@@ -290,6 +299,7 @@ def test_the_gradient_is_the_derivative_of_the_energy(name: str) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 def test_the_diagnostics_of_a_well_behaved_doublet_and_of_no() -> None:
     water = C.uccsd_t_point(molecule("water⁺"), 1, TOL, is_reference=True).diagnostics
     assert water.s2 == pytest.approx(0.7553, abs=2e-4)
@@ -303,6 +313,7 @@ def test_the_diagnostics_of_a_well_behaved_doublet_and_of_no() -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 def test_the_blocked_route_gives_the_whole_array_gradient() -> None:
     from pyscf import cc, scf
     from pyscf.cc import uccsd_t_blocked
@@ -322,6 +333,7 @@ def test_the_blocked_route_gives_the_whole_array_gradient() -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 def test_an_unconverged_uccsd_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     from pyscf import cc
 
@@ -331,6 +343,7 @@ def test_an_unconverged_uccsd_is_refused(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 def test_an_unconverged_t_lambda_is_refused_and_its_threshold_is_the_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     from pyscf.cc import uccsd_t_lambda
 
@@ -347,6 +360,7 @@ def test_an_unconverged_t_lambda_is_refused_and_its_threshold_is_the_runs(monkey
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 def test_a_response_residual_above_its_line_is_refused_and_the_solver_put_back(monkeypatch: pytest.MonkeyPatch) -> None:
     """water⁺'s solve ends at 5e-9 (pyscf warns: 1e-9 was asked); with the line below that, the point is refused. pyscf itself
     raises when the solver runs out of cycles, so only this quiet case needs our refusal."""
@@ -377,6 +391,7 @@ def ccsd_t_energy_in_field(name: str, field: np.ndarray) -> float:
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 @pytest.mark.parametrize("name", ["water⁺", "triplet water"])
 def test_the_dipole_is_the_field_derivative_of_the_energy(name: str) -> None:
     dipole = C.uccsd_t_point(molecule(name), OPEN_SHELLS[name]["frozen"], TIGHT, is_reference=False).dipole
@@ -390,6 +405,7 @@ def test_the_dipole_is_the_field_derivative_of_the_energy(name: str) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("needs_pull_request_3548")
 def test_every_component_of_the_dipole_on_a_molecule_without_symmetry() -> None:
     """Water⁺ with one hydrogen pulled out of the plane and stretched (C1): three non-zero components, all against the field."""
     from pyscf import cc, gto, scf

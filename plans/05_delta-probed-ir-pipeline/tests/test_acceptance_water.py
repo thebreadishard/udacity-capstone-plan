@@ -15,6 +15,9 @@ tests, so each check here compares the production path with an independent count
 Script mode (no pytest needed on a server): `python tests/test_acceptance_water.py` runs all of them; when the RHF checks pass it writes the stamp
 ~/.dpir_gate1.json that e8_cc_hessian_fd.py requires (host, pyscf version and the hashes of the probe, the kernel and this file must match)
 with a verdict per path; exit 0 = both paths pass, 2 = RHF only (--spin > 0 refused), 1 = no stamp.
+The UHF checks need pyscf's blocked open-shell (T) code (`open_shell_cc.blocked_open_shell_t_missing`; pull request 3548, in no release
+yet): without it pytest skips them and the script does not run them and reports the uhf path as not passed (exit 2). TASKS 233 is
+where they come back.
 probes/launch_detached.sh runs it before every E8 launch. 30 s on the laptop (8 threads). On a server whose probes live elsewhere, put this
 file in <probes>/../tests and run it with DPIR_PROBES=<probes>."""
 import json
@@ -41,6 +44,7 @@ except ImportError:           # script mode on a server without pytest
 
 import e8_cc_hessian_fd as E  # noqa: E402
 import e8_hessian_checks as HC  # noqa: E402
+import open_shell_cc as OS  # noqa: E402
 import t_density_fast as F  # noqa: E402
 from qc_common import AMU2AU  # noqa: E402
 
@@ -113,13 +117,20 @@ def ccsd_t_energy(x, charge, spin):
     return float(mycc.e_tot + mycc.ccsd_t())
 
 
-def check_energy_vs_psi4():
-    out = {}
-    for (charge, spin), e_psi4 in PSI4_SEALED.items():
-        e, _ = reference(charge, spin)
-        out[f"dE_psi4_charge{charge}"] = d = abs(e - e_psi4)
-        assert d <= ENERGY_LIMIT, f"charge {charge}: pyscf {e:.10f} vs psi4 {e_psi4:.10f} ({d:.1e} > {ENERGY_LIMIT:.0e})"
-    return out
+def _energy_vs_psi4(charge, spin):
+    e, _ = reference(charge, spin)
+    e_psi4 = PSI4_SEALED[(charge, spin)]
+    d = abs(e - e_psi4)
+    assert d <= ENERGY_LIMIT, f"charge {charge}: pyscf {e:.10f} vs psi4 {e_psi4:.10f} ({d:.1e} > {ENERGY_LIMIT:.0e})"
+    return {f"dE_psi4_charge{charge}": d}
+
+
+def check_rhf_energy_vs_psi4():
+    return _energy_vs_psi4(0, 0)
+
+
+def check_uhf_energy_vs_psi4():
+    return _energy_vs_psi4(1, 1)
 
 
 def _gradient_vs_energy_fd(charge, spin):
@@ -221,12 +232,24 @@ def check_fast_kernel():
 
 
 # (check, path): 'rhf' checks gate every E8 run, 'uhf' checks gate --spin > 0 runs only
-CHECKS = [(check_energy_vs_psi4, "rhf"), (check_rhf_gradient_vs_energy_fd, "rhf"), (check_geometry_and_frequencies_vs_cccbdb, "rhf"),
-          (check_fast_kernel, "rhf"), (check_dipole_capture, "rhf"), (check_uhf_gradient_vs_energy_fd, "uhf")]
+CHECKS = [(check_rhf_energy_vs_psi4, "rhf"), (check_rhf_gradient_vs_energy_fd, "rhf"), (check_geometry_and_frequencies_vs_cccbdb, "rhf"),
+          (check_fast_kernel, "rhf"), (check_dipole_capture, "rhf"), (check_uhf_energy_vs_psi4, "uhf"),
+          (check_uhf_gradient_vs_energy_fd, "uhf")]
 
 
-def test_energy_vs_psi4():
-    check_energy_vs_psi4()
+def _skip_without_blocked_open_shell_t():
+    missing = OS.blocked_open_shell_t_missing()
+    if missing is not None:
+        pytest.skip(f"the UHF path needs it: {missing} (TASKS 233)")
+
+
+def test_rhf_energy_vs_psi4():
+    check_rhf_energy_vs_psi4()
+
+
+def test_uhf_energy_vs_psi4():
+    _skip_without_blocked_open_shell_t()
+    check_uhf_energy_vs_psi4()
 
 
 def test_rhf_gradient_vs_energy_fd():
@@ -234,6 +257,7 @@ def test_rhf_gradient_vs_energy_fd():
 
 
 def test_uhf_gradient_vs_energy_fd():
+    _skip_without_blocked_open_shell_t()
     check_uhf_gradient_vs_energy_fd()
 
 
@@ -254,7 +278,12 @@ def main():
     lib.num_threads(min(8, os.cpu_count() or 1))
     t0 = time.time()
     results, paths = {}, {"rhf": True, "uhf": True}
+    missing = OS.blocked_open_shell_t_missing()
     for check, path in CHECKS:
+        if path == "uhf" and missing is not None:
+            print(f"gate 1 not run ({path} path) {check.__name__}: {missing}", flush=True)
+            paths[path] = False
+            continue
         t1 = time.time()
         try:
             r = check()

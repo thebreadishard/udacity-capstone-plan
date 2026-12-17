@@ -78,6 +78,16 @@ class Point:
     diagnostics: Diagnostics
 
 
+def blocked_open_shell_t_missing() -> str | None:
+    """Why the installed pyscf cannot run this path's (T) gradient, or None when it carries the blocked open-shell (T) code."""
+    if importlib.util.find_spec(BLOCKED_MODULE) is not None:
+        return None
+    import pyscf
+
+    return (f"pyscf {pyscf.__version__} has no {BLOCKED_MODULE} (pull request 3548): the open-shell (T) gradient would "
+            "build whole o³v³ arrays; run on a build of master at or after 705cbdc45")
+
+
 def require_open_shell(mol: Any) -> None:
     """Refuse, before any integral, what this path must not be given: a closed shell, point-group symmetry, an old pyscf."""
     if mol.spin < 1:
@@ -86,11 +96,9 @@ def require_open_shell(mol: Any) -> None:
         # with symmetry on, pyscf's stability analysis leaves out the rotations that break it — the instability a cation's UHF may have
         raise OpenShellRefusal("the molecule was built with point-group symmetry: the UHF stability analysis would not see a "
                                "symmetry-breaking instability; build it with symmetry=False")
-    if importlib.util.find_spec(BLOCKED_MODULE) is None:
-        import pyscf
-
-        raise OpenShellRefusal(f"pyscf {pyscf.__version__} has no {BLOCKED_MODULE} (pull request 3548): the open-shell (T) gradient would "
-                               "build whole o³v³ arrays; run on a build of master at or after 705cbdc45")
+    missing = blocked_open_shell_t_missing()
+    if missing is not None:
+        raise OpenShellRefusal(missing)
 
 
 def stable_uhf(mol: Any, tolerances: Tolerances) -> tuple[Any, int, float]:
