@@ -330,7 +330,11 @@ def registered_bars_of(artefact_record: dict[str, Any]) -> dict[str, float]:
     """The registered bars of a result's artefact record (`m08.anharmonic.artefact_record`): its printed bars with each amended
     one put back — what a read or a check registered against the targets' bars judges with. A record written before
     amendment 2 of the registration (17 Dec 2026) printed the registered bars and names no amendment."""
-    return dict(artefact_record["bars_cm"]) | {a["family"]: a["registered_cm"] for a in artefact_record.get(AMENDMENTS, [])}
+    printed, amendments = dict(artefact_record["bars_cm"]), artefact_record.get(AMENDMENTS, [])
+    stray = [a["family"] for a in amendments if printed.get(a["family"]) != a["printed_cm"]]
+    if stray:
+        raise ValueError(f"the record's printed bars {printed} are not its amendments' for {stray}: a record not written by one artefact")
+    return printed | {a["family"]: a["registered_cm"] for a in amendments}
 
 
 def bars(artefact: Artefact) -> dict[str, float]:

@@ -1,6 +1,6 @@
 {
- "written": "2026-12-17 08:13",
- "commit": "72d92df550d54bac1200addf19526eb655f32319",
+ "written": "2026-12-17 08:15",
+ "commit": "3d2e6a529962eaccfaf98d44ba55c5c16b39c032",
  "script": "probes/anharmonic_pooled_bar.py",
  "sources": [
   "probes/results_m1/anharmonic_step_substituted_2026-11-20/prior/prior.json",

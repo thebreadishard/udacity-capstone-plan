@@ -368,6 +368,8 @@ def test_a_records_registered_bars_put_the_amended_one_back():
               A.AMENDMENTS: [{"family": "CH-stretch", "registered_cm": 6.21, "printed_cm": 9.15}]}
     assert A.registered_bars_of(record) == {"ring-ip": 3.37, "CH-stretch": 6.21}
     assert A.registered_bars_of({"bars_cm": {"CH-stretch": 6.21}}) == {"CH-stretch": 6.21}     # written before amendment 2
+    with pytest.raises(ValueError, match="not its amendments'"):
+        A.registered_bars_of(record | {"bars_cm": {"ring-ip": 3.37, "CH-stretch": 6.21}})
 
 
 def test_the_committed_amendment_is_its_records_number():
