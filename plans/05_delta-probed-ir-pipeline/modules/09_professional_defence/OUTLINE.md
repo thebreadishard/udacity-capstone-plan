@@ -178,7 +178,11 @@ real-world deployment.
 - Which of the three safeguards would you drop first under time pressure, and why none?
 - What would you do differently if you started again?
 
-## Open before the deck is built
+## Built
+
+2026-12-17 13:3x: the deck follows this outline (private Slides artifact, link in TASKS 189); 13 slides plus 4 backup, every number checked by script against [R] and [P].
+
+## Open before the deck was built
 
 - Confirm the slide count against a timed rehearsal (target 13–14 minutes spoken).
 - Redraw Figure 1 and the ladder figure (module 08's notebook figures) for slide size; wavenumber axes, if any, run high
