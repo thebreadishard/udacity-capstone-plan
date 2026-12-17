@@ -7,7 +7,7 @@ PY=${1:?python}; OLD=${2:?old folder}; NEW=${3:?new folder}; OUT=${4:?out folder
 HERE=$(cd "$(dirname "$0")" && pwd)
 echo "=== (TMEM) start"
 "$PY" "$HERE/memory_probe.py" "$OLD" "$OUT/old.json" "$MOLECULE" > "$OUT/old_pyscf.log" 2>&1
-grep '=== (TMEM)' "$OUT/old_pyscf.log"
+grep '^=== (TMEM)' "$OUT/old_pyscf.log"
 "$PY" "$HERE/memory_probe.py" "$NEW" "$OUT/new.json" "$MOLECULE" > "$OUT/new_pyscf.log" 2>&1
-grep '=== (TMEM)' "$OUT/new_pyscf.log"
+grep '^=== (TMEM)' "$OUT/new_pyscf.log"
 echo "=== (TMEM) all done"

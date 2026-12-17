@@ -1,8 +1,9 @@
 """TASKS 346: t_density_fast keeps no whole o·v³ array beyond the C pass, and the gradients it gives are unchanged.
 
-The pin (tests/data/t_density_fast_gradient_pin.json, made by tests/data/make_t_density_fast_pin.py from the code before the change)
-holds the frozen-core CCSD(T)/cc-pVDZ gradients of water and formaldehyde through the installed fast density and lambda. WSL with
-the qc05 environment and the built library; skipped elsewhere."""
+The pins (tests/data/t_density_fast_gradient_pin_<pyscf version>.json, made by tests/data/make_t_density_fast_pin.py from the code of
+the commit before the change, which each names) hold the frozen-core CCSD(T)/cc-pVDZ gradients of water and formaldehyde through the
+fast density and lambda, one per pyscf version. WSL with a built library; skipped elsewhere, and the pin test is skipped under a pyscf
+version that has no pin."""
 import json
 import os
 import sys
@@ -17,15 +18,20 @@ import t_density_fast as F  # noqa: E402
 
 pyscf = pytest.importorskip("pyscf")
 pytestmark = pytest.mark.skipif(not F.available(), reason="ccsd_t_rdm_kernel.so not built (bash probes/t_density_kernel/build.sh)")
-PIN = os.path.join(PLAN, "tests", "data", "t_density_fast_gradient_pin.json")
 
 
 @pytest.mark.parametrize("name", ["water", "formaldehyde"])
 def test_gradient_equals_the_pin_from_before_the_change(name):
     import make_t_density_fast_pin as pin_maker
-    with open(PIN, encoding="utf-8") as handle:
-        pinned = np.array(json.load(handle)["gradients"][name])
-    assert np.max(np.abs(np.array(pin_maker.gradient(pin_maker.MOLECULES[name])) - pinned)) < 1e-10
+    pin = pin_maker.pin_path(PLAN, pyscf.__version__)
+    if not os.path.exists(pin):
+        pytest.skip(f"no pin for pyscf {pyscf.__version__} (tests/data/make_t_density_fast_pin.py makes one)")
+    with open(pin, encoding="utf-8") as handle:
+        record = json.load(handle)
+    if record["pyscf"] != pyscf.__version__:
+        raise ValueError(f"{pin} was made under pyscf {record['pyscf']}")
+    pinned = np.array(record["gradients"][name])
+    assert np.max(np.abs(np.array(pin_maker.gradient(pin_maker.MOLECULES[name], F)) - pinned)) < 1e-10
 
 
 def _water_ccsd():
@@ -43,6 +49,53 @@ def test_vvop_built_per_occupied_orbital_equals_the_whole_unpack():
     nocc = mycc.t1.shape[0]
     whole = np.asarray(eris.get_ovvv()).transpose(1, 3, 0, 2)
     assert np.array_equal(F.prepare(mycc.t1, mycc.t2, eris)["vvop"][:, :, :, nocc:], whole)
+
+
+def _peak(fn):
+    """The largest memory numpy and Python held at once while fn ran (tracemalloc sees numpy's arrays), and fn's result."""
+    import tracemalloc
+    tracemalloc.start()
+    try:
+        result = fn()
+        return tracemalloc.get_traced_memory()[1], result
+    finally:
+        tracemalloc.stop()
+
+
+def test_prepare_holds_vvop_and_no_second_whole_ovvv():
+    """vvop is about 1.2 o·v³ on water; the whole unpacked ovvv beside it, as before the change, would add another o·v³ (measured on
+    formaldehyde 17 Dec 2026: 2.45 o·v³ before, 1.45 after)."""
+    mycc, eris = _water_ccsd()
+    nocc, nvir = mycc.t1.shape
+    peak, _ = _peak(lambda: F.prepare(mycc.t1, mycc.t2, eris))
+    assert peak < 1.8 * nocc * nvir**3 * 8
+
+
+def test_gamma2_outcore_adds_dovvv_without_a_whole_copy(monkeypatch):
+    """Only this function's own work is measured: pyscf's CCSD part is computed beforehand and handed back, and the (T) increments are
+    cached. Reading the increment whole would add o·v³ (formaldehyde, 17 Dec 2026: 1.24 o·v³ before, 0.84 after)."""
+    from pyscf import lib
+    from pyscf.cc import ccsd_rdm, ccsd_t_lambda
+    mycc, eris = _water_ccsd()
+    nocc, nvir = mycc.t1.shape
+    conv, l1, l2 = ccsd_t_lambda.kernel(mycc, eris, mycc.t1, mycc.t2, max_cycle=200, tol=1e-10)
+    assert conv
+    handle = lib.H5TmpFile()
+    ccsd_part = ccsd_rdm._gamma2_outcore(mycc, mycc.t1, mycc.t2, l1, l2, handle, True)
+    monkeypatch.setattr(ccsd_rdm, "_gamma2_outcore", lambda *args: ccsd_part)
+    F._cached(mycc.t1, mycc.t2, eris)
+    peak, _ = _peak(lambda: F._gamma2_outcore(mycc, mycc.t1, mycc.t2, l1, l2, eris, handle, True))
+    assert peak < 1.0 * nocc * nvir**3 * 8
+
+
+def test_the_scratch_filesystem_is_the_longest_mount_prefix(tmp_path):
+    sys.path.insert(0, os.path.join(PLAN, "probes", "t_density_kernel"))
+    import memory_probe
+    mounts = tmp_path / "mounts"
+    mounts.write_text("/dev/sdc / ext4 rw 0 0\nnone /tmp tmpfs rw 0 0\nnone /tmpx ext4 rw 0 0\n", encoding="utf-8")
+    assert memory_probe.filesystem_of("/tmp/a", str(mounts)) == "tmpfs"
+    assert memory_probe.filesystem_of("/tmpx/a", str(mounts)) == "ext4"
+    assert memory_probe.filesystem_of("/home", str(mounts)) == "ext4"
 
 
 def test_the_cache_holds_dovvv_on_disk_not_in_memory():

@@ -87,6 +87,7 @@ def kernel(t1, t2, eris):
         _c(out["dooov"]), _c(out["dovvv"]))
     if rc != 0:
         raise MemoryError("t_density_intermediates: a thread could not allocate its buffers")
+    del p      # vvop (≈ o·v³) is not needed once the pass is done, as in fused_kernel
     return _dovvv_to_disk(out)
 
 
