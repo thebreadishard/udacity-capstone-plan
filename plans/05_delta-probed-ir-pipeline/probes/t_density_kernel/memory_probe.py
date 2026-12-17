@@ -43,6 +43,7 @@ def filesystem_of(path: str, mounts: str = "/proc/mounts") -> str:
     with open(mounts, encoding="utf-8") as handle:
         for line in handle:
             point, fs_type = line.split()[1:3]
+            point = point.replace("\\040", " ")      # /proc/mounts writes a space in a mount point as \040
             inside = real == point or real.startswith(point.rstrip("/") + "/")
             if inside and len(point) > len(best):
                 best, kind = point, fs_type

@@ -73,7 +73,8 @@ def test_prepare_holds_vvop_and_no_second_whole_ovvv():
 
 def test_gamma2_outcore_adds_dovvv_without_a_whole_copy(monkeypatch):
     """Only this function's own work is measured: pyscf's CCSD part is computed beforehand and handed back, and the (T) increments are
-    cached. Reading the increment whole would add o·v³ (formaldehyde, 17 Dec 2026: 1.24 o·v³ before, 0.84 after)."""
+    cached. Reading the increment whole would add o·v³ (water, 17 Dec 2026: 0.90 o·v³ now, 1.68 with the increment read whole
+    before the blockwise add, 3.00 before the change)."""
     from pyscf import lib
     from pyscf.cc import ccsd_rdm, ccsd_t_lambda
     mycc, eris = _water_ccsd()
@@ -85,17 +86,19 @@ def test_gamma2_outcore_adds_dovvv_without_a_whole_copy(monkeypatch):
     monkeypatch.setattr(ccsd_rdm, "_gamma2_outcore", lambda *args: ccsd_part)
     F._cached(mycc.t1, mycc.t2, eris)
     peak, _ = _peak(lambda: F._gamma2_outcore(mycc, mycc.t1, mycc.t2, l1, l2, eris, handle, True))
-    assert peak < 1.0 * nocc * nvir**3 * 8
+    assert peak < 1.3 * nocc * nvir**3 * 8
 
 
 def test_the_scratch_filesystem_is_the_longest_mount_prefix(tmp_path):
     sys.path.insert(0, os.path.join(PLAN, "probes", "t_density_kernel"))
     import memory_probe
     mounts = tmp_path / "mounts"
-    mounts.write_text("/dev/sdc / ext4 rw 0 0\nnone /tmp tmpfs rw 0 0\nnone /tmpx ext4 rw 0 0\n", encoding="utf-8")
+    mounts.write_text("/dev/sdc / ext4 rw 0 0\nnone /tmp tmpfs rw 0 0\nnone /tmpx ext4 rw 0 0\nnone /my\\040disk xfs rw 0 0\n",
+                      encoding="utf-8")
     assert memory_probe.filesystem_of("/tmp/a", str(mounts)) == "tmpfs"
     assert memory_probe.filesystem_of("/tmpx/a", str(mounts)) == "ext4"
     assert memory_probe.filesystem_of("/home", str(mounts)) == "ext4"
+    assert memory_probe.filesystem_of("/my disk/a", str(mounts)) == "xfs"
 
 
 def test_the_cache_holds_dovvv_on_disk_not_in_memory():
