@@ -1,6 +1,6 @@
 # Professional Industry Defense
 
-*Read from the live course (Master's Degree in AI Capstone, version 1.6.3) on 13 December 2026. Udacity calls this module Project 8; the module number here is ours.*
+*Read from the live course (Master's Degree in AI Capstone, version 1.6.3) on 13 December 2026, and again on 17 December 2026: overview, instructions and rubric unchanged, still version 1.6.3. Udacity calls this module Project 8; the module number here is ours.*
 
 ## Project Overview
 
@@ -198,6 +198,12 @@ After you upload and submit your presentation, you will receive an email with a 
 This presentation is not about perfection. It is about clarity, judgment, and professional communication.
 
 Explain your work. Defend your reasoning. Show readiness.
+
+## Submit Project
+
+Upload your presentation to submit this project: choose Single File to upload your slides (PDF or PowerPoint), or Project Link to share a link to your slides. Your project is not complete until the presentation is uploaded. Uploading it triggers an email with the link to schedule your mentor defense.
+
+*(The page also offers Zip File, 500 MB uncompressed, and Public GitHub Repository; the text above names the two meant for slides.)*
 
 ## Project Rubric
 
