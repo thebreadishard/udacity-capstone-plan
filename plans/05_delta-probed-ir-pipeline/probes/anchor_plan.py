@@ -50,9 +50,8 @@ from rdkit import Chem
 
 PLAN = Path(__file__).resolve().parents[1]
 M05 = PLAN / "modules" / "05_support_predictor"
-M08 = PLAN / "modules" / "08_industry_synthesis"
-sys.path.insert(0, str(M08))
-from m08.prices import MACHINES  # noqa: E402  (after the sys.path insert)
+sys.path.insert(0, str(PLAN / "src"))
+from dpir.prices import MACHINES  # noqa: E402  (after the sys.path insert)
 
 MANIFEST = M05 / "corpus" / "manifest.csv"
 LEDGER = M05 / "corpus" / "ledger.csv"

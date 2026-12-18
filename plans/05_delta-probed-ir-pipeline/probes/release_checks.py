@@ -1,6 +1,6 @@
 """What must hold before release networks are shipped (decision 66; GoalGathering/notes/Design_2026-11-17_Measurement_and_Release_
 Networks.md, §4): five checks, each with its numbers, in one record. A failed check is a refusal with its number, the record says
-`passed: false`, and the pipeline then keeps the measurement networks as the product (`m08.pipeline.product_networks`).
+`passed: false`, and the pipeline then keeps the measurement networks as the product (`dpir.networks.product_networks`).
 
     python probes/release_checks.py <release checkpoints> --measurement <measurement checkpoints>
                                     [--m05 <a module-05 folder holding corpus/molecules>] [--out <record prefix>]
@@ -51,9 +51,10 @@ import numpy as np
 import torch
 
 PLAN = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-from m08 import paths  # noqa: E402  module 08 puts module 05's code and probes/ on the path
-from m08 import pipeline as P  # noqa: E402
+sys.path.insert(0, str(PLAN / "src"))
+from dpir import networks as P  # noqa: E402  dpir.paths puts module 05's code and probes/ on the path
+from dpir import paths  # noqa: E402
+from dpir.provenance import provenance  # noqa: E402
 
 # isort: split
 import holdout_twins as HT  # noqa: E402
@@ -469,7 +470,7 @@ def parse(argv: list[str] | None) -> Config:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("release", type=Path, nargs="+", help="the release networks' checkpoints, one per seed")
     ap.add_argument("--measurement", type=Path, nargs="+", required=True, help="the measurement networks' checkpoints of the same version and seeds")
-    ap.add_argument("--m05", type=Path, default=P.M05, help="the module-05 folder whose corpus/molecules is read")
+    ap.add_argument("--m05", type=Path, default=paths.M05, help="the module-05 folder whose corpus/molecules is read")
     ap.add_argument("--out", type=Path, default=None, help=f"the record's prefix (default: <release stem>{SUFFIX} beside the release checkpoints)")
     ap.add_argument("--holdout", action="append", default=[], metavar="NAME=FILE",
                     help="a hold-out set for check 3, repeatable (default: " + ", ".join(f"{k}=<m05>/{v}" for k, v in HOLDOUT_FILES.items()) + ")")
@@ -501,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
               **{kind: [n.path.name for n in nets] for kind, nets in ((NK.RELEASE, cfg.release), (NK.MEASUREMENT, cfg.measurement))},
               "model_sha16": {n.path.name: P.sha16(n.path) for n in (*cfg.release, *cfg.measurement)},
               "checks": {c.name: {k: v for k, v in asdict(c).items() if k != "name"} for c in checks}, "definitions": DEFINITIONS,
-              "data_root": paths.relative_to_plan(cfg.molecules.resolve()), "provenance": P.provenance(),
+              "data_root": paths.relative_to_plan(cfg.molecules.resolve()), "provenance": provenance(),
               "run": {"seconds": round(time.time() - started, 1), "peak_memory_gb": round(PE.peak_memory_gb(), 2), "threads": cfg.threads}}
     write_record(cfg.out, record)
     for line in refusals:

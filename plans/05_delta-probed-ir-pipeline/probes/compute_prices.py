@@ -34,7 +34,8 @@ from pathlib import Path
 
 import anchor_plan as ap
 from ids_have_labels import read_ids
-from m08.prices import MACHINES, host_class  # anchor_plan puts modules/08_industry_synthesis on the path
+
+from dpir.prices import MACHINES, host_class  # anchor_plan puts src/ on the path
 
 RESULTS = ap.PLAN / "probes" / "results_m1"
 CC_PVTZ = {"H": 14, "C": 30, "N": 30, "O": 30, "F": 30, "S": 34, "Cl": 34}   # spherical

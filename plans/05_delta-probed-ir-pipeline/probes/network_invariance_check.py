@@ -1,6 +1,6 @@
 """Is the carried ΔH network's spectrum independent of the atom order and the orientation of its input? A corpus folder's geometry and
 B3LYP Hessian are permuted and rotated (a random permutation and rotation, fixed by --seed), the network runs on both folders through the
-pipeline's own step (`m08.pipeline.correction`), and the corrected frequencies are compared mode for mode (sorted). Found on 30 Oct 2026:
+pipeline's own step (`dpir.networks.correction`), and the corrected frequencies are compared mode for mode (sorted). Found on 30 Oct 2026:
 the pipeline's phenanthrene, optimised from another SMILES writing, differed from the corpus folder by 0.36 cm⁻¹ at B3LYP but up to
 2.9 cm⁻¹ after the network — this separates the input's order and orientation from its geometry.
 
@@ -21,9 +21,11 @@ from pathlib import Path
 import numpy as np
 
 PLAN = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-from m08 import pipeline as P  # noqa: E402
-from rungC_intensities import mode_intensities  # noqa: E402  (on the path through m08.pipeline)
+sys.path.insert(0, str(PLAN / "src"))
+from dpir import networks as P  # noqa: E402
+
+# isort: split
+from rungC_intensities import mode_intensities  # noqa: E402  (on the path through dpir.paths)
 
 WHAT = ("both", "permutation", "rotation", "smiles")
 

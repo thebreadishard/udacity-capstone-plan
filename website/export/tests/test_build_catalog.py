@@ -156,7 +156,7 @@ def test_anchor_readings_travel_with_the_registry_file(built):
 def test_an_analytic_only_folder_reads_its_analytic_hessians(built):
     """TASKS 49's large PAHs carry analytic labels only: no finite-difference Hessian, and an analytic check without corpus
     frequencies. The export reads the analytic files and states no second route; a finite-difference folder with such a check raises."""
-    from m08 import spectrum                               # on the path once build() has run
+    from dpir import spectrum  # on the path once build() has run
     mdir = os.path.join(CORPUS, "T_94b3a9d13a")              # coronene
     if not os.path.isdir(mdir):
         pytest.skip("no corpus data in this checkout (set ATLAS_REPO)")
@@ -260,7 +260,7 @@ def test_limit_and_ids_do_not_combine(tmp_path):
 def test_a_computed_folder_without_its_hessians_is_an_invariant_break(tmp_path):
     """Before the split of TASKS 272 the missing Hessian was noted and then loaded anyway, so np.load crashed before the invariant
     report; now the molecule is reported and no file is written for it."""
-    bc.import_module08(os.path.join(REPO, "plans", "05_delta-probed-ir-pipeline"))
+    bc.import_dpir(os.path.join(REPO, "plans", "05_delta-probed-ir-pipeline"))
     mdir = tmp_path / "A_missing"
     mdir.mkdir()
     (mdir / "result.json").write_text("{}", encoding="utf-8")

@@ -19,6 +19,8 @@ from m08 import pipeline as P
 from m08.progress import Progress
 from m08.spectrum import series
 
+from dpir import networks as N
+
 PIN_MODEL = DATA / "rungC_cc_pin_model.pt"
 BENZENE = "A_8448043181"
 TRAINING = (("C", "H", "N", "O"), (6, 40))
@@ -313,6 +315,7 @@ def test_a_zero_correction_gives_the_b3lyp_spectrum(benzene):
 @pytest.fixture
 def pin_defaults(monkeypatch):
     monkeypatch.setattr(P, "carried_models", lambda kind: (PIN_MODEL,) if kind == P.NK.MEASUREMENT else ())
+    monkeypatch.setattr(N, "carried_models", P.carried_models)       # product_networks, in dpir, reads its own module's name
     monkeypatch.setattr(P, "default_psi4_python", lambda: Path(sys.executable))
 
 

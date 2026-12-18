@@ -58,7 +58,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
-from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -82,7 +81,6 @@ import molecular_symmetry as MS  # noqa: E402
 import network_kind as NK  # noqa: E402
 import run_corpus as RC  # noqa: E402
 import rungC_infer as RI  # noqa: E402
-import rungC_train as RT  # noqa: E402
 from anchor_registry import sha16  # noqa: E402
 from apt import CPHF_BOUND, SUM_RULE_LIMIT  # noqa: E402
 from learning_curve_layerA import normal_modes  # noqa: E402
@@ -90,11 +88,18 @@ from rungC_equivariant import Z_OF  # noqa: E402
 from rungC_intensities import mode_intensities  # noqa: E402
 from scale_factor_baseline import PAHDB_FACTORS, TABLE2_REGION_EDGES, pahdb_scaled  # noqa: E402
 
+from dpir.networks import NETWORK, carried_models, correction, product_networks, reads_symmetrized, release_checks_reason, train_ids  # noqa: E402
+from dpir.networks import RELEASE_CHECKS_SUFFIX as RELEASE_CHECKS_SUFFIX  # noqa: E402  (module 08's names for the moved parts)
+from dpir.networks import RT as RT  # noqa: E402
+from dpir.networks import TRUTH_HESSIAN as TRUTH_HESSIAN  # noqa: E402
+from dpir.networks import ProductNetworks as ProductNetworks  # noqa: E402
+from dpir.networks import inner_validation_share as inner_validation_share  # noqa: E402
+from dpir.networks import load_networks as load_networks  # noqa: E402
+from dpir.networks import seed_corrections as seed_corrections  # noqa: E402
 from dpir.provenance import git_state, provenance  # noqa: E402
 
 BASELINE_BASIS = "6-31G*"              # the basis of the B3LYP Hessian (deck v1), so the row of PAHdb's factors the baseline takes
 PIPELINE_VERSION = "0.15"              # modules/PIPELINE.md
-NETWORK = "ΔH-network"
 CORPUS_ROOT = M05 / "corpus"
 CORPUS = CORPUS_ROOT / "molecules"
 PSI4_WORKER = M05 / "corpus" / "psi4_worker.py"
@@ -107,8 +112,6 @@ PYSCF_HEADROOM_MB = 584                # pyscf's max_memory below the cap: probe
 KILLED_AT_CAP = (137, 143)             # wsl_capped.sh's kill, and the systemd scope's (probes/cation_oom_check.sh)
 APT_FAILED = 3                         # analytic_hessians.py: the Hessian is written, the APT failed its checks
 CORRECTION = "correction.npz"
-RELEASE_CHECKS_SUFFIX = "_release_checks.json"   # probes/release_checks.py's record beside the release checkpoints
-TRUTH_HESSIAN = "hessian_wb97x_analytic.npz"   # a corpus folder's ωB97X Hessian: the network's target
 REUSE_SETTINGS = R.Settings(deck=RC.DECK, grid=LOW_GRID, cphf_bound=CPHF_BOUND, sum_rule_limit=SUM_RULE_LIMIT)
 
 
@@ -122,54 +125,6 @@ class Refused(Exception):
 
 class AnotherMolecule(RuntimeError):
     """The optimisation formed or broke a bond: its minimum is not the molecule admitted (aromir's `AnotherMoleculeError`)."""
-
-
-def carried_models(kind: str) -> tuple[Path, ...]:
-    """The carried ΔH-network version's checkpoints of one kind in the model registry (decisions 55 and 66), one file per seed:
-    `NK.MEASUREMENT` for anything that reads an error, `NK.RELEASE` for the networks trained on the hold-outs too."""
-    return tuple(sorted(MR.OUT / k for k in MR.carried_keys(MR.read_status(MR.STATUS_FILE), NETWORK, kind)))
-
-
-@dataclass(frozen=True)
-class ProductNetworks:
-    """The networks step 4 runs (decision 66), and why a carried version's release networks are not among them when they exist."""
-
-    models: tuple[Path, ...]
-    kind: str
-    held_back: str | None = None
-
-
-def release_checks_reason(release: tuple[Path, ...], measurement: tuple[Path, ...]) -> str | None:
-    """None when `probes/release_checks.py`'s record beside the release checkpoints passed for exactly these files of both kinds
-    (names, and hashes where this machine has the files); else why the release networks may not be run."""
-    stems = {p.name.partition("_model_")[0] for p in release}
-    if len(stems) != 1:
-        return f"the release checkpoints are of {len(stems)} stems ({sorted(stems)}); one version's share one"
-    path = release[0].parent / f"{stems.pop()}{RELEASE_CHECKS_SUFFIX}"
-    if not path.is_file():
-        return f"no checks record {path.name} beside them (python probes/release_checks.py makes it)"
-    rec = json.loads(path.read_text(encoding="utf-8"))
-    if rec.get("passed") is not True:
-        return f"{path.name} refused them: {'; '.join(rec.get('refusals', [])) or 'no reason recorded'}"
-    for kind, files in ((NK.RELEASE, release), (NK.MEASUREMENT, measurement)):
-        if sorted(rec[kind]) != sorted(p.name for p in files):
-            return f"{path.name} checked other {kind} networks ({', '.join(rec[kind])})"
-        differ = [p.name for p in files if p.is_file() and rec["model_sha16"][p.name] != sha16(p)]
-        if differ:
-            return f"{path.name} checked other files of the same names: {', '.join(differ)}"
-    return None
-
-
-def product_networks() -> ProductNetworks:
-    """What the pipeline ships: the carried version's release networks when it has them and their checks record passed; otherwise
-    its measurement networks, as before decision 66 — with the reason when release networks exist and are held back."""
-    measurement, release = carried_models(NK.MEASUREMENT), carried_models(NK.RELEASE)
-    if not release:
-        return ProductNetworks(measurement, NK.MEASUREMENT)
-    reason = release_checks_reason(release, measurement)
-    if reason:
-        return ProductNetworks(measurement, NK.MEASUREMENT, reason)
-    return ProductNetworks(release, NK.RELEASE)
 
 
 def default_psi4_python() -> Path | None:
@@ -287,27 +242,6 @@ def rdkit_molecule(cfg: PipelineConfig) -> M.Standardised | None:
     if cfg.smiles is not None:
         return M.from_smiles(cfg.smiles)
     return M.from_xyz(cfg.xyz, cfg.charge)
-
-
-def train_ids(models: tuple[Path, ...]) -> set[str]:
-    """Every molecule a model fitted or stopped on (its checkpoint's train_ids, the inner validation included), over all models."""
-    import torch
-
-    ids: set[str] = set()
-    for p in models:
-        ids |= set(torch.load(p, map_location="cpu", weights_only=False)["train_ids"])
-    return ids
-
-
-def inner_validation_share(models: tuple[Path, ...]) -> float:
-    """The share of its training molecules each model was stopped on and not fitted on (its checkpoint's --inner-val); models of
-    different shares are not one recipe and are refused."""
-    import torch
-
-    shares = {float(torch.load(p, map_location="cpu", weights_only=False)["args"]["inner_val"]) for p in models}
-    if len(shares) != 1:
-        raise ValueError(f"the models were trained with {len(shares)} inner-validation shares ({sorted(shares)}); one recipe has one")
-    return shares.pop()
 
 
 def network_kinds(models: tuple[Path, ...]) -> dict[str, str]:
@@ -595,44 +529,12 @@ def low_level_files(cfg: PipelineConfig, seconds: dict[str, float], progress: Pr
     return psi4, check, reused
 
 
-def load_networks(models: tuple[Path, ...]) -> list[tuple[Any, Any]]:
-    """Each seed's network with the settings its input tensors are built under. The own-spread check loads them once for all its
-    presentations; the pipeline loads them for step 4 and again for that check (`correction`, `measure_own_spread`)."""
-    loaded = []
-    for p in models:
-        model, ck = RT.load_hybrid_model(p)
-        loaded.append((model, RT.tensor_config(ck)))
-    return loaded
-
-
 def symmetrized_input(models: tuple[Path, ...], d: Path) -> dict | None:
     """Between the low level and the network (TASKS 388): under networks that read symmetrized molecules, the folder's molecule is made
     exactly symmetric where it is — geometry, Hessian and APT averaged over its symmetries, the computed files kept in its
     `as_computed` folder — so that the network, the spectrum and the licence's own spread read one molecule. Returns geometry.json's
     symmetry record, or None under networks that read molecules as they are."""
     return MS.symmetrize_in_place(d) if reads_symmetrized(models) else None
-
-
-def reads_symmetrized(models: tuple[Path, ...]) -> bool:
-    """Whether these networks read symmetrized molecules (TASKS 388); networks of both kinds are refused."""
-    if not models:
-        raise ValueError("no networks named: nothing says how the molecule is read")
-    kinds = {RT.record_symmetrize(RT.load_hybrid_model(p)[1]) for p in models}
-    if len(kinds) != 1:
-        raise ValueError("the networks read molecules two ways (symmetrized and as they are): one molecule cannot serve both")
-    return kinds.pop()
-
-
-def seed_corrections(networks: list[tuple[Any, Any]], d: Path) -> list[np.ndarray]:
-    """Each seed's ΔH (Cartesian, hartree/bohr², the low level's frame) for the molecule of folder `d`: its geometry.json and its
-    low-level Hessian, as `rungC_infer` reads them."""
-    return [RI.delta_H(model, RI.input_tensors_of(d, settings)).numpy().astype(float) for model, settings in networks]
-
-
-def correction(models: tuple[Path, ...], d: Path) -> tuple[np.ndarray, list[np.ndarray]]:
-    """Step 4: the seeds' mean ΔH and each seed's (Cartesian, hartree/bohr², the low level's frame)."""
-    per_seed = seed_corrections(load_networks(models), d)
-    return np.mean(per_seed, axis=0), per_seed
 
 
 def measure_own_spread(models: tuple[Path, ...], d: Path, smiles: str) -> float:

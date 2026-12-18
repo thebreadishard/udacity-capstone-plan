@@ -70,9 +70,9 @@ def test_export_matches_the_golden(built):
 
 
 def test_unpinned_summary_keys_come_from_their_sources(built):
-    from m08 import pipeline
-    from m08.accuracy import carried_accuracy
-    from m08.licence import state
+    from dpir import networks
+    from dpir.accuracy import carried_accuracy
+    from dpir.licence import state
     _, summary = built
     assert set(summary) == set(_read(GOLDEN)["summary"]) | set(UNPINNED_SUMMARY_KEYS)
     assert summary["sources"] == dict(manifest=bc.sha256(os.path.join(CORPUS, "manifest.csv")),
@@ -85,7 +85,7 @@ def test_unpinned_summary_keys_come_from_their_sources(built):
         "line_cm": bc.licence_line(accuracy)}
     with open(os.path.join(CORPUS, "manifest.csv"), encoding="utf-8") as f:
         manifest = list(csv.DictReader(f))
-    assert summary["networks"] == bc.network_pair(pipeline, manifest)
+    assert summary["networks"] == bc.network_pair(networks, manifest)
 
 
 def record() -> None:

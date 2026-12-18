@@ -25,6 +25,8 @@ from m08 import own_spread as OS  # noqa: E402
 from m08 import pipeline as P  # noqa: E402
 from m08 import seen as S  # noqa: E402
 
+from dpir import networks as N  # noqa: E402
+
 NK = P.NK
 BENZENE = "A_8448043181"
 V13 = tuple(f"E7_rungC_chain35_analytic_model_n750_seed{s}.pt" for s in range(3))
@@ -48,6 +50,7 @@ def version(tmp_path, monkeypatch):
     entered = {p.name: {"status": "carried", "network": P.NETWORK, "version": "1.4"} | ({NK.FIELD: NK.RELEASE} if p in release else {})
                for p in (*measurement, *release)}
     monkeypatch.setattr(P, "carried_models", lambda kind: listed[kind])
+    monkeypatch.setattr(N, "carried_models", P.carried_models)       # product_networks, in dpir, reads its own module's name
     monkeypatch.setattr(P.MR, "require_carried", lambda p, kind=None: entered[Path(p).name])
 
     def checks(passed: bool = True, **changed) -> None:

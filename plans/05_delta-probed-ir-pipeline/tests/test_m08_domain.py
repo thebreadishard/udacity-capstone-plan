@@ -19,6 +19,8 @@ from m08 import live_certificate as LC
 from m08 import pipeline as P
 from m08 import seen as S
 
+from dpir import networks as N
+
 PIN_MODEL = DATA / "rungC_cc_pin_model.pt"
 ZWITTERION = "[NH3+]c1ccccc1C(=O)[O-]"
 ZWITTERION_CAVEAT = ("charge separation of a kind no training molecule holds: C[O-], c[NH3+] (the charged atoms of the training "
@@ -114,6 +116,7 @@ def test_a_molecule_inside_the_training_chemistry_records_nothing_new(tmp_path, 
 
 def test_check_only_says_why_no_band_will_be_licensed(tmp_path, pin_admission, monkeypatch, capsys):
     monkeypatch.setattr(P, "carried_models", lambda kind: (PIN_MODEL,) if kind == P.NK.MEASUREMENT else ())
+    monkeypatch.setattr(N, "carried_models", P.carried_models)       # product_networks, in dpir, reads its own module's name
     monkeypatch.setattr(P, "default_psi4_python", lambda: Path(sys.executable))
     caveats = P.admit(config(tmp_path, ZWITTERION)).outside_training_chemistry
     assert caveats

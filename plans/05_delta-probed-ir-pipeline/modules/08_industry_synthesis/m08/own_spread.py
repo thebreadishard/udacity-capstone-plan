@@ -82,6 +82,9 @@ from numpy.typing import NDArray
 from rdkit import Chem
 from scipy.sparse.csgraph import connected_components
 
+from dpir.own_spread_rule import N_HYDROGEN_SWAPS, N_LISTINGS, N_ROTATIONS, N_SWAPS, SEED
+from dpir.own_spread_rule import stated as stated
+
 from . import molecule as M
 from . import pipeline as P
 from . import reuse as R
@@ -96,14 +99,6 @@ FILE: Final = "own_spread.json"
 SAME_SPECTRUM_CM: Final = 1e-4
 """How far a stored measurement's printed positions may lie from those of the result's correction: an eigensolver's noise, no more."""
 
-SEED: Final = 7
-N_ROTATIONS: Final = 8
-"""A linear angle is measured against a fixed axis of space, so how far a molecule with a
-linear group moves depends on where that axis falls: three rotations gave benzonitrile
-1.75 cm⁻¹ on v1.4, eight and twenty-four both 2.78."""
-N_LISTINGS: Final = 4
-N_SWAPS: Final = 12
-N_HYDROGEN_SWAPS: Final = 6
 MAX_SYMMETRIES: Final = 1000
 """How many symmetries of the heavy-atom skeleton are enumerated at most. Coronene has 12
 and 1,4-di-tert-butylbenzene 144; a molecule that reaches the limit is recorded as capped,
@@ -115,8 +110,6 @@ share of its motion. On v1.4 the lowest shares of the stored molecules are 0.51 
 0.58 (biphenyl) and 0.64 (diphenyl ether)."""
 MIXING_SHARE: Final = 0.1
 """Two bands belong to one cluster when the partner of one holds this share of the other."""
-DECIMALS: Final = 2
-"""The decimals a spread is stated with (``stated``); the licence reads it unrounded."""
 UNBUILT: Final = (ValueError, ArithmeticError, RuntimeError)
 """The errors that mean the networks could not correct one presentation: a value the inputs
 refuse (module 05's builders raise ``ValueError``), and geomeTRIC's and torch's, which raise
@@ -449,20 +442,6 @@ def describe(counts: Mapping[str, int]) -> str:
         if n:
             parts.append(f"{n} {one if n == 1 else many}")
     return ", ".join(parts)
-
-
-def stated(spread_cm: float, line_cm: float, decimals_shown: int = DECIMALS) -> str:
-    """Return a value as it is printed: to ``decimals_shown``, or to as many as show its side.
-
-    A value just beyond its line is not printed as the line itself: 3.004 against
-    a line of 3 is "3.004", not "3.00". The licence's errors are shown this way too
-    (``accuracy``), so the line judges the unrounded value (decision 65, 10 Dec 2026).
-    """
-    for decimals in range(decimals_shown, 12):
-        text = f"{spread_cm:.{decimals}f}"
-        if (float(text) > line_cm) == (spread_cm > line_cm):
-            return text
-    return repr(spread_cm)
 
 
 N_MIRROR_IMAGES: Final = 2

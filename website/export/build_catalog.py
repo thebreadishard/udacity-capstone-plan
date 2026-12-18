@@ -24,6 +24,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 
@@ -130,20 +131,20 @@ def pool_of(ids: set[str], manifest: list[dict]) -> dict:
     return dict(entries=len(rows), distinct=len(pairs), atoms=[min(atoms), max(atoms)])
 
 
-def network_pair(pipeline, manifest: list[dict]) -> dict:
-    """Decision 66's pair of the carried version, as module 08's pipeline runs it (`m08.pipeline.product_networks`): which kind makes
+def network_pair(networks: ModuleType, manifest: list[dict]) -> dict:
+    """Decision 66's pair of the carried version, as the pipeline runs it (`dpir.networks.product_networks`): which kind makes
     the printed spectra, how many networks, the atom-count range of their training pool, and for release networks the number of
     training-pool entries, the distinct molecule-and-charge pairs among them and how each network used them; the errors and the licence
     are always the measurement networks'."""
-    made = pipeline.product_networks()
-    pool = pool_of(pipeline.train_ids(made.models), manifest)
+    made = networks.product_networks()
+    pool = pool_of(networks.train_ids(made.models), manifest)
     out = dict(kind=made.kind, n_networks=len(made.models), held_back=made.held_back, pool_atoms=pool["atoms"],
-               measurement_networks=len(pipeline.carried_models(pipeline.NK.MEASUREMENT)), trained_on_entries=None,
+               measurement_networks=len(networks.carried_models(networks.NK.MEASUREMENT)), trained_on_entries=None,
                distinct_entries=None, fitting=None)
-    if made.kind == pipeline.NK.RELEASE:
-        share = pipeline.inner_validation_share(made.models)
+    if made.kind == networks.NK.RELEASE:
+        share = networks.inner_validation_share(made.models)
         out |= dict(trained_on_entries=pool["entries"], distinct_entries=pool["distinct"],
-                    fitting=pipeline.NK.fitting_sentence(len(made.models), share))
+                    fitting=networks.NK.fitting_sentence(len(made.models), share))
     return out
 
 
@@ -426,7 +427,7 @@ def flags_of(mid: str, n_imaginary: dict[str, int], second: dict | None, sources
 
 def frequency_lists(mdir: str, n_atoms: int, mid: str, problems: list[str]) -> dict[str, dict]:
     """Per functional every listed frequency and the vibrational ones; a list whose length is not 3N is an invariant break."""
-    from m08 import spectrum
+    from dpir import spectrum
     lists = {}
     for tag in TAGS:
         with np.load(spectrum.listed_hessian(Path(mdir), tag)) as z:
@@ -438,9 +439,9 @@ def frequency_lists(mdir: str, n_atoms: int, mid: str, problems: list[str]) -> d
 
 
 def attach_heights(mol: dict, row: dict, tally: Tally) -> None:
-    """The band heights of the B3LYP positions from module 08's shape module, or the reason there are none; an APT whose positions
+    """The band heights of the B3LYP positions from dpir's shape module, or the reason there are none; an APT whose positions
     do not match the listed ones is an invariant break."""
-    from m08 import spectrum
+    from dpir import spectrum
     listed = mol["frequencies_cm"]["b3lyp"]["vibrational"]
     sh = spectrum.shape(mol["id"], listed)
     heights = heights_for(sh, listed)
@@ -457,7 +458,7 @@ def attach_heights(mol: dict, row: dict, tally: Tally) -> None:
 
 def attach_anchor_spectrum(mol: dict, tally: Tally) -> None:
     """TASKS 45: an anchored molecule's page leads with the best spectrum it has, the anchor's, with its comparison and test prediction."""
-    from m08 import spectrum
+    from dpir import spectrum
     mid = mol["id"]
     an = spectrum.anchor_series(mid)
     if an is not None:
@@ -470,7 +471,7 @@ def attach_anchor_spectrum(mol: dict, tally: Tally) -> None:
 def export_molecule(row: dict, mdir: str, sources: ExportSources, tally: Tally, out: str) -> None:
     """A computed molecule: its row reaches rung 1 with its flags, and molecules/<id>.json is written. A missing Hessian is an
     invariant break and nothing is written for the molecule."""
-    from m08 import spectrum
+    from dpir import spectrum
     mid = row["id"]
     res = _load_json(os.path.join(mdir, "result.json"))
     analytic_only = spectrum.analytic_only(Path(mdir))
@@ -535,9 +536,9 @@ def check_invariants(manifest: list[dict], catalog: list[dict], tally: Tally) ->
 
 def summary_of(catalog: list[dict], tally: Tally, sources: ExportSources, n_changelog: int) -> dict:
     """The summary: counts, data freshness, source hashes, the carried network's accuracy (decision 65), licence and network pair."""
-    from m08 import pipeline
-    from m08.accuracy import HIGHER_LEVEL_NAME, carried_accuracy
-    from m08.licence import state as licence_state
+    from dpir import networks
+    from dpir.accuracy import HIGHER_LEVEL_NAME, carried_accuracy
+    from dpir.licence import state as licence_state
     accuracy = carried_accuracy()
     licence = licence_state(accuracy)
     return dict(built_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), n_molecules=len(catalog), rung_counts=tally.rung_counts,
@@ -546,18 +547,19 @@ def summary_of(catalog: list[dict], tally: Tally, sources: ExportSources, n_chan
                 releases=sorted({n for v in sources.releases.values() for n in v}), n_changelog=n_changelog, n_with_intensities=tally.n_heights,
                 n_anchor_spectra=tally.n_anchor_spectra, shape_accuracy=accuracy,
                 licence={k: licence[k] for k in ("licensed_families", "statement", "rule_source")} | {"line_cm": licence_line(accuracy)},
-                higher_level_name=HIGHER_LEVEL_NAME, networks=network_pair(pipeline, sources.manifest))
+                higher_level_name=HIGHER_LEVEL_NAME, networks=network_pair(networks, sources.manifest))
 
 
-# Imported in this order before the first row: importing m08.pipeline puts module 05's code on sys.path, which m08.spectrum's anchor
-# series loads from (a deferred import made the split of build() fail there).
-MODULE08_IMPORTS = ("m08.spectrum", "m08.accuracy", "m08.licence", "m08.pipeline")
+# Imported before the first row (a deferred import made the split of build() fail there); each imports dpir.paths, which puts
+# module 05's code on sys.path.
+DPIR_IMPORTS = ("dpir.spectrum", "dpir.accuracy", "dpir.licence", "dpir.networks")
 
 
-def import_module08(plan: str) -> None:
-    """Put module 08 on the path and import the parts the export uses. TASKS 44: module 08 holds the one implementation of the heights."""
-    sys.path.insert(0, os.path.join(plan, "modules", "08_industry_synthesis"))
-    for name in MODULE08_IMPORTS:
+def import_dpir(plan: str) -> None:
+    """Put the plan's package dpir on the path and import the parts the export uses. TASKS 44: dpir holds the one implementation of
+    the heights."""
+    sys.path.insert(0, os.path.join(plan, "src"))
+    for name in DPIR_IMPORTS:
         importlib.import_module(name)
 
 
@@ -568,7 +570,7 @@ def build(repo: str, out: str, limit: int | None = None, ids: set[str] | None = 
         raise ValueError("build: give limit or ids, not both")
     plan = os.path.join(repo, "plans", "05_delta-probed-ir-pipeline")
     corpus = os.path.join(plan, MODULE05, "corpus")
-    import_module08(plan)
+    import_dpir(plan)
     manifest_all = _load_csv(os.path.join(corpus, "manifest.csv"))
     manifest = select_rows(manifest_all, limit, ids)
     sources = read_sources(plan, corpus, manifest_all)

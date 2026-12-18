@@ -3,8 +3,8 @@ decision 65, amendment of 16 Nov 2026). Second route to `probes/results_m1/aromi
 code), made with this repository's functions only.
 
 The evaluation records hold, per family, each seed's first-order diagonal error in the B3LYP mode basis (the trainer's `diag_rms`);
-`m08.accuracy` averages the seeds. The pipeline's step 4 (`m08.pipeline.correction`) takes the seeds' mean ΔH, adds it to the B3LYP
-Hessian and diagonalises. For the carried ΔH-network files of the registry, on the hold-outs `m08.accuracy` reads — the clean hold-out
+`dpir.accuracy` averages the seeds. The pipeline's step 4 (`dpir.networks.correction`) takes the seeds' mean ΔH, adds it to the B3LYP
+Hessian and diagonalises. For the carried ΔH-network files of the registry, on the hold-outs `dpir.accuracy` reads — the clean hold-out
 (a) where the records carry it, and the frozen hold-out (b); never (b+), whose molecules have no analytic labels (TASKS 244) — this
 script measures, per family, in cm⁻¹:
 
@@ -45,10 +45,11 @@ import numpy as np
 import torch
 
 PLAN = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-from m08 import accuracy as A  # noqa: E402  module 08 puts module 05's code and probes/ on the path
-from m08 import paths  # noqa: E402
-from m08 import pipeline as P  # noqa: E402
+sys.path.insert(0, str(PLAN / "src"))
+from dpir import accuracy as A  # noqa: E402  dpir.paths puts module 05's code and probes/ on the path
+from dpir import networks as P  # noqa: E402
+from dpir.paths import M05, relative_to_plan  # noqa: E402
+from dpir.provenance import provenance  # noqa: E402
 
 # isort: split
 import chain_runner  # noqa: E402
@@ -234,7 +235,7 @@ def holdout_sets(records: list[Path], clean: list[Path] | None) -> tuple[dict[st
                                                                          list[str]]:
     """(per licence hold-out its key in the records and its molecules; the records' seed-mean first-order error per hold-out and
     family, unrounded; the records' names) — from the models' evaluation records and, where they have them, their clean hold-out (a)
-    reads: the sets and records `m08.accuracy.network_accuracy` reads for the carried models."""
+    reads: the sets and records `dpir.accuracy.network_accuracy` reads for the carried models."""
     sources = {h: (records, h) for h in A.HOLDOUTS}
     if clean is not None:
         sources["a"] = (clean, A.CLEAN_SET)
@@ -328,7 +329,7 @@ def carried(m05: Path) -> tuple[tuple[Path, ...], str]:
 
 
 def model_keys(models: tuple[Path, ...], m05: Path) -> tuple[str, ...]:
-    """The checkpoints' keys under `m05`/out, by which `m08.accuracy` finds their records beside them."""
+    """The checkpoints' keys under `m05`/out, by which `dpir.accuracy` finds their records beside them."""
     return tuple(m.relative_to(m05 / A.OUT_DIR).as_posix() for m in models)
 
 
@@ -353,7 +354,7 @@ class Inputs:
 
 
 def inputs(cfg: Config) -> Inputs:
-    """The registry's carried checkpoints with the records `m08.accuracy` finds for them, or --models with --records after each
+    """The registry's carried checkpoints with the records `dpir.accuracy` finds for them, or --models with --records after each
     record is seen to name the checkpoint of its place and to hold the clean hold-out (a), which is then read from those records."""
     if not cfg.models:
         models, stem = carried(cfg.m05)
@@ -378,7 +379,7 @@ def write_record(path: Path, record: dict) -> None:
 
 def parse(argv: list[str] | None) -> Config:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--m05", type=Path, default=P.M05, help="the module-05 folder whose corpus/molecules and out/<checkpoints> are read")
+    ap.add_argument("--m05", type=Path, default=M05, help="the module-05 folder whose corpus/molecules and out/<checkpoints> are read")
     ap.add_argument("--out", type=Path, default=None, help=f"the record (default: <carried stem>{A.PRODUCT_SUFFIX} in the carried checkpoints' own folder "
                     "under this checkout's module-05 out/, beside their evaluation records)")
     ap.add_argument("--package", type=Path, default=None, help="the package's product_error.json: this read must agree with it")
@@ -414,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
               "model_sha16": {m.name: P.sha16(m) for m in models}, "labels": {"kind": "analytic", "files": list(LABELS)},
               "sets_from": sources, "line_cm": A.LICENCE_LINE_CM, "definitions": DEFINITIONS,
               "bootstrap": {"seed": BOOTSTRAP_SEED, "draws": BOOTSTRAP_DRAWS, "unit": "molecule"}, "holdouts": holdouts, "checks": checks,
-              "data_root": paths.relative_to_plan(cfg.m05.resolve()), "provenance": P.provenance(),
+              "data_root": relative_to_plan(cfg.m05.resolve()), "provenance": provenance(),
               "run": {"started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)), "ended": time.strftime("%Y-%m-%d %H:%M:%S"),
                       "seconds": round(time.time() - started, 1), "peak_memory_gb": round(peak_memory_gb(), 2), "threads": cfg.threads}}
     write_record(out, record)

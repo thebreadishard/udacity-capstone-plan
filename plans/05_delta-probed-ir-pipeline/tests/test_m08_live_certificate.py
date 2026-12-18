@@ -102,7 +102,7 @@ def test_a_path_outside_module_05s_out_has_no_key(path):
 def test_the_carried_version_is_read_by_the_registrys_key_under_out(monkeypatch):
     """v1.4's registry keys carry their folder (`v14/…_seed0.pt`); a look-up by file name alone raised KeyError (TASKS 264)."""
     keys = [f"v14/E7_rungC_x_model_n1_seed{s}.pt" for s in range(3)]
-    monkeypatch.setattr(P, "carried_models", lambda kind: tuple(P.MR.OUT / k for k in keys))
+    monkeypatch.setattr(A.P, "carried_models", lambda kind: tuple(P.MR.OUT / k for k in keys))   # accuracy's networks: dpir.networks
     monkeypatch.setattr(P.MR, "read_status", lambda path: {k: {"version": "1.4"} for k in keys})
     assert A.carried_version() == "1.4"
 
