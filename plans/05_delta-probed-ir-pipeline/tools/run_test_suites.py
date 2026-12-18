@@ -41,8 +41,7 @@ MAX_ERROR_LINES = 40
 # name, interpreter, working directory (relative to the repository root), pytest arguments
 SUITES = [
     ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests"]),
-    # modules 06 and 07 are submitted and frozen; module 08's package still feeds the website export and the release checks
-    ("module 08", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis", ["tests"]),
+    # modules 06, 07 and 08 are submitted and frozen: their suites are gone (TASKS 422); what module 08 shared lives in src/dpir
     ("website export", SYSTEM_PY, "website/export", ["tests"]),
 ]
 

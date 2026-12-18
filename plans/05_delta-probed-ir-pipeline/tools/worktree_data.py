@@ -39,7 +39,7 @@ DEFAULT_DIRS: tuple[tuple[str, str], ...] = (
 )
 
 EXCLUDED_DIRS: tuple[tuple[str, str], ...] = (
-    (f"{PLAN}/modules/08_industry_synthesis", "module 08's tests write into its out/; through a link that would write the main checkout's file"),
+    (f"{PLAN}/modules/08_industry_synthesis", "module 08 is submitted and frozen (TASKS 422): no test reads its run outputs"),
 )
 
 SKIPPED_PARTS = frozenset({"__pycache__", ".ruff_cache", ".pytest_cache"})   # caches are rebuilt per checkout and rewritten in place

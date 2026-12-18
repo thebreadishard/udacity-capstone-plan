@@ -17,11 +17,11 @@ import pytest
 
 from pin_tools import PIN_CORPUS, PLAN, require_frozen_corpus
 
-sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 sys.path.insert(0, str(PLAN / "probes"))
 import product_error_read as PE
-from m08 import accuracy as A
-from m08 import demo_page, licence
+
+from dpir import accuracy as A
+from dpir import licence
 
 V13 = tuple(f"E7_rungC_chain35_analytic_model_n750_seed{s}.pt" for s in range(3))
 FAMILIES = ("ring-ip", "CH-stretch", "CH-oop", "other")
@@ -91,14 +91,6 @@ def test_the_line_judges_the_unrounded_error_and_the_error_is_shown_on_its_side(
     assert (oop["rms"], oop["within_target"]) == (3.004, False) and (other["rms"], other["within_target"]) == (3.0, True)
     s = licence.state(acc)
     assert s["licensed_families"] == ["ring-ip", "CH-stretch", "other"] and "not licensed: CH-oop (3.004 / 2.0)" in s["statement"]
-
-
-def test_the_demo_page_prints_an_error_beyond_the_line_on_its_side(tmp_path):
-    """The reader-facing table shows 3.004, not 3.00, beside the family's 'not licensed' chip, and 1.0 as 1.00."""
-    acc = accuracy_with(product_record(tmp_path, {"a": {**FLAT["a"], "CH-oop": 3.004}, "b": dict(FLAT["b"])}))
-    cert = {"accuracy": acc, "licence": licence.state(acc), "network": {"name": "ΔH network", "version": "test", "predicts": "ΔH"}}
-    page = demo_page.licence_section(cert)
-    assert "<td>CH-oop</td><td class=num>3.004</td><td class=num>2.00</td>" in page and "3.00<" not in page
 
 
 def test_a_first_order_mean_is_shown_on_the_side_of_its_target():

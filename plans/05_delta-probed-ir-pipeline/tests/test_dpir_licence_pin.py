@@ -1,4 +1,4 @@
-"""The carried network's stated error and its licence, pinned whole on the carried records (`m08/accuracy.py`, `m08/licence.py`): every
+"""The carried network's stated error and its licence, pinned whole on the carried records (`src/dpir/accuracy.py`, `src/dpir/licence.py`): every
 family's value on both hold-outs under both quantities, the licensed families and the statement as certificates print it. A change of the
 quantity the licence reads, of a record or of the wording shows here first. The records are read as JSON; no model file is loaded.
 
@@ -9,13 +9,9 @@ which hold the set a8 (as every version's since v1.4 did)."""
 from __future__ import annotations
 
 import json
-import sys
 
-from pin_tools import PLAN
-
-sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-from m08 import accuracy as A
-from m08 import licence
+from dpir import accuracy as A
+from dpir import licence
 
 VERSION = "1.8"
 RECORDS = [f"E7_rungC_v18_c07_{kind}_seed{s}.json" for kind in ("eval_v18", "a8read") for s in range(3)]

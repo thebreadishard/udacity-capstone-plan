@@ -448,6 +448,18 @@ def lint_after_edit(c: Call) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- 9. a submitted module is not changed
+
+FROZEN = ("/modules/08_industry_synthesis/",)
+
+
+def frozen_module(c: Call) -> str | None:
+    if not any(folder in f"/{c.path}".lower() for folder in FROZEN):
+        return None
+    return ("module 08 is submitted and frozen (tag udacity-passed-2026-12-17 of udacity-industry-ai-synthesis): the pipeline lives"
+            " in aromir and the code the plan shares in src/dpir; change it there (TASKS 422).")
+
+
 # ---------------------------------------------------------------- the lines an edit wrote (lint_after_edit's span)
 
 def edited_lines(c: Call, text: str) -> range:
@@ -473,6 +485,8 @@ RULES = (
     Rule("github_post", "pre", SHELLS, "ask", "22 Sep: GitHub replies need the user's word", github_post),
     Rule("destructive", "pre", SHELLS, "ask", "standing rule: deletions need the user's word", destructive),
     Rule("stamp_ahead", "pre", EDITS, "deny", "20 and 22 Sep: stamps ahead of the clock", stamp_ahead),
+    Rule("frozen_module", "pre", EDITS, "deny", "18 Dec: module 08 passed and tagged; its code moved to aromir and src/dpir",
+         frozen_module),
     Rule("lint_after_edit", "post", EDITS, "post", "errors found only at the commit; 27 Oct: the one ruff set on the lines written",
          lint_after_edit),
 )

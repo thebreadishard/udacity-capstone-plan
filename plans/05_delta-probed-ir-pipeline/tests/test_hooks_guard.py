@@ -184,6 +184,18 @@ def test_destructive_asks(command, hit):
     assert ("destructive" in names(bash(command))) is hit
 
 
+@pytest.mark.parametrize("path, hit", [
+    ("C:\\Users\\x\\plans\\05_delta-probed-ir-pipeline\\modules\\08_industry_synthesis\\m08\\pipeline.py", True),
+    ("C:/x/plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis/README.md", True),
+    ("modules/08_industry_synthesis/out/certificates/x.json", True),
+    ("C:/x/plans/05_delta-probed-ir-pipeline/src/dpir/accuracy.py", False),
+    ("C:/x/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/m05/rungC_train.py", False),
+])
+def test_a_submitted_module_is_not_edited(path, hit):
+    edit = G.Call("Edit", {"file_path": path, "old_string": "a", "new_string": "b"})
+    assert ("frozen_module" in names(edit)) is hit and ("frozen_module" in names(G.Call("Write", {"file_path": path, "content": "b"}))) is hit
+
+
 def test_stamp_ahead_of_the_clock(monkeypatch):
     monkeypatch.setenv("GUARD_NOW", "2026-10-15T18:42:00")
     write = lambda text, path="C:/x/TASKS.md": G.Call("Write", {"file_path": path, "content": text})  # noqa: E731
@@ -244,8 +256,9 @@ def test_commands_reads_command_words_only():
 
 def test_every_rule_names_its_incident_and_a_known_decision():
     # 27 Oct: clean_code_after_edit merged; 10 Nov: commit_over_live_log; 16 Nov: push_past_the_hook, hooks_switched_off.
-    # The review gate's decision is not a rule here: its one implementation is tools/review_gate.py, called by git's hooks.
-    assert len(G.RULES) == 11 and len({r.name for r in G.RULES}) == 11
+    # 18 Dec: frozen_module. The review gate's decision is not a rule here: its one implementation is tools/review_gate.py, called by
+    # git's hooks.
+    assert len(G.RULES) == 12 and len({r.name for r in G.RULES}) == 12
     assert all(r.incident and r.decision in ("deny", "ask", "post") and r.event in ("pre", "post") for r in G.RULES)
 
 

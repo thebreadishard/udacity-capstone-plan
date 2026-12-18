@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 
 PLAN = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
 sys.path.insert(0, str(PLAN / "probes"))
 sys.path.insert(0, str(PLAN / "modules" / "05_support_predictor" / "m05"))
 import network_kind as NK  # noqa: E402
@@ -45,7 +44,7 @@ def test_a_promotion_arm_refuses_a_release_networks_record(tmp_path):
 def v13_records(tmp_path, monkeypatch):
     """v1.3's evaluation, clean hold-out (a), product-error and training records, copied to a folder the accuracy reads instead of
     module 05's (the training record says whether hold-out (a)'s twins were trained on)."""
-    from m08 import accuracy as A
+    from dpir import accuracy as A
 
     names = [*A.evaluation_records(V13), *A.clean_a_records(V13), A.M05_OUT / f"E7_rungC_chain35_analytic{A.PRODUCT_SUFFIX}",
              A.M05_OUT / "E7_rungC_chain35_analytic.json"]
@@ -64,8 +63,8 @@ def state_kind(path: Path, kind: str) -> None:
                                                  ("E7_rungC_chain35_analytic_product_error.json", "its product error on the hold-outs")])
 def test_the_accuracy_and_the_licence_refuse_a_release_networks_record(v13_records, record, reading):
     """Each of the three kinds of record the accuracy reads; the licence has no other source than the accuracy, so it is refused too."""
-    from m08 import accuracy as A
-    from m08 import licence
+    from dpir import accuracy as A
+    from dpir import licence
 
     assert licence.state(A.accuracy_of(V13))["quantity"] == A.PRODUCT          # as copied: measurement networks, read as always
     state_kind(v13_records / record, NK.MEASUREMENT)
@@ -78,7 +77,7 @@ def test_the_accuracy_and_the_licence_refuse_a_release_networks_record(v13_recor
 
 
 def test_the_shape_read_refuses_a_release_networks_record(v13_records):
-    from m08 import accuracy as A
+    from dpir import accuracy as A
 
     record = v13_records / "E7_rungC_chain35_analytic_eval_frozenb_seed0.json"
     state_kind(record, NK.RELEASE)
@@ -90,13 +89,6 @@ def checkpoint(path: Path, kind: str | None) -> Path:
     torch = pytest.importorskip("torch")
     torch.save({"args": {"lr": 1e-3} if kind is None else {"lr": 1e-3, NK.FIELD: kind}, "train_ids": ["A_x"]}, path)
     return path
-
-
-def test_the_kind_is_read_from_the_checkpoint_itself(tmp_path):
-    from m08 import pipeline as P
-
-    models = (checkpoint(tmp_path / "old.pt", None), checkpoint(tmp_path / "m.pt", NK.MEASUREMENT), checkpoint(tmp_path / "r.pt", NK.RELEASE))
-    assert P.network_kinds(models) == {"old.pt": NK.MEASUREMENT, "m.pt": NK.MEASUREMENT, "r.pt": NK.RELEASE}
 
 
 def test_the_kinds_module_says_that_trained_on_is_not_fitted_on():

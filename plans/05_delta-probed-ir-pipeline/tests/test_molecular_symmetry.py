@@ -1,5 +1,5 @@
 """The symmetrized molecule (TASKS 388): the group it is averaged over, the conventions by which a Hessian and a polar tensor turn, the
-folder it is written to, and the switch that makes the trainer, the inference path, the m08 pipeline and the input check read it."""
+folder it is written to, and the switch that makes the trainer, the inference path, the product's networks and the input check read it."""
 from __future__ import annotations
 
 import json
@@ -14,17 +14,18 @@ import pytest
 
 PLAN = Path(__file__).resolve().parents[1]
 M05 = PLAN / "modules" / "05_support_predictor" / "m05"
-sys.path[:0] = [str(PLAN / "probes"), str(M05), str(PLAN / "modules" / "08_industry_synthesis")]
+sys.path[:0] = [str(PLAN / "probes"), str(M05)]
 import input_invariance as II  # noqa: E402
 import invariance_gate as G  # noqa: E402
 import molecular_symmetry as MS  # noqa: E402
 import rungC_infer as RI  # noqa: E402
 import rungC_train as RT  # noqa: E402
 import symmetrize_corpus as SC  # noqa: E402
-from m08 import pipeline as PIPE  # noqa: E402
 from network_invariance_check import random_rotation  # noqa: E402
 from rungC_config import TrainConfig, config_from_argv  # noqa: E402
 from rungC_settings_added import setting_differences  # noqa: E402
+
+from dpir import networks as N  # noqa: E402
 
 BENZENE, DIPHENYL_ETHER = "A_8448043181", "A_5a75c6c39e"
 V17_CHAIN = PLAN / "probes" / "runs" / "v17_retrain.json"
@@ -202,18 +203,6 @@ def test_the_trainer_refuses_a_corpus_of_the_other_kind_before_it_loads_it(tmp_p
             RT.load_corpus(str(tmp_path), True, log=lambda *_: None, symmetrized=symmetrized)
 
 
-def test_the_pipeline_symmetrizes_only_under_networks_that_read_symmetrized_molecules(tmp_path: Path,
-                                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
-    records = {"plain": {}, "sym": RT.symmetrize_record(True)}
-    monkeypatch.setattr(PIPE.RT, "load_hybrid_model", lambda p: (None, records[Path(p).name]))
-    d = tmp_path / "run"
-    shutil.copytree(stored(BENZENE), d)
-    assert PIPE.symmetrized_input((Path("plain"),), d) is None and not MS.is_symmetrized(d)
-    with pytest.raises(ValueError, match="two ways"):
-        PIPE.symmetrized_input((Path("plain"), Path("sym")), d)
-    assert PIPE.symmetrized_input((Path("sym"),), d)["maps"] == 24 and MS.is_symmetrized(d)
-
-
 def test_the_input_check_presents_other_decimals_to_a_symmetrizing_recipe_and_it_passes() -> None:
     cfg = II.chain_recipes(V17_CHAIN)[0].model_copy(update={"symmetrize": True})
     record = II.check_recipe(cfg, II.order_corpus([BENZENE]))
@@ -339,7 +328,7 @@ def test_the_corpus_tool_refuses_its_source_as_output_and_leaves_foreign_dot_fol
 
 def test_no_networks_named_is_said_so() -> None:
     with pytest.raises(ValueError, match="no networks named"):
-        PIPE.reads_symmetrized(())
+        N.reads_symmetrized(())
 
 
 def test_the_symmetrization_has_its_own_tolerance_and_the_image_search_keeps_the_gates() -> None:

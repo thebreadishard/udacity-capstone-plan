@@ -1,4 +1,4 @@
-"""The pre-commit path guard: run scratch and live run directories are refused; a frozen copy in module 08's snapshot is not live."""
+"""The pre-commit path guard: run scratch, live run directories and every file of the submitted module 08 are refused."""
 from __future__ import annotations
 
 import sys
@@ -18,18 +18,20 @@ CORPUS_FILE = "modules/05_support_predictor/corpus/molecules/A_8448043181/geomet
     "plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus/molecules_symmetrized/A_1/geometry.json",
     "plans/05_delta-probed-ir-pipeline/probes/results_vpt2/benzene_vpt2_psi4.out",
     "somewhere/timer.dat",
-    f"{MODULE_08}/snapshot/probes/results_vpt2/psi4.out",           # scratch stays scratch, also inside the snapshot
-    f"plans/05_delta-probed-ir-pipeline/modules/07_agentic_workflows/snapshot/{CORPUS_FILE}",   # only module 08 has a snapshot
+    f"{MODULE_08}/snapshot/{CORPUS_FILE}",
+    f"{MODULE_08}\\snapshot\\{CORPUS_FILE}",
+    f"{MODULE_08}/m08/officer.py",
+    f"{MODULE_08}/README.md",
 ])
-def test_scratch_and_live_run_directories_are_refused(path: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_scratch_live_run_directories_and_the_frozen_module_are_refused(path: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert guard.main([path]) == 1
     assert path in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("path", [
-    f"{MODULE_08}/snapshot/{CORPUS_FILE}",
-    f"{MODULE_08}\\snapshot\\{CORPUS_FILE}",
-    f"{MODULE_08}/m08/officer.py",
+    "plans/05_delta-probed-ir-pipeline/src/dpir/accuracy.py",
+    "plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/m05/rungC_train.py",
+    "plans/05_delta-probed-ir-pipeline/modules/07_agentic_workflows/README.md",
 ])
-def test_a_frozen_corpus_copy_and_ordinary_files_pass(path: str) -> None:
+def test_ordinary_files_pass(path: str) -> None:
     assert guard.main([path]) == 0

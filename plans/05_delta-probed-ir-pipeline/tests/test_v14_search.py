@@ -350,9 +350,8 @@ def assert_final_chain(root: Path, w: V.Config, other: V.Config, carried: list[s
 
 def assert_product_error_step(final: dict, spec: RUNSPEC.RunSpec, w: V.Config) -> None:
     """After the winner's evals and before read3: the product-error read of the winner's three whole-pool models on their three
-    evals, its record beside the models under the name m08.accuracy looks for, named among the chain's outputs."""
-    sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-    from m08 import accuracy
+    evals, its record beside the models under the name dpir.accuracy looks for, named among the chain's outputs."""
+    from dpir import accuracy
     step = final["steps"][7]
     pre = f"{V.OUT}/E7_rungC_v14s3win_{w.name}"
     models = [f"{pre}_model_n*_seed{s}.pt" for s in range(3)]
@@ -1135,8 +1134,7 @@ def test_read_data_decides_on_the_eight_clean_molecules_and_prints_the_ten(sandb
 
 
 def test_the_clean_sets_name_is_the_certificates():
-    sys.path.insert(0, str(PLAN / "modules" / "08_industry_synthesis"))
-    from m08 import accuracy
+    from dpir import accuracy
     assert V.CLEAN_A == accuracy.CLEAN_SET
     chain = json.loads((PLAN / "probes" / "runs" / "v14_data.json").read_text(encoding="utf-8"))
     evals = [s["argv"] for s in chain["steps"] if s["label"].startswith("eval ")]
