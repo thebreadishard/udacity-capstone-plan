@@ -62,6 +62,8 @@ from pathlib import Path, PureWindowsPath
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from dpir import paths as plan_paths
+
 from . import domain as DOMAIN
 from . import molecule as M
 from . import paths
@@ -70,12 +72,8 @@ from .catalog import PLAN, Catalog
 from .progress import Progress
 from .spectrum import cheap_apt, series
 
-M05 = paths.resolve("modules/05_support_predictor", must_exist=False)   # module 05: live in the plan, its copy in a submitted snapshot
-# the code imported from outside this module's folder: the live folders in the plan repository, their copies under snapshot/ in a
-# submitted one (m08/make_snapshot.py copies the source of every module the scenarios import)
-CODE_FOLDERS = ("modules/05_support_predictor/m05", "modules/05_support_predictor/corpus", "probes", "src")
-for _p in CODE_FOLDERS:
-    sys.path.insert(0, str(paths.resolve(_p)))
+# one definition of module 05's paths, dpir.paths, which also puts module 05's code, the corpus and probes/ on the path
+M05, CORPUS_ROOT, CORPUS = plan_paths.M05, plan_paths.CORPUS_ROOT, plan_paths.CORPUS
 import model_registry as MR  # noqa: E402  (module 05's code is not a package)
 import molecular_symmetry as MS  # noqa: E402
 import network_kind as NK  # noqa: E402
@@ -88,6 +86,8 @@ from rungC_equivariant import Z_OF  # noqa: E402
 from rungC_intensities import mode_intensities  # noqa: E402
 from scale_factor_baseline import PAHDB_FACTORS, TABLE2_REGION_EDGES, pahdb_scaled  # noqa: E402
 
+# bound here by value: a test that patches one of these names on m08.pipeline reaches module 08's callers, not dpir's own
+# (product_networks, correction); patch dpir.networks for those
 from dpir.networks import NETWORK, carried_models, correction, product_networks, reads_symmetrized, release_checks_reason, train_ids  # noqa: E402
 from dpir.networks import RELEASE_CHECKS_SUFFIX as RELEASE_CHECKS_SUFFIX  # noqa: E402  (module 08's names for the moved parts)
 from dpir.networks import RT as RT  # noqa: E402
@@ -100,8 +100,6 @@ from dpir.provenance import git_state, provenance  # noqa: E402
 
 BASELINE_BASIS = "6-31G*"              # the basis of the B3LYP Hessian (deck v1), so the row of PAHdb's factors the baseline takes
 PIPELINE_VERSION = "0.15"              # modules/PIPELINE.md
-CORPUS_ROOT = M05 / "corpus"
-CORPUS = CORPUS_ROOT / "molecules"
 PSI4_WORKER = M05 / "corpus" / "psi4_worker.py"
 ANALYTIC = M05 / "corpus" / "analytic_hessians.py"
 WSL_CAPPED = PLAN / "probes" / "wsl_capped.sh"

@@ -5,6 +5,8 @@ missing snapshot path named in the error rather than quietly fetched from somewh
 """
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,6 +16,13 @@ HERE = Path(__file__).resolve().parent
 MODULE = HERE.parent
 sys.path.insert(0, str(MODULE))
 from m08 import paths as P  # noqa: E402
+
+
+def test_snapshot_mode_is_refused_with_its_reason() -> None:
+    env = dict(os.environ, **{P.MODE_ENV: "1"})
+    res = subprocess.run([sys.executable, "-c", "import m08"], cwd=MODULE, env=env, capture_output=True, text=True,
+                         timeout=120, check=False)
+    assert res.returncode != 0 and "snapshot mode is retired" in res.stderr, res.stderr
 
 
 def test_the_plan_repository_reads_the_live_file() -> None:

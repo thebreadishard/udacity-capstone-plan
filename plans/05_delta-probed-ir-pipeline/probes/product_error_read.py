@@ -64,7 +64,7 @@ PACKAGE_TOL = 0.01             # cm⁻¹: this read against the package's record
 BOOTSTRAP_SEED = 20261116      # the package's (product_error.py), so the two intervals are the same draws
 BOOTSTRAP_DRAWS = 4000
 CANDIDATE = "candidate (read with --models; not a carried version)"
-DEFINITIONS = {
+DEFINITIONS = {   # written into every record word for word: the m08 name below stays so that records keep their text
     "first_order": "rms over the family's B3LYP modes of the first-order diagonal error of a seed's ΔH against the ωB97X − B3LYP "
                    "Hessian difference, per seed; 'seed_mean' is the mean of the seeds' values (the evaluation records' diag_rms, "
                    "which m08.accuracy averages)",
