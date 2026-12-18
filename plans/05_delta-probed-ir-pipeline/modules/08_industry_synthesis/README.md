@@ -99,6 +99,8 @@ In the run the notebook reads (`out/scenario_results_submitted.json`), all eight
 
 ## How to run
 
+Since 18 Dec 2026 the module runs only inside the plan's repository: its snapshot mode is retired and `m08/make_snapshot.py` is removed (TASKS 422; `m08/__init__.py` refuses a snapshot). The submitted module, with its snapshot, is the repository `udacity-industry-ai-synthesis`, tag `udacity-passed-2026-12-17`; the instructions below are as submitted.
+
 In the submitted repository. It reads its frozen `snapshot/`; no other folder is needed, and nothing touches a machine:
 
 ```bash
