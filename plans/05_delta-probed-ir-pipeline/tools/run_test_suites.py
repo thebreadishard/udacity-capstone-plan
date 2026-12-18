@@ -7,7 +7,7 @@ the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one
 (`--summary`); the nightly scheduled task runs it after the data backup (`tools/backup_task.cmd`).
 
 Cost on the laptop: the whole plan 05 suite, slow tests included, took 69 min by hand on 18 Dec 2026, more than TIMEOUT_S
-(TASKS 370); the nightly run leaves out the tests marked slow.
+(TASKS 370); the nightly run leaves out the tests marked slow and still reached it on 18 Dec.
 It must not slow a running job: Windows suites run at idle priority with two threads, the WSL suite at nice 19 with one thread.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
