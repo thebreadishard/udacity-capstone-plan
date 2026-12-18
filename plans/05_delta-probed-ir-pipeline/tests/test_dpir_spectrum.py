@@ -1,17 +1,24 @@
 """The spectra the pages draw (`src/dpir/spectrum.py`): the anchor's series and its comparison with the cheap Hessian, the cheap Hessian
-of both folder kinds, a failed APT left undrawn, no torch for a drawing, and the broadened curve. On the frozen corpus. Moved here from
-module 08's own tests (TASKS 422 step 4)."""
+of both folder kinds, a failed APT left undrawn, no torch for a drawing, and the broadened curve; the first three on the live corpus.
+Moved here from module 08's own tests (TASKS 422 step 4)."""
 from __future__ import annotations
 
 import subprocess
 import sys
 
 import numpy as np
+import pytest
 
 from dpir import spectrum as S
 from pin_tools import PLAN
 
+# the corpus these read is the live one, git-ignored: on a machine without it (CI) they skip, as tests/test_rungC_targets.py does
+LIVE_IDS = ("A_8448043181", "A_3100da3761", "A_01f3186607", "D_210c3076e6", "T_94b3a9d13a")
+live_corpus = pytest.mark.skipif(not all((S.CORPUS / m / "geometry.json").exists() for m in LIVE_IDS),
+                                 reason="the live corpus is not on this machine")
 
+
+@live_corpus
 def test_anchor_series_and_comparison():
     """TASKS 45 (10 Oct 2026): anchored pages lead with the anchor spectrum. Benzene: the CCSD(T)/cc-pVTZ Hessian with its own CC APT; its
     comparison (the analytic B3LYP Hessian, the same APT) reproduces T3's zero-rule overlap (0.257, a second route). Benzonitrile: heights with the
@@ -29,6 +36,7 @@ def test_anchor_series_and_comparison():
     assert S.anchor_series("A_07cadc7923") is None
 
 
+@live_corpus
 def test_spectral_shape_reads_the_listed_hessian_of_both_folder_kinds():
     """Review of the Atlas v1.4 branch (18 Nov 2026): a finite-difference folder keeps the deck's Hessian even beside an analytic
     second route (benzene: the same sticks as from hessian_b3lyp.npz itself); an analytic-only folder (TASKS 49) draws on its analytic
@@ -45,6 +53,7 @@ def test_spectral_shape_reads_the_listed_hessian_of_both_folder_kinds():
     assert S.shape("A_01f3186607")["reason"] == S.NO_APT                                   # naphthalene: no APT file at all
 
 
+@live_corpus
 def test_spectral_shape_imports_no_torch():
     """Review of 18 Nov 2026: the analytic-only rule comes from module 05's light corpus_labels, so drawing a spectrum loads no torch."""
     code = ("import sys; sys.path[:0] = [sys.argv[1]]; from dpir import spectrum as S; "

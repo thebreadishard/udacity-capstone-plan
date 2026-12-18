@@ -1,8 +1,8 @@
 """Every test suite of the repository, each with the interpreter it needs, as one regular local check (11 Oct 2026).
 
-Why: CI runs only `plans/05_delta-probed-ir-pipeline/tests` without pyscf (pyproject `testpaths = ["tests"]`), so module 08's suite,
-the website export's tests and the pyscf tests that only run in WSL were checked by hand or not at all; module 08's scenario test once
-failed unnoticed for days. Modules 06 and 07 are submitted and frozen, and their suites no longer run. This script runs the rest, writes
+Why: CI runs only `plans/05_delta-probed-ir-pipeline/tests` without pyscf (pyproject `testpaths = ["tests"]`), so the website
+export's tests and the pyscf tests that only run in WSL were checked by hand or not at all; a module's scenario test once failed
+unnoticed for days. Modules 06, 07 and 08 are submitted and frozen, and their suites no longer run. This script runs the rest, writes
 the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one line per suite. `probes/state.sh` shows the last result
 (`--summary`); the nightly scheduled task runs it after the data backup (`tools/backup_task.cmd`).
 

@@ -194,6 +194,8 @@ def test_destructive_asks(command, hit):
 def test_a_submitted_module_is_not_edited(path, hit):
     edit = G.Call("Edit", {"file_path": path, "old_string": "a", "new_string": "b"})
     assert ("frozen_module" in names(edit)) is hit and ("frozen_module" in names(G.Call("Write", {"file_path": path, "content": "b"}))) is hit
+    notebook = G.Call("NotebookEdit", {"notebook_path": path.replace(".py", ".ipynb"), "new_source": "b"})
+    assert ("frozen_module" in names(notebook)) is hit
 
 
 def test_stamp_ahead_of_the_clock(monkeypatch):

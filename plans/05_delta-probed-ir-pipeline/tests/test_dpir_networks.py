@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from dpir import networks as N
+torch = pytest.importorskip("torch")                  # dpir.networks imports the trainer, which imports torch
 
-torch = pytest.importorskip("torch")
+from dpir import networks as N  # noqa: E402
+
 NK = N.NK
 BENZENE = "A_8448043181"
 
