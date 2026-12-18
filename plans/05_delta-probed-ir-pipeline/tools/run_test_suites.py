@@ -1,12 +1,13 @@
 """Every test suite of the repository, each with the interpreter it needs, as one regular local check (11 Oct 2026).
 
-Why: CI runs only `plans/05_delta-probed-ir-pipeline/tests` without pyscf (pyproject `testpaths = ["tests"]`), so the module suites (06, 07, 08),
-the website export's tests and the pyscf tests that only run in WSL were checked by hand or not at all; module 08's scenario test once failed
-unnoticed for days. This script runs them all, writes the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one line per
-suite. `probes/state.sh` shows the last result (`--summary`); the nightly scheduled task runs it after the data backup (`tools/backup_task.cmd`).
+Why: CI runs only `plans/05_delta-probed-ir-pipeline/tests` without pyscf (pyproject `testpaths = ["tests"]`), so module 08's suite,
+the website export's tests and the pyscf tests that only run in WSL were checked by hand or not at all; module 08's scenario test once
+failed unnoticed for days. Modules 06 and 07 are submitted and frozen, and their suites no longer run. This script runs the rest, writes
+the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one line per suite. `probes/state.sh` shows the last result
+(`--summary`); the nightly scheduled task runs it after the data backup (`tools/backup_task.cmd`).
 
-Cost ≈ 4 min on the laptop. It must not slow a running job: Windows suites run at idle priority with two threads, the WSL suite at nice 19
-with one thread.
+Cost on the laptop: the plan 05 suite alone took 69 min by hand on 18 Dec 2026 (TASKS 370).
+It must not slow a running job: Windows suites run at idle priority with two threads, the WSL suite at nice 19 with one thread.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
@@ -28,7 +29,6 @@ PLAN =os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "
 ROOT = os.path.abspath(os.path.join(PLAN, "..", ".."))
 STATE = os.path.join(PLAN, "probes", "watch_state", "test_suites.json")
 SYSTEM_PY = r"C:\Users\thebr\AppData\Local\Programs\Python\Python314\python.exe"   # torch, rdkit (memory 'Python interpreters on the laptop')
-VENV_PY = os.path.join(ROOT, ".venv", "Scripts", "python.exe")                     # LangGraph, no torch: module 07
 WSL_PY = "~/qc215/bin/python"   # pyscf 2.15.0, what the label route and the grid-response code run on (14 Nov 2026:
                                 # qc05 carries 2.14.0, which lacks the private name grid_response_blocked.py follows, so
                                 # five files errored at collection and the suite reported FAIL without running)
@@ -40,8 +40,7 @@ MAX_ERROR_LINES = 40
 # name, interpreter, working directory (relative to the repository root), pytest arguments
 SUITES = [
     ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests"]),
-    ("module 06", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline/modules/06_generative_candidates", ["m06/tests"]),
-    ("module 07", VENV_PY, "plans/05_delta-probed-ir-pipeline", ["tests/test_m07_make_notebook.py"]),
+    # modules 06 and 07 are submitted and frozen; module 08's package still feeds the website export and the release checks
     ("module 08", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline/modules/08_industry_synthesis", ["tests"]),
     ("website export", SYSTEM_PY, "website/export", ["tests"]),
 ]

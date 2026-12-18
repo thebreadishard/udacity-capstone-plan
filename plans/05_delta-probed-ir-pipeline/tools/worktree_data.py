@@ -34,7 +34,6 @@ DEFAULT_DIRS: tuple[tuple[str, str], ...] = (
     (f"{PLAN}/modules/05_support_predictor", "the corpus molecules and out/ records and models that most regression pins read"),
     (f"{PLAN}/probes/results_m1", "probe results (CC Hessians, composite rows, anharmonic runs) that pins compare against"),
     (f"{PLAN}/modules/standout_pattern_proposer/out", "the standout scorer's checkpoints that deck_pin_runner and test_pp_embed_load read"),
-    (f"{PLAN}/modules/06_generative_candidates/notebook/out", "module 06's checkpoints that test_m06_gate's load_run test reads"),
 )
 
 EXCLUDED_DIRS: tuple[tuple[str, str], ...] = (
