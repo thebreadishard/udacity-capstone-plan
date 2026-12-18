@@ -240,7 +240,7 @@ def test_the_rohf_energy_is_pyscfs_own_semicanonical_one_and_not_the_unrotated_o
 
 @pytest.mark.slow
 def test_orbitals_that_are_not_semicanonical_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    from pyscf import cc
+    cc = pytest.importorskip("pyscf.cc")
 
     monkeypatch.setattr(cc.uccsd.UCCSD, "semicanonical", False, raising=False)  # as a pyscf without the rotation behaves; a release has no such attribute
     with pytest.raises(C.OpenShellRefusal, match="ROHF orbitals are not semicanonical"):

@@ -16,7 +16,8 @@ every state tensor. Shared tools: `tests/pin_tools.py`.
 
 Rewritten on 17 Nov 2026, when the trainer began to record the main term on the inner-validation molecules: against the pin before it
 the record gained `val_main` in every history entry and `inner_val_main` per seed, and nothing else moved (every earlier number and every
-state tensor's digest the same). Once more the same day for `lr` in every history entry, again nothing else. The TensorBoard event log
+state tensor's digest the same). Once more the same day for `lr` in every history entry, again nothing else; and on 18 Dec 2026 for
+the checkpoint's `symmetrize` setting (TASKS 388, false in both cases), again nothing else. The TensorBoard event log
 (`--event-log`, on by default) is no part of the record or the checkpoint: 'carried' is pinned with it, without it and with its folder
 blocked by a file, against one golden; with it the log must hold the record's history, blocked the training must finish the same and
 its record say `event_log_incomplete`.

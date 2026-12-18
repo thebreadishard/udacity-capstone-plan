@@ -81,6 +81,7 @@ def plain_console_env(monkeypatch):
 @pytest.fixture
 def needs_pull_request_3548() -> None:
     """The open-shell (T) path needs pyscf's blocked code (and, from the same master, #3601's stability summary)."""
+    pytest.importorskip("pyscf")                              # pyscf runs in WSL; on Windows these tests skip
     if str(PROBES) not in sys.path:
         sys.path.insert(0, str(PROBES))
     import open_shell_cc
@@ -93,7 +94,7 @@ def needs_pull_request_3548() -> None:
 @pytest.fixture
 def needs_pull_request_3651() -> None:
     """The ROHF route's (T) needs pyscf to rotate ROHF orbitals to semicanonical ones in `UCCSD.kernel()`."""
-    from pyscf import cc
+    cc = pytest.importorskip("pyscf.cc")
 
     if not hasattr(cc.uccsd.UCCSD, "semicanonical"):
         pytest.skip("this pyscf does not rotate ROHF orbitals to semicanonical ones in UCCSD.kernel(): pull request 3651 (TASKS 233)")
