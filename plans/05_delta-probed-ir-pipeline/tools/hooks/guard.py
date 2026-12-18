@@ -53,6 +53,8 @@ class Call:
 
     @property
     def path(self) -> str:
+        if self.tool == "NotebookEdit":
+            return self.input.get("notebook_path", "").replace("\\", "/")
         return self.input.get("file_path", "").replace("\\", "/") if self.tool in EDITS else ""
 
     @property
@@ -454,8 +456,7 @@ FROZEN = ("/modules/08_industry_synthesis/",)
 
 
 def frozen_module(c: Call) -> str | None:
-    path = (c.input.get("notebook_path", "") if c.tool == "NotebookEdit" else c.path).replace("\\", "/")
-    if not any(folder in f"/{path}".lower() for folder in FROZEN):
+    if not any(folder in f"/{c.path}".lower() for folder in FROZEN):
         return None
     return ("module 08 is submitted and frozen (tag udacity-passed-2026-12-17 of udacity-industry-ai-synthesis): the pipeline lives"
             " in aromir and the code the plan shares in src/dpir; change it there (TASKS 422).")
