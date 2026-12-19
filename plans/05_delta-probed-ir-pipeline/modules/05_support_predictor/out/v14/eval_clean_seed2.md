@@ -1,6 +1,6 @@
-# Saved model read on the hold-outs (2026-11-17 22:11)
+# Saved model read on the hold-outs (2026-12-05 10:05)
 
-Model `E7_rungC_v14s3clean_c00_control_model_n1082_seed2.pt` ({'pattern': 'f', 'aux_mode': 'both', 'aux_target': 'projected', 'n': 1082, 'seed': 2}); APTs on 757 molecules.
+Model `E7_rungC_v14s3clean_c00_control_model_n1082_seed2.pt` ({'pattern': 'f', 'aux_mode': 'both', 'aux_target': 'projected', 'n': 1082, 'seed': 2}); APTs on 879 molecules.
 
 | hold-out | n | ring-coupling ratio | ω rms (cm⁻¹) | ΔH residual | spectrum overlap (zero rule) | intensity rel. rms (zero rule) | with APT |
 |---|---|---|---|---|---|---|---|
@@ -63,4 +63,4 @@ Per molecule with an APT:
 | A_e72997e726 (a8) | 0.202 | 2.18 | 0.986 | 0.263 | 0.09 | 0.39 | 63 |
 | A_fdc27f1bd1 (a8) | 0.157 | 2.09 | 0.985 | 0.209 | 0.26 | 0.67 | 60 |
 
-96 s.
+86 s.
