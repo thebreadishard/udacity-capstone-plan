@@ -81,12 +81,18 @@ def distance_symmetries(symbols: Sequence[str], coords: np.ndarray, tol: float =
 
 def generated_group(perms: list[np.ndarray]) -> list[np.ndarray]:
     """The permutations with every composition of them added: the group they generate (TASKS 426). A search to a tolerance can keep
-    s and t and lose their composition, whose distances may miss by up to twice the tolerance; an average over a set that is not a
-    group is not a projection. The given permutations come first, in their order; a closed set is returned as it is."""
-    group = list(perms)
+    s and t and lose their composition, whose distances may miss by more than the tolerance (up to the sum of its factors' misses).
+    An average over a set that is not a group is not a projection: a Hessian averaged twice over it would change again. The geometry
+    is averaged until it stops moving and lands on the group's symmetric geometry either way; the Hessian and the polar tensors are
+    averaged once, and need the group. The given permutations come first, in their order, as int64; a closed set is returned as it
+    is."""
+    generators = [np.asarray(p, dtype=np.int64) for p in perms]
+    if len(generators) > MAX_IMAGES:
+        raise ValueError(f"{len(generators)} symmetries given, more than {MAX_IMAGES}: the average is refused")
+    group = list(generators)
     seen = {p.tobytes() for p in group}
     for member in group:  # the list grows while it is read: each new member is composed in turn
-        for generator in perms:
+        for generator in generators:
             product = member[generator]
             if product.tobytes() in seen:
                 continue
