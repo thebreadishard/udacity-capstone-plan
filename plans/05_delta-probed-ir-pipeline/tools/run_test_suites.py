@@ -11,8 +11,9 @@ Cost on the laptop (TASKS 370): the nightly selection of plan 05 (`-m "not slow"
 gain is two-fold, not four-fold. It must not slow a running job: Windows suites run at idle priority with two threads (per
 worker for plan 05), the WSL suite at nice 19 with one thread. Memory of the plan 05 suite (TASKS 439, 19 Dec 2026: its nightly
 selection on four workers, started by hand with two threads, the tree's working sets summed every 5 s): a sampled peak of 3.9 GB
-at 4 min, 3.6 GB at most after 7 min, one process at most 1.2 GB; in the first minute available memory fell up to 2.5 GB more than
-that sum, so the suite's real draw then is nearer 6 GB. runspec's 13 GB laptop budget does not count it (TASKS 441).
+at 4 min, 3.6 GB at most after 7 min, one process at most 1.2 GB. In the first minute, and again at about 15 min, the system's
+available memory fell up to 2.5 GB more than the summed working sets: by 5.5 GB at most from the start. runspec's 13 GB laptop
+budget does not count the suite (TASKS 441).
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
