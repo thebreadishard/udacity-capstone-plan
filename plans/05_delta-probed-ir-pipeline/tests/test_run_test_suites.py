@@ -92,7 +92,7 @@ def test_a_suite_that_cannot_use_xdist_is_a_failed_row_and_is_not_run(monkeypatc
     import run_test_suites as R
 
     started = []
-    monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests", "-n", "4"])])
+    monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests", "-n", "4"], None)])
     monkeypatch.setattr(R, "xdist_missing", lambda py: "pytest-xdist is not installed in py")
     monkeypatch.setattr(R, "pyscf_tests", list)
     monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd[0]), (0, "1 passed in 1s", 1))[1])
@@ -140,3 +140,34 @@ def test_a_suite_past_its_limit_comes_back_although_a_grandchild_holds_its_outpu
     while alive() and time.monotonic() < gone_by:
         time.sleep(0.2)
     assert not alive(), "the grandchild outlived the timeout"
+
+
+def test_a_suite_that_does_not_fit_the_laptop_budget_is_skipped_visibly(monkeypatch):
+    """TASKS 441: the suite asks runspec's budget for its peak; without room it is not started, its row says why, and the night is not
+    a failure — but the summary names it."""
+    import run_test_suites as R
+
+    started, asked = [], []
+    monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests"], 5.5), ("website export", "py", ".", ["tests"], None)])
+    monkeypatch.setattr(R.runspec, "room_problems", lambda gb, name: asked.append((gb, name)) or ["memory: 5.5 GB + 9 GB = 14.5 GB > 13 GB"])
+    monkeypatch.setattr(R, "pyscf_tests", list)
+    monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd), (0, "1 passed in 1s", 1))[1])
+    rows = R.run_all()
+    assert asked == [(5.5, "nightly plan 05")]
+    assert len(started) == 2                                     # website export and WSL; not plan 05
+    assert rows[0]["verdict"] == R.SKIPPED and rows[0]["tail"] == ["not run: memory: 5.5 GB + 9 GB = 14.5 GB > 13 GB"]
+    assert [r["verdict"] for r in rows[1:]] == ["pass", "pass"]
+    line = summary({"finished": "2026-12-20T04:00:00", "suites": rows}, now=datetime.datetime(2026, 12, 20, 5))
+    assert "2/3 pass" in line and "SKIPPED for memory: plan 05" in line and "FAILED" not in line
+
+
+def test_a_suite_with_room_runs(monkeypatch):
+    import run_test_suites as R
+
+    started = []
+    monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests"], 5.5)])
+    monkeypatch.setattr(R.runspec, "room_problems", lambda gb, name: [])
+    monkeypatch.setattr(R, "pyscf_tests", list)
+    monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd[0]), (0, "1 passed in 1s", 1))[1])
+    rows = R.run_all()
+    assert started == ["py", "wsl.exe"] and rows[0]["verdict"] == "pass"

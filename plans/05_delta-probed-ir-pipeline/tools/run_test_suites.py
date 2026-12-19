@@ -12,8 +12,10 @@ gain is two-fold, not four-fold. It must not slow a running job: Windows suites 
 worker for plan 05), the WSL suite at nice 19 with one thread. Memory of the plan 05 suite (TASKS 439, 19 Dec 2026: its nightly
 selection on four workers, started by hand with two threads, the tree's working sets summed every 5 s): a sampled peak of 3.9 GB
 at 4 min, 3.6 GB at most after 7 min, one process at most 1.2 GB. In the first minute, and again at about 15 min, the system's
-available memory fell up to 2.5 GB more than the summed working sets: by 5.5 GB at most from the start. runspec's 13 GB laptop
-budget does not count the suite (TASKS 441).
+available memory fell up to 2.5 GB more than the summed working sets: by 5.5 GB at most from the start. So the suite asks for
+5.5 GB with the question a laptop run's launch asks (runspec.room_problems: within the 13 GB budget beside the laptop runs in
+progress, and beside one the free commit keeps its margin); without room it is skipped that night, visibly, and is no failure
+(TASKS 441). A laptop run launched while the suite runs does not see it; the suite runs after the 03:30 backup for about 35 min.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
@@ -33,6 +35,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import runspec  # its laptop memory budget (TASKS 441); tools/ is this script's own folder
+
 PLAN =os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 ROOT = os.path.abspath(os.path.join(PLAN, "..", ".."))
 STATE = os.path.join(PLAN, "probes", "watch_state", "test_suites.json")
@@ -42,14 +46,16 @@ WSL_PY = "~/qc215/bin/python"   # pyscf 2.15.0, what the label route and the gri
                                 # five files errored at collection and the suite reported FAIL without running)
 STALE_HOURS = 48
 TIMEOUT_S = 3600
+PLAN05_PEAK_GB = 5.5   # the largest fall of available memory under the four-worker suite (TASKS 439), asked of runspec's budget
+SKIPPED = "skipped"   # a suite that did not fit beside the laptop runs in progress; not a failure, but no test ran
 COLUMNS = "400"            # pytest cuts its short summary to the terminal width (80 when there is none): a long test id lost its message
 MAX_ERROR_LINES = 40
 
-# name, interpreter, working directory (relative to the repository root), pytest arguments
+# name, interpreter, working directory (relative to the repository root), pytest arguments, the memory it may draw (GB; None: not counted)
 SUITES = [
-    ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests", "-n", "4", "--dist", "worksteal"]),   # pytest-xdist
+    ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests", "-n", "4", "--dist", "worksteal"], PLAN05_PEAK_GB),   # pytest-xdist
     # modules 06, 07 and 08 are submitted and frozen: their suites are gone (TASKS 422); what module 08 shared lives in src/dpir
-    ("website export", SYSTEM_PY, "website/export", ["tests"]),
+    ("website export", SYSTEM_PY, "website/export", ["tests"], None),
 ]
 
 
@@ -166,7 +172,11 @@ def run_all():
     env = suite_env(os.environ, shutil.which("git"))
     pytest = ["-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "not slow"]
     rows = []
-    for name, py, rel, args in SUITES:
+    for name, py, rel, args, peak_gb in SUITES:
+        if peak_gb is not None and (no_room := runspec.room_problems(peak_gb, f"nightly {name}")):
+            rows.append(dict(suite=name, rc=None, seconds=0, counts={}, tail=[f"not run: {'; '.join(no_room)}"], failures=[], errors=[],
+                             verdict=SKIPPED))
+            continue
         missing = xdist_missing(py) if "-n" in args else None
         if missing:
             rc, text, s = -1, missing, 0
@@ -181,7 +191,7 @@ def run_all():
     rows.append(dict(suite="plan 05 pyscf (WSL)", rc=rc, seconds=s, counts=counts(text), tail=text.strip().splitlines()[-1:] or [""],
                      failures=failures(text), errors=error_lines(text)))
     for r in rows:
-        r["verdict"] = verdict(r["rc"], r["counts"])
+        r.setdefault("verdict", verdict(r["rc"], r["counts"]))
     return rows
 
 
@@ -191,10 +201,13 @@ def summary(state, now=None):
         return "  test suites: never run — python tools/run_test_suites.py"
     now = now or datetime.datetime.now()
     age = (now - datetime.datetime.fromisoformat(state["finished"])).total_seconds() / 3600
-    failed = [r["suite"] for r in state["suites"] if r["verdict"] != "pass"]
+    failed = [r["suite"] for r in state["suites"] if r["verdict"] not in ("pass", SKIPPED)]
+    skipped = [r["suite"] for r in state["suites"] if r["verdict"] == SKIPPED]
     passed = sum(r["counts"].get("passed", 0) for r in state["suites"])
     line = (f"  test suites (last run {state['finished'][:16].replace('T', ' ')}, {age:.0f} h ago): "
-            f"{len(state['suites']) - len(failed)}/{len(state['suites'])} pass, {passed} tests")
+            f"{len(state['suites']) - len(failed) - len(skipped)}/{len(state['suites'])} pass, {passed} tests")
+    if skipped:
+        line += " — SKIPPED for memory: " + ", ".join(skipped)
     if failed:
         line += " — FAILED: " + ", ".join(failed)
     if age > STALE_HOURS:
@@ -228,7 +241,7 @@ def main():
             print(f"    {ln}", flush=True)
         for ln in r.get("errors", [])[:10]:
             print(f"      {ln}", flush=True)
-    return 0 if all(r["verdict"] == "pass" for r in rows) else 1
+    return 0 if all(r["verdict"] in ("pass", SKIPPED) for r in rows) else 1
 
 
 if __name__ == "__main__":

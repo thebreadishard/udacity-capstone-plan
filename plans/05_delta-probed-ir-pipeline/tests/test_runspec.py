@@ -1013,3 +1013,18 @@ def test_a_second_stop_ends_what_the_first_left_although_the_wrapper_has_gone(re
     finally:
         survivor.kill()
         survivor.wait()
+
+
+def test_room_problems_answer_for_a_peak_without_a_spec(tmp_path, monkeypatch):
+    """TASKS 441: the nightly test suite asks the launch's budget question for its own peak."""
+    specs, state = tmp_path / "specs", tmp_path / "state"
+    specs.mkdir()
+    state.mkdir()
+    assert R.room_problems(5.5, "nightly plan 05", specs, state) == []                 # nothing in progress
+    monkeypatch.setattr(R, "measure_free_commit_gb", lambda: 40.0)
+    write_spec(specs, spec(name="training", memory={"peak_gb": 8.0, "basis": "peak working set of a test run"}))
+    R.save_state("training", run_state(), state)
+    assert R.room_problems(5.0, "nightly plan 05", specs, state) == []                 # 5 + 8 = 13
+    assert R.room_problems(5.5, "nightly plan 05", specs, state) == ["memory: 5.5 GB + 8 GB of laptop runs in progress = 13.5 GB > 13 GB"]
+    monkeypatch.setattr(R, "measure_free_commit_gb", lambda: 8.0)                       # 8 - 5 < the 4 GB margin beside a run
+    assert R.room_problems(5.0, "nightly plan 05", specs, state)[0].startswith("memory: 8.0 GB can be committed now")

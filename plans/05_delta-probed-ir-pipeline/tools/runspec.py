@@ -596,16 +596,27 @@ def memory_problems(spec: RunSpec, spec_dir: Path, state_dir: Path) -> list[str]
         return []
     if spec.memory is None:
         return [f"{spec.name} states no measured peak memory (memory.peak_gb with its basis); a laptop run needs one"]
-    others, unknown = laptop_runs_in_progress(spec.name, spec_dir, state_dir)
-    problems = [f"laptop run {n} is in progress without a stated peak memory, so the budget cannot be checked" for n in unknown]
     if spec.memory.budget_word is not None:
-        return problems + over_budget_problems(spec.memory.peak_gb, others)
+        others, unknown = laptop_runs_in_progress(spec.name, spec_dir, state_dir)
+        return unknown_peak_problems(unknown) + over_budget_problems(spec.memory.peak_gb, others)
+    return room_problems(spec.memory.peak_gb, spec.name, spec_dir, state_dir)
+
+
+def unknown_peak_problems(unknown: list[str]) -> list[str]:
+    return [f"laptop run {n} is in progress without a stated peak memory, so the budget cannot be checked" for n in unknown]
+
+
+def room_problems(peak_gb: float, name: str, spec_dir: Path = SPEC_DIR, state_dir: Path = STATE_DIR) -> list[str]:
+    """Why `peak_gb` more does not fit beside the laptop runs in progress (other than `name`), empty when it does: within
+    LAPTOP_RUN_MEMORY_GB, and beside a run in progress the measured free commit leaves FREE_COMMIT_MARGIN_GB. A laptop run's launch and
+    the nightly test suite (tools/run_test_suites.py, TASKS 441) ask the same question."""
+    others, unknown = laptop_runs_in_progress(name, spec_dir, state_dir)
+    problems = unknown_peak_problems(unknown)
     if others > 0 or unknown:
-        problems += measured_room_problems(spec.memory.peak_gb)
-    total = others + spec.memory.peak_gb
+        problems += measured_room_problems(peak_gb)
+    total = others + peak_gb
     if total > LAPTOP_RUN_MEMORY_GB:
-        problems.append(f"memory: {spec.memory.peak_gb:g} GB + {others:g} GB of laptop runs in progress = {total:g} GB "
-                        f"> {LAPTOP_RUN_MEMORY_GB:g} GB")
+        problems.append(f"memory: {peak_gb:g} GB + {others:g} GB of laptop runs in progress = {total:g} GB > {LAPTOP_RUN_MEMORY_GB:g} GB")
     return problems
 
 
