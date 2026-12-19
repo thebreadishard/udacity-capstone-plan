@@ -7,7 +7,7 @@ from pathlib import Path
 
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "tools"))
-from run_test_suites import MAX_ERROR_LINES, counts, error_lines, failures, pyscf_tests, summary, verdict  # noqa: E402
+from run_test_suites import MAX_ERROR_LINES, counts, error_lines, failures, has_xdist, pyscf_tests, summary, verdict  # noqa: E402
 
 
 def test_counts_read_the_closing_line():
@@ -75,3 +75,10 @@ def test_without_git_for_windows_the_path_is_unchanged(tmp_path):
     assert suite_env({"PATH": "/usr/bin"}, None)["PATH"] == "/usr/bin"
     (tmp_path / "git").write_text("", encoding="utf-8")
     assert suite_env({"PATH": "/usr/bin"}, str(tmp_path / "git"))["PATH"] == "/usr/bin"
+
+
+def test_the_xdist_check_asks_the_suites_own_interpreter():
+    """The plan 05 suite runs on pytest-xdist workers; an interpreter without it is reported by name, not as pytest's usage error."""
+    import importlib.util
+
+    assert has_xdist(sys.executable) is (importlib.util.find_spec("xdist") is not None)

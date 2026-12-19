@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PROBES = Path(__file__).resolve().parents[1] / "probes"
 sys.path.insert(0, str(PROBES))
 import memory_profile as MP  # noqa: E402  the probes folder is put on the path just above
@@ -269,7 +271,7 @@ def test_a_signal_to_the_wrapper_reaches_the_command_also_behind_a_launcher(tmp_
         assert pid_file.exists() and pid_file.read_text(), "the command never started"
         child_pid = int(pid_file.read_text())
         wrapper.send_signal(number)
-        assert wrapper.wait(timeout=20) == 128 + number
+        assert wrapper.wait(timeout=SHELL_HANG_GUARD_S) == 128 + number
         gone_by = time.monotonic() + 5
         while Path(f"/proc/{child_pid}").exists() and time.monotonic() < gone_by:
             time.sleep(0.05)

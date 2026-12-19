@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 needs_bash = pytest.mark.skipif(BASH is None, reason="needs bash")
@@ -51,7 +53,7 @@ def run(batch, lines, *extra, env=None, wait_log="ready.log"):
     full = {**os.environ, "QC": str(batch / "qc"), "CAPPED": str(batch / "capped.sh"), "OOM_CHECK": str(batch / "oom.sh"),
             "PSI_SCRATCH": str(batch / "scratch"), "WAIT_S": "1", "BEAT_S": "1", **(env or {})}
     return subprocess.run([BASH, str(PLAN / "probes" / "dfmp2_lane.sh"), str(batch), "MP", str(batch / wait_log), "READY", *extra],
-                          capture_output=True, text=True, env=full, check=False, timeout=60)
+                          capture_output=True, text=True, env=full, check=False, timeout=SHELL_HANG_GUARD_S)
 
 
 def geom(batch, mol, record=None):

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
@@ -27,7 +29,7 @@ def _run(tmp_path, unit_lines: str, tag: str = "CA", journal: str = "--user", jo
     stub.chmod(0o755)
     env = dict(os.environ, PATH=stub.parent.as_posix() + os.pathsep + os.environ["PATH"], OOM_TAG=tag, OOM_JOURNAL=journal, OOM_WAIT="1")
     return subprocess.run([BASH, (PLAN / "probes" / "cation_oom_check.sh").as_posix(), "P3c_428228e5a5"], env=env, capture_output=True,
-                          text=True, timeout=60, check=False)
+                          text=True, timeout=SHELL_HANG_GUARD_S, check=False)
 
 
 def test_the_kernel_line_alone_is_a_kill(tmp_path):

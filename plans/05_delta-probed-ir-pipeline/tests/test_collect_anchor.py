@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "probes"))
 import collect_anchor_registry as CR  # noqa: E402  (after the sys.path insert)
@@ -52,7 +54,7 @@ def server(tmp_path):
 
 def collect(server, mol_id=ID):
     return subprocess.run([BASH, str(PLAN / "probes" / "collect_anchor.sh"), "srv", mol_id], capture_output=True, text=True,
-                          env=server["env"], check=False, timeout=120)
+                          env=server["env"], check=False, timeout=SHELL_HANG_GUARD_S)
 
 
 def finish_mp2(server):
@@ -243,7 +245,7 @@ def test_unfinished_mp2_rows_of_one_basis_keep_the_composite_waiting(server):
 def test_the_script_leaves_a_list_on_stdin_to_the_loop_that_reads_it(server):
     loop = f'while read -r id; do bash "{PLAN / "probes" / "collect_anchor.sh"}" srv "$id" > /dev/null 2>&1; echo "$id $?"; done'
     done = subprocess.run([BASH, "-c", loop], input=f"{ID}\nT_0000000002\nT_0000000003\n", capture_output=True, text=True,
-                          env=server["env"], check=False, timeout=120)
+                          env=server["env"], check=False, timeout=SHELL_HANG_GUARD_S)
     assert done.stdout.split("\n")[:3] == [f"{ID} 2", "T_0000000002 1", "T_0000000003 1"]
 
 

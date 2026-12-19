@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 needs_bash = pytest.mark.skipif(BASH is None, reason="needs bash")
@@ -39,7 +41,7 @@ def run(wave, make, apt_check="0"):
     env = {"PATH": "/usr/bin:/bin", "ROOT": str(wave["root"]), "PY": str(wave["root"] / "python"), "LOG": str(wave["log"]),
            "MAKE": make, "APT_CHECK": apt_check}
     done = subprocess.run([BASH, str(PLAN / "probes" / "anchor_wave.sh"), str(wave["list"])], capture_output=True, text=True, env=env,
-                          check=False, timeout=60)
+                          check=False, timeout=SHELL_HANG_GUARD_S)
     assert done.returncode == 0, done.stdout + done.stderr
     return wave["log"].read_text()
 

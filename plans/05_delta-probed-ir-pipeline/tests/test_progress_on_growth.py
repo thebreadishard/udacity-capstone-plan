@@ -2,6 +2,7 @@
 import os
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -61,12 +62,18 @@ def test_the_cpu_heartbeat_follows_a_busy_command(tmp_path):
     body = f"python -c \"import os, time; t=time.time()\nwhile not os.path.exists('{stop.as_posix()}') and time.time()-t < 120: pass\"\n"
     args, env = _command(tmp_path, body, "--cpu-heartbeat")
     with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", env=env) as p:
+        # the hang guard: past it the command is stopped and the wrapper killed, so the reading below ends
+        guard = threading.Timer(SHELL_HANG_GUARD_S, lambda: (stop.touch(), p.kill()))
+        guard.start()
         lines = []
-        for line in p.stdout:
-            lines.append(line)
-            if "cpu: the command's tree at" in line:
-                stop.touch()
-        stop.touch()
+        try:
+            for line in p.stdout:
+                lines.append(line)
+                if "cpu: the command's tree at" in line:
+                    stop.touch()
+        finally:
+            stop.touch()
+            guard.cancel()
         rc, err = p.wait(timeout=SHELL_HANG_GUARD_S), p.stderr.read()
     out = "".join(lines)
     assert rc == 0, err

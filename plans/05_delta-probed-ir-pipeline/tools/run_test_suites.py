@@ -8,8 +8,8 @@ the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one
 
 Cost on the laptop (TASKS 370): the nightly selection of plan 05 (`-m "not slow"`, 4207 tests) took 68 min in one process on 18 Dec
 2026 and 32.5 min on four pytest-xdist workers on 19 Dec; four workers that start Git Bash processes slow each other, so the
-gain is two-fold, not four-fold. It must not slow a running job: Windows suites run at idle priority with two threads per worker,
-the WSL suite at nice 19 with one thread.
+gain is two-fold, not four-fold. It must not slow a running job: Windows suites run at idle priority with two threads (per
+worker for plan 05), the WSL suite at nice 19 with one thread. Four workers hold up to four processes' memory; not measured yet.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
@@ -113,12 +113,21 @@ def run(cmd, cwd, env, windows_idle):
     return rc, text, round(time.time() - t0)
 
 
+def has_xdist(py: str) -> bool:
+    """Whether `py` has pytest-xdist: without it pytest refuses `-n` and the result's tail says only 'rootdir: …'."""
+    probe = subprocess.run([py, "-c", "import xdist"], capture_output=True, check=False)
+    return probe.returncode == 0
+
+
 def run_all():
     env = suite_env(os.environ, shutil.which("git"))
     pytest = ["-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "not slow"]
     rows = []
     for name, py, rel, args in SUITES:
-        rc, text, s = run([py, *pytest, *args], os.path.join(ROOT, rel), env, windows_idle=True)
+        if "-n" in args and not has_xdist(py):
+            rc, text, s = -1, f"pytest-xdist is not installed in {py}: {py} -m pip install pytest-xdist", 0
+        else:
+            rc, text, s = run([py, *pytest, *args], os.path.join(ROOT, rel), env, windows_idle=True)
         rows.append(dict(suite=name, rc=rc, seconds=s, counts=counts(text), tail=text.strip().splitlines()[-1:] or [""], failures=failures(text),
                          errors=error_lines(text)))
     wsl_plan = "/mnt/" + PLAN[0].lower() + PLAN[2:].replace("\\", "/")

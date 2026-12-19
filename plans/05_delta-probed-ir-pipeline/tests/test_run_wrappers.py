@@ -39,7 +39,7 @@ def test_wait_then_run_runs_only_after_the_line(tmp_path):
     t0 = time.time()
     writer = _append_later(log, "=== (X) all done: 0 failures", 2.0)
     r = subprocess.run([BASH, (PLAN / "probes" / "wait_then_run.sh").as_posix(), log.as_posix(), r"^=== \(X\) all done", "--", BASH, job],
-                       env={"PATH": "/usr/bin:/bin", "WAIT_S": "0.2"}, capture_output=True, text=True, check=False, timeout=60)
+                       env={"PATH": "/usr/bin:/bin", "WAIT_S": "0.2"}, capture_output=True, text=True, check=False, timeout=SHELL_HANG_GUARD_S)
     writer.join()
     assert r.returncode == 0 and "condition met" in r.stdout
     assert out.exists() and time.time() - t0 >= 2.0
@@ -49,15 +49,17 @@ def test_wait_then_run_passes_a_dry_run_through_at_once(tmp_path):
     args = tmp_path / "args.txt"
     job = _stub(tmp_path / "job.sh", f'echo "$*" > "{args.as_posix()}"\n')
     r = subprocess.run([BASH, (PLAN / "probes" / "wait_then_run.sh").as_posix(), (tmp_path / "absent.log").as_posix(), "never", "--", BASH,
-                        job, "--dry-run"], env={"PATH": "/usr/bin:/bin", "WAIT_S": "60"}, capture_output=True, text=True, check=False, timeout=20)
+                        job, "--dry-run"], env={"PATH": "/usr/bin:/bin", "WAIT_S": "60"}, capture_output=True, text=True, check=False,
+                       timeout=SHELL_HANG_GUARD_S)
     assert r.returncode == 0 and args.read_text().strip() == "--dry-run" and "waiting" not in r.stdout
 
 
 def test_run_with_mem_watch_samples_after_the_start_and_returns_the_status(tmp_path):
     log, mem, calls = tmp_path / "run.log", tmp_path / "mem.log", tmp_path / "sampler_calls.txt"
-    # the job lives until the sampler has been called twice: under parallel test workers 3 s held one call (19 Dec 2026)
+    # the job lives until the sampler has been called twice, 120 s at most: under parallel test workers 3 s held one call (19 Dec 2026)
     job = _stub(tmp_path / "job.sh", f'sleep 1; echo "  M labels started" >> "{log.as_posix()}"; '
-                f'until [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ]; do sleep 0.2; done; sleep 1; exit 7\n')
+                f'n=0; until [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ] || [ $n -ge 600 ]; '
+                f'do sleep 0.2; n=$((n + 1)); done; sleep 1; exit 7\n')
     # the sampler stand-in finds no process on its first call and the process on its second, as mem_watch_wsl.sh logs them
     sampler = _stub(tmp_path / "sampler.sh", f'echo "$1 $2" >> "{calls.as_posix()}"\n'
                     f'if [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ]; then echo "t pid 42 rss_MB 1" >> "$2"; '
@@ -77,5 +79,6 @@ def test_run_with_mem_watch_without_the_start_line_never_samples(tmp_path):
     sampler = _stub(tmp_path / "sampler.sh", f'echo called >> "{calls.as_posix()}"\n')
     r = subprocess.run([BASH, (PLAN / "probes" / "run_with_mem_watch.sh").as_posix(), (tmp_path / "run.log").as_posix(), "labels started",
                         "molecules/M", (tmp_path / "mem.log").as_posix(), "--", BASH, job],
-                       env={"PATH": "/usr/bin:/bin", "WAIT_S": "0.2", "MEM_WATCH": sampler}, capture_output=True, text=True, check=False, timeout=30)
+                       env={"PATH": "/usr/bin:/bin", "WAIT_S": "0.2", "MEM_WATCH": sampler}, capture_output=True, text=True, check=False,
+                       timeout=SHELL_HANG_GUARD_S)
     assert r.returncode == 0 and not calls.exists()

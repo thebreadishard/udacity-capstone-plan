@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
@@ -17,7 +19,7 @@ def _run(tmp: Path, log_lines: list[str], pid: str) -> subprocess.CompletedProce
     (tmp / "f5.pid").write_text(pid + "\n", encoding="utf-8", newline="\n")
     env = dict(os.environ, F5LOG=str(tmp / "f5.log"), F5PID=str(tmp / "f5.pid"), SLEEP_S="0", MAX_DAYS="0", CA_CMD="echo CATIONS-RESUMED")
     return subprocess.run([BASH, (PLAN / "probes" / "cations_after_fivering.sh").as_posix()], env=env, capture_output=True, text=True,
-                          timeout=60, check=False)
+                          timeout=SHELL_HANG_GUARD_S, check=False)
 
 
 def test_gone_runner_is_reported_and_the_chain_gives_up(tmp_path):

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
@@ -33,7 +35,7 @@ def _run(tmp: Path) -> subprocess.CompletedProcess:
                PIDFILE=(tmp / "f5.pid").as_posix(), NO_WAIT="1")
     os.chmod(tmp / "py_stub.sh", 0o755)
     return subprocess.run([BASH, (PLAN / "probes" / "fivering_laptop_1015.sh").as_posix()], env=env, capture_output=True, text=True,
-                          timeout=120, check=False)
+                          timeout=SHELL_HANG_GUARD_S, check=False)
 
 
 def test_failed_molecules_are_retried_once(tmp_path):
@@ -45,7 +47,7 @@ def test_failed_molecules_are_retried_once(tmp_path):
     assert calls[:5] == ["good 0", "bad 0", "worse 0", "bad 1", "worse 1"]
     r2 = _run(tmp_path)                                                    # a relaunch repeats nothing and retries nothing
     assert "failed after one retry: worse" in r2.stdout
-    assert (tmp_path / "work" / "calls.txt").read_text().split("\n")[:6] == calls[:5] + [""]
+    assert (tmp_path / "work" / "calls.txt").read_text().split("\n")[:6] == [*calls[:5], ""]
 
 ARGS_STUB = """#!/usr/bin/env bash
 cat > /dev/null
@@ -68,10 +70,10 @@ def test_the_box_switches_reach_the_worker_and_dry_run_runs_nothing(tmp_path):
     env = dict(os.environ, P=PLAN.as_posix(), D=d.as_posix(), LIST=(tmp_path / "list.txt").as_posix(), PY=stub.as_posix(),
                PIDFILE=(tmp_path / "f5.pid").as_posix(), NO_WAIT="1", CORPUS_QC_PYTHON="/box/qc/python", WORKER_MAX_HOURS="16")
     script = (PLAN / "probes" / "fivering_laptop_1015.sh").as_posix()
-    dry = subprocess.run([BASH, script, "--dry-run"], env=env, capture_output=True, text=True, timeout=120, check=False)
+    dry = subprocess.run([BASH, script, "--dry-run"], env=env, capture_output=True, text=True, timeout=SHELL_HANG_GUARD_S, check=False)
     assert dry.returncode == 0 and "dry run exit 0" in dry.stdout
     assert (d / "args.txt").read_text().splitlines() == ["run_corpus.py --ids m1 --dry-run | /box/qc/python"]
-    run = subprocess.run([BASH, script], env=env, capture_output=True, text=True, timeout=120, check=False)
+    run = subprocess.run([BASH, script], env=env, capture_output=True, text=True, timeout=SHELL_HANG_GUARD_S, check=False)
     assert run.returncode == 0, run.stdout + run.stderr
     assert (d / "args.txt").read_text().splitlines()[1] == "run_corpus.py --ids m1 --worker-max-hours 16 | /box/qc/python"
 
