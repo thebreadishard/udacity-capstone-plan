@@ -76,3 +76,23 @@
 (F5) A2_534029d301 done 2026-10-16 23:26:27
 (F5) A2_4e67457271 done 2026-10-17 01:55:35
 === (F5) STOP file: the runner hands the rest over 2026-10-17 01:55:35
+=== (F5) armed (pid 1230), priority 1 2026-12-05 09:56:57
+(F5) priority mode: waiting for the running cation molecule to finish 2026-12-05 09:56:57
+(F5) no analytic job in WSL; starting 2026-12-05 09:56:58
+=== (F5) start: 181 candidates, one runner, deck v1 (8 threads, 12 GB) 2026-12-05 09:56:58
+=== (F5) STOP file: the runner hands the rest over 2026-12-05 09:56:58
+=== (F5) armed (pid 793), priority 1 2026-12-05 10:26:58
+(F5) priority mode: waiting for the running cation molecule to finish 2026-12-05 10:26:58
+(F5) no analytic job in WSL; starting 2026-12-05 10:26:58
+=== (F5) start: 181 candidates, one runner, deck v1 (8 threads, 12 GB) 2026-12-05 10:26:58
+=== (F5) STOP file: the runner hands the rest over 2026-12-05 10:26:58
+=== (F5) armed (pid 126), priority 1 2026-12-05 10:49:30
+(F5) priority mode: waiting for the running cation molecule to finish 2026-12-05 10:49:30
+(F5) no analytic job in WSL; starting 2026-12-05 10:49:30
+=== (F5) start: 181 candidates, one runner, deck v1 (8 threads, 12 GB) 2026-12-05 10:49:30
+=== (F5) STOP file: the runner hands the rest over 2026-12-05 10:49:30
+=== (F5) armed (pid 2458), priority 1 2026-12-05 10:56:59
+(F5) priority mode: waiting for the running cation molecule to finish 2026-12-05 10:56:59
+(F5) no analytic job in WSL; starting 2026-12-05 10:56:59
+=== (F5) start: 181 candidates, one runner, deck v1 (8 threads, 12 GB) 2026-12-05 10:56:59
+=== (F5) STOP file: the runner hands the rest over 2026-12-05 10:56:59
