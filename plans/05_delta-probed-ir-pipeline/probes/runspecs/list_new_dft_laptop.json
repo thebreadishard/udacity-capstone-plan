@@ -1,0 +1,39 @@
+{
+ "name": "list_new_dft_laptop",
+ "purpose": "TASKS 342 item (1) and TASKS 339 (the user, 19 Dec 2026: 'Doe alle drie de dingen vandaag maar' — the long holiday run; DFT proxies, not CC anchors; first the 67, then the rest): the 67 molecules of the list of 600 without a corpus row (50 with phosphorus, 17 named; no F or Cl) through the corpus's own DFT step — B3LYP/6-31G* optimisation (psi4_worker.py) and the analytic B3LYP and wB97X Hessians with dipole derivatives (analytic_hessians.py) — by the batch runner the servers use (labels_batch_ccx53.sh), smallest first. Jobs built by probes/list_new_molecules_jobs.py. Versions as on the servers: psi4 1.11 + optking 0.5.0 with our linear-bend fix (WSL env qc, built 19 Dec from tools/env_specs/qc_psi4_linux64.txt), pyscf 2.15.1 (qc2151); water smoke through the runner passed 19 Dec 14:52 (optimised 4 s, labelled 12 s). The laptop sleeps when it is moved: the processes stop and go on; a Windows restart is resumed by CapstoneResumeJobs (finished molecules are skipped).",
+ "host": "laptop",
+ "workdir": "probes/results_m1/list_new_dft_2026-12-19",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 11264 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=2 THREADS=4 \"LABEL_ARGS=--max-memory 4500\" bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/labels_batch_ccx53.sh /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/list_new_dft_2026-12-19/laptop LN /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/results_m1/list_new_dft_2026-12-19/laptop/ids.txt '^#'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(LN\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "list_new_dft_2026-12-19/laptop/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(LN\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(LN\\) all done: 0 failures",
+ "fail_regex": "^=== \\(LN\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 60.0,
+  "basis": "the laptop's smoke at 4 threads (29 Nov): labels 1,232 s at 11 atoms and 1,384 s at 14; scaled with the cube of the atom count over the list (mean 17.4 atoms, largest 25) about 100 lane-hours, two lanes, optimisations and phosphorus's larger basis on top"
+ },
+ "memory": {
+  "peak_gb": 11.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the whole batch at 11,264 MB; two lanes at pyscf max_memory 4,500 MB; measured peaks of this step are 1.7-2.1 GB at 11-12 atoms and 2.9-3.8 GB at 16-18"
+ },
+ "resumable": true
+}
