@@ -101,32 +101,40 @@ def verdict(rc, c):
     return "pass" if rc == 0 and c.get("passed", 0) > 0 and not c.get("failed") and not c.get("error") else "FAIL"
 
 
-def stop_tree(p: subprocess.Popen) -> None:
-    """Stop `p` and every process under it: xdist workers and bash grandchildren, which killing `p` alone leaves running. For the WSL
-    suite that is wsl.exe; whether its Linux processes end with it is not checked."""
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, check=False)
-    else:
-        os.killpg(p.pid, signal.SIGKILL)   # the suite leads its own session (start_new_session below)
-    p.wait(timeout=60)
+def stop_tree(p: subprocess.Popen) -> str:
+    """Stop `p` and every process under it: xdist workers and bash grandchildren, which killing `p` alone leaves running (through
+    wsl.exe its Linux processes end too: a sleeper was gone at once, 19 Dec 2026). A process whose parent had already exited is out of
+    reach. Never raises, so the runner still writes its record: '' when the tree stopped, else the reason, for the output."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, check=False, timeout=60)
+        else:
+            os.killpg(p.pid, signal.SIGKILL)   # the suite leads its own session (start_new_session in run())
+        p.wait(timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"\nthe suite's process tree was not stopped: {e}"
+    return ""
 
 
 def run(cmd, cwd, env, windows_idle):
     """A suite's exit code, output and seconds. The output goes to temp files, not pipes: a child that inherited a pipe kept
-    communicate() waiting after a timeout without a limit (TASKS 440). Past TIMEOUT_S the tree is stopped and the output so far kept."""
+    communicate() waiting after a timeout without a limit (TASKS 440). Past TIMEOUT_S, or on any exception (Ctrl-C included), the tree is
+    stopped; after a timeout the output so far is kept. A background process a test leaves behind after a normal exit is not stopped."""
     t0 = time.time()
     flags = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) if windows_idle else 0
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        try:
+    try:
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=out, stderr=err, creationflags=flags, start_new_session=os.name != "nt")
-        except OSError as e:
-            return -1, f"could not start: {e}", round(time.time() - t0)
-        try:
-            rc, note = p.wait(timeout=TIMEOUT_S), ""
-        except subprocess.TimeoutExpired:
-            stop_tree(p)
-            rc, note = -1, f"\ntimeout after {TIMEOUT_S} s"
-        text = read_back(out) + read_back(err) + note
+            try:
+                rc, note = p.wait(timeout=TIMEOUT_S), ""
+            except subprocess.TimeoutExpired:
+                rc, note = -1, stop_tree(p) + f"\ntimeout after {TIMEOUT_S} s"
+            except BaseException:
+                stop_tree(p)
+                raise
+            text = read_back(out) + read_back(err) + note
+    except OSError as e:
+        return -1, f"could not start: {e}", round(time.time() - t0)
     return rc, text, round(time.time() - t0)
 
 

@@ -1,5 +1,5 @@
 """tools/run_test_suites.py (11 Oct 2026): parsing pytest's closing line, the verdict rule, the pyscf file discovery and the state.sh line;
-no suite is run here."""
+the runner's refusal row and its timeout path (the latter runs a small python stand-in for a suite)."""
 import datetime
 import os
 import sys
@@ -114,7 +114,7 @@ def test_a_suite_past_its_limit_comes_back_although_a_grandchild_holds_its_outpu
     suite.write_text(
         "import subprocess, sys, time\n"
         "print('collected 3 items', flush=True)\n"
-        f"g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(45)'])\n"
+        "g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(45)'])\n"
         f"open({str(marker)!r}, 'w').write(str(g.pid))\n"
         "time.sleep(45)\n", encoding="utf-8")
     monkeypatch.setattr(R, "TIMEOUT_S", 3)
@@ -125,8 +125,15 @@ def test_a_suite_past_its_limit_comes_back_although_a_grandchild_holds_its_outpu
     assert rc == -1
     assert "collected 3 items" in text and text.strip().splitlines()[-1] == "timeout after 3 s"
     grandchild = int(marker.read_text())
-    if R.os.name == "nt":
-        alive = str(grandchild) in subprocess.run(["tasklist", "/FI", f"PID eq {grandchild}"], capture_output=True, text=True, check=False).stdout
-    else:
-        alive = Path(f"/proc/{grandchild}").exists()
-    assert not alive, "the grandchild outlived the timeout"
+
+    def alive() -> bool:
+        if R.os.name == "nt":
+            listed = subprocess.run(["tasklist", "/FI", f"PID eq {grandchild}"], capture_output=True, text=True, check=False).stdout
+            return str(grandchild) in listed
+        stat = Path(f"/proc/{grandchild}/stat")
+        return stat.exists() and stat.read_text().split(") ")[-1][:1] != "Z"   # a zombie has ended; it waits only to be reaped
+
+    gone_by = time.monotonic() + 10   # a kill takes effect asynchronously
+    while alive() and time.monotonic() < gone_by:
+        time.sleep(0.2)
+    assert not alive(), "the grandchild outlived the timeout"
