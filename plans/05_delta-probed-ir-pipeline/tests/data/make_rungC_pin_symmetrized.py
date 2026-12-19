@@ -6,7 +6,10 @@ release case reads the same kind of corpus: this runs that script on `rungC_pin_
 in `pin_corpus_symmetrized.json`, with the sha256 of the frozen corpus's own record it was made from. The copy is then frozen bytes like
 the corpus itself: a change of the symmetrization does not move the pin until the copy is built again and the pin re-written.
 
-    python tests/data/make_rungC_pin_symmetrized.py      # refuses an existing copy: remove the folder and its record first
+    python tests/data/make_rungC_pin_symmetrized.py      # refuses an existing copy: remove the folder and pin_corpus_symmetrized.json
+
+The symmetrizer's own run record (`molecules_symmetrized_record.json`, with this machine's paths) is read into the pin's record —
+its tolerance, how many molecules had how many maps, the largest move — and removed.
 """
 from __future__ import annotations
 
@@ -28,12 +31,16 @@ def build() -> dict:
     if changes := corpus_changes(PIN_CORPUS, pin_record()):
         raise SystemExit(f"the frozen corpus differs from its record: {changes[:5]}")
     output = PIN_CORPUS / SYMMETRIZED
-    if output.exists() or SYMMETRIZED_RECORD.exists():
-        raise SystemExit(f"{output} or {SYMMETRIZED_RECORD} exists: remove both to build the copy again")
+    run_record = symmetrize_corpus.record_path(output)
+    if existing := [p for p in (output, SYMMETRIZED_RECORD, run_record) if p.exists()]:
+        raise SystemExit(f"{[str(p) for p in existing]} exist: remove them to build the copy again")
     if symmetrize_corpus.main([str(PIN_CORPUS / "molecules"), str(output)]) != 0:
-        raise SystemExit("m05/symmetrize_corpus.py refused a molecule of the frozen corpus (see its record)")
+        raise SystemExit(f"m05/symmetrize_corpus.py refused a molecule of the frozen corpus (see {run_record})")
+    run = json.loads(run_record.read_text(encoding="utf-8"))
+    run_record.unlink()
     files = sorted(p for p in output.glob("*/*") if p.is_file())
     return {"rule": "tests/data/make_rungC_pin_symmetrized.py docstring", "made_from_record_sha256": sha256(PIN_CORPUS / "pin_corpus.json"),
+            "symmetrizer": {k: run[k] for k in ("tol_bohr", "maps_written", "largest_move_bohr_written")},
             "molecules": [{"id": d.name} for d in sorted(output.iterdir()) if d.is_dir()],
             "sha256": {f"{p.parent.name}/{p.name}": sha256(p) for p in files}}
 

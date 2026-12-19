@@ -42,6 +42,7 @@ def pin_record() -> dict:
 
 
 def symmetrized_record() -> dict:
+    """The record of the symmetrized copy, as tests/data/make_rungC_pin_symmetrized.py wrote it."""
     return json.loads(SYMMETRIZED_RECORD.read_text(encoding="utf-8"))
 
 
@@ -91,6 +92,12 @@ def symmetrized_copy_changes() -> list[str]:
 
 def require_frozen_corpus() -> None:
     assert corpus_changes(PIN_CORPUS, pin_record()) == [], "the frozen corpus changed: rebuild it and re-pin with the code before the change"
+
+
+def require_frozen_symmetrized_copy() -> None:
+    """For a pin that reads the symmetrized copy: the copy as recorded, made from the frozen corpus as it is recorded now."""
+    if not SYMMETRIZED_RECORD.exists():
+        pytest.fail(f"no record {SYMMETRIZED_RECORD}: build the copy with tests/data/make_rungC_pin_symmetrized.py")
     assert (changes := symmetrized_copy_changes()) == [], f"the symmetrized copy changed ({changes[:3]}): build it again and re-pin"
 
 

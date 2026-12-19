@@ -1,6 +1,16 @@
 {
  "rule": "tests/data/make_rungC_pin_symmetrized.py docstring",
  "made_from_record_sha256": "5fe6ca7c02bdb9130b0e02d5dba73c9fd288dec0b2f7934df0d60033e6891afc",
+ "symmetrizer": {
+  "tol_bohr": 0.003,
+  "maps_written": {
+   "1": 4,
+   "2": 15,
+   "4": 7,
+   "24": 1
+  },
+  "largest_move_bohr_written": 0.0017492278118989013
+ },
  "molecules": [
   {
    "id": "A2_02f13355a2"

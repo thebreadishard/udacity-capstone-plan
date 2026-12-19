@@ -11,8 +11,9 @@ Three cases, cut to mechanics size by `--smoke` (5 pool molecules, seed 0, hold-
 chains' recipe (`chain_runner.BASE` and `RECIPE_V11`) exactly as `chain_runner` passes it: 'carried' as it is (3 epochs); 'chainlike'
 with the switches the queued chains add — an excluded-ids file (chains 41, 43), a size hold-out (chain 42; at the frozen set's own scale)
 and the kfit target (chain 44) — 2 epochs. 'release_v18' trains the carried release recipe (TASKS 438): the arguments of
-`probes/runs/release_v18.json`'s training step, read from that launch record, with its epochs, patience and pool layers replaced by the
-pin's (6 epochs, as the cosine schedule warms up over 5; the frozen set's layers A, A2, B), on the symmetrized copy of the frozen corpus
+`probes/runs/release_v18.json`'s training step, read from that launch record, with its epochs and pool layers replaced by the pin's
+(6 epochs, as the cosine schedule warms up over 5; the frozen set's layers A, A2, B) and its patience kept (300: the best-state restore
+runs, no early stop in 6 epochs), on the symmetrized copy of the frozen corpus
 (`tests/data/make_rungC_pin_symmetrized.py`), as v1.8 trains on `corpus/molecules_symmetrized`. Each runs in a fresh single-threaded
 process. Wall-clock fields, provenance and the run's own temporary paths are dropped;
 everything else must match to the last bit — the record including its training history, and the checkpoint's settings and a sha256 of
@@ -21,7 +22,7 @@ every state tensor. Shared tools: `tests/pin_tools.py`.
 Rewritten on 17 Nov 2026, when the trainer began to record the main term on the inner-validation molecules: against the pin before it
 the record gained `val_main` in every history entry and `inner_val_main` per seed, and nothing else moved (every earlier number and every
 state tensor's digest the same). Once more the same day for `lr` in every history entry, again nothing else; and on 18 Dec 2026 for
-the checkpoint's `symmetrize` setting (TASKS 388, false in both cases), again nothing else. The TensorBoard event log
+the checkpoint's `symmetrize` setting (TASKS 388, false in the two cases then pinned), again nothing else. The TensorBoard event log
 (`--event-log`, on by default) is no part of the record or the checkpoint: 'carried' is pinned with it, without it and with its folder
 blocked by a file, against one golden; with it the log must hold the record's history, blocked the training must finish the same and
 its record say `event_log_incomplete`.
@@ -30,6 +31,7 @@ its record say `event_log_incomplete`.
 """
 from __future__ import annotations
 
+import itertools
 import json
 import subprocess
 import sys
@@ -49,6 +51,7 @@ from pin_tools import (
     first_difference,
     pin_record,
     require_frozen_corpus,
+    require_frozen_symmetrized_copy,
     require_pinning_environment,
     single_thread_env,
     stable,
@@ -62,7 +65,7 @@ RUN_PATHS = frozenset({"molecules", "out_prefix", "exclude_ids_file"})    # the 
 RELEASE_CASE = "release_v18"
 RELEASE_RUN = DATA.parents[1] / "probes" / "runs" / "release_v18.json"      # the launch record of v1.8's release networks
 RELEASE_CORPUS = "corpus/molecules_symmetrized"
-PIN_OWN_OPTIONS = frozenset({"--epochs", "--patience", "--pool-layers"})          # each takes one value; the pin sets its own
+PIN_OWN_OPTIONS = frozenset({"--epochs", "--pool-layers"})          # each takes one value; the pin sets its own
 CASES = {"carried": ["--epochs", "3"],
          "chainlike": ["--epochs", "2", "--size-test-min-atoms", "{size_min_atoms}", "--aux-target", "kfit", "--exclude-ids-file", "{excluded}"],
          RELEASE_CASE: ["--epochs", "6", "--pool-layers", "A,A2,B"]}
@@ -88,8 +91,10 @@ def release_argv() -> list[str]:
     """The arguments v1.8's release networks were trained with, after the corpus and the output prefix."""
     step = json.loads(RELEASE_RUN.read_text(encoding="utf-8"))["steps"][0]
     argv = step["argv"]
-    if Path(argv[1]).name != "rungC_train.py" or argv[2] != RELEASE_CORPUS:
-        raise ValueError(f"{RELEASE_RUN}'s first step is not a training on {RELEASE_CORPUS}: {argv[:3]}")
+    if argv[0] != "{python}" or Path(argv[1]).name != "rungC_train.py" or argv[2] != RELEASE_CORPUS or not argv[4].startswith("--"):
+        raise ValueError(f"{RELEASE_RUN}'s first step is not a training on {RELEASE_CORPUS}: {argv[:5]}")
+    if joined := [a for a in argv[4:] if "=" in a]:
+        raise ValueError(f"{RELEASE_RUN} writes {joined} as --option=value; release_switches reads an option and its value apart")
     return argv[4:]
 
 
@@ -161,6 +166,8 @@ def test_the_pinned_run_is_unchanged(case, event_log, tmp_path):
     if not GOLDEN.exists():
         pytest.fail(f"no pin at {GOLDEN}: write it with --write-golden before changing the trainer")
     require_frozen_corpus()
+    if case == RELEASE_CASE:
+        require_frozen_symmetrized_copy()
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     require_pinning_environment(golden)
     if event_log == "blocked":
@@ -195,10 +202,13 @@ def test_the_release_case_trains_the_release_recipe():
         pytest.skip("no pin yet")
     args = json.loads(GOLDEN.read_text(encoding="utf-8"))[RELEASE_CASE]["checkpoint"]["args"]
     assert args["symmetrize"] is True and args["network_kind"] == "release" and args["angle_choice"] == "canonical_spatial"
+    given = dict(itertools.pairwise(switches))
+    assert args["patience"] == int(given["--patience"]) > 0 and args["lr"] == float(given["--lr"])
+    assert args["hybrid_hidden"] == int(given["--hybrid-hidden"]) and args["body_blocks"] == int(given["--body-blocks"])
 
 
 def test_the_pin_records_the_validation_main_term():
-    """Both cases train with an inner-validation set, so both show the main term on it: per epoch and on the final weights."""
+    """Every case trains with an inner-validation set, so every one shows the main term on it: per epoch and on the final weights."""
     import math
 
     if not GOLDEN.exists():

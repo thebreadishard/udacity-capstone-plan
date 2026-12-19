@@ -2038,7 +2038,7 @@
     "overfit_one": null,
     "pair_features": true,
     "parity_odd_mixed": false,
-    "patience": 0,
+    "patience": 300,
     "pattern": "f",
     "pool_layers": "A,A2,B",
     "pool_max_atoms": 0,
@@ -2825,7 +2825,7 @@
    ],
    "pair_features": true,
    "parity_odd_mixed": false,
-   "patience": 0,
+   "patience": 300,
    "pattern": "f",
    "pool": 21,
    "pool_ids": [
