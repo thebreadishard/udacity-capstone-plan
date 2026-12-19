@@ -146,10 +146,11 @@ def test_a_suite_that_does_not_fit_the_laptop_budget_is_skipped_visibly(monkeypa
     """TASKS 441: the suite asks runspec's budget for its peak; without room it is not started, its row says why, and the night is not
     a failure — but the summary names it."""
     import run_test_suites as R
+    import runspec
 
     started, asked = [], []
     monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests"], 5.5), ("website export", "py", ".", ["tests"], None)])
-    monkeypatch.setattr(R.runspec, "room_problems", lambda gb, name: asked.append((gb, name)) or ["memory: 5.5 GB + 9 GB = 14.5 GB > 13 GB"])
+    monkeypatch.setattr(runspec, "room_problems", lambda gb, name: asked.append((gb, name)) or ["memory: 5.5 GB + 9 GB = 14.5 GB > 13 GB"])
     monkeypatch.setattr(R, "pyscf_tests", list)
     monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd), (0, "1 passed in 1s", 1))[1])
     rows = R.run_all()
@@ -163,11 +164,49 @@ def test_a_suite_that_does_not_fit_the_laptop_budget_is_skipped_visibly(monkeypa
 
 def test_a_suite_with_room_runs(monkeypatch):
     import run_test_suites as R
+    import runspec
 
     started = []
     monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests"], 5.5)])
-    monkeypatch.setattr(R.runspec, "room_problems", lambda gb, name: [])
+    monkeypatch.setattr(runspec, "room_problems", lambda gb, name: [])
     monkeypatch.setattr(R, "pyscf_tests", list)
     monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd[0]), (0, "1 passed in 1s", 1))[1])
     rows = R.run_all()
     assert started == ["py", "wsl.exe"] and rows[0]["verdict"] == "pass"
+
+
+def test_a_failing_budget_question_is_a_failed_row_and_the_night_goes_on(monkeypatch):
+    import run_test_suites as R
+    import runspec
+
+    def broken(gb, name):
+        raise ValueError("damaged state file")
+
+    started = []
+    monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests"], 5.5), ("website export", "py", ".", ["tests"], None)])
+    monkeypatch.setattr(runspec, "room_problems", broken)
+    monkeypatch.setattr(R, "pyscf_tests", list)
+    monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd[0]), (0, "1 passed in 1s", 1))[1])
+    rows = R.run_all()
+    assert rows[0]["verdict"] == "FAIL" and rows[0]["tail"] == ["budget check failed: ValueError: damaged state file"]
+    assert started == ["py", "wsl.exe"]
+
+
+def test_a_skipped_night_exits_zero_and_writes_its_record(tmp_path, monkeypatch):
+    import json
+
+    import run_test_suites as R
+
+    rows = [dict(suite="plan 05", rc=None, seconds=0, counts={}, tail=["not run: memory"], failures=[], errors=[], verdict=R.SKIPPED),
+            dict(suite="website export", rc=0, seconds=1, counts={"passed": 1}, tail=["1 passed"], failures=[], errors=[], verdict="pass")]
+    monkeypatch.setattr(R, "run_all", lambda: rows)
+    monkeypatch.setattr(R, "STATE", str(tmp_path / "test_suites.json"))
+    monkeypatch.setattr(sys, "argv", ["run_test_suites.py"])
+    assert R.main() == 0
+    assert json.loads((tmp_path / "test_suites.json").read_text(encoding="utf-8"))["suites"][0]["verdict"] == R.SKIPPED
+
+
+def test_the_plan_05_suite_asks_for_its_measured_memory():
+    import run_test_suites as R
+
+    assert {name: peak for name, *_, peak in R.SUITES} == {"plan 05": R.PLAN05_PEAK_GB, "website export": None}

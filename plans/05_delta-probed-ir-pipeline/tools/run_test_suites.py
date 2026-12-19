@@ -15,7 +15,8 @@ at 4 min, 3.6 GB at most after 7 min, one process at most 1.2 GB. In the first m
 available memory fell up to 2.5 GB more than the summed working sets: by 5.5 GB at most from the start. So the suite asks for
 5.5 GB with the question a laptop run's launch asks (runspec.room_problems: within the 13 GB budget beside the laptop runs in
 progress, and beside one the free commit keeps its margin); without room it is skipped that night, visibly, and is no failure
-(TASKS 441). A laptop run launched while the suite runs does not see it; the suite runs after the 03:30 backup for about 35 min.
+(TASKS 441). Two windows stay unseen, for the suite's ~35 min after the 03:30 backup: a laptop run launched meanwhile does not
+see the suite, and a chain waiting for its start line is not counted and may reach it meanwhile.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
@@ -35,8 +36,6 @@ import tempfile
 import time
 from pathlib import Path
 
-import runspec  # its laptop memory budget (TASKS 441); tools/ is this script's own folder
-
 PLAN =os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 ROOT = os.path.abspath(os.path.join(PLAN, "..", ".."))
 STATE = os.path.join(PLAN, "probes", "watch_state", "test_suites.json")
@@ -46,7 +45,8 @@ WSL_PY = "~/qc215/bin/python"   # pyscf 2.15.0, what the label route and the gri
                                 # five files errored at collection and the suite reported FAIL without running)
 STALE_HOURS = 48
 TIMEOUT_S = 3600
-PLAN05_PEAK_GB = 5.5   # the largest fall of available memory under the four-worker suite (TASKS 439), asked of runspec's budget
+PLAN05_PEAK_GB = 5.5   # basis: the largest fall of available physical memory under the four-worker suite (TASKS 439), not its
+                       # commit charge; a laptop run's stated peak is a working-set figure too
 SKIPPED = "skipped"   # a suite that did not fit beside the laptop runs in progress; not a failure, but no test ran
 COLUMNS = "400"            # pytest cuts its short summary to the terminal width (80 when there is none): a long test id lost its message
 MAX_ERROR_LINES = 40
@@ -168,14 +168,26 @@ def xdist_missing(py: str) -> str | None:
     return None if probe.returncode == 0 else f"pytest-xdist is not installed in {py}: {py} -m pip install pytest-xdist"
 
 
+def room_refusal(peak_gb: float, name: str) -> tuple[str, str] | None:
+    """(verdict, reason) when a suite must not start for memory, None when it may: SKIPPED when runspec's laptop budget has no room,
+    FAIL when the question itself fails (a damaged run state, pydantic missing), so the night still writes its record and says so.
+    runspec is imported here, not at the top, so `--summary` does not need pydantic."""
+    try:
+        import runspec  # tools/ is this script's own folder
+        problems = runspec.room_problems(peak_gb, name)
+    except Exception as e:  # noqa: BLE001  any failure of the question is reported, never raised: the record must be written
+        return "FAIL", f"budget check failed: {type(e).__name__}: {e}"
+    return (SKIPPED, f"not run: {'; '.join(problems)}") if problems else None
+
+
 def run_all():
     env = suite_env(os.environ, shutil.which("git"))
     pytest = ["-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "not slow"]
     rows = []
     for name, py, rel, args, peak_gb in SUITES:
-        if peak_gb is not None and (no_room := runspec.room_problems(peak_gb, f"nightly {name}")):
-            rows.append(dict(suite=name, rc=None, seconds=0, counts={}, tail=[f"not run: {'; '.join(no_room)}"], failures=[], errors=[],
-                             verdict=SKIPPED))
+        if peak_gb is not None and (refusal := room_refusal(peak_gb, f"nightly {name}")):
+            verdict_, reason = refusal
+            rows.append(dict(suite=name, rc=None, seconds=0, counts={}, tail=[reason], failures=[], errors=[], verdict=verdict_))
             continue
         missing = xdist_missing(py) if "-n" in args else None
         if missing:

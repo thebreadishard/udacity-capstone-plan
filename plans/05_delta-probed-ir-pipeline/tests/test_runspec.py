@@ -1020,7 +1020,8 @@ def test_room_problems_answer_for_a_peak_without_a_spec(tmp_path, monkeypatch):
     specs, state = tmp_path / "specs", tmp_path / "state"
     specs.mkdir()
     state.mkdir()
-    assert R.room_problems(5.5, "nightly plan 05", specs, state) == []                 # nothing in progress
+    monkeypatch.setattr(R, "measure_free_commit_gb", lambda: 0.0)                       # not asked with nothing in progress
+    assert R.room_problems(5.5, "nightly plan 05", specs, state) == []
     monkeypatch.setattr(R, "measure_free_commit_gb", lambda: 40.0)
     write_spec(specs, spec(name="training", memory={"peak_gb": 8.0, "basis": "peak working set of a test run"}))
     R.save_state("training", run_state(), state)
