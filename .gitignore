@@ -203,3 +203,7 @@ plans/*/modules/*/notebook/*.quick.ipynb
 plans/*/modules/*/notebook/*.building.ipynb
 plans/*/modules/*/notebook/*.failed.json
 plans/*/modules/*/m06_notebook*
+# pytest-cov's data file (TASKS 370's coverage runs)
+.coverage
+# a module's report is module_summary.pdf only; the Word file is make_summary.py's intermediate
+plans/*/modules/*/module_summary.docx
