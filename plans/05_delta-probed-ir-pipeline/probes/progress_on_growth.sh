@@ -34,10 +34,11 @@ say() { echo "=== ($TAG) $* $(date '+%F %T')"; }
 total_bytes() { find "$DIR" -name "$NAME" -type f -printf '%s\n' 2>/dev/null | awk '{s += $1} END {print s + 0}'; }
 
 # the subtree rooted at $1, in clock ticks: utime + stime, the 12th and 13th fields after the command name (which may hold spaces).
-# A process whose /proc entry vanishes mid-read, or a system without /proc, yields nothing and the caller reads 0 — no heartbeat line,
-# so the runspec's gap raises the alarm rather than a stalled job looking healthy.
+# A system without /proc yields nothing and the caller reads 0 — no heartbeat line, so the runspec's gap raises the alarm rather than
+# a stalled job looking healthy. cat, not awk, opens the files: gawk stops at an entry that vanished after the glob and prints
+# nothing, which on a busy machine silenced every sample (19 Dec 2026); cat skips it and reads the rest.
 tree_cpu_ticks() {
-  awk -v root="$1" '{
+  cat /proc/[0-9]*/stat 2>/dev/null | awk -v root="$1" '{
       rest = substr($0, index($0, ") ") + 2)
       split(rest, f, " ")
       cpu[$1] = f[12] + f[13]
@@ -52,7 +53,7 @@ tree_cpu_ticks() {
         }
       }
       print total + 0
-    }' /proc/[0-9]*/stat 2>/dev/null
+    }'
 }
 
 "$@" &

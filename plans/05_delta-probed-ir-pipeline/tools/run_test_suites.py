@@ -6,9 +6,10 @@ unnoticed for days. Modules 06, 07 and 08 are submitted and frozen, and their su
 the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one line per suite. `probes/state.sh` shows the last result
 (`--summary`); the nightly scheduled task runs it after the data backup (`tools/backup_task.cmd`).
 
-Cost on the laptop: the whole plan 05 suite, slow tests included, took 69 min by hand on 18 Dec 2026, more than TIMEOUT_S
-(TASKS 370); the nightly run leaves out the tests marked slow and still reached it on 18 Dec.
-It must not slow a running job: Windows suites run at idle priority with two threads, the WSL suite at nice 19 with one thread.
+Cost on the laptop (TASKS 370): the nightly selection of plan 05 (`-m "not slow"`, 4207 tests) took 68 min in one process on 18 Dec
+2026 and 32.5 min on four pytest-xdist workers on 19 Dec; four workers that start Git Bash processes slow each other, so the
+gain is two-fold, not four-fold. It must not slow a running job: Windows suites run at idle priority with two threads per worker,
+the WSL suite at nice 19 with one thread.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
@@ -34,13 +35,13 @@ WSL_PY = "~/qc215/bin/python"   # pyscf 2.15.0, what the label route and the gri
                                 # qc05 carries 2.14.0, which lacks the private name grid_response_blocked.py follows, so
                                 # five files errored at collection and the suite reported FAIL without running)
 STALE_HOURS = 48
-TIMEOUT_S = 1800
+TIMEOUT_S = 3600
 COLUMNS = "400"            # pytest cuts its short summary to the terminal width (80 when there is none): a long test id lost its message
 MAX_ERROR_LINES = 40
 
 # name, interpreter, working directory (relative to the repository root), pytest arguments
 SUITES = [
-    ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests"]),
+    ("plan 05", SYSTEM_PY, "plans/05_delta-probed-ir-pipeline", ["tests", "-n", "4", "--dist", "worksteal"]),   # pytest-xdist
     # modules 06, 07 and 08 are submitted and frozen: their suites are gone (TASKS 422); what module 08 shared lives in src/dpir
     ("website export", SYSTEM_PY, "website/export", ["tests"]),
 ]

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import SHELL_HANG_GUARD_S
+
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
@@ -53,14 +55,16 @@ def test_wait_then_run_passes_a_dry_run_through_at_once(tmp_path):
 
 def test_run_with_mem_watch_samples_after_the_start_and_returns_the_status(tmp_path):
     log, mem, calls = tmp_path / "run.log", tmp_path / "mem.log", tmp_path / "sampler_calls.txt"
-    job = _stub(tmp_path / "job.sh", f'sleep 1; echo "  M labels started" >> "{log.as_posix()}"; sleep 3; exit 7\n')
+    # the job lives until the sampler has been called twice: under parallel test workers 3 s held one call (19 Dec 2026)
+    job = _stub(tmp_path / "job.sh", f'sleep 1; echo "  M labels started" >> "{log.as_posix()}"; '
+                f'until [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ]; do sleep 0.2; done; sleep 1; exit 7\n')
     # the sampler stand-in finds no process on its first call and the process on its second, as mem_watch_wsl.sh logs them
     sampler = _stub(tmp_path / "sampler.sh", f'echo "$1 $2" >> "{calls.as_posix()}"\n'
                     f'if [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ]; then echo "t pid 42 rss_MB 1" >> "$2"; '
                     'else echo "t pid none rss_MB 0" >> "$2"; fi\n')
     r = subprocess.run([BASH, (PLAN / "probes" / "run_with_mem_watch.sh").as_posix(), log.as_posix(), "labels started", "molecules/M",
                         mem.as_posix(), "--", BASH, job], env={"PATH": "/usr/bin:/bin", "WAIT_S": "0.3", "MEM_WATCH": sampler},
-                       capture_output=True, text=True, check=False, timeout=60)
+                       capture_output=True, text=True, check=False, timeout=SHELL_HANG_GUARD_S)
     assert r.returncode == 7
     lines = calls.read_text().splitlines()
     assert len(lines) == 2 and lines[0] == f"molecules/M {mem.as_posix()}"
