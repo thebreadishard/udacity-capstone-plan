@@ -8,7 +8,8 @@ exact ties, so any writing of it gives the same inputs or a symmetry image of th
 
 A symmetry here is a permutation s of like atoms with an orthogonal map R, x[s] = x Rᵀ (centred coordinates), that keeps every
 interatomic distance to a tolerance. A planar molecule has two maps per permutation, R and R σ with σ the reflection through its
-plane, so both are taken: the set is then a group, which an average needs to be exactly invariant.
+plane, so both are taken, and the permutations found are completed to the group they generate (TASKS 426): the set is then a
+group, which an average needs to be exactly invariant.
 
 Two tolerances. A molecule is averaged over the symmetries within SYMMETRIZE_TOL_BOHR: wide enough for the asymmetry a converged
 optimisation leaves (the invariance gate's 2-methylnaphthalene needs just over 1.5e-3 bohr) and no wider, since beyond it a molecule would be
@@ -78,6 +79,24 @@ def distance_symmetries(symbols: Sequence[str], coords: np.ndarray, tol: float =
     return found
 
 
+def generated_group(perms: list[np.ndarray]) -> list[np.ndarray]:
+    """The permutations with every composition of them added: the group they generate (TASKS 426). A search to a tolerance can keep
+    s and t and lose their composition, whose distances may miss by up to twice the tolerance; an average over a set that is not a
+    group is not a projection. The given permutations come first, in their order; a closed set is returned as it is."""
+    group = list(perms)
+    seen = {p.tobytes() for p in group}
+    for member in group:  # the list grows while it is read: each new member is composed in turn
+        for generator in perms:
+            product = member[generator]
+            if product.tobytes() in seen:
+                continue
+            if len(group) >= MAX_IMAGES:
+                raise ValueError(f"the symmetries generate more than {MAX_IMAGES} permutations: the average is refused")
+            seen.add(product.tobytes())
+            group.append(product)
+    return group
+
+
 def orthogonal_map(x: np.ndarray, s: np.ndarray) -> np.ndarray:
     """The least-squares orthogonal R with x[s] ≈ x Rᵀ (x centred)."""
     U, _sv, Vt = np.linalg.svd(x.T @ x[s])
@@ -131,7 +150,7 @@ def symmetrized_geometry(symbols: Sequence[str], coords: np.ndarray, tol: float 
     x = np.asarray(coords, float)
     centre = x.mean(axis=0)
     y = x - centre
-    perms = distance_symmetries(symbols, y, tol)
+    perms = generated_group(distance_symmetries(symbols, y, tol))
     for _sweep in range(MAX_SWEEPS):
         new = np.mean([y[s] @ R for s, R in group_maps(y, perms, tol)], axis=0)
         moved = float(np.abs(new - y).max())

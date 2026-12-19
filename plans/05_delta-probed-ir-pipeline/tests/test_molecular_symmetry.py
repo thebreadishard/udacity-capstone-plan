@@ -617,3 +617,19 @@ def test_a_way_back_that_fails_says_so_and_the_folder_is_refused_until_repaired(
             pass
     with pytest.raises(FileExistsError, match="copy its files back"):
         MS.symmetrize_in_place(d)
+
+
+def test_a_closed_set_of_permutations_is_its_own_group():
+    perms = [np.arange(3), np.array([1, 2, 0]), np.array([2, 0, 1])]
+    assert [p.tolist() for p in MS.generated_group(perms)] == [p.tolist() for p in perms]
+
+
+def test_a_set_that_misses_a_composition_is_completed_to_its_group():
+    assert sorted(p.tolist() for p in MS.generated_group([np.arange(3), np.array([1, 2, 0])])) == [[0, 1, 2], [1, 2, 0], [2, 0, 1]]
+    assert len(MS.generated_group([np.arange(3), np.array([1, 0, 2]), np.array([0, 2, 1])])) == 6
+
+
+def test_a_group_past_the_image_limit_is_refused(monkeypatch):
+    monkeypatch.setattr(MS, "MAX_IMAGES", 2)
+    with pytest.raises(ValueError, match="more than 2 permutations"):
+        MS.generated_group([np.arange(3), np.array([1, 2, 0])])
