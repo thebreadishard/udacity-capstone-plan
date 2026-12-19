@@ -7,7 +7,7 @@ from pathlib import Path
 
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "tools"))
-from run_test_suites import MAX_ERROR_LINES, counts, error_lines, failures, has_xdist, pyscf_tests, summary, verdict  # noqa: E402
+from run_test_suites import MAX_ERROR_LINES, counts, error_lines, failures, pyscf_tests, summary, verdict  # noqa: E402
 
 
 def test_counts_read_the_closing_line():
@@ -81,4 +81,21 @@ def test_the_xdist_check_asks_the_suites_own_interpreter():
     """The plan 05 suite runs on pytest-xdist workers; an interpreter without it is reported by name, not as pytest's usage error."""
     import importlib.util
 
-    assert has_xdist(sys.executable) is (importlib.util.find_spec("xdist") is not None)
+    from run_test_suites import xdist_missing
+
+    assert (xdist_missing(sys.executable) is None) is (importlib.util.find_spec("xdist") is not None)
+    assert xdist_missing(str(Path(sys.executable).with_name("no_such_python.exe"))).startswith("could not start:")
+
+
+def test_a_suite_that_cannot_use_xdist_is_a_failed_row_and_is_not_run(monkeypatch):
+    """The refusal row: the suite is not started, its rc is -1, the reason is its tail and its verdict FAIL."""
+    import run_test_suites as R
+
+    started = []
+    monkeypatch.setattr(R, "SUITES", [("plan 05", "py", ".", ["tests", "-n", "4"])])
+    monkeypatch.setattr(R, "xdist_missing", lambda py: "pytest-xdist is not installed in py")
+    monkeypatch.setattr(R, "pyscf_tests", list)
+    monkeypatch.setattr(R, "run", lambda cmd, *a, **k: (started.append(cmd[0]), (0, "1 passed in 1s", 1))[1])
+    rows = R.run_all()
+    assert started == ["wsl.exe"]
+    assert rows[0]["rc"] == -1 and rows[0]["tail"] == ["pytest-xdist is not installed in py"] and rows[0]["verdict"] == "FAIL"

@@ -113,10 +113,14 @@ def run(cmd, cwd, env, windows_idle):
     return rc, text, round(time.time() - t0)
 
 
-def has_xdist(py: str) -> bool:
-    """Whether `py` has pytest-xdist: without it pytest refuses `-n` and the result's tail says only 'rootdir: …'."""
-    probe = subprocess.run([py, "-c", "import xdist"], capture_output=True, check=False)
-    return probe.returncode == 0
+def xdist_missing(py: str) -> str | None:
+    """Why `py` cannot run a suite on pytest-xdist workers, or None when it can. Without xdist pytest refuses `-n` and the result's
+    tail says only 'rootdir: …'; an interpreter that does not start is reported as run() reports it, not raised."""
+    try:
+        probe = subprocess.run([py, "-c", "import xdist"], capture_output=True, check=False, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"could not start: {e}"
+    return None if probe.returncode == 0 else f"pytest-xdist is not installed in {py}: {py} -m pip install pytest-xdist"
 
 
 def run_all():
@@ -124,8 +128,9 @@ def run_all():
     pytest = ["-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "not slow"]
     rows = []
     for name, py, rel, args in SUITES:
-        if "-n" in args and not has_xdist(py):
-            rc, text, s = -1, f"pytest-xdist is not installed in {py}: {py} -m pip install pytest-xdist", 0
+        missing = xdist_missing(py) if "-n" in args else None
+        if missing:
+            rc, text, s = -1, missing, 0
         else:
             rc, text, s = run([py, *pytest, *args], os.path.join(ROOT, rel), env, windows_idle=True)
         rows.append(dict(suite=name, rc=rc, seconds=s, counts=counts(text), tail=text.strip().splitlines()[-1:] or [""], failures=failures(text),

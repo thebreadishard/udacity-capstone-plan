@@ -74,7 +74,8 @@ def test_the_cpu_heartbeat_follows_a_busy_command(tmp_path):
         finally:
             stop.touch()
             guard.cancel()
-        rc, err = p.wait(timeout=SHELL_HANG_GUARD_S), p.stderr.read()
+        _, err = p.communicate(timeout=SHELL_HANG_GUARD_S)
+        rc = p.returncode
     out = "".join(lines)
     assert rc == 0, err
     assert "cpu: the command's tree at" in out, out

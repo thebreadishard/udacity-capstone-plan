@@ -58,8 +58,8 @@ def test_run_with_mem_watch_samples_after_the_start_and_returns_the_status(tmp_p
     log, mem, calls = tmp_path / "run.log", tmp_path / "mem.log", tmp_path / "sampler_calls.txt"
     # the job lives until the sampler has been called twice, 120 s at most: under parallel test workers 3 s held one call (19 Dec 2026)
     job = _stub(tmp_path / "job.sh", f'sleep 1; echo "  M labels started" >> "{log.as_posix()}"; '
-                f'n=0; until [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ] || [ $n -ge 600 ]; '
-                f'do sleep 0.2; n=$((n + 1)); done; sleep 1; exit 7\n')
+                f'until [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ] || [ $SECONDS -ge 120 ]; '
+                f'do sleep 0.2; done; sleep 1; exit 7\n')
     # the sampler stand-in finds no process on its first call and the process on its second, as mem_watch_wsl.sh logs them
     sampler = _stub(tmp_path / "sampler.sh", f'echo "$1 $2" >> "{calls.as_posix()}"\n'
                     f'if [ -s "{calls.as_posix()}" ] && [ $(wc -l < "{calls.as_posix()}") -ge 2 ]; then echo "t pid 42 rss_MB 1" >> "$2"; '
