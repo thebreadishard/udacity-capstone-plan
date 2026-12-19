@@ -9,7 +9,9 @@ the result to `probes/watch_state/test_suites.json` (git-ignored) and prints one
 Cost on the laptop (TASKS 370): the nightly selection of plan 05 (`-m "not slow"`, 4207 tests) took 68 min in one process on 18 Dec
 2026 and 32.5 min on four pytest-xdist workers on 19 Dec; four workers that start Git Bash processes slow each other, so the
 gain is two-fold, not four-fold. It must not slow a running job: Windows suites run at idle priority with two threads (per
-worker for plan 05), the WSL suite at nice 19 with one thread. Four workers hold up to four processes' memory; not measured yet.
+worker for plan 05), the WSL suite at nice 19 with one thread. Memory (TASKS 439, 19 Dec 2026, the nightly selection on four
+workers sampled every 5 s): the summed working set of the pytest tree peaked at 3.9 GB, one process at 1.2 GB, in the first five
+minutes, and stayed below that for the remaining half hour; a chain beside it at 03:30 has about 9 GB of the 13 GB laptop budget.
 
     python tools/run_test_suites.py             # run every suite; exit 1 when one fails
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
