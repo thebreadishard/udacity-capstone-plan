@@ -1,0 +1,210 @@
+{
+ "rule": "tests/data/make_rungC_pin_symmetrized.py docstring",
+ "made_from_record_sha256": "5fe6ca7c02bdb9130b0e02d5dba73c9fd288dec0b2f7934df0d60033e6891afc",
+ "molecules": [
+  {
+   "id": "A2_02f13355a2"
+  },
+  {
+   "id": "A2_0ae8c5746d"
+  },
+  {
+   "id": "A2_18b62c6a42"
+  },
+  {
+   "id": "A2_1b389dc1d8"
+  },
+  {
+   "id": "A2_233ec9a78f"
+  },
+  {
+   "id": "A2_3058513f57"
+  },
+  {
+   "id": "A2_3b6ae59b2d"
+  },
+  {
+   "id": "A2_6868787d3d"
+  },
+  {
+   "id": "A2_b37d46941b"
+  },
+  {
+   "id": "A_20db5837c9"
+  },
+  {
+   "id": "A_541c53d1a5"
+  },
+  {
+   "id": "A_7a57a52879"
+  },
+  {
+   "id": "A_8448043181"
+  },
+  {
+   "id": "A_8f6ed7c002"
+  },
+  {
+   "id": "A_a848c04a21"
+  },
+  {
+   "id": "A_e72997e726"
+  },
+  {
+   "id": "A_fdc27f1bd1"
+  },
+  {
+   "id": "B_01b90d2c0a"
+  },
+  {
+   "id": "B_0da4a5aea1"
+  },
+  {
+   "id": "B_0f265bbf9e"
+  },
+  {
+   "id": "B_1726105aae"
+  },
+  {
+   "id": "B_17f1611949"
+  },
+  {
+   "id": "B_18c473d7dd"
+  },
+  {
+   "id": "B_19f9c67f31"
+  },
+  {
+   "id": "B_22bfadfa55"
+  },
+  {
+   "id": "B_410ac0fb2f"
+  },
+  {
+   "id": "B_83267b6b89"
+  }
+ ],
+ "sha256": {
+  "A2_02f13355a2/geometry.json": "8015d99fc57de03a63d72ec3ba5a82ce9c361a56b1b44e8ee5c5b21aef74fe52",
+  "A2_02f13355a2/hessian_b3lyp.npz": "0c7ebffeee09a7d08b9ee8f430fceb19425ff429b409d968263dbbbf38c91d94",
+  "A2_02f13355a2/hessian_wb97x.npz": "640437ec64461855202bff681743d6d7e0f53545346e305ebd1411187bfea522",
+  "A2_02f13355a2/result.json": "b2bd443965627f97982fe571d7f3bd2302175de014b0ad2b629fc6afc766e6a7",
+  "A2_0ae8c5746d/geometry.json": "017bb66ca358fcc5402151fb953740161d3134038f5a24c2090f3a6d4232dfda",
+  "A2_0ae8c5746d/hessian_b3lyp.npz": "cdc9a56397b9bef2d68c0f8cfa7952491cd075c63461182c9d66b65895b0e338",
+  "A2_0ae8c5746d/hessian_wb97x.npz": "0964f6602e10cdc6975729613f8ad1a4b9daba9dcd73bd4995fc0832cf44c0eb",
+  "A2_0ae8c5746d/result.json": "8c8da163f5afcb7abe2f47346349bd94bc7734065ba4ac5daa242d36abbcd475",
+  "A2_18b62c6a42/geometry.json": "12dfcf5258424886de100b4323c77ce915868892a33a863ba11d01d646708904",
+  "A2_18b62c6a42/hessian_b3lyp.npz": "74f6f7e0bd74a160a9c58a6b7b67737f4188cb6c3df0ee64baed2ad4e5560aaa",
+  "A2_18b62c6a42/hessian_wb97x.npz": "f9b1b92a9891a8c315247d542d5a290b2c5b4d3e60f2ac7350b3a29770c90213",
+  "A2_18b62c6a42/result.json": "099b1476be81fd4db55618225352a7c7e9ca935417779f7edc6329ef954710b4",
+  "A2_1b389dc1d8/geometry.json": "0ef65c02c3e9412c8cecd4fcb2e1b441e361582f1b619234c6eee1aed6f4ec9b",
+  "A2_1b389dc1d8/hessian_b3lyp.npz": "436f0a25e7539a74a28ec9325f51614ab86dd757fbaf0813a1f423f4eaaf38fe",
+  "A2_1b389dc1d8/hessian_wb97x.npz": "8d38a6a1868048c4288592628f4102fae23548b88994302c8196743de09cf1a7",
+  "A2_1b389dc1d8/result.json": "48ae3cd61bcf27946ec8f15d974b4290923df6a699b88136899e0e95ca32c862",
+  "A2_233ec9a78f/geometry.json": "b9cc2f85e0429150dda517842855703c8f01aba295a4d01581f00b0f23839941",
+  "A2_233ec9a78f/hessian_b3lyp.npz": "980d32f1a979bbe9f26ce24a096d38341d8c49992a1945c6f53f75ec95d1f7e7",
+  "A2_233ec9a78f/hessian_wb97x.npz": "ed8242240d81d34d68bceb891542282f32c1c7fc3d654a1e156c59cd8f1e1884",
+  "A2_233ec9a78f/result.json": "30e2dc90bc579d106bd3f65a389cf2be2bb2cd279b014e0f355dc5fb71313c37",
+  "A2_3058513f57/geometry.json": "193b8c124dd093f69a9a81df4f86dd771ab63b6782343cf23f13682fc7253136",
+  "A2_3058513f57/hessian_b3lyp.npz": "db38ade6f19bf54629f6f0cfe9f76d4e1eafee08cf76acaca93349bde96c38db",
+  "A2_3058513f57/hessian_wb97x.npz": "8a2c27dfb2b1985b35cda6b1ac40ac1c3521bfd9ac35a24b9bb1ba48cfd7c242",
+  "A2_3058513f57/result.json": "b14fadcce97f1fcefe36a7009fab1ae85d36771d22e9a6936053fb28c01f9e3a",
+  "A2_3b6ae59b2d/geometry.json": "5e3be930daa6b543c15f1e27bad2ccb2276b941dca21be3d5d3e6f61667d4e12",
+  "A2_3b6ae59b2d/hessian_b3lyp.npz": "ea493c700df5be7eb19f747a9959a8bd2fa1b406e7f16e87411fc4e76bc3ac43",
+  "A2_3b6ae59b2d/hessian_wb97x.npz": "8d3027710b96b404a7ef93b8404b626a11fef5e141d3f90194ff7954ec7bbf63",
+  "A2_3b6ae59b2d/result.json": "89a075871c1e28fe135815aca483fc19b558354d8f9c9355d98cc06130fce33e",
+  "A2_6868787d3d/geometry.json": "545c503703130714fee48b84cfb8c20ebbe341b3e83ba26c0c4b7655e083a665",
+  "A2_6868787d3d/hessian_b3lyp.npz": "30a9268a74931beaccef9ccae6086ac0ee6024b4ba5fc099f9ed10109fa0d4a6",
+  "A2_6868787d3d/hessian_wb97x.npz": "787deebc62ccae7f4159e3221022c05917cf0f4f7de676d0490bdf73de44c947",
+  "A2_6868787d3d/result.json": "82a64e8ba01f907ed532de50ee5a008744526268204fafec7e2f1d8b6b363f64",
+  "A2_b37d46941b/geometry.json": "5ff842deae64f59122b2b264fd63d923622081bdc87535d6ae40c306007f6531",
+  "A2_b37d46941b/hessian_b3lyp.npz": "ca8e3e2abf5b73fdcb822861aa437ec874ac9b8bae0b842e9e5361a670b6abb5",
+  "A2_b37d46941b/hessian_wb97x.npz": "7ab5291e449b525b55e29b0e39ef7c59f4650610b31b78b9d23b75ee662a7087",
+  "A2_b37d46941b/result.json": "110a8a2013bdee4af1a88d2a94fcbd0bf0a90bdad2747450b7687f4c18ee30ef",
+  "A_20db5837c9/geometry.json": "a2fe5557e2199786af1c9b0acd02aeea3560328f7430645a3a91f8f72ecd9db1",
+  "A_20db5837c9/hessian_b3lyp.npz": "494b9bc6174da133c073dc077d4627ded13936756adff92e8318142fb2fbf9ce",
+  "A_20db5837c9/hessian_wb97x.npz": "60185ca2efbd00270943310b1e96a418ff9e683893084267365a2128454ed64c",
+  "A_20db5837c9/result.json": "80c3b9f949b314a2e03f1fae904b2a3ed3d02245e4e8d09e678927062a3ed180",
+  "A_541c53d1a5/dipole_b3lyp_cphf.npz": "e520da32783c0ab29fc9a20b27729b2e3599105dfb6b5b24de5f0312f7c60d25",
+  "A_541c53d1a5/geometry.json": "cecfcb04664eda78a366c0fcf11a9f3bc185a65848216f2ca04ec807ed111aea",
+  "A_541c53d1a5/hessian_b3lyp.npz": "f7ea1202049a16b3dab8134c9c5e57dd1f614d00e07099b211d1b8c8a444f54a",
+  "A_541c53d1a5/hessian_b3lyp_analytic.npz": "17fb22e8ddf3eafcdaf3ee3dad2b78b507a1e3f5a9eddc7b45253f1626d55565",
+  "A_541c53d1a5/hessian_wb97x.npz": "83ba22123d5786cc58b8584a66d2bcfb3467e64fe54c0967ea594007f6251c4f",
+  "A_541c53d1a5/hessian_wb97x_analytic.npz": "2420453a40d22daec2ecfba9c2c7b80eec570670377ec0c3e91bf25ac4cc4246",
+  "A_541c53d1a5/result.json": "51a4608cd8ae5b61e041aa924d3a133d6d1f4f1bdc14337b35ecad505d15546c",
+  "A_7a57a52879/geometry.json": "ea839f17a38d99039744b8220e2ac1ecdcd5a08ab5d756e75229ad514beccd71",
+  "A_7a57a52879/hessian_b3lyp.npz": "b1df9a6521980f19816d0834eb0e095af9cf78619151a293196a279e6ded7985",
+  "A_7a57a52879/hessian_wb97x.npz": "bb5aaf5a75d7e774d25d229996e00ff9294fd5fba2342759c4d5034a1ecb964f",
+  "A_7a57a52879/result.json": "3c1ac23c0f265eb92cd99fc3a28c8390a547273def4686f7c5408e35f4d7248e",
+  "A_8448043181/dipole_b3lyp_cphf.npz": "16cbd2671412a17625aee7f78eb9e9d92dd183284b248210224c8d7f83903d66",
+  "A_8448043181/dipole_b3lyp_fd.npz": "8ab648545842e3525494af4d4ec2cced6f30911bbe2fe9dd49d7c4a3cd3add79",
+  "A_8448043181/geometry.json": "514141d86652db58d5b29a3ebb8acf70c5be6159012da3c3696b8eca7036d1ce",
+  "A_8448043181/hessian_b3lyp.npz": "d826ed8fd44da0e472e225911eb666c5ac069fd508b0c57b9f401f6b5342dfd2",
+  "A_8448043181/hessian_b3lyp_analytic.npz": "1a7975867983acc1248b52025710e29a80c9623b0116d30a5e0d1f984bbc819b",
+  "A_8448043181/hessian_wb97x.npz": "ae87514a4da84de521b9e254a8b46c2c40605ad5b6c6b5bda596eafb6efcc797",
+  "A_8448043181/hessian_wb97x_analytic.npz": "f5c1ff9c9cfb6e4e7ccdaf0d7ad3ce3d04341c5b9198637de58c9bca2069d424",
+  "A_8448043181/result.json": "a3c79637dd283213f2700d2d3446f344f4b6f92edbcf44f0648659862a2ff588",
+  "A_8f6ed7c002/geometry.json": "b64134a48e34d28a8ac6bde411eba3fa321b9dc235a16057b07c15f8a33c2d8b",
+  "A_8f6ed7c002/hessian_b3lyp.npz": "97088f2073cf4c5c1b828497c042e6db6a6b07c6b4d8017eaed906ce0b6f767c",
+  "A_8f6ed7c002/hessian_wb97x.npz": "b1fb2f279f0545f5350f0eded61c662e7b1f1b4dbb9a98cfa61b98f63555939b",
+  "A_8f6ed7c002/result.json": "a4d3aa81cd4d9d588dee75cff0473ffba671639176448b7ca188f8b6d1c98c06",
+  "A_a848c04a21/geometry.json": "8a9128190a623808bc1ca06251fdf343f340dea61544f2f05b90c86d559aad69",
+  "A_a848c04a21/hessian_b3lyp.npz": "166d683dc9c6e08e6f069cac72233a567157ab2c45d03878cd395a78213ecaf1",
+  "A_a848c04a21/hessian_wb97x.npz": "637db8d892ca38613d0173d9f1de97a666da2c37db96f14c576eb7c3fbf6c27c",
+  "A_a848c04a21/result.json": "51e1c1e60ffd5a9f95cf1a6020d041c3c3bafa10807a6b2492581fb4aeca3f83",
+  "A_e72997e726/dipole_b3lyp_cphf.npz": "18dfb7fda7998ee0db5ca1e9cf16d8ee07670a33acd8f898c971cd66108ec172",
+  "A_e72997e726/geometry.json": "97c26720ec75141e294c880f901e21b544d9b437f0cd64ad3d1250cbb343309d",
+  "A_e72997e726/hessian_b3lyp.npz": "285355ae77680880ef6b992d6b2cfb3d7d99ac1fb6176b7a8ab9a9071eb05dec",
+  "A_e72997e726/hessian_b3lyp_analytic.npz": "49a1361dceac661557eb146a3c943863ceb4416996b8124b19a9032492e5bc4b",
+  "A_e72997e726/hessian_wb97x.npz": "fc2ac5038b7d5e16cfb34ded427f1d842d88897270bc628cfe057561b7c0e8b4",
+  "A_e72997e726/hessian_wb97x_analytic.npz": "55f7a951a6d5e34c07900e66505e398e34a177802fe9ef67355f7cf5c719c1e2",
+  "A_e72997e726/result.json": "87dcd01dccad55934428a24e7a82a8d5dd2da13cf0e3aecfb29a70f72b24ec9d",
+  "A_fdc27f1bd1/dipole_b3lyp_cphf.npz": "2e7ccc7ec5bf4b637da77ef3645a10ab27c7eaec2366b96fb0982bb3e467b6a7",
+  "A_fdc27f1bd1/geometry.json": "af4394bce6d30db9c74ff9304eabbab6fd09512552d71b813ba00a2e66f73313",
+  "A_fdc27f1bd1/hessian_b3lyp.npz": "8c9737a6c5353d7587d567d459f1249cd5e62350c4473669d0de363e4f2ac53d",
+  "A_fdc27f1bd1/hessian_b3lyp_analytic.npz": "4c846468c5341c1774b210a6f42cfd9c09eba269d20e6b830ff2f2c04ddf0331",
+  "A_fdc27f1bd1/hessian_wb97x.npz": "fcdad108ab838a26b94f421a098a58418267cdb37909093b370be5660bdabb18",
+  "A_fdc27f1bd1/hessian_wb97x_analytic.npz": "0a45672f9fc6c417a1a0ed0c9d385972939eae18cb40641f06902c89ae7abd79",
+  "A_fdc27f1bd1/result.json": "4812ce720466c9aa33bb62212e6068ae4207220edb41e9ff4bc3f773f41152e4",
+  "B_01b90d2c0a/geometry.json": "33bb9fb55976a2303b2e45fde003358b39c552c8b65209ff84f7e72cd3513488",
+  "B_01b90d2c0a/hessian_b3lyp.npz": "8d0eabc3e470e0ebf2908635f4ea230036797350e3151bbc02c5ef462eb81554",
+  "B_01b90d2c0a/hessian_wb97x.npz": "8abbab3df8bc4fd254855084fdf7a8e33e7c2c08c692dfda5560033cf73f7977",
+  "B_01b90d2c0a/result.json": "d3b4088bc4eefe9edea0a98487dae5e1c1efe2505ea7dc77f33aa59b38d32bf1",
+  "B_0da4a5aea1/geometry.json": "2c7697553b7087641795a6b1d72b4b58fe366941c8f89cabb0cdcf92101c8634",
+  "B_0da4a5aea1/hessian_b3lyp.npz": "7bf4324572543f986f97fc06c2b038d3374472305cd382079657c03acb83a299",
+  "B_0da4a5aea1/hessian_wb97x.npz": "07d8d5ea77baf9fe074d6174e245576d7c8c6a97670d18e2b32981a4f4d73ef7",
+  "B_0da4a5aea1/result.json": "6d4c4594014949c72c27e82d3b41043e18dc1e777caefa5d1ffeb1c4bcb87ebc",
+  "B_0f265bbf9e/geometry.json": "af101cd47dd6aa7ea36a825dbcac68ea6421901a48741eb0c9e303e41ee314a5",
+  "B_0f265bbf9e/hessian_b3lyp.npz": "9873c229d19f6b2876cc1eafd714017e0a065f7c3ab3204a6f0585e693711f09",
+  "B_0f265bbf9e/hessian_wb97x.npz": "fb1d2d01b8f1b5c4ad8cf3e3fc2cee25597f698c5e30403f1a6477b4aad78c2a",
+  "B_0f265bbf9e/result.json": "8da6dcb4ec1285070ba86997e39a67c36d87fb7323cb9fa5a7411c53a8d7db21",
+  "B_1726105aae/geometry.json": "22db25aa666168dac04c509cf3347bba0b23ca231cd62c3c4023b183f6b42ea1",
+  "B_1726105aae/hessian_b3lyp.npz": "255b04f768d738134f6d8e4fbe416581f62e0a2ef7083dcd4b47f56dbb9468ff",
+  "B_1726105aae/hessian_wb97x.npz": "c85c18ca47a67cb4adf0c4c033f49fe555dbd77638e28b393704fe715e808e69",
+  "B_1726105aae/result.json": "b8d0833a67faa39509c78bcabebd9ee721a1c615f48f9d97ace73cb87132afaa",
+  "B_17f1611949/geometry.json": "0a96349eef55d6ce662e8fede6f7f68f5656191bf95118639d8547493e769abc",
+  "B_17f1611949/hessian_b3lyp.npz": "3ed035770d19d9f4ab2d262312659da1517612e6fceb42e7bed79057c82cf9a4",
+  "B_17f1611949/hessian_wb97x.npz": "244998bf5fba85e9f98bce2069aeabeed8ea5bd2a64eea2707d1824771080e90",
+  "B_17f1611949/result.json": "59526c93b44e0195c00f8b58afa51ab5d0be0b0af53347e6e7a51e3108c0a963",
+  "B_18c473d7dd/geometry.json": "f028ad648bed8bdf4b81a874ad1499e2ba71b11127d1a401aff56ac9c354e0ca",
+  "B_18c473d7dd/hessian_b3lyp.npz": "6d10220518ac915e6c17e707d63fe7524c6fc219ebf27c3cb1625b063c4e37ea",
+  "B_18c473d7dd/hessian_wb97x.npz": "a4951850e2ea2e35ecd873cb522316aad497450eb3a88c1099b0e3ed7630ef2e",
+  "B_18c473d7dd/result.json": "5b09979e6ff8f1057b7fe755c974ba71661af23f1b4ffe18cb971eb530b5c31a",
+  "B_19f9c67f31/geometry.json": "bf77c04a6044604fdf2e19e0de4fa0497ddb3b64067c1015d83fff7e40da94bb",
+  "B_19f9c67f31/hessian_b3lyp.npz": "3d36dec83fcb41bd91ede780ef07afb6d05e0cb4e31074eddc24cd1cc58b0bb6",
+  "B_19f9c67f31/hessian_wb97x.npz": "846a217aa51696c6d2c5496830c3cd4c7ac0c4e2c6dd9277966cd7c4227a68ef",
+  "B_19f9c67f31/result.json": "275020fd9b76a5dedbec605162d1aabec6d855a79c266f8154513bd293f5bb41",
+  "B_22bfadfa55/geometry.json": "1ab3eb1b28c55522074b0cf6f88bdc6a8ba5791963c8911185c294e86ae7e821",
+  "B_22bfadfa55/hessian_b3lyp.npz": "2c77538de7e8a7b6c19fc3b3da9f4998465b042afc0c6b0cb992d6fce86b35fa",
+  "B_22bfadfa55/hessian_wb97x.npz": "888e461446f32ea8f74256616052b8d02f4344c4cedcde02efb65cd45bf424b0",
+  "B_22bfadfa55/result.json": "f6821a794468c9dbaa21c66cf9de989a47347b0f406d4b677377d841636e3a77",
+  "B_410ac0fb2f/geometry.json": "5f770c4f4661566e6cac6f390083c0a4627fa66eeff2b7b5e918d14accee3cfb",
+  "B_410ac0fb2f/hessian_b3lyp.npz": "70d6586f87ec205c46348e037566fa2b9d561bfd7d20b11a55d89cff1ec5e9a6",
+  "B_410ac0fb2f/hessian_wb97x.npz": "75711710d4065be64a1a87693594486d50ee7179d5a8a7171db9818f4d3d5487",
+  "B_410ac0fb2f/result.json": "c310b7547b2e620955773880074eac53de40c77fec5bd59a7c3456a3373af587",
+  "B_83267b6b89/geometry.json": "fe08f0193a59b3f90597668c689ac9ed6527f09c10445f171fe1074d678b56f7",
+  "B_83267b6b89/hessian_b3lyp.npz": "fd055e05566b7f9604fb85a790c802544d2f4a61c9e59b54b7932f9623e03307",
+  "B_83267b6b89/hessian_wb97x.npz": "a22b334e710a95955fc87b3cc820da77db6eeff68ddec54dddf1619daef34f56",
+  "B_83267b6b89/result.json": "a067b3525a6f93209b8f920d0e62cca68e2e1a561e899033a74701752ca44024"
+ }
+}

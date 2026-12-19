@@ -28,6 +28,8 @@ def require_free_memory(gb: float = HEAVY_PIN_GB) -> None:
         pytest.skip(f"not run beside the laptop's jobs: {free:.1f} GB can be committed, this pin needs about {gb:g} GB with room for them")
 DATA = PLAN / "tests" / "data"
 PIN_CORPUS = DATA / "rungC_pin_corpus"
+SYMMETRIZED = "molecules_symmetrized"                                  # the copy a --symmetrize recipe reads (TASKS 438)
+SYMMETRIZED_RECORD = PIN_CORPUS / "pin_corpus_symmetrized.json"       # written by tests/data/make_rungC_pin_symmetrized.py
 M05 = PLAN / "modules" / "05_support_predictor" / "m05"
 
 
@@ -39,13 +41,17 @@ def pin_record() -> dict:
     return json.loads((PIN_CORPUS / "pin_corpus.json").read_text(encoding="utf-8"))
 
 
-def corpus_changes(root: Path, record: dict) -> list[str]:
-    """What differs between the frozen corpus on disk and its record: changed, missing or extra files, extra molecule folders."""
+def symmetrized_record() -> dict:
+    return json.loads(SYMMETRIZED_RECORD.read_text(encoding="utf-8"))
+
+
+def corpus_changes(root: Path, record: dict, folder: str = "molecules") -> list[str]:
+    """What differs between a frozen corpus folder on disk and its record: changed, missing or extra files, extra molecule folders."""
     listed = record["sha256"]
-    on_disk = {f"{p.parent.name}/{p.name}": p for p in (root / "molecules").glob("*/*") if p.is_file()}
+    on_disk = {f"{p.parent.name}/{p.name}": p for p in (root / folder).glob("*/*") if p.is_file()}
     changes = [f"{k}: {'missing' if k not in on_disk else 'changed'}" for k, h in listed.items() if k not in on_disk or sha256(on_disk[k]) != h]
     changes += [f"{k}: not in the record" for k in sorted(on_disk.keys() - listed.keys())]
-    folders = {p.name for p in (root / "molecules").iterdir() if p.is_dir()}
+    folders = {p.name for p in (root / folder).iterdir() if p.is_dir()}
     changes += [f"{d}/: not in the record" for d in sorted(folders - {m["id"] for m in record["molecules"]})]
     return changes
 
@@ -76,8 +82,16 @@ def require_pinning_environment(golden: dict) -> None:
         pytest.fail(message + " — re-pin here with the code as it was before the change under test")
 
 
+def symmetrized_copy_changes() -> list[str]:
+    """What differs between the symmetrized copy and its record, and whether the copy was made from the frozen corpus as recorded now."""
+    record = symmetrized_record()
+    stale = [] if record["made_from_record_sha256"] == sha256(PIN_CORPUS / "pin_corpus.json") else ["made from another corpus record"]
+    return stale + corpus_changes(PIN_CORPUS, record, SYMMETRIZED)
+
+
 def require_frozen_corpus() -> None:
     assert corpus_changes(PIN_CORPUS, pin_record()) == [], "the frozen corpus changed: rebuild it and re-pin with the code before the change"
+    assert (changes := symmetrized_copy_changes()) == [], f"the symmetrized copy changed ({changes[:3]}): build it again and re-pin"
 
 
 def single_thread_env() -> dict:

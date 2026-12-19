@@ -7,10 +7,14 @@ pin was written in (platform, Python, torch, numpy, geomeTRIC, recorded in the g
 so an upgrade cannot switch the guard off unnoticed. It first ran on the live corpus, whose pool and class scales moved when chain 40 merged
 64 molecules into it (16 Oct 11:32): red without a code change, a pin that could not tell drift from a regression.
 
-Two cases, both the carried recipe exactly as `chain_runner` passes it (with `--save-model`, as every chain trains), cut to mechanics size
-by `--smoke` (5 pool molecules, seed 0, hold-outs cut to 3): 'carried' as it is (3 epochs); 'chainlike' with the switches the queued chains
-add — an excluded-ids file (chains 41, 43), a size hold-out (chain 42; at the frozen set's own scale) and the kfit target (chain 44) —
-2 epochs. Each runs in a fresh single-threaded process. Wall-clock fields, provenance and the run's own temporary paths are dropped;
+Three cases, cut to mechanics size by `--smoke` (5 pool molecules, seed 0, hold-outs cut to 3), each with `--save-model`. Two train the
+chains' recipe (`chain_runner.BASE` and `RECIPE_V11`) exactly as `chain_runner` passes it: 'carried' as it is (3 epochs); 'chainlike'
+with the switches the queued chains add — an excluded-ids file (chains 41, 43), a size hold-out (chain 42; at the frozen set's own scale)
+and the kfit target (chain 44) — 2 epochs. 'release_v18' trains the carried release recipe (TASKS 438): the arguments of
+`probes/runs/release_v18.json`'s training step, read from that launch record, with its epochs, patience and pool layers replaced by the
+pin's (6 epochs, as the cosine schedule warms up over 5; the frozen set's layers A, A2, B), on the symmetrized copy of the frozen corpus
+(`tests/data/make_rungC_pin_symmetrized.py`), as v1.8 trains on `corpus/molecules_symmetrized`. Each runs in a fresh single-threaded
+process. Wall-clock fields, provenance and the run's own temporary paths are dropped;
 everything else must match to the last bit — the record including its training history, and the checkpoint's settings and a sha256 of
 every state tensor. Shared tools: `tests/pin_tools.py`.
 
@@ -37,6 +41,7 @@ from pin_tools import (
     DATA,
     M05,
     PIN_CORPUS,
+    SYMMETRIZED,
     corpus_changes,
     digest,
     environment,
@@ -47,15 +52,21 @@ from pin_tools import (
     require_pinning_environment,
     single_thread_env,
     stable,
+    symmetrized_copy_changes,
 )
 
 GOLDEN = DATA / "rungC_train_golden.json"
 TRAINER = M05 / "rungC_train.py"
 VOLATILE = frozenset({"date", "provenance", "seconds", "exclude_ids_file"})
 RUN_PATHS = frozenset({"molecules", "out_prefix", "exclude_ids_file"})    # the run's own temporary paths, in the checkpoint's args
+RELEASE_CASE = "release_v18"
+RELEASE_RUN = DATA.parents[1] / "probes" / "runs" / "release_v18.json"      # the launch record of v1.8's release networks
+RELEASE_CORPUS = "corpus/molecules_symmetrized"
+PIN_OWN_OPTIONS = frozenset({"--epochs", "--patience", "--pool-layers"})          # each takes one value; the pin sets its own
 CASES = {"carried": ["--epochs", "3"],
-         "chainlike": ["--epochs", "2", "--size-test-min-atoms", "{size_min_atoms}", "--aux-target", "kfit", "--exclude-ids-file", "{excluded}"]}
-PINNED = [("carried", "on"), ("carried", "off"), ("carried", "blocked"), ("chainlike", "on")]          # (case, the event log)
+         "chainlike": ["--epochs", "2", "--size-test-min-atoms", "{size_min_atoms}", "--aux-target", "kfit", "--exclude-ids-file", "{excluded}"],
+         RELEASE_CASE: ["--epochs", "6", "--pool-layers", "A,A2,B"]}
+PINNED = [("carried", "on"), ("carried", "off"), ("carried", "blocked"), ("chainlike", "on"), (RELEASE_CASE, "on")]   # (case, the event log)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "probes"))
 sys.path.insert(0, str(M05))
@@ -73,16 +84,43 @@ def checkpoint_summary(path: Path) -> dict:
     return json.loads(json.dumps(out))
 
 
-def trainer_argv(case: str, workdir: Path) -> list[str]:
-    """The trainer's command line for one case on the frozen corpus, its excluded-ids file written into `workdir`."""
+def release_argv() -> list[str]:
+    """The arguments v1.8's release networks were trained with, after the corpus and the output prefix."""
+    step = json.loads(RELEASE_RUN.read_text(encoding="utf-8"))["steps"][0]
+    argv = step["argv"]
+    if Path(argv[1]).name != "rungC_train.py" or argv[2] != RELEASE_CORPUS:
+        raise ValueError(f"{RELEASE_RUN}'s first step is not a training on {RELEASE_CORPUS}: {argv[:3]}")
+    return argv[4:]
+
+
+def release_switches() -> list[str]:
+    """The release recipe without the options the pin sets itself (each with its value) and without --save-model, which every case adds."""
+    out, argv = [], iter(release_argv())
+    for arg in argv:
+        if arg in PIN_OWN_OPTIONS:
+            next(argv)
+        elif arg != "--save-model":
+            out.append(arg)
+    return out
+
+
+def recipe_of(case: str) -> tuple[Path, list[str]]:
+    """The corpus folder a case trains on and its recipe: the release recipe on the symmetrized copy, or the chains' on the corpus."""
     import chain_runner
 
+    if case == RELEASE_CASE:
+        return PIN_CORPUS / SYMMETRIZED, release_switches()
+    return PIN_CORPUS / "molecules", [*chain_runner.BASE, *chain_runner.RECIPE_V11]
+
+
+def trainer_argv(case: str, workdir: Path) -> list[str]:
+    """The trainer's command line for one case on the frozen corpus, its excluded-ids file written into `workdir`."""
     record = pin_record()
     excluded = workdir / "excluded.txt"
     excluded.write_text("\n".join(record["excluded"]) + "\n", encoding="utf-8")
     extra = [a.format(excluded=excluded, size_min_atoms=record["size_min_atoms"]) for a in CASES[case]]
-    return [str(PIN_CORPUS / "molecules"), str(workdir / case), *chain_runner.BASE, *chain_runner.RECIPE_V11, "--smoke", "--threads", "1",
-            "--seeds", "0", "--save-model", *extra]
+    corpus, recipe = recipe_of(case)
+    return [str(corpus), str(workdir / case), *recipe, "--smoke", "--threads", "1", "--seeds", "0", "--save-model", *extra]
 
 
 def run_pin(case: str, workdir: Path, trainer: Path = TRAINER, extra: tuple[str, ...] = ()) -> dict:
@@ -95,6 +133,10 @@ def run_pin(case: str, workdir: Path, trainer: Path = TRAINER, extra: tuple[str,
 
 def test_the_frozen_corpus_is_as_recorded():
     assert (changes := corpus_changes(PIN_CORPUS, pin_record())) == [], changes
+
+
+def test_the_symmetrized_copy_is_as_recorded():
+    assert (changes := symmetrized_copy_changes()) == [], changes
 
 
 def logged_history_differs(case: str, workdir: Path, record: dict) -> str | None:
@@ -141,6 +183,18 @@ def test_the_chainlike_case_exercises_its_switches():
     rec = json.loads(GOLDEN.read_text(encoding="utf-8"))["chainlike"]["record"]
     assert rec["excluded_ids"] == pin_record()["excluded"] and rec["holdout_s"] and rec["aux_target"] == "kfit"
     assert rec["target_residuals"] and all("readout_target" in v for v in rec["target_residuals"].values())
+
+
+def test_the_release_case_trains_the_release_recipe():
+    """The third pin covers v1.8 only if it trains what the release did: the launch record's recipe, symmetrized, as release networks."""
+    switches = release_switches()
+    for option in ("--symmetrize", "--sign-carrier", "--angle-choice", "--network-kind", "--lr-schedule"):
+        assert option in switches, option
+    assert not PIN_OWN_OPTIONS & set(switches) and "--save-model" not in switches
+    if not GOLDEN.exists():
+        pytest.skip("no pin yet")
+    args = json.loads(GOLDEN.read_text(encoding="utf-8"))[RELEASE_CASE]["checkpoint"]["args"]
+    assert args["symmetrize"] is True and args["network_kind"] == "release" and args["angle_choice"] == "canonical_spatial"
 
 
 def test_the_pin_records_the_validation_main_term():
