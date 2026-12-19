@@ -31,8 +31,8 @@ its record say `event_log_incomplete`.
 """
 from __future__ import annotations
 
-import itertools
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -44,6 +44,7 @@ from pin_tools import (
     M05,
     PIN_CORPUS,
     SYMMETRIZED,
+    SYMMETRIZED_RECORD,
     corpus_changes,
     digest,
     environment,
@@ -202,9 +203,11 @@ def test_the_release_case_trains_the_release_recipe():
         pytest.skip("no pin yet")
     args = json.loads(GOLDEN.read_text(encoding="utf-8"))[RELEASE_CASE]["checkpoint"]["args"]
     assert args["symmetrize"] is True and args["network_kind"] == "release" and args["angle_choice"] == "canonical_spatial"
-    given = dict(itertools.pairwise(switches))
-    assert args["patience"] == int(given["--patience"]) > 0 and args["lr"] == float(given["--lr"])
-    assert args["hybrid_hidden"] == int(given["--hybrid-hidden"]) and args["body_blocks"] == int(given["--body-blocks"])
+    def value(option: str) -> str:
+        return switches[switches.index(option) + 1]
+
+    assert args["patience"] == int(value("--patience")) > 0 and args["lr"] == float(value("--lr"))
+    assert args["hybrid_hidden"] == int(value("--hybrid-hidden")) and args["body_blocks"] == int(value("--body-blocks"))
 
 
 def test_the_pin_records_the_validation_main_term():
@@ -227,10 +230,16 @@ if __name__ == "__main__":
 
     if changes := corpus_changes(PIN_CORPUS, pin_record()):
         sys.exit(f"the frozen corpus differs from its record: {changes[:5]}")
+    if not SYMMETRIZED_RECORD.exists():
+        sys.exit(f"no record {SYMMETRIZED_RECORD}: build the copy with tests/data/make_rungC_pin_symmetrized.py")
+    if changes := symmetrized_copy_changes():
+        sys.exit(f"the symmetrized copy differs from its record: {changes[:5]}")
     trainer = Path(sys.argv[2]) if len(sys.argv) == 3 else TRAINER
     pins: dict = {"environment": environment()}
     for case in sorted(CASES):
         with tempfile.TemporaryDirectory() as tmp:
             pins[case] = run_pin(case, Path(tmp), trainer)
-    GOLDEN.write_text(json.dumps(pins, indent=1, sort_keys=True), encoding="utf-8")
+    staged = GOLDEN.with_name(GOLDEN.name + ".tmp")
+    staged.write_text(json.dumps(pins, indent=1, sort_keys=True), encoding="utf-8")
+    os.replace(staged, GOLDEN)
     print(f"pinned {sorted(pins)} with {trainer} to {GOLDEN}")
