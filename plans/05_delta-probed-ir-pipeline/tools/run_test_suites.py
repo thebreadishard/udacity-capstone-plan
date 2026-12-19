@@ -124,7 +124,11 @@ def run(cmd, cwd, env, windows_idle):
     flags = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) if windows_idle else 0
     try:
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=out, stderr=err, creationflags=flags, start_new_session=os.name != "nt")
+            try:
+                p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=out, stderr=err, creationflags=flags,
+                                     start_new_session=os.name != "nt")
+            except OSError as e:
+                return -1, f"could not start: {e}", round(time.time() - t0)
             try:
                 rc, note = p.wait(timeout=TIMEOUT_S), ""
             except subprocess.TimeoutExpired:
@@ -133,8 +137,8 @@ def run(cmd, cwd, env, windows_idle):
                 stop_tree(p)
                 raise
             text = read_back(out) + read_back(err) + note
-    except OSError as e:
-        return -1, f"could not start: {e}", round(time.time() - t0)
+    except OSError as e:   # the temp files: made, read or closed
+        return -1, f"could not keep the output: {e}", round(time.time() - t0)
     return rc, text, round(time.time() - t0)
 
 

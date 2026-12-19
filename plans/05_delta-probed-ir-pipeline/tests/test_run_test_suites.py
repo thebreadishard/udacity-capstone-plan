@@ -130,8 +130,11 @@ def test_a_suite_past_its_limit_comes_back_although_a_grandchild_holds_its_outpu
         if R.os.name == "nt":
             listed = subprocess.run(["tasklist", "/FI", f"PID eq {grandchild}"], capture_output=True, text=True, check=False).stdout
             return str(grandchild) in listed
-        stat = Path(f"/proc/{grandchild}/stat")
-        return stat.exists() and stat.read_text().split(") ")[-1][:1] != "Z"   # a zombie has ended; it waits only to be reaped
+        try:
+            stat = Path(f"/proc/{grandchild}/stat").read_text()
+        except FileNotFoundError:   # reaped
+            return False
+        return stat.split(") ")[-1][:1] != "Z"   # a zombie has ended; it waits only to be reaped
 
     gone_by = time.monotonic() + 10   # a kill takes effect asynchronously
     while alive() and time.monotonic() < gone_by:
