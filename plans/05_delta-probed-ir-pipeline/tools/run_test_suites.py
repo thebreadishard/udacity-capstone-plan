@@ -22,8 +22,10 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -99,18 +101,39 @@ def verdict(rc, c):
     return "pass" if rc == 0 and c.get("passed", 0) > 0 and not c.get("failed") and not c.get("error") else "FAIL"
 
 
+def stop_tree(p: subprocess.Popen) -> None:
+    """Stop `p` and every process under it: xdist workers and bash grandchildren, which killing `p` alone leaves running. For the WSL
+    suite that is wsl.exe; whether its Linux processes end with it is not checked."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, check=False)
+    else:
+        os.killpg(p.pid, signal.SIGKILL)   # the suite leads its own session (start_new_session below)
+    p.wait(timeout=60)
+
+
 def run(cmd, cwd, env, windows_idle):
+    """A suite's exit code, output and seconds. The output goes to temp files, not pipes: a child that inherited a pipe kept
+    communicate() waiting after a timeout without a limit (TASKS 440). Past TIMEOUT_S the tree is stopped and the output so far kept."""
     t0 = time.time()
     flags = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) if windows_idle else 0
-    try:
-        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT_S,
-                           creationflags=flags, check=False)
-        rc, text = p.returncode, p.stdout + p.stderr
-    except subprocess.TimeoutExpired:
-        rc, text = -1, f"timeout after {TIMEOUT_S} s"
-    except OSError as e:
-        rc, text = -1, f"could not start: {e}"
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=out, stderr=err, creationflags=flags, start_new_session=os.name != "nt")
+        except OSError as e:
+            return -1, f"could not start: {e}", round(time.time() - t0)
+        try:
+            rc, note = p.wait(timeout=TIMEOUT_S), ""
+        except subprocess.TimeoutExpired:
+            stop_tree(p)
+            rc, note = -1, f"\ntimeout after {TIMEOUT_S} s"
+        text = read_back(out) + read_back(err) + note
     return rc, text, round(time.time() - t0)
+
+
+def read_back(f) -> str:
+    """What a suite wrote into the temp file `f`."""
+    f.seek(0)
+    return f.read().decode("utf-8", errors="replace")
 
 
 def xdist_missing(py: str) -> str | None:

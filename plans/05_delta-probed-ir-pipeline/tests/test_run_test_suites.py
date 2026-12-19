@@ -99,3 +99,34 @@ def test_a_suite_that_cannot_use_xdist_is_a_failed_row_and_is_not_run(monkeypatc
     rows = R.run_all()
     assert started == ["wsl.exe"]
     assert rows[0]["rc"] == -1 and rows[0]["tail"] == ["pytest-xdist is not installed in py"] and rows[0]["verdict"] == "FAIL"
+
+
+def test_a_suite_past_its_limit_comes_back_although_a_grandchild_holds_its_output(tmp_path, monkeypatch):
+    """TASKS 440: on a timeout the whole process tree is stopped and the output read from a file, so a child that inherited the output
+    (an xdist worker, a bash grandchild) cannot keep the runner waiting; the output so far is kept, the timeout is its last line."""
+    import subprocess
+    import time
+
+    import run_test_suites as R
+
+    marker = tmp_path / "grandchild.pid"
+    suite = tmp_path / "suite.py"
+    suite.write_text(
+        "import subprocess, sys, time\n"
+        "print('collected 3 items', flush=True)\n"
+        f"g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(45)'])\n"
+        f"open({str(marker)!r}, 'w').write(str(g.pid))\n"
+        "time.sleep(45)\n", encoding="utf-8")
+    monkeypatch.setattr(R, "TIMEOUT_S", 3)
+    t0 = time.monotonic()
+    rc, text, _ = R.run([sys.executable, str(suite)], str(tmp_path), dict(R.os.environ), windows_idle=False)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 30, f"the runner waited {elapsed:.0f} s for a child of the timed-out suite"
+    assert rc == -1
+    assert "collected 3 items" in text and text.strip().splitlines()[-1] == "timeout after 3 s"
+    grandchild = int(marker.read_text())
+    if R.os.name == "nt":
+        alive = str(grandchild) in subprocess.run(["tasklist", "/FI", f"PID eq {grandchild}"], capture_output=True, text=True, check=False).stdout
+    else:
+        alive = Path(f"/proc/{grandchild}").exists()
+    assert not alive, "the grandchild outlived the timeout"
