@@ -39,14 +39,18 @@ from learning_curve_layerA_v2_descriptors import C_CLASSES, H_CLASSES, X_CLASSES
 from rungC_targets import LAM_REL, cached_pattern_ls_target  # noqa: E402
 
 RING = "ring-ip"
-ELEMS = ["H", "C", "N", "O", "S", "F", "Cl"]
 CLASSES = H_CLASSES + C_CLASSES + X_CLASSES
 PRIM_CLASSES = ["Distance", "Angle", "Dihedral", "OutOfPlane", "LinearAngle", "other"]
-N_PRIM_BASE = len(PRIM_CLASSES) + len(ELEMS) + 1 + 1 + 1 + len(CLASSES) + 1   # a primitive's vector; `cossin` adds one sine slot
 PAIR_CLASS = ["diag_bond", "diag_angle", "diag_dihedral", "diag_other", "off_bondbond", "off_other", "off_twobond", "off_dist2", "off_dist3"]   # classes 0–8 (6–8: patterns d/e/f, 1 Oct 2026)
 
 
 # ------------------------------------------------------------------------------------------------------------- geometry side
+def primitive_width(settings: IC.PrimitiveSettings) -> int:
+    """The length of a primitive's vector: class, the recipe's element slots, ring flag, value, F_low,kk, atom classes, ring
+    count, and under `cossin` a sine slot."""
+    return len(PRIM_CLASSES) + len(settings.feature_elements) + 3 + len(CLASSES) + 1 + (settings.dihedral_encoding == "cossin")
+
+
 def ring_cycles(adj, R):
     """Ordered atom cycles for the ring sets of rings()."""
     cycles = []
@@ -159,20 +163,26 @@ def _primitive_vector(p: object, k: int, topo: _Topology, F_low: np.ndarray, xyz
         val, sin_val = IC.torsion_values(val, encoding)
     elif settings.sign_free and pc in SIGNED_VALUE_CLASSES:
         val = abs(val)
-    f = np.zeros(N_PRIM_BASE + (encoding == "cossin"), np.float32)
+    elements = settings.feature_elements
+    ring_flag = len(PRIM_CLASSES) + len(elements)
+    width = primitive_width(settings)
+    ring_count = width - 1 - (encoding == "cossin")
+    f = np.zeros(width, np.float32)
     if encoding == "cossin":
-        f[N_PRIM_BASE] = sin_val
+        f[width - 1] = sin_val
     f[pc] = 1.0
     for a_ in (getattr(p, key) for key in ("a", "b", "c", "d") if hasattr(p, key)):
         e = topo.symbols[a_]
-        if e in ELEMS:
-            f[len(PRIM_CLASSES) + ELEMS.index(e)] += 1.0
+        if e not in elements:
+            raise ValueError(f"an atom of element {e}: this recipe's primitives have an element slot for {', '.join(elements)}"
+                             + (" (--phosphorus is the recipe with a phosphorus slot)" if e == IC.PHOSPHORUS else ""))
+        f[len(PRIM_CLASSES) + elements.index(e)] += 1.0
         if topo.cls[a_] in CLASSES:
-            f[len(PRIM_CLASSES) + len(ELEMS) + 3 + CLASSES.index(topo.cls[a_])] += 1.0
-        f[N_PRIM_BASE - 1] += topo.nring_atom[a_]
-    f[len(PRIM_CLASSES) + len(ELEMS)] = float(ringflag)
-    f[len(PRIM_CLASSES) + len(ELEMS) + 1] = val
-    f[len(PRIM_CLASSES) + len(ELEMS) + 2] = float(F_low[k, k])
+            f[ring_flag + 3 + CLASSES.index(topo.cls[a_])] += 1.0
+        f[ring_count] += topo.nring_atom[a_]
+    f[ring_flag] = float(ringflag)
+    f[ring_flag + 1] = val
+    f[ring_flag + 2] = float(F_low[k, k])
     return f, pc
 
 

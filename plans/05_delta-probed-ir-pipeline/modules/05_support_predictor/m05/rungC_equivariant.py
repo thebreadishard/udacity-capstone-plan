@@ -39,8 +39,9 @@ AGGREGATION = "mean"       # 28 Sep 2026: a sum-pooled body pretrained on QM9 (�
                            # (15–21 neighbours); the mean makes the block's scale independent of the neighbour count
 LOSS_SCALE = 1.0e4          # mass-weighted Hessian corrections are ~1e-5 au; the loss is reported in (1e-4 au)² units
 AUX_WEIGHT = 0.1
-MASSES_AMU = {"H": 1.00782503, "C": 12.0, "N": 14.003074, "O": 15.99491462, "F": 18.99840316, "S": 31.97207117, "CL": 34.96885268}
-Z_OF = {"H": 1, "C": 6, "N": 7, "O": 8, "F": 9, "S": 16, "CL": 17}
+MASSES_AMU = {"H": 1.00782503, "C": 12.0, "N": 14.003074, "O": 15.99491462, "F": 18.99840316, "P": 30.97376200, "S": 31.97207117,
+              "CL": 34.96885268}
+Z_OF = {"H": 1, "C": 6, "N": 7, "O": 8, "F": 9, "P": 15, "S": 16, "CL": 17}
 CHARGE_STATES = {(0, 1): 0, (1, 2): 1, (-1, 2): 2, (0, 3): 3}     # (charge, multiplicity) → embedding row; 0 = closed-shell neutral (pool 3, 3 Oct 2026)
 
 
@@ -56,7 +57,7 @@ def charge_index(g: dict) -> int:
 # TASKS 23 / chain 36 (7 Oct 2026): the hinge class of each atom, from the bond graph — what the five worst low-mode molecules share (a single bond
 # between rings, a four- or five-ring, a linear group). Priority order: the first class that applies.
 HINGE_CLASSES = ("none", "rotor", "ring5", "ring4", "linear", "sp3")
-COV_RADIUS_ANG = {"H": 0.31, "C": 0.76, "N": 0.71, "O": 0.66, "F": 0.57, "S": 1.05, "CL": 1.02}
+COV_RADIUS_ANG = {"H": 0.31, "C": 0.76, "N": 0.71, "O": 0.66, "F": 0.57, "P": 1.07, "S": 1.05, "CL": 1.02}
 
 
 def bond_graph(symbols, pos_bohr, scale: float = 1.25) -> list[set]:

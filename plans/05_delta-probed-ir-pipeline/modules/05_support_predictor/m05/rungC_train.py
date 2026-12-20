@@ -75,14 +75,18 @@ class Scaled(torch.nn.Module):
         return self.model(Z, pos, H_low) * (self.scale if t is None else self.scale_tensor(t))
 
 
-COV_RADIUS_ANG = {1: 0.31, 6: 0.76, 7: 0.71, 8: 0.66, 9: 0.57, 16: 1.05, 17: 1.02}
+COV_RADIUS_ANG = {1: 0.31, 6: 0.76, 7: 0.71, 8: 0.66, 9: 0.57, 15: 1.07, 16: 1.05, 17: 1.02}
 
 
 def entry_classes(m: dict) -> torch.Tensor:
-    """n × n long tensor: 0 = the atom's own 3×3 block, 1 = a bonded pair (distance < 1.25 × the sum of covalent radii), 2 = any other pair."""
+    """n × n long tensor: 0 = the atom's own 3×3 block, 1 = a bonded pair (distance < 1.25 × the sum of covalent radii), 2 = any other pair.
+    An element without a radius here is refused: a guessed radius decides silently which pairs are bonded."""
     pos = np.asarray(m["pos"], float)
     Z = np.asarray(m["Z"])
-    r = np.array([COV_RADIUS_ANG.get(int(z), 0.8) for z in Z]) / BOHR2ANG
+    unknown = sorted({int(z) for z in Z} - set(COV_RADIUS_ANG))
+    if unknown:
+        raise ValueError(f"atomic number {', '.join(map(str, unknown))}: no covalent radius, known are {sorted(COV_RADIUS_ANG)}")
+    r = np.array([COV_RADIUS_ANG[int(z)] for z in Z]) / BOHR2ANG
     d = np.linalg.norm(pos[:, None, :] - pos[None, :, :], axis=-1)
     cls = np.full(d.shape, 2, dtype=np.int64)
     cls[d < 1.25 * (r[:, None] + r[None, :])] = 1
@@ -751,9 +755,10 @@ def pattern_target(i: str, m: dict, mol: dict, t: dict, cfg, cache_dir: Path) ->
 
 
 # in a record only when not the carried recipe, and then as a leading part of this tuple: records from 1 Nov to 6 Dec 2026 carry the
-# first two (lab reference), records of 6 Dec the first three (signed pair features); any other part is refused
-PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference", "sign_free")
-RECORDED_KEY_SETS = tuple(set(PRIMITIVE_KEYS[:n]) for n in (0, 2, 3, 4))
+# first two (lab reference), records of 6 Dec the first three (signed pair features), records from then to 20 Dec the first four
+# (no phosphorus slot); any other part is refused
+PRIMITIVE_KEYS = ("angle_choice", "dihedral_encoding", "linear_reference", "sign_free", "phosphorus")
+RECORDED_KEY_SETS = tuple(set(PRIMITIVE_KEYS[:n]) for n in (0, 2, 3, 4, 5))
 
 
 def primitive_record(primitives: IC.PrimitiveSettings) -> dict:
@@ -1178,7 +1183,8 @@ def table_header(cfg: TrainConfig, date: str) -> list[str]:
         recipe += f"; pattern {cfg.pattern}"
     if cfg.primitives != IC.CARRIED:
         recipe += (f"; primitives {cfg.angle_choice}, dihedrals {cfg.dihedral_encoding}, linear reference {cfg.linear_reference}"
-                   + (", sign-free pair features" if cfg.primitives.sign_free else ""))
+                   + (", sign-free pair features" if cfg.primitives.sign_free else "")
+                   + (", a phosphorus slot" if cfg.primitives.phosphorus else ""))
     if cfg.aux_target in ("ls", "kfit"):
         recipe += f"; {cfg.aux_target} pattern target (λ_rel {cfg.ls_lam:g})"
     if cfg.network_kind == NK.RELEASE:

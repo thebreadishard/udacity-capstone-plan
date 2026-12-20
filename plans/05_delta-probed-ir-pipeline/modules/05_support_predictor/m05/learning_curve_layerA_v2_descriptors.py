@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from learning_curve_layerA import FAMILIES, SEEDS, SIZES, molecule_features, normal_modes, predict, rms, train  # noqa: E402
 
 BOHR = 0.529177210903
-COV = {"H": 0.31, "C": 0.76, "N": 0.71, "O": 0.66, "S": 1.05, "F": 0.57, "Cl": 1.02}
+COV = {"H": 0.31, "C": 0.76, "N": 0.71, "O": 0.66, "S": 1.05, "F": 0.57, "Cl": 1.02, "P": 1.07}   # Cordero et al. 2008
 H_CLASSES = ["H_solo", "H_duo", "H_trio", "H_quartet", "H_subst"]
 C_CLASSES = ["C_fused", "C_edgeH", "C_edgeX", "C_nonring_sp2", "C_sp3"]
 X_CLASSES = ["X_ring", "X_nonring"]

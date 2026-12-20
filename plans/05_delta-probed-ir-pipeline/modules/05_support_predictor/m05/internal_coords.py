@@ -67,6 +67,10 @@ LARGEST_NULL_OF_REAL = 0.1
 N_RIGID_MOTIONS = 6
 
 
+FEATURE_ELEMENTS = ("H", "C", "N", "O", "S", "F", "Cl")   # the element slots of a primitive's vector, the carried recipe's
+PHOSPHORUS = "P"                                           # the slot the `phosphorus` setting adds after them (TASKS 457)
+
+
 @dataclass(frozen=True)
 class PrimitiveSettings:
     """How the primitives are built and how a torsion's value enters the features; refused when unknown, before anything is built."""
@@ -75,6 +79,7 @@ class PrimitiveSettings:
     dihedral_encoding: str = "raw"
     linear_reference: str = "lab"
     sign_free: bool = False   # rung B's pair features: signed values, and a sign pair's F_ij, as magnitudes (the sign carrier, TASKS 349)
+    phosphorus: bool = False  # rung B's pair features: an element slot for phosphorus after the carried seven (TASKS 457)
 
     def __post_init__(self) -> None:
         if self.angle_choice not in ANGLE_CHOICES:
@@ -85,6 +90,11 @@ class PrimitiveSettings:
             raise ValueError(f"linear_reference must be one of {LINEAR_REFERENCES}, got {self.linear_reference!r}")
         if self.sign_free and self.dihedral_encoding != "cos":
             raise ValueError(f"sign_free needs dihedral_encoding 'cos' (the only sign-free one), got {self.dihedral_encoding!r}")
+
+    @property
+    def feature_elements(self) -> tuple[str, ...]:
+        """The elements a primitive's vector has a slot for, in slot order; an atom of another element is refused."""
+        return (*FEATURE_ELEMENTS, PHOSPHORUS) if self.phosphorus else FEATURE_ELEMENTS
 
 
 CARRIED = PrimitiveSettings()   # v1.3's construction and encoding

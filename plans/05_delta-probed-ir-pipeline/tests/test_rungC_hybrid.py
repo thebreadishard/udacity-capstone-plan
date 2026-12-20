@@ -331,7 +331,7 @@ def test_the_wag_s_value_enters_as_its_magnitude():
     wags = [k for k, ty in enumerate(types) if ty[0] == "oop"]
     assert wags, "the stand-in must hold an out-of-plane coordinate"
     K = len(types)
-    value_slot = len(RB.PRIM_CLASSES) + len(RB.ELEMS) + 1
+    value_slot = len(RB.PRIM_CLASSES) + len(IC.FEATURE_ELEMENTS) + 1
     signed = RB.molecule_pairs(symbols, pos, np.eye(K), pattern="c", settings=IC.PrimitiveSettings(dihedral_encoding="cos"))
     unsigned = RB.molecule_pairs(symbols, pos, np.eye(K), pattern="c", settings=SIGN_FREE)
     diag = [n for n, (i, j) in enumerate(signed[0]) if i == j and i in wags]

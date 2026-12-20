@@ -15,6 +15,7 @@ SETTINGS_ADDED: dict[str, object] = {
     "lr_schedule": "constant",        # until 72352f3f (15 Nov 2026) every epoch trained at --lr
     "network_kind": "measurement",    # decision 66 (17 Nov 2026): every training until then left the hold-outs out
     "symmetrize": False,              # TASKS 388 (11 Dec 2026): every training until then read the molecules as stored
+    "phosphorus": False,              # TASKS 457 (20 Dec 2026): every training until then had seven element slots
 }
 
 

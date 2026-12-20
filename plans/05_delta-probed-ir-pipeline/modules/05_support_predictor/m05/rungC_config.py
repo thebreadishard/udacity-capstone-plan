@@ -106,6 +106,7 @@ class TrainConfig(BaseModel):
     symmetrize: bool = False                                            # TASKS 388: train on a symmetrized corpus, read symmetrized
     dihedral_encoding: Literal["raw", "cos", "cossin"] = "raw"
     linear_reference: Literal["lab", "molecule"] = "lab"               # TASKS 349: "molecule" turns linear bends with the molecule
+    phosphorus: bool = False                                            # TASKS 457: an element slot for P in rung B's pair features
     aux_target: Literal["projected", "ls", "kfit"] = "projected"
     ls_lam: float = Field(LAM_REL, ge=0)
     body_blocks: int = Field(N_BLOCKS, ge=1)
@@ -183,7 +184,8 @@ class TrainConfig(BaseModel):
     def primitives(self) -> PrimitiveSettings:
         """How the primitives are built and how a dihedral enters the pair features (`internal_coords`)."""
         return PrimitiveSettings(angle_choice=self.angle_choice, dihedral_encoding=self.dihedral_encoding,
-                                 linear_reference=self.linear_reference, sign_free=self.sign_carrier and self.pair_features)
+                                 linear_reference=self.linear_reference, sign_free=self.sign_carrier and self.pair_features,
+                                 phosphorus=self.phosphorus)
 
     def missing_files(self) -> list[str]:
         """Input files the run names that do not exist — checked before the corpus is loaded."""
@@ -374,6 +376,8 @@ CONFLICTS: tuple[tuple[Callable[[TrainConfig], object], str], ...] = (   # (trut
      "--overfit-one trains and reads one molecule; a selection set needs a pool"),
     (lambda c: c.dihedral_encoding != "raw" and not c.pair_features,
      "--dihedral-encoding changes rung B's pair features; without --pair-features no head reads them"),
+    (lambda c: c.phosphorus and not c.pair_features,
+     "--phosphorus adds an element slot to rung B's pair features; without --pair-features no head reads it"),
     (lambda c: c.family_scale and c.distortion_file,
      "--family-scale and --distortion-file both distort the training label; choose one"),
     # decision 66: a release network trains on every molecule with labels and has no hold-out, so nothing may hold molecules back or read one
@@ -434,6 +438,10 @@ def _add_primitive_options(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--linear-reference", default="lab", choices=["lab", "molecule"],
                     help="TASKS 349: the reference vector of a linear centre's two bends — 'molecule' = from the atoms around it, so the "
                          "bends turn with the molecule; 'lab' = geomeTRIC's lab axis (the carried models)")
+    ap.add_argument("--phosphorus", action="store_true",
+                    help="TASKS 457: rung B's pair features get an element slot for phosphorus after the carried seven, so a "
+                         "network sees which atom is P; without it (the carried models) a molecule with phosphorus is refused "
+                         "where its pair features are built")
     ap.add_argument("--symmetrize", action="store_true",
                     help="TASKS 388: the molecules are averaged over their symmetries before their inputs are built — the corpus "
                          "must be a symmetrized one (m05/symmetrize_corpus.py; refused otherwise) and a saved model symmetrizes "

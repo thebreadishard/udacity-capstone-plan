@@ -154,7 +154,7 @@ def test_shared_primitives_refuses_models_built_two_ways() -> None:
 def test_the_record_names_every_primitive_key_or_none() -> None:
     assert RT.primitive_record(IC.CARRIED) == {}
     assert RT.primitive_record(SIGN_FREE) == {"angle_choice": "canonical", "dihedral_encoding": "cos", "linear_reference": "molecule",
-                                             "sign_free": True}
+                                             "sign_free": True, "phosphorus": False}
     assert RT.record_primitives(RT.primitive_record(SIGN_FREE)) == SIGN_FREE
 
 
