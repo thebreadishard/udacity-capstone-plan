@@ -1,6 +1,6 @@
 # Pre-registration: 2 cm⁻¹ on the DFT proxy, harmonic, neutrals (TASKS 448)
 
-**Registered 20 December 2026, 11:1x, before any training or read (the user: 'Akkoord').** It is the proof shown to the
+**Registered 20 December 2026, 12:0x, before any training or read (the user: 'Akkoord').** It is the proof shown to the
 supervisor on 20 January 2027 (TASKS 449). A later change is a dated amendment below, never an edit of the rule.
 
 ## The claim
