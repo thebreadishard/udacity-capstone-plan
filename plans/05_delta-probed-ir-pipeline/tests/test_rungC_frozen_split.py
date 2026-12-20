@@ -2,6 +2,7 @@
 validation molecules and reads no test molecule; the e6 split is as it was."""
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -27,7 +28,9 @@ def split_dir(tmp_path: Path) -> Path:
 
 
 def config(split_dir: Path, **kw) -> TrainConfig:
-    return TrainConfig(molecules="mol", out_prefix="out", split="frozen", split_dir=str(split_dir), sizes="all", **kw).resolved()
+    settings = {"molecules": "mol", "out_prefix": "out", "split": "frozen", "split_dir": str(split_dir), "sizes": "all",
+                "patience": 20, "event_log": False} | kw
+    return TrainConfig(**settings).resolved()
 
 
 def loaded(ids: list[str], analytic: list[str] | None = None) -> tuple:
@@ -64,6 +67,7 @@ def test_a_listed_molecule_the_corpus_lacks_drops_out_and_is_counted(monkeypatch
     corpus = select(monkeypatch, config(split_dir), [i for i in EVERY if i not in ("B_4", "G_8")], log=lines.append)
     assert "B_4" not in corpus.pool and len(corpus.pool) == 5 and corpus.validation == ["A_7"]
     assert corpus.frozen["listed"] == {"training": 6, "validation": 2}
+    assert corpus.frozen["not_in_corpus"] == {"training": ["B_4"], "validation": ["G_8"]}
     assert any("training 5 of 6 listed, validation 1 of 2" in line for line in lines)
 
 
@@ -87,7 +91,7 @@ def test_a_test_id_in_the_training_file_stops_the_run(monkeypatch, split_dir):
 
 
 def test_every_seed_stops_on_the_validation_file_and_fits_all_of_the_pool(monkeypatch, split_dir):
-    cfg = config(split_dir, patience=20)
+    cfg = config(split_dir)
     corpus = select(monkeypatch, cfg, EVERY)
     for seed in (0, 1, 2):
         assert RT.fold_ids(cfg, corpus, corpus.pool, seed) == (VALIDATION, corpus.pool)
@@ -122,6 +126,8 @@ def test_smoke_cuts_the_pool_and_the_validation_set(monkeypatch, split_dir):
 
 @pytest.mark.parametrize(("extra", "message"), [
     ({"split_dir": None}, "--split frozen and --split-dir go together"),
+    ({"patience": 0}, "--split frozen needs --patience"),
+    ({"pool_layers": "A,A2,B"}, "--pool-layers filters the e6 pool"),
     ({"inner_val": 0.15}, "--inner-val would draw a second validation set"),
     ({"exclude_ids_file": "x.txt"}, "takes its training molecules from the split folder"),
     ({"size_test_min_atoms": 30}, "takes its training molecules from the split folder"),
@@ -132,9 +138,12 @@ def test_smoke_cuts_the_pool_and_the_validation_set(monkeypatch, split_dir):
     ({"overfit_one": "A_1"}, "--split frozen trains on its folder's molecules"),
 ])
 def test_options_that_would_move_a_molecule_are_refused(split_dir, extra, message):
-    settings = {"molecules": "mol", "out_prefix": "out", "split": "frozen", "split_dir": str(split_dir), "sizes": "all"} | extra
-    with pytest.raises(ValueError, match=message):
+    settings = {"molecules": "mol", "out_prefix": "out", "split": "frozen", "split_dir": str(split_dir), "sizes": "all",
+                "patience": 20} | extra
+    with pytest.raises(ValueError) as refused:
         TrainConfig(**settings)
+    assert message in str(refused.value)
+    assert str(refused.value).count("\n  - ") == 1          # this option alone is what is refused
 
 
 def test_a_split_dir_without_split_frozen_is_refused(split_dir):
@@ -143,7 +152,7 @@ def test_a_split_dir_without_split_frozen_is_refused(split_dir):
 
 
 def test_patience_needs_no_inner_val_under_a_frozen_split_and_still_does_without(split_dir):
-    assert config(split_dir, patience=20).patience == 20
+    assert config(split_dir).patience == 20
     with pytest.raises(ValueError, match="--patience stops on the inner validation set"):
         TrainConfig(molecules="mol", out_prefix="out", patience=20)
 
@@ -156,5 +165,85 @@ def test_the_command_line_gives_the_settings_and_back(split_dir):
 
 
 def test_a_split_dir_that_does_not_exist_is_named_before_the_corpus_is_loaded(tmp_path):
-    cfg = TrainConfig(molecules="mol", out_prefix="out", split="frozen", split_dir=str(tmp_path / "nowhere"), sizes="all")
+    cfg = TrainConfig(molecules="mol", out_prefix="out", split="frozen", split_dir=str(tmp_path / "nowhere"), sizes="all", patience=20)
     assert cfg.missing_files() == [f"--split-dir {tmp_path / 'nowhere'}: not found"]
+
+
+def test_a_faulty_folder_is_refused_before_the_corpus_is_loaded(monkeypatch, split_dir):
+    (split_dir / "split_test_size_x.txt").unlink()
+    (split_dir / "split_test_new_x.txt").unlink()
+
+    def load_corpus(*_args, **_kwargs):
+        raise AssertionError("the corpus was loaded")
+
+    monkeypatch.setattr(RT, "load_corpus", load_corpus)
+    with pytest.raises(ValueError, match="a split without a test set is not one"):
+        RT.select_corpus(config(split_dir), lambda _line: None)
+
+
+def test_every_molecule_a_seed_fits_or_stops_on_gets_its_tensors_and_no_other(monkeypatch, split_dir):
+    cfg = config(split_dir)
+    corpus = select(monkeypatch, cfg, EVERY)
+    monkeypatch.setattr(RT, "load_molecule", lambda folder, use_analytic: {"folder": folder.name})
+    monkeypatch.setattr(RT, "molecule_tensors", lambda i, *_rest: {"id": i})
+    tensors, _ = RT.build_tensors(cfg, corpus)
+    validation, fit = RT.fold_ids(cfg, corpus, corpus.pool, 0)
+    assert set(tensors) == set(validation) | set(fit) == set(TRAINING) | set(VALIDATION)
+
+
+def trained_under(monkeypatch, cfg: TrainConfig, corpus: RT.Corpus, n: int) -> tuple[RT.Fold, dict, list, dict]:
+    """`train_and_read` with the training, the validation terms, the predictor and the saving stubbed: (the fold trained, the
+    record entry, the table rows, the settings a checkpoint would carry)."""
+    seen: dict = {}
+
+    def train_fold(fold, _seed, _cfg, _progress):
+        seen["fold"] = fold
+        return SimpleNamespace(model=None, history=[{}], loss=SimpleNamespace(class_scale=None), best_epoch=1, output_scale=1.0,
+                               class_scale=None)
+
+    def save(_model, _loss, _path, args, *_rest, **_named):
+        seen["args"] = args
+
+    monkeypatch.setattr(RT, "train_fold", train_fold)
+    monkeypatch.setattr(RT, "inner_val_terms", lambda *_a: (0.5, 0.25))
+    monkeypatch.setattr(RT, "predictor", lambda *_a: None)
+    monkeypatch.setattr(RT, "save_hybrid_model", save)
+    out, rows = RT.train_and_read(cfg, corpus, {}, n, 0, lambda _line: None)
+    return seen["fold"], out, rows, seen["args"]
+
+
+def test_a_seed_trains_on_the_pool_stops_on_the_validation_file_and_reads_nothing(monkeypatch, split_dir, tmp_path):
+    cfg = config(split_dir, save_model=True, head="hybrid", aux="both", out_prefix=str(tmp_path / "run"))
+    corpus = select(monkeypatch, cfg, EVERY)
+    for n in (3, len(corpus.pool)):
+        fold, out, rows, args = trained_under(monkeypatch, cfg, corpus, n)
+        assert (fold.fit_ids, fold.val_ids) == (corpus.pool[:n], VALIDATION)
+        assert rows == [] and out["inner_val_ids"] == VALIDATION and (out["inner_val_main"], out["inner_val_aux"]) == (0.5, 0.25)
+        assert not {"a", "b", "s", "sel", "c"} & set(out)                       # no hold-out entry: nothing was read
+        assert args["split"] == "frozen" and args["split_dir"] == str(split_dir)
+
+
+def test_a_checkpoint_of_the_e6_split_carries_no_split_dir(monkeypatch, tmp_path):
+    cfg = TrainConfig(molecules="mol", out_prefix=str(tmp_path / "run"), inner_val=0.15, patience=20, save_model=True, head="hybrid", aux="both",
+                      event_log=False).resolved()
+    ids = [f"A_{k}" for k in range(20)]
+    corpus = RT.Corpus(mols={}, pool=ids, tests={}, cores=[], sizes=[20], seeds=[0], n_atoms={})
+    fold, _out, _rows, args = trained_under(monkeypatch, cfg, corpus, 20)
+    assert "split_dir" not in args and (fold.val_ids, fold.fit_ids) == RT.inner_split(ids, 0, 0.15)
+
+
+def test_the_record_says_that_no_layer_filter_and_no_twins_rule_ran(monkeypatch, split_dir):
+    cfg = config(split_dir)
+    corpus = select(monkeypatch, cfg, EVERY)
+    record = RT.new_record(cfg, corpus, {})
+    assert record["pool_layers"] is None and record["holdout_twins"] is None and record["zero_rule"] == {}
+    assert record["pool_ids"] == corpus.pool and record["frozen_split"]["validation_ids"] == VALIDATION
+    assert "holdout_a" not in record
+
+
+def test_the_table_header_names_the_split_and_the_e6_header_is_as_it_was(split_dir):
+    frozen = "\n".join(RT.table_header(config(split_dir), "2026-12-20"))
+    assert f"validation and training molecules from the frozen split {split_dir.name}, patience 20; " in frozen
+    assert "pool layers" not in frozen and "inner validation" not in frozen
+    e6 = TrainConfig(molecules="mol", out_prefix="out", inner_val=0.15, patience=20, pool_layers="A,A2,B").resolved()
+    assert "output scale rms, inner validation 0.15, patience 20; pool layers A,A2,B; " in "\n".join(RT.table_header(e6, "2026-12-20"))

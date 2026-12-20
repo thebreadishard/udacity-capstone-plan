@@ -25,18 +25,18 @@ class FrozenSplit:
     tests: dict[str, tuple[str, ...]]
     sha256: dict[str, str]
 
-    @property
-    def held(self) -> frozenset[str]:
-        """Every id a network of this split is not trained on: the validation and test molecules."""
-        return frozenset(self.validation).union(*self.tests.values())
-
 
 def read_ids(path: Path) -> tuple[str, ...]:
-    """The ids of one file, in order. An empty file and an id listed twice are refused."""
-    lines = (line.strip() for line in path.read_text(encoding="utf-8").splitlines())
+    """The ids of one file, in order. Refused: an empty file, an id listed twice, and a line that is more than an id (a
+    comment behind it, two ids): it would not be found in the corpus and would drop out without a word. A byte-order mark
+    is not part of the first id."""
+    lines = (line.strip() for line in path.read_text(encoding="utf-8-sig").splitlines())
     ids = tuple(line for line in lines if line and not line.startswith("#"))
     if not ids:
         raise ValueError(f"{path}: no ids")
+    more = [i for i in ids if len(i.split()) != 1 or "#" in i]
+    if more:
+        raise ValueError(f"{path}: lines that are more than one id: {more[:5]}")
     repeated = sorted({i for i in ids if ids.count(i) > 1})
     if repeated:
         raise ValueError(f"{path}: ids listed twice: {repeated[:5]}")

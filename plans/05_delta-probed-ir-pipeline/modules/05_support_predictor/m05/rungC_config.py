@@ -342,6 +342,11 @@ CONFLICTS: tuple[tuple[Callable[[TrainConfig], object], str], ...] = (   # (trut
     # a frozen split is its folder: nothing else may move a molecule into or out of the training or validation set
     (lambda c: (c.split == "frozen") != bool(c.split_dir),
      "--split frozen and --split-dir go together: the folder of id files is the split"),
+    (lambda c: c.split == "frozen" and not c.patience,
+     "--split frozen needs --patience: the split's validation set is there to choose the epoch, and without patience the last "
+     "epoch's weights are kept"),
+    (lambda c: c.split == "frozen" and c.pool_layers != TrainConfig.model_fields["pool_layers"].default,
+     "--pool-layers filters the e6 pool; --split frozen trains on the molecules of its training file, whatever their layer"),
     (lambda c: c.split == "frozen" and c.inner_val,
      "--split frozen stops on the split's validation file; --inner-val would draw a second validation set from the training molecules"),
     (lambda c: c.split == "frozen" and (c.size_test_min_atoms or c.pool_max_atoms or c.exclude_ids_file or c.selection_split),

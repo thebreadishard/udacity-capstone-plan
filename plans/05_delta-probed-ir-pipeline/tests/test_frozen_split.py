@@ -25,7 +25,6 @@ def test_a_folder_is_read_in_file_order_with_its_checksums(tmp_path):
     split = FS.load(good(tmp_path))
     assert split.training == ("A_1", "A_2", "B_3") and split.validation == ("A_4",)
     assert split.tests == {"split_test_new_x": ("A_5", "A_6"), "split_test_size_x": ("T_7",)}
-    assert split.held == {"A_4", "A_5", "A_6", "T_7"}
     assert set(split.sha256) == {"split_training_x.txt", "split_validation_x.txt", "split_test_new_x.txt", "split_test_size_x.txt"}
     assert split.sha256["split_validation_x.txt"] == hashlib.sha256(b"A_4\n").hexdigest()      # of the ids, not of the line endings
     assert split.sha256["split_training_x.txt"] == hashlib.sha256(b"A_1\nA_2\nB_3\n").hexdigest()   # comments and blank lines apart
@@ -92,3 +91,19 @@ def test_the_registered_split_of_20_december_loads_and_matches_its_registration(
                   "split_test_known_ring_2026-12-20.txt": "b0ef0f8ec3fcbd537d147be629eaa92a8618a9ab6207661ac80ff4c0b5a635fb",
                   "split_test_size_2026-12-20.txt": "d1f32ea3ca9d4a4195596cdf359d186d78d5ebe34f51ca5e07394d0911f3ddf7"}
     assert split.sha256 == registered          # PreRegistration_2026-12-20_Definitive_Split.md
+
+
+def test_a_line_that_is_more_than_an_id_is_refused(tmp_path):
+    good(tmp_path)
+    (tmp_path / "split_validation_x.txt").write_text("A_4  # the parent\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="lines that are more than one id"):
+        FS.load(tmp_path)
+    (tmp_path / "split_validation_x.txt").write_text("A_4 A_8\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="lines that are more than one id"):
+        FS.load(tmp_path)
+
+
+def test_a_byte_order_mark_is_not_part_of_the_first_id(tmp_path):
+    good(tmp_path)
+    (tmp_path / "split_validation_x.txt").write_text("A_4\n", encoding="utf-8-sig")
+    assert FS.load(tmp_path).validation == ("A_4",)

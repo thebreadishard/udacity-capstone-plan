@@ -898,7 +898,7 @@ class Corpus:
 
     mols: dict
     pool: list
-    tests: dict                     # hold-out name ('a', 'b', 's', and 'c' per size under --split layerB) → ids
+    tests: dict                     # hold-out name ('a', 'b', 's', and 'c' per size under --split layerB) → ids; none under --split frozen
     cores: list
     sizes: list[int]
     seeds: list[int]
@@ -913,11 +913,12 @@ class Corpus:
 
 def select_corpus(cfg: TrainConfig, log) -> Corpus:
     """The corpus, its pool and hold-outs under the run's split, ablations and modes (--smoke, --overfit-one)."""
+    split = FS.load(cfg.split_dir) if cfg.split == "frozen" else None     # before the load: a faulty folder is refused at once
     mols, test_a, test_b, cores, pool, substituted = load_corpus(cfg.molecules, cfg.use_analytic, log, cfg.primitives, cfg.symmetrize)
     nat = {i: len(m["masses"]) for i, m in mols.items()}
-    if cfg.split == "frozen":
-        return frozen_corpus(cfg, Corpus(mols=mols, pool=[], tests={}, cores=cores, sizes=[], seeds=seeds_of(cfg), n_atoms=nat,
-                                         substituted=substituted), log)
+    if split:
+        return frozen_corpus(cfg, split, Corpus(mols=mols, pool=[], tests={}, cores=cores, sizes=[], seeds=seeds_of(cfg), n_atoms=nat,
+                                                substituted=substituted), log)
     if cfg.split == "e6" and cfg.pool_layers:
         keep = set(cfg.pool_layers.split(","))
         pool = [i for i in pool if mols[i]["layer"] in keep]
@@ -950,12 +951,11 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
                   twins=twins, release=release)
 
 
-def frozen_corpus(cfg: TrainConfig, loaded: Corpus, log) -> Corpus:
+def frozen_corpus(cfg: TrainConfig, split: FS.FrozenSplit, loaded: Corpus, log) -> Corpus:
     """--split frozen: the loaded corpus with the split folder's training molecules as its pool (hash order, so that a smaller
     size is a fixed part of it) and its validation molecules, and no hold-out to read: a test molecule is read once, by the
     registered read, not here. A listed molecule the corpus does not hold with usable labels (under --use-analytic: analytic
-    ones) drops out and is counted; nothing replaces it."""
-    split = FS.load(cfg.split_dir)
+    ones) drops out and is named in the record; nothing replaces it."""
     usable = set(loaded.substituted) if cfg.use_analytic else set(loaded.mols)
     usable &= set(loaded.mols)
     pool = sorted((i for i in split.training if i in usable), key=E6.sha)
@@ -968,6 +968,8 @@ def frozen_corpus(cfg: TrainConfig, loaded: Corpus, log) -> Corpus:
         sizes, validation = [min(SMOKE_POOL, len(pool))], validation[:SMOKE_HOLDOUT]
     frozen = {"split_dir": split.folder, "sha256": split.sha256, "validation_ids": validation,
               "listed": {"training": len(split.training), "validation": len(split.validation)},
+              "not_in_corpus": {"training": [i for i in split.training if i not in usable],
+                                "validation": [i for i in split.validation if i not in usable]},
               "tests_not_read": {name: len(ids) for name, ids in split.tests.items()}}
     log(f"frozen split {Path(split.folder).name}: training {len(pool)} of {len(split.training)} listed, validation {len(validation)} of "
         f"{len(split.validation)}; {sum(len(ids) for ids in split.tests.values())} test molecules in {len(split.tests)} files are not read")
@@ -1071,10 +1073,11 @@ def distort_families(dH: np.ndarray, masses: np.ndarray, V: np.ndarray, family: 
 
 
 def build_tensors(cfg: TrainConfig, corpus: Corpus) -> tuple[dict, dict]:
-    """(tensors, target residuals) for every molecule the run trains or reads: the largest pool cut, every hold-out, and under --split
+    """(tensors, target residuals) for every molecule the run trains, stops on or reads: the largest pool cut, a frozen split's
+    validation molecules, every hold-out, and under --split
     layerB the A2 layer (hold-out (c) is chosen per size from it). Under --family-scale (`distort_families`) or --distortion-file
     (`distort_blocks`, per molecule) the training label is distorted before every target is derived from it."""
-    needed = set(corpus.pool[: corpus.sizes[-1]]).union(*corpus.tests.values())
+    needed = set(corpus.pool[: corpus.sizes[-1]]).union(corpus.validation, *corpus.tests.values())
     if cfg.split == "layerB":
         needed |= {i for i, m in corpus.mols.items() if m["layer"] == "A2"}
     distortion = cfg.distortion
@@ -1103,10 +1106,10 @@ def new_record(cfg: TrainConfig, corpus: Corpus, target_residuals: dict) -> dict
     return dict(date=datetime.now().strftime("%Y-%m-%d %H:%M"), smoke=cfg.smoke, provenance=provenance(),
                 model="rungC_equivariant C1 (from scratch; output scaled by the training set's RMS ΔH, or per entry class)",
                 excluded_ids=corpus.excluded, exclude_ids_file=cfg.exclude_ids_file, size_test_min_atoms=cfg.size_test_min_atoms,
-                holdout_twins=cfg.holdout_twins, holdout_twins_dropped=corpus.twins,
+                holdout_twins=e6_only(cfg, cfg.holdout_twins), holdout_twins_dropped=corpus.twins,
                 pool_max_atoms=cfg.pool_max_atoms, **split_fields(cfg, corpus),
                 n_molecules=len(corpus.mols), scaffold_cores=corpus.cores, pool=len(corpus.pool),
-                pool_ids=corpus.pool, pool_layers=cfg.pool_layers, sizes=corpus.sizes, seeds=corpus.seeds, epochs=cfg.epochs, lr=cfg.lr,
+                pool_ids=corpus.pool, pool_layers=e6_only(cfg, cfg.pool_layers), sizes=corpus.sizes, seeds=corpus.seeds, epochs=cfg.epochs, lr=cfg.lr,
                 weight_decay=cfg.weight_decay, lr_schedule=cfg.lr_schedule,
                 aux_weight=cfg.aux_weight, loss=cfg.loss, scale=cfg.scale, inner_val=cfg.inner_val, patience=cfg.patience,
                 pretrained=cfg.pretrained, aggregation=cfg.aggregation, pretrained_elements=cfg.pretrained_elements, aux_mode=cfg.aux,
@@ -1122,6 +1125,11 @@ def new_record(cfg: TrainConfig, corpus: Corpus, target_residuals: dict) -> dict
                 **primitive_record(cfg.primitives),
                 **({"distortion_file": cfg.distortion_file} if cfg.distortion_file else {}),
                 **({"selection_split": cfg.selection_split, "holdout_sel": t["sel"]} if "sel" in t else {}))
+
+
+def e6_only(cfg: TrainConfig, value: str) -> str | None:
+    """A setting of the e6 pool for the record: None under --split frozen, where no layer filter and no twins rule ran."""
+    return None if cfg.split == "frozen" else value
 
 
 def split_fields(cfg: TrainConfig, corpus: Corpus) -> dict:
@@ -1146,10 +1154,17 @@ def corpus_line(cfg: TrainConfig, corpus: Corpus) -> str:
     return f"{len(corpus.mols)} molecules; pool {len(corpus.pool)}; hold-out (a) {len(t['a'])}, (b) {len(t['b'])} ({corpus.cores})"
 
 
+def validation_text(cfg: TrainConfig) -> str:
+    """The table header's account of what the run stops on and which molecules it trains on."""
+    if cfg.split == "frozen":
+        return f"validation and training molecules from the frozen split {Path(cfg.split_dir).name}, patience {cfg.patience}"
+    return f"inner validation {cfg.inner_val}, patience {cfg.patience}; pool layers {cfg.pool_layers}"
+
+
 def table_header(cfg: TrainConfig, date: str) -> list[str]:
     schedule = "" if cfg.lr_schedule == "constant" else f" ({cfg.lr_schedule} schedule)"
     recipe = (f"recipe: lr {cfg.lr}{schedule}, epochs {cfg.epochs}, loss {cfg.loss}, aux weight {cfg.aux_weight}, internal term {cfg.aux}, output scale "
-              f"{cfg.scale}, inner validation {cfg.inner_val}, patience {cfg.patience}; pool layers {cfg.pool_layers}; {cfg.aggregation} aggregation")
+              f"{cfg.scale}, {validation_text(cfg)}; {cfg.aggregation} aggregation")
     if cfg.zero_hlow:
         recipe += "; H_low input zeroed (diagnostic 1)"
     if cfg.overfit_one:
@@ -1186,7 +1201,8 @@ def holdout_c(corpus: Corpus, tr: list, res: dict, n: int) -> list:
 
 
 def train_and_read(cfg: TrainConfig, corpus: Corpus, tensors: dict, n: int, seed: int, log) -> tuple[dict, list[str]]:
-    """One seed on the first n pool molecules: train, save when asked, read out every hold-out. Returns the record entry and its table rows."""
+    """One seed on the first n pool molecules: train, save when asked, read out every hold-out (a frozen split has none, and its
+    validation molecules are what `inner_val_*` then reports). Returns the record entry and its table rows."""
     t1 = time.time()
     tr = corpus.pool[:n]
     val_ids, fit_ids = fold_ids(cfg, corpus, tr, seed)
@@ -1202,7 +1218,7 @@ def train_and_read(cfg: TrainConfig, corpus: Corpus, tensors: dict, n: int, seed
         path = Path(f"{cfg.out_prefix}_model_n{n}_seed{seed}.pt")
         # an optional key only when used, so checkpoints without it keep their settings
         unused = {k for k, v in (("family_scale", cfg.family_scale), ("distortion_file", cfg.distortion_file),
-                                 ("selection_split", cfg.selection_split)) if v is None}
+                                 ("selection_split", cfg.selection_split), ("split_dir", cfg.split_dir)) if v is None}
         unused |= set() if cfg.sign_carrier else {"sign_carrier"}
         unused.add("event_log")                                          # where the curves go says nothing about the model
         unused |= set(PRIMITIVE_KEYS) if cfg.primitives == IC.CARRIED else set()
