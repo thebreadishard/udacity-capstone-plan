@@ -5,3 +5,5 @@
 
 
 dft354	5.222.74.219	e97cbb1164d04ba08339614b149b2cfc	CCX53 Helsinki (ubuntu-128gb-hel1-1), the DFT of the list's 354 pending molecules from 20 Dec 2026 (TASKS 343; the user: 'Server huren')
+split1	5.222.139.133	aea8c1160d4b4ab88507d433b5dc1954	CCX53 Helsinki (ubuntu-128gb-hel1-split1), the DFT of half the candidates for the new split from 20 Dec 2026 (TASKS 448)
+split2	2.29.177.20	4a02986cce364eadb29d5a33c641ed53	CCX53 Helsinki (ubuntu-128gb-hel1-split2), the DFT of half the candidates for the new split from 20 Dec 2026 (TASKS 448)

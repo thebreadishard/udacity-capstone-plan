@@ -1,0 +1,26 @@
+{
+ "name": "split_dft_split1",
+ "purpose": "TASKS 448 (the user, 20 Dec 2026: all three groups; two servers, the account's limit): the DFT of this host's half of the 270 candidates for the new split's gaps - new oxygen and sulfur ring systems with children, children for the ring systems of one to four molecules, rigid molecules of 25 to 30 heavy atoms - psi4 1.11 deck v1 optimisation, then analytic B3LYP/ωB97X labels (pyscf 2.15.1). Batch probes/results_m1/split_dft_2026-12-20/split1, built by probes/results_m1/split_dft_build_2026-12-20/build_batches.py from probes/results_m1/split_design_2026-12-20/candidates.tsv. No new library call: the same runner, workers and label call as list_pending_dft354.",
+ "host": "split1",
+ "workdir": "/root/split",
+ "command": "CODE=/root/split/modules/05_support_predictor/corpus LANES=4 THREADS=8 CAP_MB=24576 LABEL_ARGS='--max-memory 16000' bash probes/labels_batch_ccx53.sh /root/split SP1 /root/split/ids.txt '^#'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh",
+   "remote": "/root/split/probes/labels_batch_ccx53.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^  [A-Za-z0-9_]+ (optimised|labelled|labels started|KILLED|OPTIMISATION FAILED|LABELS FAILED) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "molecules/*/*"
+ },
+ "marker_regex": "^=== \\(SP1\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(SP1\\) all done: 0 failures",
+ "dry_run_args": "--dry-run",
+ "threads": 32,
+ "estimate": {
+  "hours": 285,
+  "basis": "the price model of probes/results_m1/anchor_ideal_2026-11-29/dft_price/dft_price.txt (seconds = e^-1.90 · atoms^3.54 per lane) on this host's molecules, four lanes; an extrapolation above its 30 atoms (a 49-atom molecule about 40 lane-hours); the molecules' own logs are the heartbeat between label lines"
+ }
+}
