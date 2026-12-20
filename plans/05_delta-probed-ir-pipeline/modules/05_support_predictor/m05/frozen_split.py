@@ -4,11 +4,14 @@ A split folder holds exactly one `split_training_*.txt`, one `split_validation_*
 id per line ('#' lines and blank lines are comments). The folder is the split: the trainer takes its training and validation
 molecules from it and reads no test molecule. An id in two files is refused, so a test molecule cannot be trained on. Whether
 two ids are one molecule is the business of the rule that wrote the files, which has the SMILES; this module has only ids.
+
+A reader written for the e6 split's hold-outs refuses a network of a frozen split (`refuse_checkpoint`).
 """
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -76,3 +79,19 @@ def load(folder: str | Path) -> FrozenSplit:
     return FrozenSplit(folder=str(folder), training=ids["training"], validation=ids["validation"],
                        tests={name: members for name, members in ids.items() if name not in ("training", "validation")},
                        sha256={path.name: ids_sha256(ids[name]) for name, path in files.items()})
+
+
+class FrozenSplitNetworkError(ValueError):
+    """A network of a frozen split was handed to a reader of the e6 split's hold-outs."""
+
+
+def refuse_checkpoint(ck: object, source: str, reading: str) -> None:
+    """Raise when the checkpoint's own saved arguments say it was trained under a frozen split: `reading` (what was about to be
+    read, as a noun phrase) would choose its molecules by the e6 split's rules, which this network's split does not follow, and
+    a frozen split's test molecules are read once, by its registered read. A checkpoint without training arguments, or from
+    before the frozen split existed, was not trained under one."""
+    args = ck.get("args") if isinstance(ck, Mapping) else None
+    if isinstance(args, Mapping) and args.get("split") == "frozen":
+        raise FrozenSplitNetworkError(
+            f"{source} was trained under the frozen split {args.get('split_dir')}: {reading} would pick its molecules by the e6 "
+            "split's hold-outs, which that split does not have; its test molecules are read once, by the split's registered read")

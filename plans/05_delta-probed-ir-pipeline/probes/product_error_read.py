@@ -404,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
     read = inputs(cfg)
     models, names = read.models, tuple(m.name for m in read.models)
     P.MR.require_measurement(models, "its product error on the hold-outs")   # decision 66, before any molecule is read
+    P.MR.require_e6_split(models, "its product error on the hold-outs")
     out = cfg.out or A.product_error_path(model_keys(models, cfg.m05))
     sets, recorded, sources = holdout_sets(read.records, read.clean)
     holdouts = read_holdouts(cfg, models, sets)

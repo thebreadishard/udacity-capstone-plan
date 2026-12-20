@@ -36,6 +36,7 @@ from collections.abc import Iterable
 from fnmatch import fnmatch
 from pathlib import Path
 
+import frozen_split as FS
 import network_kind as NK
 import torch
 
@@ -359,6 +360,16 @@ def require_measurement(models: Iterable[Path], reading: str) -> None:
         try:
             NK.refuse_release(NK.kind_of_checkpoint(load_checkpoint(Path(p)), Path(p).name), Path(p).name, reading)
         except NK.ReleaseNetworkError as e:
+            raise SystemExit(str(e)) from None
+
+
+def require_e6_split(models: Iterable[Path], reading: str) -> None:
+    """On the checkpoints themselves: none may be a network of a frozen split (`frozen_split.refuse_checkpoint`). For every
+    script that reads an error on the e6 split's hold-outs."""
+    for p in models:
+        try:
+            FS.refuse_checkpoint(load_checkpoint(Path(p)), Path(p).name, reading)
+        except FS.FrozenSplitNetworkError as e:
             raise SystemExit(str(e)) from None
 
 

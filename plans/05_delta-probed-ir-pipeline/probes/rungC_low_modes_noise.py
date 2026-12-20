@@ -93,6 +93,7 @@ def main() -> int:
     import torch
     torch.set_num_threads(a.threads)
     molecules = Path(a.molecules)
+    MR.require_e6_split([Path(mp) for mp in a.models], "its error on hold-out (a)")
     MR.require_measurement([Path(mp) for mp in a.models], "its error on hold-out (a)")    # decision 66, before the corpus is loaded
     for mp in a.models:
         MR.require_carried(Path(mp), allow=True)

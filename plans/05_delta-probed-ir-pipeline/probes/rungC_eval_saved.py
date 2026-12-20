@@ -34,6 +34,7 @@ import torch
 
 PLAN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLAN / "modules" / "05_support_predictor" / "m05"))
+import frozen_split as FS  # noqa: E402
 import holdout_twins as HT  # noqa: E402
 import model_registry as MR  # noqa: E402
 import network_kind as NK  # noqa: E402
@@ -187,6 +188,14 @@ def check_options(a: argparse.Namespace) -> None:
         raise SystemExit("--named-sets-only reads no hold-out: --holdout-b-file and --insample-read do not combine with it")
 
 
+def refuse_frozen_split(ck: dict, model: str) -> None:
+    """This evaluator reads the e6 split's sets and files of ids named by hand; a network of a frozen split gets neither."""
+    try:
+        FS.refuse_checkpoint(ck, model, "this evaluator's read")
+    except FS.FrozenSplitNetworkError as e:
+        raise SystemExit(str(e)) from None
+
+
 def read_kind(ck: dict, model: str, insample: bool) -> str:
     """The checkpoint's kind, from its own saved arguments, with the two refusals: a release network read as a hold-out read, and
     --insample-read on a measurement network (its read on a hold-out is a hold-out read)."""
@@ -266,6 +275,7 @@ def main() -> int:
     MR.require_carried(Path(a.model), allow=a.allow_any_model, kind=None)          # decision 55; the kind is read_kind's, from the checkpoint
     model, ck = load_hybrid_model(Path(a.model))
     kind = read_kind(ck, Path(a.model).name, a.insample_read)                      # decision 66: before the corpus is loaded
+    refuse_frozen_split(ck, Path(a.model).name)
     cfg = tensor_config(ck)
     mols, test_a, test_b, _, pool, substituted = load_corpus(a.molecules, a.use_analytic, settings=cfg.primitives,   # B as the model built it
                                                              symmetrized=cfg.symmetrize)

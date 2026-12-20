@@ -164,6 +164,7 @@ def family_errors(molecules: Path, ids: list[str], models: list[Path]) -> dict[s
 
     out: dict[str, list[float]] = {f: [] for f in FAMILIES}
     MR.require_measurement(models, "its error on the check's hold-out molecules")   # decision 66
+    MR.require_e6_split(models, "its error on the check's hold-out molecules")
     for path in models:
         model, ck = RT.load_hybrid_model(path)
         cfg = RT.tensor_config(ck)
