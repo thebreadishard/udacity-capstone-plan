@@ -18,8 +18,12 @@ v1.8's recipe (`probes/runs/v18_retrain.json`: v1.7's recipe on the symmetrized 
 change: the pool is `A,A2,B,P3` — the cation layer `P3c` is left out. Measurement networks (decision 66): the test molecules are
 not trained on. Nothing else is changed, so a difference from v1.8's record has one cause.
 
-Fluorine and chlorine molecules stay in the training pool: they are out of the product's scope, not wrong data, and taking them out
-would be a second change in the same run.
+Fluorine and chlorine molecules stay in this arm's training pool: they are out of the product's scope, not wrong data, and taking
+them out is a second change, which gets its own arm below.
+
+No hyperparameter search is part of this registration. The recipe is the carried one, found by the search of v1.4 (learning rate
+and schedule among its knobs); an arm is three seeds of it, about 24 hours on the laptop (v1.8's three seeds took 8 hours each,
+12–13 December). A search on the new pool would be its own registration.
 
 ## The test molecules
 
@@ -59,6 +63,18 @@ The same recipe with the list's new DFT rows added to the pool (the 67 of `list_
 `list_pending_dft354`, neutral, without F or Cl), read by the same rule on the same test molecules. It is trained when those rows
 are in the corpus, whatever the first arm's outcome, and both outcomes are shown. A molecule that is a substituted relative of a
 test molecule's ring is not added (the user, 20 December: 'niet op trainen').
+
+## The third arm
+
+The first arm's recipe and pool with every molecule that holds fluorine or chlorine taken out of the training pool (the user, 20
+December: what is best for the product's quality is measured, not assumed). Read by the same rule on the same test molecules. The
+number of molecules it removes is counted and written here before the arm is launched. What speaks for it: no capacity spent on
+C–F and C–Cl vibrations the product never prints. What speaks against it: fewer molecules that teach ring and CH vibrations.
+
+## Which network the product takes
+
+Not this read. A new version is carried by decision 57's rule (the composite against the carried version's, three seeds) on the
+arms that pass here; the arms are compared with each other by the same rule.
 
 ## What is not decided by this read
 
