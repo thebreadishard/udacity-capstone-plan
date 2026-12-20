@@ -4,6 +4,7 @@ accepts what it wrote."""
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,16 +60,19 @@ def fake_aromir(xyz: list[str]) -> SimpleNamespace:
 
     return SimpleNamespace(molecule=SimpleNamespace(Geometry=Geometry), constants=SimpleNamespace(ANGSTROM_PER_BOHR=0.5),
                            admission=SimpleNamespace(parse_xyz=parse_xyz),
+                           vibrations=SimpleNamespace(vibrational_modes=lambda low, _geometry: SimpleNamespace(
+                               n_imaginary=int(low[0, 0] < 0))),
                            geometry=SimpleNamespace(canonical_order=lambda n_atoms: list(range(n_atoms))[::-1]),
                            evaluation=SimpleNamespace(Reference=Reference, write=write))
 
 
-def corpus_molecule(corpus: Path, mol_id: str) -> None:
-    """Two atoms: the low-level Hessian counts its 36 elements, the reference one is its negative."""
+def corpus_molecule(corpus: Path, mol_id: str, imaginary: bool = False) -> None:
+    """Two atoms: the low-level Hessian counts its 36 elements, the reference one is its negative. The stand-in calls a
+    low-level Hessian with a negative first element one with an imaginary mode."""
     folder = corpus / mol_id
     folder.mkdir(parents=True)
     (folder / "geometry.json").write_text(json.dumps({"symbols": ["c", "H"], "coords_bohr": [[0, 0, 0], [2, 4, 6]]}), encoding="utf-8")
-    low = np.arange(36, dtype=float).reshape(6, 6)
+    low = np.arange(36, dtype=float).reshape(6, 6) - (1.0 if imaginary else 0.0)
     np.savez(folder / "hessian_b3lyp_analytic.npz", H_projected=low)
     np.savez(folder / "hessian_wb97x_analytic.npz", H_projected=-low)
 
@@ -98,7 +102,7 @@ def test_the_test_sets_are_written_under_their_id_files_names_in_the_files_order
     world.run()
     assert names(world.out) == [SR.DROPPED_OUT, NEW, SIZE]
     assert names(world.out / NEW) == ["000_N_1.npz", "001_N_2.npz", "002_N_3.npz"] and names(world.out / SIZE) == ["000_S_1.npz"]
-    assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == "set\tid\treason\n"
+    assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == "set\tid\treason\tlabels\n"
     assert not [p for p in world.root.iterdir() if ".partial." in p.name]
 
 
@@ -108,7 +112,7 @@ def test_atoms_and_both_hessians_move_together_into_aromirs_order(world):
         assert z["symbols"].tolist() == ["H", "C"] and z["coords_bohr"].tolist() == [[2, 4, 6], [0, 0, 0]]
         low = np.arange(36, dtype=float).reshape(6, 6)
         moved = low[np.ix_([3, 4, 5, 0, 1, 2], [3, 4, 5, 0, 1, 2])]
-        assert np.array_equal(z["hessian"], moved) and np.array_equal(z["reference_hessian"], -moved) and str(z["name"]) == "N_1"
+        assert np.array_equal(z["hessian"], moved) and np.array_equal(z["reference_hessian"], -moved)
     assert world.xyz[0].splitlines() == ["2", "split_molecules", "C 0.0000000000 0.0000000000 0.0000000000",
                                          "H 1.0000000000 2.0000000000 3.0000000000"]
 
@@ -119,19 +123,32 @@ def test_the_validation_set_is_written_as_validation(world):
 
 
 def test_a_dropped_out_molecule_is_not_written_and_keeps_its_place_and_reason(world):
-    world.drop.write_text("id\treason\nN_2\timaginary low-level mode\n", encoding="utf-8")
+    shutil.rmtree(world.corpus / "N_2")
+    corpus_molecule(world.corpus, "N_2", imaginary=True)
+    (world.corpus / "N_3" / "hessian_wb97x_analytic.npz").unlink()
+    world.drop.write_text("id\treason\nN_2\timaginary low-level mode\nN_3\tno analytic labels\n", encoding="utf-8")
     world.run(drop_outs=world.drop)
-    assert names(world.out / NEW) == ["000_N_1.npz", "002_N_3.npz"]                # N_2 has labels and is left out all the same
-    assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == f"set\tid\treason\n{NEW}\tN_2\timaginary low-level mode\n"
+    assert names(world.out / NEW) == ["000_N_1.npz"]
+    assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == (
+        f"set\tid\treason\tlabels\n{NEW}\tN_2\timaginary low-level mode\tpresent\n{NEW}\tN_3\tno analytic labels\tabsent\n")
+
+
+def test_no_words_in_a_file_take_a_molecule_with_usable_labels_out_of_a_set(world):
+    world.drop.write_text("id\treason\nN_2\timaginary low-level mode\nN_3\tan outlier\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as refusal:
+        world.run(drop_outs=world.drop)
+    assert str(refusal.value).startswith("2 dropped-out molecules have labels and no imaginary low-level mode")
+    assert "N_2 (imaginary low-level mode); N_3 (an outlier)" in str(refusal.value) and not world.out.exists()
 
 
 def test_the_read_accepts_what_the_writer_wrote(world):
+    shutil.rmtree(world.corpus / "N_2")
     world.drop.write_text("id\treason\nN_2\toptimisation failed\n", encoding="utf-8")
     world.run(drop_outs=world.drop)
     listed = SR.listed_sets(SR.FS.load(world.split), "tests")
     gone = SR.dropped_out(world.out, listed)
     files = SR.molecule_files(world.out, listed, gone)
-    assert [i for i, _ in files[NEW]] == ["N_1", "N_3"] and gone[NEW] == {"N_2": "optimisation failed"} and gone[SIZE] == {}
+    assert [i for i, _ in files[NEW]] == ["N_1", "N_3"] and gone[NEW] == {"N_2": {"reason": "optimisation failed", "labels": "absent"}} and gone[SIZE] == {}
 
 
 @pytest.mark.parametrize("part", SM.LABELS)
@@ -149,9 +166,11 @@ def test_a_molecule_without_labels_and_without_a_reason_is_refused_and_nothing_i
     ("V_1\tfailed", "names no molecule of this mode's sets"), ("X_9\tfailed", "names no molecule of this mode's sets"),
     ("N_1\t ", "names no molecule of this mode's sets with a reason"), ("N_1\tfailed\nN_1\tfailed again", "a second time"),
     ("S_1\tfailed", r"no molecule left in \['split_test_size_2026-01-01'\]"),
-], ids=["a molecule of the other mode", "an unknown molecule", "no reason", "a molecule twice", "a set left empty"])
+    (None, r"drop_outs\.tsv: no such file"),
+], ids=["a molecule of the other mode", "an unknown molecule", "no reason", "a molecule twice", "a set left empty", "no such file"])
 def test_the_drop_outs_are_checked_before_anything_is_written(world, rows, message):
-    world.drop.write_text(f"id\treason\n{rows}\n", encoding="utf-8")
+    if rows is not None:
+        world.drop.write_text(f"id\treason\n{rows}\n", encoding="utf-8")
     with pytest.raises(SystemExit, match=message):
         world.run(drop_outs=world.drop)
     assert not world.out.exists() and world.xyz == []
@@ -165,6 +184,12 @@ def test_a_writer_that_fails_leaves_no_folder(world, monkeypatch):
     with pytest.raises(RuntimeError, match="the disk is full"):
         world.run()
     assert not world.out.exists() and not [p for p in world.root.iterdir() if ".partial." in p.name]
+
+
+def test_a_set_longer_than_the_numbering_is_refused(world, monkeypatch):
+    monkeypatch.setattr(SM, "MOST_MOLECULES", 2)
+    with pytest.raises(SystemExit, match="more than 2 molecules"):
+        world.run()
 
 
 def test_the_out_folder_is_never_built_over_and_the_mode_is_checked(world):

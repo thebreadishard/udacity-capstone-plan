@@ -34,17 +34,33 @@ def interval(parts, line):
 def fake_read(path: Path) -> SimpleNamespace:
     """A molecule file of the stand-in: its content says what aromir would find wrong with it."""
     fault = path.read_bytes().decode()
+    if fault == "unreadable":
+        raise FakeAromirError("no hessian in the file")
     return SimpleNamespace(path=path, geometry=SimpleNamespace(symbols=("C", "Si") if fault == "silicon" else ("C", "H")), hessian=fault)
 
 
-class FakeSymmetryError(Exception):
+class FakeAromirError(Exception):
+    """The stand-in's aromir.errors.AromirError."""
+
+
+class FakeSymmetryError(FakeAromirError):
     """The stand-in's aromir.errors.SymmetryError."""
 
 
 def fake_as_printed(reference, _release):
     if reference.hessian == "asymmetric":
         raise FakeSymmetryError("no symmetry map")
-    return reference.geometry, "imaginary" if reference.hessian == "imaginary when averaged" else reference.hessian, None
+    return "averaged", reference.hessian, None
+
+
+def fake_modes(hessian, geometry) -> SimpleNamespace:
+    """Imaginary as computed, or only on the averaged geometry."""
+    return SimpleNamespace(n_imaginary=int(hessian == "imaginary" or (hessian == "imaginary when averaged" and geometry == "averaged")))
+
+
+def fake_build(_geometry, hessian, _settings) -> None:
+    if hessian == "linear":
+        raise FakeAromirError("a linear centre without internal coordinates")
 
 
 def fake_aromir(calls: list[str]) -> SimpleNamespace:
@@ -59,11 +75,11 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
             out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED else empty for f in SC.FAMILIES}}
         return out
 
-    return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(network_version="9.9", shipped=None)),
+    return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(
+        network_version="9.9", shipped=None, recipes=[SimpleNamespace(inputs=None)])),
                            commit="abc123", uncommitted_changes=False,
-                           errors=SimpleNamespace(SymmetryError=FakeSymmetryError),
-                           vibrations=SimpleNamespace(vibrational_modes=lambda hessian, _geometry: SimpleNamespace(
-                               n_imaginary=int(hessian == "imaginary"))),
+                           errors=SimpleNamespace(AromirError=FakeAromirError), network_inputs=SimpleNamespace(build=fake_build),
+                           vibrations=SimpleNamespace(vibrational_modes=fake_modes),
                            evaluation=SimpleNamespace(evaluate=evaluate, interval=interval, read=fake_read, as_printed=fake_as_printed,
                                                       ADMITTED_ELEMENTS=frozenset({"C", "H", "N", "O", "S", "P"})))
 
@@ -170,12 +186,17 @@ def test_what_aromir_refuses_without_a_network_is_found_before_the_claim_all_at_
     for folder, (stem, fault) in faults.items():
         (world.root / "tests" / folder / f"{stem}.npz").write_bytes(fault.encode())
     (world.root / "tests" / NEW / "002_N_3.npz").write_bytes(b"imaginary when averaged")
+    (world.root / "tests" / NEW / "001_N_2.npz").write_bytes(b"linear")
+    (world.root / "tests" / KNOWN / "001_K_2.npz").write_bytes(b"unreadable")
     with pytest.raises(SystemExit) as refusal:
         SR.run(world.request())
     text = str(refusal.value)
-    assert text.startswith("4 molecules that aromir's evaluation refuses without running a network")
-    for expected in ("K_1: an imaginary mode in the computed low-level Hessian", r"N_1: outside the agreed scope (Si)",
-                     "N_3: an imaginary mode in the averaged low-level Hessian", "S_2: cannot be symmetrized (no symmetry map)"):
+    assert text.startswith("6 molecules that aromir's evaluation refuses without running a network. Nothing is read and nothing is "
+                           "claimed.")
+    for expected in ("K_1: an imaginary mode in the computed low-level Hessian", "N_1: outside the scope aromir admits (Si)",
+                     "N_3: an imaginary mode in the averaged low-level Hessian", "S_2: FakeSymmetryError: no symmetry map",
+                     "N_2: FakeAromirError: a linear centre without internal coordinates",
+                     "K_2: FakeAromirError: no hessian in the file", "an imaginary low-level mode or missing analytic labels"):
         assert expected in text
     assert world.calls == [] and not world.claim.exists() and not world.out.exists()
 
@@ -211,20 +232,24 @@ def test_a_molecule_without_a_file_must_be_named_as_dropped_out_with_its_reason(
     with pytest.raises(SystemExit, match=r"molecules without a file that dropped_out\.tsv does not name \(1\): \['N_2'\]"):
         SR.run(world.request())
     assert world.calls == [] and not world.claim.exists()
-    (world.root / "tests" / SR.DROPPED_OUT).write_text(f"set\tid\treason\n{NEW}\tN_2\toptimisation failed\n", encoding="utf-8")
+    (world.root / "tests" / SR.DROPPED_OUT).write_text(f"set\tid\treason\tlabels\n{NEW}\tN_2\toptimisation failed\tabsent\n",
+                                                       encoding="utf-8")
     one = SR.run(world.request())["sets"][NEW]
-    assert (one["n_listed"], one["n_molecules"], one["dropped_out"]) == (3, 2, {"N_2": "optimisation failed"})
+    assert (one["n_listed"], one["n_molecules"], one["dropped_out"]) == (3, 2, {"N_2": {"reason": "optimisation failed", "labels": "absent"}})
 
 
 @pytest.mark.parametrize(("row", "message"), [
-    (f"{NEW}\tN_1\tfailed", r"molecules with a file that dropped_out\.tsv names \(1\): \['N_1'\]"),
-    (f"{NEW}\tK_1\tfailed", "names no molecule of a set of this read with a reason"),
-    ("validation\tV_1\tfailed", "names no molecule of a set of this read with a reason"),
-    (f"{NEW}\tN_2\t ", "names no molecule of a set of this read with a reason"),
-    (f"{NEW}\tN_2\tfailed\n{NEW}\tN_2\timaginary mode", "or names one a second time"),
-], ids=["a molecule that has a file", "a molecule of another set", "a set of the other mode", "no reason", "a molecule twice"])
+    (f"{NEW}\tN_1\tfailed\tabsent", r"molecules with a file that dropped_out\.tsv names \(1\): \['N_1'\]"),
+    (f"{NEW}\tK_1\tfailed\tabsent", "names no molecule of a set of this read with a reason"),
+    ("validation\tV_1\tfailed\tabsent", "names no molecule of a set of this read with a reason"),
+    (f"{NEW}\tN_2\t \tabsent", "names no molecule of a set of this read with a reason"),
+    (f"{NEW}\tN_2\tfailed\tabsent\n{NEW}\tN_2\timaginary mode\tpresent", "or names one a second time"),
+    (f"{NEW}\tN_2\tfailed\tsomewhere", r"and its labels \(absent or present\)"),
+    (f"{NEW}\tN_2\tfailed", r"and its labels \(absent or present\)"),
+], ids=["a molecule that has a file", "a molecule of another set", "a set of the other mode", "no reason", "a molecule twice",
+        "an unknown word for the labels", "no word for the labels"])
 def test_the_list_of_dropped_out_molecules_is_checked(world, row, message):
-    (world.root / "tests" / SR.DROPPED_OUT).write_text(f"set\tid\treason\n{row}\n", encoding="utf-8")
+    (world.root / "tests" / SR.DROPPED_OUT).write_text(f"set\tid\treason\tlabels\n{row}\n", encoding="utf-8")
     with pytest.raises(SystemExit, match=message):
         SR.run(world.request())
     assert world.calls == [] and not world.claim.exists()

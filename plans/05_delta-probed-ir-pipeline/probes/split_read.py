@@ -15,7 +15,7 @@ learning curve and the choice between recipes; its numbers are no test of anythi
 The molecules are taken from the split folder's id files and from nowhere else: `<molecule folders>` holds one folder per set
 (a test set's folder is named as its id file, the validation set's `validation`), with the molecules in aromir's layout
 (`NNN_<id>.npz`). A file of a molecule the set does not list is refused. A listed molecule without a file is refused too,
-unless `<molecule folders>/dropped_out.tsv` (columns set, id, reason) names it: a molecule that is still being computed has
+unless `<molecule folders>/dropped_out.tsv` (columns set, id, reason, labels) names it: a molecule that is still being computed has
 not dropped out. One training record per network of the release folder, each naming this split folder's checksums.
 
 aromir's `evaluate` is run first: it refuses a molecule outside the scope and release networks. Then every molecule is read
@@ -49,6 +49,7 @@ RING_KIND_SETS = ("split_test_new_ring",)
 SYSTEMS_SEPARATOR = " + "
 CLAIM = "tests_read_claim.json"
 DROPPED_OUT = "dropped_out.tsv"
+LABELS = ("absent", "present")          # whether the corpus has a dropped-out molecule's labels
 NETWORKS = "seed-*.safetensors"
 TEST_FILE_STEM = re.compile(r"split_(?P<set>.+)_\d{4}-\d{2}-\d{2}")
 VALIDATION_NOTE = "validation molecules: every seed stopped on them, so these numbers are no test"
@@ -143,25 +144,25 @@ def listed_sets(split: FS.FrozenSplit, mode: str) -> dict[str, tuple[str, ...]]:
     return dict(sorted(split.tests.items())) if mode == "tests" else {"validation": split.validation}
 
 
-def dropped_out(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, dict[str, str]]:
-    """Per set the molecules that have no usable labels, with the reason, from the folders' own list (no list: none).
-    Refused: a row of a set this read does not have, of a molecule its set does not list, without a reason, or a second
-    row of one molecule."""
-    out: dict[str, dict[str, str]] = {name: {} for name in listed}
+def dropped_out(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, dict[str, dict[str, str]]]:
+    """Per set the molecules that dropped out, each with its reason and whether the corpus has labels for it, from the
+    folders' own list (no list: none). Refused: a row of a set this read does not have, of a molecule its set does not
+    list, without a reason, without a known word for its labels, or a second row of one molecule."""
+    out: dict[str, dict[str, dict[str, str]]] = {name: {} for name in listed}
     path = root / DROPPED_OUT
     if not path.is_file():
         return out
     with path.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
             name, mol_id, reason = row.get("set"), row.get("id"), (row.get("reason") or "").strip()
-            if name not in listed or mol_id not in listed[name] or not reason or mol_id in out[name]:
-                raise SystemExit(f"{path}: the row {dict(row)} names no molecule of a set of this read with a reason, or names "
-                                 "one a second time")
-            out[name][mol_id] = reason
+            if name not in listed or mol_id not in listed[name] or not reason or mol_id in out[name] or row.get("labels") not in LABELS:
+                raise SystemExit(f"{path}: the row {dict(row)} names no molecule of a set of this read with a reason and its "
+                                 f"labels ({' or '.join(LABELS)}), or names one a second time")
+            out[name][mol_id] = {"reason": reason, "labels": row["labels"]}
     return out
 
 
-def molecule_files(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, dict[str, str]]) -> dict[str, list[tuple[str, Path]]]:
+def molecule_files(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, dict[str, Any]]) -> dict[str, list[tuple[str, Path]]]:
     """Per set every molecule that is there with its file, in the files' order (aromir's own). Refused: a set's folder missing,
     a folder that is no set of this mode (aromir's evaluate reads every folder), a file of a molecule the set does not list, a
     molecule twice, a listed molecule that has neither a file nor a row among the dropped-out ones (`gone`), one that has
@@ -196,9 +197,11 @@ def load_aromir(src: Path) -> SimpleNamespace:
     from aromir import admission, constants, errors, evaluation, families, molecule, spectrum, vibrations
     from aromir import geometry as geometry_module
     from aromir import release as release_module
+    from aromir.network import inputs as network_inputs
 
     return SimpleNamespace(evaluation=evaluation, families=families, spectrum=spectrum, vibrations=vibrations, release=release_module,
                            errors=errors, admission=admission, constants=constants, molecule=molecule, geometry=geometry_module,
+                           network_inputs=network_inputs,
                            commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
 
 
@@ -219,30 +222,47 @@ def molecule_bands(aromir: SimpleNamespace, reference: Any, release: Any, system
 def refused_without_a_network(aromir: SimpleNamespace, name: str, reference: Any, release: Any) -> str | None:
     """Why aromir's evaluation would refuse a molecule before any network is run, as `evaluation._references` and
     `evaluation.molecule_errors` do: an element outside the scope, an imaginary mode in the computed or in the averaged
-    low-level Hessian, a molecule that cannot be symmetrized. None for a molecule it reads."""
+    low-level Hessian, a molecule that cannot be symmetrized, or one the network's inputs cannot be built for (its internal
+    coordinates). None for a molecule it reads."""
     outside = sorted(set(reference.geometry.symbols) - set(aromir.evaluation.ADMITTED_ELEMENTS))
     if outside:
-        return f"{name}: outside the agreed scope ({', '.join(outside)})"
-    if aromir.vibrations.vibrational_modes(reference.hessian, reference.geometry).n_imaginary:
-        return f"{name}: an imaginary mode in the computed low-level Hessian"
+        return f"{name}: outside the scope aromir admits ({', '.join(outside)})"
     try:
+        if aromir.vibrations.vibrational_modes(reference.hessian, reference.geometry).n_imaginary:
+            return f"{name}: an imaginary mode in the computed low-level Hessian"
         geometry, low_hessian, _ = aromir.evaluation.as_printed(reference, release)
-    except aromir.errors.SymmetryError as fault:
-        return f"{name}: cannot be symmetrized ({fault})"
-    if aromir.vibrations.vibrational_modes(low_hessian, geometry).n_imaginary:
-        return f"{name}: an imaginary mode in the averaged low-level Hessian"
+        if aromir.vibrations.vibrational_modes(low_hessian, geometry).n_imaginary:
+            return f"{name}: an imaginary mode in the averaged low-level Hessian"
+        aromir.network_inputs.build(reference.geometry, reference.hessian, release.recipes[0].inputs)
+    except (aromir.errors.AromirError, ValueError) as fault:
+        return f"{name}: {type(fault).__name__}: {fault}"
     return None
 
 
 def ready_references(aromir: SimpleNamespace, files: dict[str, list[tuple[str, Path]]], release: Any) -> dict[str, list[tuple[str, Any]]]:
-    """Every molecule file read, per set. Refused, all of them named at once: a molecule aromir's evaluation would refuse
-    without running a network — found here, it costs no read; found by `evaluate`, it would come after the claim."""
-    references = {name: [(i, aromir.evaluation.read(path)) for i, path in members] for name, members in files.items()}
-    faults = [fault for members in references.values() for i, reference in members
-              if (fault := refused_without_a_network(aromir, i, reference, release)) is not None]
+    """Every molecule file read, per set. Refused, all of them named at once: a file aromir cannot read and a molecule its
+    evaluation would refuse without running a network — found here, it costs no read; found by `evaluate`, it would come
+    after the claim."""
+    references: dict[str, list[tuple[str, Any]]] = {}
+    faults = []
+    for name, members in files.items():
+        references[name] = []
+        for mol_id, path in members:
+            try:
+                reference = aromir.evaluation.read(path)
+            except aromir.errors.AromirError as fault:
+                faults.append(f"{mol_id}: {type(fault).__name__}: {fault}")
+                continue
+            fault = refused_without_a_network(aromir, mol_id, reference, release)
+            if fault is None:
+                references[name].append((mol_id, reference))
+            else:
+                faults.append(fault)
     if faults:
-        raise SystemExit(f"{len(faults)} molecules that aromir's evaluation refuses without running a network; each is repaired, or drops "
-                         f"out with its reason in {DROPPED_OUT}: " + "; ".join(faults))
+        raise SystemExit(f"{len(faults)} molecules that aromir's evaluation refuses without running a network. Nothing is read and "
+                         "nothing is claimed. Each needs a decision before the read: the registration lets a molecule drop out for a "
+                         "failed optimisation, an imaginary low-level mode or missing analytic labels, and for nothing else: "
+                         + "; ".join(faults))
     return references
 
 

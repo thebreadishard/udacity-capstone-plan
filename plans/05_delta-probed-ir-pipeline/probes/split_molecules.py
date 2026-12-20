@@ -7,11 +7,13 @@ per molecule one `NNN_<id>.npz` with `symbols`, `coords_bohr`, `hessian` (the B3
 `reference_hessian` (the ωB97X analytic one), the atoms in the order aromir gives the molecule when it reads it as an xyz
 file. NNN is the molecule's place in the id file, so the files' order is the id file's.
 
-A molecule that ends without usable labels drops out of its set (the registration): `<drop-outs.tsv>` (columns id, reason)
-names each one, and they are written to `<out folder>/dropped_out.tsv` for the read. A listed molecule that has neither labels
-in the corpus nor a row there is refused — it may still be computing — and so is a row without a reason, a second row for a
-molecule, and a row for a molecule no set of the mode lists. A molecule with a row is not written, labels or not (an
-imaginary low-level mode is a reason too).
+A molecule that ends without usable labels drops out of its set (the registration: a failed optimisation, an imaginary
+low-level mode, no analytic labels): `<drop-outs.tsv>` (columns id, reason) names each one, and they are written to
+`<out folder>/dropped_out.tsv` for the read, with whether the corpus has labels for them. A listed molecule that has neither
+labels in the corpus nor a row there is refused — it may still be computing — and so is a row without a reason, a second
+row for a molecule, and a row for a molecule no set of the mode lists. A molecule with a row is not written. One that has
+labels all the same must have an imaginary mode in its low-level Hessian, which is checked here: no words in a file take a
+molecule with usable labels out of a test set.
 
 Read-only on the corpus and the split folder; no quantum chemistry. The out folder must not exist and appears whole or not at
 all.
@@ -33,6 +35,7 @@ import numpy as np
 import split_read as sr
 
 LABELS = ("geometry.json", "hessian_b3lyp_analytic.npz", "hessian_wb97x_analytic.npz")
+MOST_MOLECULES = 1000          # NNN has three digits, and the files' order is the id file's
 
 
 def reasons(path: Path | None, listed: dict[str, tuple[str, ...]]) -> dict[str, str]:
@@ -52,11 +55,19 @@ def reasons(path: Path | None, listed: dict[str, tuple[str, ...]]) -> dict[str, 
     return out
 
 
+def has_labels(folder: Path) -> bool:
+    """Whether a corpus molecule has its geometry and both analytic Hessians."""
+    return all((folder / part).is_file() for part in LABELS)
+
+
 def members(listed: dict[str, tuple[str, ...]], corpus: Path, gone: dict[str, str]) -> dict[str, list[tuple[int, str]]]:
-    """Per set the molecules to write, each with its place in the id file. Refused: a molecule without labels in the corpus
-    and without a reason (all of them named), and a set that would be empty."""
+    """Per set the molecules to write, each with its place in the id file. Refused: a set too long for the files' numbering,
+    a molecule without labels in the corpus and without a reason (all of them named), and a set that would be empty."""
+    too_long = [name for name, ids in listed.items() if len(ids) > MOST_MOLECULES]
+    if too_long:
+        raise SystemExit(f"{too_long}: more than {MOST_MOLECULES} molecules; the files' numbers have three digits")
     wanted = {name: [(n, i) for n, i in enumerate(ids) if i not in gone] for name, ids in listed.items()}
-    unlabelled = {name: [i for _, i in rows if not all((corpus / i / part).is_file() for part in LABELS)] for name, rows in wanted.items()}
+    unlabelled = {name: [i for _, i in rows if not has_labels(corpus / i)] for name, rows in wanted.items()}
     if any(unlabelled.values()):
         raise SystemExit("molecules with neither labels in the corpus nor a reason among the drop-outs (still computing?): "
                          + "; ".join(f"{name} {len(ids)}: {ids}" for name, ids in unlabelled.items() if ids))
@@ -75,6 +86,22 @@ def corpus_molecule(aromir: SimpleNamespace, folder: Path) -> tuple[Any, np.ndar
         with np.load(folder / name) as z:
             hessians.append(np.array(z["H_projected"], float))
     return aromir.molecule.Geometry(symbols, np.array(stored["coords_bohr"], float)), hessians[0], hessians[1]
+
+
+def labels_of_the_dropped_out(aromir: SimpleNamespace, corpus: Path, gone: dict[str, str]) -> dict[str, str]:
+    """For every dropped-out molecule whether the corpus has its labels (`split_read.LABELS`). Refused, all named: one that
+    has them and no imaginary mode in its low-level Hessian."""
+    absent, present = sr.LABELS
+    labels = {mol_id: present if has_labels(corpus / mol_id) else absent for mol_id in gone}
+    usable = []
+    for mol_id in (i for i, state in labels.items() if state == present):
+        geometry, low, _ = corpus_molecule(aromir, corpus / mol_id)
+        if not aromir.vibrations.vibrational_modes(low, geometry).n_imaginary:
+            usable.append(f"{mol_id} ({gone[mol_id]})")
+    if usable:
+        raise SystemExit(f"{len(usable)} dropped-out molecules have labels and no imaginary low-level mode; the registration "
+                         "knows no reason to leave such a molecule out: " + "; ".join(usable))
+    return labels
 
 
 def aromir_order(aromir: SimpleNamespace, geometry: Any, scratch: Path) -> list[int]:
@@ -106,13 +133,13 @@ def write_sets(aromir: SimpleNamespace, wanted: dict[str, list[tuple[int, str]]]
             print(f"{name}: {len(rows)} molecules", flush=True)
 
 
-def write_dropped_out(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, str]) -> None:
+def write_dropped_out(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, str], labels: dict[str, str]) -> None:
     """The drop-outs per set, as the read wants them."""
     with (root / sr.DROPPED_OUT).open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["set", "id", "reason"])
+        writer.writerow(["set", "id", "reason", "labels"])
         for name, ids in listed.items():
-            writer.writerows([name, i, gone[i]] for i in ids if i in gone)
+            writer.writerows([name, i, gone[i], labels[i]] for i in ids if i in gone)
 
 
 def run(mode: str, aromir_src: Path, split_dir: Path, corpus: Path, out: Path, drop_outs: Path | None) -> None:
@@ -121,17 +148,20 @@ def run(mode: str, aromir_src: Path, split_dir: Path, corpus: Path, out: Path, d
         raise SystemExit(f"mode {mode!r}: one of {sr.MODES}")
     if out.exists():
         raise SystemExit(f"{out} exists: remove it by hand to build it again")
-    for path in (aromir_src, split_dir, corpus, out.parent, *([] if drop_outs is None else [drop_outs.parent])):
+    for path in (aromir_src, split_dir, corpus, out.parent):
         if not path.is_dir():
             raise SystemExit(f"{path}: no such folder")
+    if drop_outs is not None and not drop_outs.is_file():
+        raise SystemExit(f"{drop_outs}: no such file")
     listed = sr.listed_sets(sr.FS.load(split_dir), mode)
     gone = reasons(drop_outs, listed)
     wanted = members(listed, corpus, gone)
     aromir = sr.load_aromir(aromir_src)
+    labels = labels_of_the_dropped_out(aromir, corpus, gone)
     partial = Path(tempfile.mkdtemp(prefix=f"{out.name}.partial.", dir=out.parent))
     try:
         write_sets(aromir, wanted, corpus, partial)
-        write_dropped_out(partial, listed, gone)
+        write_dropped_out(partial, listed, gone, labels)
         os.replace(partial, out)
     finally:
         shutil.rmtree(partial, ignore_errors=True)
