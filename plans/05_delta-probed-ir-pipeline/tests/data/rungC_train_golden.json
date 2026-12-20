@@ -2040,6 +2040,7 @@
     "parity_odd_mixed": false,
     "patience": 300,
     "pattern": "f",
+    "phosphorus": false,
     "pool_layers": "A,A2,B",
     "pool_max_atoms": 0,
     "pretrained": null,
@@ -2094,6 +2095,7 @@
    "ls_lam": 0.001,
    "n": 5,
    "pattern": "f",
+   "phosphorus": false,
    "seed": 0,
    "sign_free": true,
    "state": {
@@ -2827,6 +2829,7 @@
    "parity_odd_mixed": false,
    "patience": 300,
    "pattern": "f",
+   "phosphorus": false,
    "pool": 21,
    "pool_ids": [
     "A2_6868787d3d",
