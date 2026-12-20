@@ -82,3 +82,16 @@ arms that pass here; the arms are compared with each other by the same rule.
 
 The licence line in the code (decision 65, 3 cm⁻¹) and the certificate's wording change as a reviewed change after the read. The
 size test on large pure PAHs is TASKS 49 and has its own read.
+
+## Amendment 1 — fluorine and chlorine leave the research (20 December 2026, 13:4x)
+
+Written before any arm is trained or read. The user: 'Zonder F en Cl sowieso, die atomen doen we niet meer', and then: 'F en Cl uit ons verder onderzoek laten'.
+
+- No arm trains on a molecule that holds fluorine or chlorine. The first arm is what was the third: v1.8's recipe on the
+  pool `A,A2,B,P3` without those molecules (347 of the 1,353 done rows of those layers, counted 20 December; the pool's own
+  count is printed by the trainer and written here at launch).
+- The second arm is that pool with the list's new DFT rows, as before.
+- The arm with fluorine and chlorine in training is not trained. Whether those molecules help the ring and CH vibrations
+  is therefore not measured; it is a choice of scope, not a finding.
+- The test molecules, the three kinds, the six cells, the range and the rule of 2.00 cm⁻¹ are unchanged: the test sets held no
+  fluorine or chlorine molecule already.
