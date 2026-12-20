@@ -31,6 +31,22 @@ def interval(parts, line):
     return min(rms), max(rms), float(np.mean([r <= line for r in rms]))
 
 
+def fake_read(path: Path) -> SimpleNamespace:
+    """A molecule file of the stand-in: its content says what aromir would find wrong with it."""
+    fault = path.read_bytes().decode()
+    return SimpleNamespace(path=path, geometry=SimpleNamespace(symbols=("C", "Si") if fault == "silicon" else ("C", "H")), hessian=fault)
+
+
+class FakeSymmetryError(Exception):
+    """The stand-in's aromir.errors.SymmetryError."""
+
+
+def fake_as_printed(reference, _release):
+    if reference.hessian == "asymmetric":
+        raise FakeSymmetryError("no symmetry map")
+    return reference.geometry, "imaginary" if reference.hessian == "imaginary when averaged" else reference.hessian, None
+
+
 def fake_aromir(calls: list[str]) -> SimpleNamespace:
     """A stand-in with aromir's entry points: `evaluate` gives the whole-range numbers this read must agree with."""
     def evaluate(_release, folder):
@@ -45,12 +61,16 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
 
     return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(network_version="9.9", shipped=None)),
                            commit="abc123", uncommitted_changes=False,
-                           evaluation=SimpleNamespace(evaluate=evaluate, interval=interval, read=lambda path: path))
+                           errors=SimpleNamespace(SymmetryError=FakeSymmetryError),
+                           vibrations=SimpleNamespace(vibrational_modes=lambda hessian, _geometry: SimpleNamespace(
+                               n_imaginary=int(hessian == "imaginary"))),
+                           evaluation=SimpleNamespace(evaluate=evaluate, interval=interval, read=fake_read, as_printed=fake_as_printed,
+                                                      ADMITTED_ELEMENTS=frozenset({"C", "H", "N", "O", "S", "P"})))
 
 
-def fake_bands(_aromir, path, _release, systems):
+def fake_bands(_aromir, reference, _release, systems):
     """One band of each judged kind, 1 cm-1 off, per molecule file."""
-    return SC.MoleculeBands(path.stem.partition("_")[2], np.ones(3), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
+    return SC.MoleculeBands(reference.path.stem.partition("_")[2], np.ones(3), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
 
 
 @pytest.fixture
@@ -119,7 +139,7 @@ def test_a_read_that_stops_after_its_claim_stays_claimed(world, monkeypatch):
         raise RuntimeError("the network failed")
 
     monkeypatch.setattr(SR, "load_aromir", lambda _src: SimpleNamespace(**(vars(fake_aromir([])) | {"evaluation": SimpleNamespace(
-        evaluate=stop, read=lambda path: path)})))
+        evaluate=stop, read=fake_read, as_printed=fake_as_printed, ADMITTED_ELEMENTS=frozenset({"C", "H"}))})))
     with pytest.raises(RuntimeError, match="the network failed"):
         SR.run(world.request())
     assert world.claim.is_file() and not world.out.exists()
@@ -142,6 +162,21 @@ def test_a_read_that_cannot_start_does_not_claim_the_split(world, monkeypatch, f
     monkeypatch.setattr(SR, "load_aromir", lambda _src: aromir)
     with pytest.raises(SystemExit, match=fault):
         SR.run(world.request())
+    assert world.calls == [] and not world.claim.exists() and not world.out.exists()
+
+
+def test_what_aromir_refuses_without_a_network_is_found_before_the_claim_all_at_once(world):
+    faults = {NEW: ("000_N_1", "silicon"), KNOWN: ("000_K_1", "imaginary"), SIZE: ("001_S_2", "asymmetric")}
+    for folder, (stem, fault) in faults.items():
+        (world.root / "tests" / folder / f"{stem}.npz").write_bytes(fault.encode())
+    (world.root / "tests" / NEW / "002_N_3.npz").write_bytes(b"imaginary when averaged")
+    with pytest.raises(SystemExit) as refusal:
+        SR.run(world.request())
+    text = str(refusal.value)
+    assert text.startswith("4 molecules that aromir's evaluation refuses without running a network")
+    for expected in ("K_1: an imaginary mode in the computed low-level Hessian", r"N_1: outside the agreed scope (Si)",
+                     "N_3: an imaginary mode in the averaged low-level Hessian", "S_2: cannot be symmetrized (no symmetry map)"):
+        assert expected in text
     assert world.calls == [] and not world.claim.exists() and not world.out.exists()
 
 
@@ -247,8 +282,8 @@ def test_an_id_files_set_is_the_tables_by_its_whole_name(file_name, table_name, 
 
 
 def test_a_read_that_disagrees_with_aromirs_own_writes_no_record(world, monkeypatch):
-    def off(_aromir, path, _release, systems):
-        return SC.MoleculeBands(path.stem, np.full(3, 1.2), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
+    def off(_aromir, reference, _release, systems):
+        return SC.MoleculeBands(reference.path.stem, np.full(3, 1.2), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
 
     monkeypatch.setattr(SR, "molecule_bands", off)
     with pytest.raises(SystemExit, match=r"this read gives .* aromir's evaluate"):

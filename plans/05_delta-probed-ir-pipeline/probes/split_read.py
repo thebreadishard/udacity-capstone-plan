@@ -4,9 +4,10 @@
     python split_read.py validation <aromir src> <split folder> <molecule folders> <release folder> <training record> [...]
 
 `tests` is the registered read: all test sets of the split in one call. When the release folder and every molecule file
-have been found readable, and before a network is run, it claims the split (`tests_read_claim.json` in the split folder,
-never overwritten), so in this checkout a test set is read once whatever the release folder; a claim without a record is a
-read that stopped, and what happens then is a decision, not a retry. `validation`
+have been found readable and free of what aromir refuses without a network, and before a network is run, it claims the
+split (`tests_read_claim.json` in the split folder, never overwritten), so in this checkout a test set is read once
+whatever the release folder; a claim without a record is a read that stopped, and what happens then is a decision, not a
+retry. `validation`
 reads the molecules of the validation file, which every training record must name as the ones its seeds stopped on, for the
 learning curve and the choice between recipes; its numbers are no test of anything. The record is
 `<release folder>/split_read_<mode>.json`, never overwritten, and nothing of a read is printed before it is written.
@@ -192,10 +193,12 @@ def load_aromir(src: Path) -> SimpleNamespace:
     if commit.returncode != 0 or changed.returncode != 0:
         raise SystemExit(f"{src}: not in a git checkout, so the read cannot name the code it ran on")
     sys.path.insert(0, str(src))
-    from aromir import evaluation, families, spectrum, vibrations
+    from aromir import admission, constants, errors, evaluation, families, molecule, spectrum, vibrations
+    from aromir import geometry as geometry_module
     from aromir import release as release_module
 
     return SimpleNamespace(evaluation=evaluation, families=families, spectrum=spectrum, vibrations=vibrations, release=release_module,
+                           errors=errors, admission=admission, constants=constants, molecule=molecule, geometry=geometry_module,
                            commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
 
 
@@ -211,6 +214,36 @@ def molecule_bands(aromir: SimpleNamespace, reference: Any, release: Any, system
     partner_cm = np.asarray(target.wavenumbers[to_target], dtype=float)
     return sc.MoleculeBands(reference.name, np.asarray(corrected.wavenumbers, dtype=float) - partner_cm, partner_cm,
                             tuple(family[index] for index in aromir.spectrum.partners(corrected, low)), systems)
+
+
+def refused_without_a_network(aromir: SimpleNamespace, name: str, reference: Any, release: Any) -> str | None:
+    """Why aromir's evaluation would refuse a molecule before any network is run, as `evaluation._references` and
+    `evaluation.molecule_errors` do: an element outside the scope, an imaginary mode in the computed or in the averaged
+    low-level Hessian, a molecule that cannot be symmetrized. None for a molecule it reads."""
+    outside = sorted(set(reference.geometry.symbols) - set(aromir.evaluation.ADMITTED_ELEMENTS))
+    if outside:
+        return f"{name}: outside the agreed scope ({', '.join(outside)})"
+    if aromir.vibrations.vibrational_modes(reference.hessian, reference.geometry).n_imaginary:
+        return f"{name}: an imaginary mode in the computed low-level Hessian"
+    try:
+        geometry, low_hessian, _ = aromir.evaluation.as_printed(reference, release)
+    except aromir.errors.SymmetryError as fault:
+        return f"{name}: cannot be symmetrized ({fault})"
+    if aromir.vibrations.vibrational_modes(low_hessian, geometry).n_imaginary:
+        return f"{name}: an imaginary mode in the averaged low-level Hessian"
+    return None
+
+
+def ready_references(aromir: SimpleNamespace, files: dict[str, list[tuple[str, Path]]], release: Any) -> dict[str, list[tuple[str, Any]]]:
+    """Every molecule file read, per set. Refused, all of them named at once: a molecule aromir's evaluation would refuse
+    without running a network — found here, it costs no read; found by `evaluate`, it would come after the claim."""
+    references = {name: [(i, aromir.evaluation.read(path)) for i, path in members] for name, members in files.items()}
+    faults = [fault for members in references.values() for i, reference in members
+              if (fault := refused_without_a_network(aromir, i, reference, release)) is not None]
+    if faults:
+        raise SystemExit(f"{len(faults)} molecules that aromir's evaluation refuses without running a network; each is repaired, or drops "
+                         f"out with its reason in {DROPPED_OUT}: " + "; ".join(faults))
+    return references
 
 
 def agree(set_name: str, block: dict[str, Any], record: dict[str, Any], unit: str) -> None:
@@ -266,7 +299,7 @@ def run(request: Request) -> dict[str, Any]:
     release = aromir.release.load(request.release)
     if release.shipped is not None:
         raise SystemExit(f"{request.release}: release networks, which trained on every molecule; a read is made on measurement networks")
-    references = {name: [(i, aromir.evaluation.read(path)) for i, path in members] for name, members in files.items()}
+    references = ready_references(aromir, files, release)
     if request.mode == "tests":
         write_new(request.claim, head)                 # from here on the test sets count as read, whatever happens next
     evaluated = aromir.evaluation.evaluate(release, request.molecules)

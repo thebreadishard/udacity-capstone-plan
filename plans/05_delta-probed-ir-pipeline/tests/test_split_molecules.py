@@ -1,0 +1,177 @@
+"""The writer of a frozen split's sets on a made-up split folder and corpus with a stand-in for aromir (TASKS 455): which
+molecules it writes under which names, that atoms and Hessians move together, what counts as dropped out, and that the read
+accepts what it wrote."""
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+PLAN = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PLAN / "probes"))
+import split_molecules as SM  # noqa: E402
+import split_read as SR  # noqa: E402
+
+NEW, SIZE = "split_test_new_ring_2026-01-01", "split_test_size_2026-01-01"
+SETS = {"split_training_2026-01-01": ["T_1"], "split_validation_2026-01-01": ["V_1", "V_2"], NEW: ["N_1", "N_2", "N_3"], SIZE: ["S_1"]}
+
+
+@dataclass(frozen=True)
+class Geometry:
+    """The stand-in's aromir.molecule.Geometry."""
+
+    symbols: tuple[str, ...]
+    coords_bohr: np.ndarray
+
+    @property
+    def n_atoms(self) -> int:
+        return len(self.symbols)
+
+    def reordered(self, order: list[int]) -> Geometry:
+        return Geometry(tuple(self.symbols[i] for i in order), self.coords_bohr[order])
+
+
+@dataclass(frozen=True)
+class Reference:
+    """The stand-in's aromir.evaluation.Reference."""
+
+    name: str
+    geometry: Geometry
+    hessian: np.ndarray
+    reference_hessian: np.ndarray
+
+
+def write(path: Path, reference: Reference) -> None:
+    np.savez(path, name=reference.name, symbols=np.array(reference.geometry.symbols), coords_bohr=reference.geometry.coords_bohr,
+             hessian=reference.hessian, reference_hessian=reference.reference_hessian)
+
+
+def fake_aromir(xyz: list[str]) -> SimpleNamespace:
+    """aromir's entry points the writer calls; its canonical order is the atoms reversed."""
+    def parse_xyz(path: Path) -> int:
+        xyz.append(path.read_text(encoding="utf-8"))
+        return int(xyz[-1].splitlines()[0])
+
+    return SimpleNamespace(molecule=SimpleNamespace(Geometry=Geometry), constants=SimpleNamespace(ANGSTROM_PER_BOHR=0.5),
+                           admission=SimpleNamespace(parse_xyz=parse_xyz),
+                           geometry=SimpleNamespace(canonical_order=lambda n_atoms: list(range(n_atoms))[::-1]),
+                           evaluation=SimpleNamespace(Reference=Reference, write=write))
+
+
+def corpus_molecule(corpus: Path, mol_id: str) -> None:
+    """Two atoms: the low-level Hessian counts its 36 elements, the reference one is its negative."""
+    folder = corpus / mol_id
+    folder.mkdir(parents=True)
+    (folder / "geometry.json").write_text(json.dumps({"symbols": ["c", "H"], "coords_bohr": [[0, 0, 0], [2, 4, 6]]}), encoding="utf-8")
+    low = np.arange(36, dtype=float).reshape(6, 6)
+    np.savez(folder / "hessian_b3lyp_analytic.npz", H_projected=low)
+    np.savez(folder / "hessian_wb97x_analytic.npz", H_projected=-low)
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    split = tmp_path / "split"
+    split.mkdir()
+    for stem, ids in SETS.items():
+        (split / f"{stem}.txt").write_text("\n".join(ids) + "\n", encoding="utf-8")
+    for ids in SETS.values():
+        for mol_id in ids:
+            corpus_molecule(tmp_path / "corpus", mol_id)
+    xyz: list[str] = []
+    monkeypatch.setattr(SR, "load_aromir", lambda _src: fake_aromir(xyz))
+    drop = tmp_path / "drop_outs.tsv"
+    return SimpleNamespace(root=tmp_path, split=split, corpus=tmp_path / "corpus", out=tmp_path / "out", drop=drop, xyz=xyz,
+                           run=lambda mode="tests", drop_outs=None: SM.run(mode, tmp_path, split, tmp_path / "corpus", tmp_path / "out",
+                                                                             drop_outs))
+
+
+def names(folder: Path) -> list[str]:
+    return sorted(p.name for p in folder.iterdir())
+
+
+def test_the_test_sets_are_written_under_their_id_files_names_in_the_files_order(world):
+    world.run()
+    assert names(world.out) == [SR.DROPPED_OUT, NEW, SIZE]
+    assert names(world.out / NEW) == ["000_N_1.npz", "001_N_2.npz", "002_N_3.npz"] and names(world.out / SIZE) == ["000_S_1.npz"]
+    assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == "set\tid\treason\n"
+    assert not [p for p in world.root.iterdir() if ".partial." in p.name]
+
+
+def test_atoms_and_both_hessians_move_together_into_aromirs_order(world):
+    world.run()
+    with np.load(world.out / NEW / "000_N_1.npz") as z:
+        assert z["symbols"].tolist() == ["H", "C"] and z["coords_bohr"].tolist() == [[2, 4, 6], [0, 0, 0]]
+        low = np.arange(36, dtype=float).reshape(6, 6)
+        moved = low[np.ix_([3, 4, 5, 0, 1, 2], [3, 4, 5, 0, 1, 2])]
+        assert np.array_equal(z["hessian"], moved) and np.array_equal(z["reference_hessian"], -moved) and str(z["name"]) == "N_1"
+    assert world.xyz[0].splitlines() == ["2", "split_molecules", "C 0.0000000000 0.0000000000 0.0000000000",
+                                         "H 1.0000000000 2.0000000000 3.0000000000"]
+
+
+def test_the_validation_set_is_written_as_validation(world):
+    world.run("validation")
+    assert names(world.out) == [SR.DROPPED_OUT, "validation"] and names(world.out / "validation") == ["000_V_1.npz", "001_V_2.npz"]
+
+
+def test_a_dropped_out_molecule_is_not_written_and_keeps_its_place_and_reason(world):
+    world.drop.write_text("id\treason\nN_2\timaginary low-level mode\n", encoding="utf-8")
+    world.run(drop_outs=world.drop)
+    assert names(world.out / NEW) == ["000_N_1.npz", "002_N_3.npz"]                # N_2 has labels and is left out all the same
+    assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == f"set\tid\treason\n{NEW}\tN_2\timaginary low-level mode\n"
+
+
+def test_the_read_accepts_what_the_writer_wrote(world):
+    world.drop.write_text("id\treason\nN_2\toptimisation failed\n", encoding="utf-8")
+    world.run(drop_outs=world.drop)
+    listed = SR.listed_sets(SR.FS.load(world.split), "tests")
+    gone = SR.dropped_out(world.out, listed)
+    files = SR.molecule_files(world.out, listed, gone)
+    assert [i for i, _ in files[NEW]] == ["N_1", "N_3"] and gone[NEW] == {"N_2": "optimisation failed"} and gone[SIZE] == {}
+
+
+@pytest.mark.parametrize("part", SM.LABELS)
+def test_a_molecule_without_labels_and_without_a_reason_is_refused_and_nothing_is_written(world, part):
+    (world.corpus / "N_2" / part).unlink()
+    (world.corpus / "S_1" / part).unlink()
+    with pytest.raises(SystemExit) as refusal:
+        world.run()
+    assert "neither labels in the corpus nor a reason" in str(refusal.value)
+    assert f"{NEW} 1: ['N_2']" in str(refusal.value) and f"{SIZE} 1: ['S_1']" in str(refusal.value)
+    assert not world.out.exists() and world.xyz == []
+
+
+@pytest.mark.parametrize(("rows", "message"), [
+    ("V_1\tfailed", "names no molecule of this mode's sets"), ("X_9\tfailed", "names no molecule of this mode's sets"),
+    ("N_1\t ", "names no molecule of this mode's sets with a reason"), ("N_1\tfailed\nN_1\tfailed again", "a second time"),
+    ("S_1\tfailed", r"no molecule left in \['split_test_size_2026-01-01'\]"),
+], ids=["a molecule of the other mode", "an unknown molecule", "no reason", "a molecule twice", "a set left empty"])
+def test_the_drop_outs_are_checked_before_anything_is_written(world, rows, message):
+    world.drop.write_text(f"id\treason\n{rows}\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=message):
+        world.run(drop_outs=world.drop)
+    assert not world.out.exists() and world.xyz == []
+
+
+def test_a_writer_that_fails_leaves_no_folder(world, monkeypatch):
+    def fail(*_args):
+        raise RuntimeError("the disk is full")
+
+    monkeypatch.setattr(SM, "write_dropped_out", fail)
+    with pytest.raises(RuntimeError, match="the disk is full"):
+        world.run()
+    assert not world.out.exists() and not [p for p in world.root.iterdir() if ".partial." in p.name]
+
+
+def test_the_out_folder_is_never_built_over_and_the_mode_is_checked(world):
+    world.run()
+    with pytest.raises(SystemExit, match="exists: remove it by hand"):
+        world.run()
+    with pytest.raises(SystemExit, match="mode 'all'"):
+        world.run("all")
+    with pytest.raises(SystemExit, match=r"python split_molecules\.py tests"):
+        SM.main(["tests"])
