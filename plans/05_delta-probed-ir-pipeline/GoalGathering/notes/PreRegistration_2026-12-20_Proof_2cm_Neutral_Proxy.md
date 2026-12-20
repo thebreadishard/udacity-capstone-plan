@@ -1,7 +1,7 @@
 # Pre-registration: 2 cm⁻¹ on the DFT proxy, harmonic, neutrals (TASKS 448)
 
-**Draft of 20 December 2026, written before any training or read. It is registered when the user has agreed to the rule below;
-until then nothing is launched.** It is the proof shown to the supervisor on 20 January 2027 (TASKS 449).
+**Registered 20 December 2026, 11:1x, before any training or read (the user: 'Akkoord').** It is the proof shown to the
+supervisor on 20 January 2027 (TASKS 449). A later change is a dated amendment below, never an edit of the rule.
 
 ## The claim
 
@@ -67,8 +67,10 @@ test molecule's ring is not added (the user, 20 December: 'niet op trainen').
 ## The third arm
 
 The first arm's recipe and pool with every molecule that holds fluorine or chlorine taken out of the training pool (the user, 20
-December: what is best for the product's quality is measured, not assumed). Read by the same rule on the same test molecules. The
-number of molecules it removes is counted and written here before the arm is launched. What speaks for it: no capacity spent on
+December: what is best for the product's quality is measured, not assumed). Read by the same rule on the same test molecules. Counted
+on 20 December in the manifest's done rows of the layers A, A2, B and P3: 347 of 1,353 hold fluorine or chlorine (A2 89 of 398,
+B 256 of 849, P3 2 of 60); the pool's own count, after the test molecules and their twins leave it, is printed by the trainer
+and written here at launch. What speaks for it: no capacity spent on
 C–F and C–Cl vibrations the product never prints. What speaks against it: fewer molecules that teach ring and CH vibrations.
 
 ## Which network the product takes
