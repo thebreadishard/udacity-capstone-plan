@@ -23,16 +23,18 @@ How a class is filled, in this order:
    molecule), and rings of five or six atoms only — which leaves the corpus's substituted azulenes and biphenylenes (about
    80 molecules, 28 Nov 2026) for later; their parents are named and listed.
 Named molecules are taken plain first, then the cheaper first.
-Places a class cannot fill (few small aromatic hydrocarbons and quinones exist) go to the classes of ListPlan.overflow.
+Places a class cannot fill go to the classes of ListPlan.overflow; with the named entries of 20 Dec 2026 every class
+reaches its quota and nothing overflows. A named molecule above the breadth limit that the depth count leaves out is
+reported, never dropped silently.
 
 Prices are estimates. CC/DZ: anchor_plan.anchor_hours times 1.3, the median 1.27 of wave 1's measured hours over the rule's
 on eight anchors (0.69 to 1.59), on sixteen cores. The MP2 basis step: 6 N ano-pVQZ gradients as four-thread psi4 jobs, a
 power law in the ano-pVQZ functions through three wall times (thiazole 450 s at 369, four threads; pyridine 831 s at 480,
 eight threads; naphthalene 2,108 s at 790, eight threads on the laptop: exponents 2.0 to 2.3, the highest taken). That
 eight threads are no faster than four is assumed, from one pair on one machine: thiazole's row took 902 s with four
-threads and 2,360 s with sixteen (anc2, 28 Nov 2026); if eight threads did help, the MP2 share, 10 to 15 % of the total,
+threads and 2,360 s with sixteen (anc2, 28 Nov 2026); if eight threads did help, the MP2 share, about a sixth of the total,
 doubles. Its cc-pVDZ leg, minutes, is not counted. Both prices are extrapolations for the large molecules: the CC rule's
-fifth power above about 190 cc-pVDZ functions, the MP2 law from 790 to 1,350 ano-pVQZ functions.
+fifth power from about 190 to 396 cc-pVDZ functions (coronene), the MP2 law from 790 to 1,680 ano-pVQZ functions.
 
     python probes/anchor_ideal_list.py <out dir> [--making <file of ids, one per line>]
 """
@@ -80,8 +82,8 @@ YARDSTICK_RINGS = (   # probes/measured_rings_candidates.py's RINGS; a test pins
     "c1c[nH]cn1", "c1cn[nH]c1", "c1nnn[nH]1", "c1nn[nH]n1")
 QUOTAS = {   # 600 in all. The supervisor's weights: hydrocarbons and nitrogen first, carbonyl as its own question (aldehydes
              # and quinones), sulfur least; aromatic hydrocarbons and quinones are set by how many exist at this size.
-             # Phosphorus (29 Nov 2026): the fifty named entries, its places taken from nitrogen in ring (30, which the
-             # overflow gives back), the aldehydes (10) and the hydrocarbons with a side group (10)
+             # Phosphorus: the fifty named entries, its places taken from nitrogen in ring (30), the aldehydes (10) and
+             # the hydrocarbons with a side group (10)
     "aromatic hydrocarbon": 30, "hydrocarbon with side group": 65, "nitrogen in ring": 110, "nitrogen side group": 75,
     "carbonyl: aldehyde": 60, "carbonyl: quinone": 10, "carbonyl: ring ketone": 15, "carbonyl: ketone": 15,
     "carbonyl: other": 20, "oxygen in ring": 45, "oxygen side group": 45, "sulfur in ring": 40, "sulfur side group": 20,
@@ -114,8 +116,8 @@ NEW_ENTRIES = {   # named molecules that may be missing from the corpus: larger 
     "benzo[h]quinoline": "c1ccc2c(c1)ccc1cccnc12", "dibenzofuran": "c1ccc2c(c1)oc1ccccc12", "benzofuran": "c1ccc2occc2c1",
     "1-naphthol": "Oc1cccc2ccccc12", "2-naphthol": "Oc1ccc2ccccc2c1", "dibenzothiophene": "c1ccc2c(c1)sc1ccccc12",
     "benzothiophene": "c1ccc2sccc2c1", "thianthrene": "c1ccc2c(c1)Sc1ccccc1S2",
-    # 20 Dec 2026 (the user: fill the three unfilled quotas, 'ook als ze groter zijn'); each structure checked against the NIH's
-    # CACTUS resolver by name, corannulene by its invariants (probes/results_m1/list_pending_dft_build_2026-12-20)
+    # the entries that fill the aromatic hydrocarbons, the quinones and the ring ketones; each structure is the one a public
+    # name resolver gives for the name (NIH CACTUS; 2,3-benzotropone as 5H-benzo[7]annulen-5-one; corannulene on PubChem)
     "benzo[c]phenanthrene": "c1ccc2c(c1)ccc1ccc3ccccc3c12", "benzo[ghi]fluoranthene": "c1cc2ccc3ccc4cccc5c4c3c2c5c1",
     "benzo[a]pyrene": "c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34", "benzo[e]pyrene": "c1ccc2c(c1)c1cccc3ccc4cccc2c4c13",
     "perylene": "c1cc2cccc3c4cccc5cccc(c(c1)c23)c54", "benzo[b]fluoranthene": "c1ccc2c(c1)cc1c3ccccc3c3cccc2c13",
@@ -184,7 +186,7 @@ class ListPlan:
     bands: tuple[tuple[int, float], ...] = ((150, 0.35), (200, 0.40), (250, 0.25))
     depth_limit: int = 315
     class_depth_limits: Mapping[str, int] = field(default_factory=lambda: {"aromatic hydrocarbon": 400})
-    depth_count: int = 40
+    depth_count: int = 40   # 39 named molecules lie above the breadth limit and within reach (20 Dec 2026)
     overflow: tuple[str, ...] = OVERFLOW
 
     def __post_init__(self) -> None:
@@ -194,7 +196,8 @@ class ListPlan:
         if self.depth_limit <= self.breadth_limit or self.depth_count < 0 or min(self.quotas.values()) < 0:
             raise ValueError(f"depth must lie above the breadth limit and counts be non-negative: {self}")
         if any(limit <= self.depth_limit for limit in self.class_depth_limits.values()):
-            raise ValueError(f"a class's own depth must lie above the depth limit: {self.class_depth_limits}")
+            raise ValueError("a class's own depth must lie above the depth limit (the report's size buckets rise): "
+                             f"{self.class_depth_limits}")
         unknown = (set(self.quotas) | set(self.overflow) | set(self.class_depth_limits)) - set(QUOTAS)
         if unknown or not set(self.overflow) <= set(self.quotas):
             raise ValueError(f"a class this tool does not know, or an overflow class without a quota: {sorted(unknown)}, {self.overflow}")
@@ -398,11 +401,17 @@ def fill_class(members: list[Candidate], quota: int, plan: ListPlan, have: froze
     return chosen + plain_first([c for c in generated if c not in chosen], max(0, quota - len(chosen)))   # a thin band's places
 
 
+def deep_named(candidates: Mapping[str, Candidate], plan: ListPlan, have: frozenset[str]) -> list[Candidate]:
+    """The named molecules above the breadth limit and within their class's reach that we do not have, the cheapest first.
+    The first ListPlan.depth_count of them are the depth; the rest are left out and reported."""
+    return sorted((c for c in candidates.values() if c.named and plan.breadth_limit < c.functions <= plan.reach(c.kind)
+                   and c.mol_id not in have and c.kind in plan.quotas), key=lambda c: c.order)
+
+
 def choose(candidates: Mapping[str, Candidate], plan: ListPlan, have: frozenset[str]) -> dict[str, list[Candidate]]:
     """Return the list per class: every class to its quota, then the places left open given to the overflow classes."""
     in_reach = [c for c in candidates.values() if c.functions <= plan.reach(c.kind) or c.mol_id in have]
-    deep = sorted((c for c in in_reach if c.named and c.functions > plan.breadth_limit and c.mol_id not in have),
-                  key=lambda c: c.order)[:plan.depth_count]
+    deep = deep_named(candidates, plan, have)[:plan.depth_count]
     members = {kind: [c for c in in_reach if c.kind == kind] for kind in plan.quotas}
     depth = {kind: [c for c in deep if c.kind == kind] for kind in plan.quotas}
     chosen = {kind: fill_class(members[kind], quota, plan, have, depth[kind]) for kind, quota in plan.quotas.items()}
@@ -428,7 +437,7 @@ def summary(chosen: Mapping[str, list[Candidate]], plan: ListPlan, have: frozens
     to_make = [c for c in everything if c.mol_id not in have]
     depth = [c for c in to_make if c.functions > plan.breadth_limit]
     limits = [*(limit for limit, _ in plan.bands), plan.depth_limit, *sorted(set(plan.class_depth_limits.values()))]
-    own = "".join(f", {kind} up to {limit}" for kind, limit in plan.class_depth_limits.items())
+    own = "".join(f", {kind} up to {limit}" for kind, limit in sorted(plan.class_depth_limits.items(), key=lambda kv: kv[1]))
     yardstick = {Chem.MolToSmiles(Chem.MolFromSmiles(s)) for s in YARDSTICK_RINGS}
     lines += ["", f"Chosen {len(everything)} of {plan.total}; we have or are making {len(everything) - len(to_make)} in scope "
                   f"({out_of_scope} more are not listed: out of scope, as a halogen molecule is); to make {len(to_make)}.",
@@ -478,9 +487,13 @@ def main(argv: list[str] | None = None) -> int:
         rows = list(csv.DictReader(fh))
     have = what_we_have(json.loads(REGISTRY.read_text(encoding="utf-8"))["anchors"],
                         args.making.read_text(encoding="utf-8").split() if args.making else [], {r["id"] for r in rows})
-    chosen = choose(pool(rows, prices, have), plan, have)
+    candidates = pool(rows, prices, have)
+    chosen = choose(candidates, plan, have)
     in_scope_have = {c.mol_id for members in chosen.values() for c in members} & have
     lines = summary(chosen, plan, have, len(have) - len(in_scope_have))
+    left_out = deep_named(candidates, plan, have)[plan.depth_count:]
+    if left_out:
+        lines.append(f"Left out by the depth count of {plan.depth_count}: " + ", ".join(c.name for c in left_out))
     args.out.mkdir(parents=True, exist_ok=True)
     write_text(args.out / "ideal_list.tsv", table(chosen, have))
     write_text(args.out / "ideal_list.md", "\n".join(lines) + "\n")

@@ -116,6 +116,8 @@ def test_the_named_entries_fill_the_quinones_and_the_ring_ketones_and_every_entr
     assert sum(c.kind == "aromatic hydrocarbon" for c in entries) == 25   # the corpus's named layers hold five more
     assert [c.name for c in entries if c.functions > plan.reach(c.kind)] == []
     assert max(c.functions for c in entries if c.kind == "aromatic hydrocarbon") == 396   # coronene
+    named = {c.canonical: dataclasses.replace(c, named=True) for c in entries}
+    assert len(L.deep_named(named, plan, NONE)) <= plan.depth_count
 
 
 def test_phosphorus_has_fifty_entries_thirty_in_the_ring_and_all_trivalent_without_another_hetero_element() -> None:
@@ -331,6 +333,17 @@ def test_a_class_with_its_own_depth_limit_reaches_further_and_no_other_class_doe
     assert [c.mol_id for members in wider.values() for c in members] == ["NEW_tetracenequinone"]
 
 
+def test_the_named_molecules_the_depth_count_leaves_out_are_the_dearest_and_can_be_named() -> None:
+    tetracene = make("NEW_tetracene", "c1ccc2cc3cc4ccccc4cc3cc2c1", named=True, layer="new")
+    pentacene = make("NEW_pentacene", "c1ccc2cc3cc4cc5ccccc5cc4cc3cc2c1", named=True, layer="new")
+    generated = make("G_big", "Cc1c2ccccc2cc2ccccc12", layer="G")
+    candidates = {c.canonical: c for c in (pentacene, tetracene, generated)}
+    plan = L.ListPlan(depth_count=1)
+    assert [c.mol_id for c in L.deep_named(candidates, plan, NONE)] == ["NEW_tetracene", "NEW_pentacene"]
+    assert [c.mol_id for members in L.choose(candidates, plan, NONE).values() for c in members] == ["NEW_tetracene"]
+    assert L.deep_named(candidates, plan, frozenset({"NEW_tetracene", "NEW_pentacene"})) == []
+
+
 @pytest.mark.parametrize("fields", [
     {"bands": ((200, 0.5), (150, 0.5))},
     {"bands": ((150, 0.5), (250, 0.4))},
@@ -343,7 +356,7 @@ def test_a_class_with_its_own_depth_limit_reaches_further_and_no_other_class_doe
     {"quotas": {"aromatic hydrocarbon": 5}, "overflow": ("nitrogen in ring",)},
 ])
 def test_a_plan_that_does_not_hold_together_is_refused(fields: dict) -> None:
-    with pytest.raises(ValueError, match=r"bands must rise|depth must lie|own depth must lie|does not know"):
+    with pytest.raises(ValueError, match=r"bands must rise|depth must lie|does not know"):
         L.ListPlan(**fields)
 
 
@@ -358,17 +371,22 @@ def test_the_summary_and_the_table_say_what_is_chosen_and_what_is_still_to_make(
     toluene = make("A_toluene", "Cc1ccccc1", named=True, layer="A", status="done")
     picoline, methylfuran = make("B_picoline", "Cc1ccncc1"), make("B_furan+CH3", "Cc1ccco1")
     chosen = {SIDE: [toluene], "nitrogen in ring": [picoline], "oxygen in ring": [methylfuran]}
-    plan = L.ListPlan(quotas={SIDE: 2, "nitrogen in ring": 1, "oxygen in ring": 1}, overflow=())
+    plan = L.ListPlan(quotas={SIDE: 2, "nitrogen in ring": 1, "oxygen in ring": 1}, overflow=(), class_depth_limits={})
     lines = L.summary(chosen, plan, frozenset({"A_toluene"}), 9)
-    assert lines[2].startswith(f"| {SIDE} | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |")
-    assert any(line.startswith("Chosen 3 of 4; we have or are making 1 in scope (9 more are not listed") for line in lines)
+    assert "By size, to make: up to 150: 2, up to 200: 0, up to 250: 0, up to 315: 0" in lines
+    pentacene = make("NEW_pentacene", "c1ccc2cc3cc4cc5ccccc5cc4cc3cc2c1", named=True, layer="new")
+    chosen = {"aromatic hydrocarbon": [pentacene], **chosen}
+    plan = L.ListPlan(quotas={"aromatic hydrocarbon": 1, SIDE: 2, "nitrogen in ring": 1, "oxygen in ring": 1}, overflow=())
+    lines = L.summary(chosen, plan, frozenset({"A_toluene"}), 9)
+    assert lines[3].startswith(f"| {SIDE} | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |")
+    assert any(line.startswith("Chosen 4 of 5; we have or are making 1 in scope (9 more are not listed") for line in lines)
     assert any(line.startswith("Substituted relatives of a yardstick ring") and ": 1 —" in line for line in lines)
     assert any(line.startswith("Depth (up to 315, aromatic hydrocarbon up to 400; 40 places") for line in lines)
-    assert "By size, to make: up to 150: 2, up to 200: 0, up to 250: 0, up to 315: 0, up to 400: 0" in lines
+    assert "By size, to make: up to 150: 2, up to 200: 0, up to 250: 0, up to 315: 0, up to 400: 1" in lines
     text = L.table(chosen, frozenset({"A_toluene"})).splitlines()
-    assert text[1].split("\t")[-3:] == ["named", "", "have or making"]
-    assert text[2].split("\t")[:2] == ["nitrogen in ring", "B_picoline"]
-    assert text[3].endswith("\tpending")
+    assert text[2].split("\t")[-3:] == ["named", "", "have or making"]
+    assert text[3].split("\t")[:2] == ["nitrogen in ring", "B_picoline"]
+    assert text[4].endswith("\tpending")
 
 
 def test_main_writes_the_list_and_the_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
