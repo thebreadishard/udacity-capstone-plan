@@ -17,7 +17,7 @@ import os
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 import e6_learning_curve as E6
 import e7_t2_posthoc as PH
 import e7_t2_sqm as T2
+import frozen_split as FS
 import holdout_twins as HT
 import internal_coords as IC
 import molecular_symmetry as MS
@@ -906,12 +907,17 @@ class Corpus:
     substituted: list = field(default_factory=list)
     twins: list = field(default_factory=list)      # pool ids dropped as a hold-out molecule under another id (TASKS 157)
     release: dict = field(default_factory=dict)    # release networks only: what entered the pool beside the measurement pool (`release_pool`)
+    validation: list = field(default_factory=list)  # --split frozen only: the molecules every seed stops on
+    frozen: dict = field(default_factory=dict)     # --split frozen only: the folder, its files' sha256 and what of them the corpus holds
 
 
 def select_corpus(cfg: TrainConfig, log) -> Corpus:
     """The corpus, its pool and hold-outs under the run's split, ablations and modes (--smoke, --overfit-one)."""
     mols, test_a, test_b, cores, pool, substituted = load_corpus(cfg.molecules, cfg.use_analytic, log, cfg.primitives, cfg.symmetrize)
     nat = {i: len(m["masses"]) for i, m in mols.items()}
+    if cfg.split == "frozen":
+        return frozen_corpus(cfg, Corpus(mols=mols, pool=[], tests={}, cores=cores, sizes=[], seeds=seeds_of(cfg), n_atoms=nat,
+                                         substituted=substituted), log)
     if cfg.split == "e6" and cfg.pool_layers:
         keep = set(cfg.pool_layers.split(","))
         pool = [i for i in pool if mols[i]["layer"] in keep]
@@ -942,6 +948,38 @@ def select_corpus(cfg: TrainConfig, log) -> Corpus:
     tests = {} if release else {"a": test_a, "b": test_b} | ({"s": test_s} if test_s else {}) | ({"sel": test_sel} if test_sel else {})
     return Corpus(mols=mols, pool=pool, tests=tests, cores=cores, sizes=sizes, seeds=seeds, n_atoms=nat, excluded=excluded, substituted=substituted,
                   twins=twins, release=release)
+
+
+def frozen_corpus(cfg: TrainConfig, loaded: Corpus, log) -> Corpus:
+    """--split frozen: the loaded corpus with the split folder's training molecules as its pool (hash order, so that a smaller
+    size is a fixed part of it) and its validation molecules, and no hold-out to read: a test molecule is read once, by the
+    registered read, not here. A listed molecule the corpus does not hold with usable labels (under --use-analytic: analytic
+    ones) drops out and is counted; nothing replaces it."""
+    split = FS.load(cfg.split_dir)
+    usable = set(loaded.substituted) if cfg.use_analytic else set(loaded.mols)
+    usable &= set(loaded.mols)
+    pool = sorted((i for i in split.training if i in usable), key=E6.sha)
+    validation = [i for i in split.validation if i in usable]
+    if not pool or not validation:
+        raise SystemExit(f"--split-dir {cfg.split_dir}: the corpus holds {len(pool)} of its training and {len(validation)} of its "
+                         "validation molecules with usable labels; both sets are needed")
+    sizes = pool_sizes(cfg.sizes, len(pool))
+    if cfg.smoke:
+        sizes, validation = [min(SMOKE_POOL, len(pool))], validation[:SMOKE_HOLDOUT]
+    frozen = {"split_dir": split.folder, "sha256": split.sha256, "validation_ids": validation,
+              "listed": {"training": len(split.training), "validation": len(split.validation)},
+              "tests_not_read": {name: len(ids) for name, ids in split.tests.items()}}
+    log(f"frozen split {Path(split.folder).name}: training {len(pool)} of {len(split.training)} listed, validation {len(validation)} of "
+        f"{len(split.validation)}; {sum(len(ids) for ids in split.tests.values())} test molecules in {len(split.tests)} files are not read")
+    return replace(loaded, pool=pool, sizes=sizes, validation=validation, frozen=frozen)
+
+
+def fold_ids(cfg: TrainConfig, corpus: Corpus, train_ids: list, seed: int) -> tuple[list, list]:
+    """(validation ids, fit ids) of one seed: the frozen split's validation molecules beside all of `train_ids`, or else the
+    seed's inner split of `train_ids`."""
+    if cfg.split == "frozen":
+        return list(corpus.validation), list(train_ids)
+    return inner_split(train_ids, seed, cfg.inner_val)
 
 
 def seeds_of(cfg: TrainConfig) -> list[int]:
@@ -1091,6 +1129,8 @@ def split_fields(cfg: TrainConfig, corpus: Corpus) -> dict:
     then no hold-out field at all (`pool_ids` lists the molecules trained on)."""
     if cfg.network_kind == NK.RELEASE:
         return {NK.FIELD: NK.RELEASE, "release_pool": corpus.release}
+    if cfg.split == "frozen":
+        return {NK.FIELD: NK.MEASUREMENT, "frozen_split": corpus.frozen}
     t = corpus.tests
     return {NK.FIELD: NK.MEASUREMENT, "holdout_s": t.get("s", []), "holdout_a": t["a"], "holdout_b": t["b"]}
 
@@ -1099,6 +1139,9 @@ def corpus_line(cfg: TrainConfig, corpus: Corpus) -> str:
     """The start line's account of the split."""
     if cfg.network_kind == NK.RELEASE:
         return f"{len(corpus.mols)} molecules; pool {len(corpus.pool)} (release networks: the hold-outs are in the pool, none is read)"
+    if cfg.split == "frozen":
+        return (f"{len(corpus.mols)} molecules; pool {len(corpus.pool)}; validation {len(corpus.validation)} "
+                f"(frozen split {Path(cfg.split_dir).name}: no test molecule is read)")
     t = corpus.tests
     return f"{len(corpus.mols)} molecules; pool {len(corpus.pool)}; hold-out (a) {len(t['a'])}, (b) {len(t['b'])} ({corpus.cores})"
 
@@ -1146,7 +1189,7 @@ def train_and_read(cfg: TrainConfig, corpus: Corpus, tensors: dict, n: int, seed
     """One seed on the first n pool molecules: train, save when asked, read out every hold-out. Returns the record entry and its table rows."""
     t1 = time.time()
     tr = corpus.pool[:n]
-    val_ids, fit_ids = inner_split(tr, seed, cfg.inner_val)
+    val_ids, fit_ids = fold_ids(cfg, corpus, tr, seed)
     with RH.EventLog(RH.event_log_dir(cfg.out_prefix, n, seed) if cfg.event_log else None, log) as events:
         trained = train_fold(Fold(tensors, fit_ids, val_ids), seed, cfg, Progress(log, events.epoch))
         model = trained.model
@@ -1236,6 +1279,7 @@ def main(argv: list[str] | None = None) -> int:
         res["curve"][str(n)] = row
     res["seconds"] = round(time.time() - t_start, 1)
     read_outs = (f"read-out keys: {sorted(next(iter(res['zero_rule'].values())).keys())}" if res["zero_rule"]
+                 else "no test molecule read (frozen split)" if cfg.split == "frozen"
                  else "no hold-out read (release networks, decision 66)")
     lines += ["", f"wall {res['seconds']:.0f} s; {read_outs}", ""]
     write_record(cfg.out_prefix, res, lines)

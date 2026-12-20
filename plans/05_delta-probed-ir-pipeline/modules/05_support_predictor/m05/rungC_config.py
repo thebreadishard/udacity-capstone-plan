@@ -72,7 +72,8 @@ class TrainConfig(BaseModel):
     weight_decay: float = Field(WEIGHT_DECAY, ge=0)
     lr_schedule: Literal["constant", "cosine"] = "constant"
     selection_split: str | None = None
-    split: Literal["e6", "layerB"] = "e6"
+    split: Literal["e6", "layerB", "frozen"] = "e6"
+    split_dir: str | None = None           # --split frozen: the folder of id files that is the split (`frozen_split`)
     use_analytic: bool = False
     smoke: bool = False
     aux_weight: float = Field(AUX_WEIGHT, ge=0)
@@ -186,8 +187,10 @@ class TrainConfig(BaseModel):
 
     def missing_files(self) -> list[str]:
         """Input files the run names that do not exist — checked before the corpus is loaded."""
-        return [f"{flag} {path}: not found" for flag, path in (("--exclude-ids-file", self.exclude_ids_file), ("--pretrained", self.pretrained))
-                if path and not Path(path).is_file()]
+        files = [f"{flag} {path}: not found" for flag, path in (("--exclude-ids-file", self.exclude_ids_file), ("--pretrained", self.pretrained))
+                 if path and not Path(path).is_file()]
+        folders = [f"--split-dir {self.split_dir}: not found"] if self.split_dir and not Path(self.split_dir).is_dir() else []
+        return files + folders
 
     def resolved(self) -> TrainConfig:
         """The settings the run trains with: the epoch default of the mode (2 under --smoke, else 60), and --overfit-one's documented
@@ -334,8 +337,22 @@ CONFLICTS: tuple[tuple[Callable[[TrainConfig], object], str], ...] = (   # (trut
      "--aux-weight weighs the internal term beside the Cartesian one; --loss internal trains on the internal term alone"),
     (lambda c: c.lr_schedule == "cosine" and c.epochs is not None and c.epochs <= LR_WARMUP_EPOCHS,
      f"--lr-schedule cosine warms up over {LR_WARMUP_EPOCHS} epochs; --epochs must exceed that for the rate to come down at all"),
-    (lambda c: c.patience and not c.inner_val,
+    (lambda c: c.patience and not c.inner_val and c.split != "frozen",
      "--patience stops on the inner validation set; --inner-val 0 has none, so early stopping would be off"),
+    # a frozen split is its folder: nothing else may move a molecule into or out of the training or validation set
+    (lambda c: (c.split == "frozen") != bool(c.split_dir),
+     "--split frozen and --split-dir go together: the folder of id files is the split"),
+    (lambda c: c.split == "frozen" and c.inner_val,
+     "--split frozen stops on the split's validation file; --inner-val would draw a second validation set from the training molecules"),
+    (lambda c: c.split == "frozen" and (c.size_test_min_atoms or c.pool_max_atoms or c.exclude_ids_file or c.selection_split),
+     "--split frozen takes its training molecules from the split folder; the size split, --exclude-ids-file and --selection-split act "
+     "on the e6 pool"),
+    (lambda c: c.split == "frozen" and c.holdout_twins != "drop",
+     "--split frozen has no hold-out twins rule: one molecule under two ids is kept in one set by the rule that wrote the id files"),
+    (lambda c: c.split == "frozen" and c.network_kind == RELEASE,
+     "--split frozen with --network-kind release: a frozen split holds its test molecules back; a release network trains on them"),
+    (lambda c: c.split == "frozen" and c.overfit_one,
+     "--overfit-one trains and reads one molecule; --split frozen trains on its folder's molecules and reads none"),
     (lambda c: c.pretrained and c.tensor_input,
      "--tensor-input is a fresh-body variant; the pretrained bodies carry no weights for it"),
     (lambda c: c.pretrained and (c.body_blocks, c.body_width) != (N_BLOCKS, N_S),
@@ -418,6 +435,14 @@ def _add_primitive_options(ap: argparse.ArgumentParser) -> None:
                          "what it reads, so the inputs no longer depend on the decimals of a symmetric molecule")
 
 
+def _add_split_options(ap: argparse.ArgumentParser) -> None:
+    """Which split the run trains under, and a frozen split's folder."""
+    ap.add_argument("--split", default="e6", help="e6 (default) or layerB, as in e7_rungB_pairs.py; frozen: the id files of --split-dir")
+    ap.add_argument("--split-dir", default=None, metavar="FOLDER",
+                    help="split frozen: the folder with split_training_*.txt, split_validation_*.txt and split_test_*.txt; the run trains "
+                         "on the first, stops on the second and reads no test molecule")
+
+
 def build_parser(description: str) -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=description)
     ap.add_argument("molecules")
@@ -429,7 +454,7 @@ def build_parser(description: str) -> argparse.ArgumentParser:
     ap.add_argument("--seeds", default="0,1,2")
     ap.add_argument("--epochs", type=int, default=None, help=f"default {EPOCHS} ({SMOKE_EPOCHS} under --smoke unless given)")
     ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--split", default="e6", help="e6 (default) or layerB, as in e7_rungB_pairs.py")
+    _add_split_options(ap)
     ap.add_argument("--use-analytic", action="store_true")
     ap.add_argument("--smoke", action="store_true",
                     help=f"{SMOKE_POOL} pool molecules, {SMOKE_EPOCHS} epochs, seed 0, hold-outs cut to {SMOKE_HOLDOUT} each: mechanics only, never a result")
