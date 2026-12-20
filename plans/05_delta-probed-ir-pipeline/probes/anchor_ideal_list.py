@@ -11,7 +11,9 @@ in the report — whether they may be trained on is a decision this tool does no
 
 How a class is filled, in this order:
 1. what we have or are making (the registry's carried anchors and the ids of --making), whatever its form;
-2. depth: named molecules above the breadth limit, the cheapest first, a fixed number over all classes;
+2. depth: named molecules above the breadth limit, the cheapest first, a fixed number over all classes, up to the depth
+   limit or the class's own (ListPlan.class_depth_limits: an aromatic hydrocarbon to 400 functions, so that the class's
+   quota can be filled at all — few small ones exist; the user, 20 Dec 2026);
 3. named molecules within the breadth limit — the corpus's named layers and NEW_ENTRIES, by structure and not by row, so a
    named molecule that the corpus holds under a generator's name counts as named;
 4. generated molecules by size band — a share of the open places per band — the ring scaffolds taking turns inside a band, so
@@ -45,6 +47,7 @@ import sys
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 
 from rdkit import Chem, RDLogger
@@ -110,7 +113,24 @@ NEW_ENTRIES = {   # named molecules that may be missing from the corpus: larger 
     "phenazine": "c1ccc2nc3ccccc3nc2c1", "1,10-phenanthroline": "c1cnc2c(c1)ccc1cccnc12",
     "benzo[h]quinoline": "c1ccc2c(c1)ccc1cccnc12", "dibenzofuran": "c1ccc2c(c1)oc1ccccc12", "benzofuran": "c1ccc2occc2c1",
     "1-naphthol": "Oc1cccc2ccccc12", "2-naphthol": "Oc1ccc2ccccc2c1", "dibenzothiophene": "c1ccc2c(c1)sc1ccccc12",
-    "benzothiophene": "c1ccc2sccc2c1", "thianthrene": "c1ccc2c(c1)Sc1ccccc1S2"}
+    "benzothiophene": "c1ccc2sccc2c1", "thianthrene": "c1ccc2c(c1)Sc1ccccc1S2",
+    # 20 Dec 2026 (the user: fill the three unfilled quotas, 'ook als ze groter zijn'); each structure checked against the NIH's
+    # CACTUS resolver by name, corannulene by its invariants (probes/results_m1/list_pending_dft_build_2026-12-20)
+    "benzo[c]phenanthrene": "c1ccc2c(c1)ccc1ccc3ccccc3c12", "benzo[ghi]fluoranthene": "c1cc2ccc3ccc4cccc5c4c3c2c5c1",
+    "benzo[a]pyrene": "c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34", "benzo[e]pyrene": "c1ccc2c(c1)c1cccc3ccc4cccc2c4c13",
+    "perylene": "c1cc2cccc3c4cccc5cccc(c(c1)c23)c54", "benzo[b]fluoranthene": "c1ccc2c(c1)cc1c3ccccc3c3cccc2c13",
+    "benzo[j]fluoranthene": "c1ccc2c(c1)ccc1c2-c2cccc3cccc-1c23", "benzo[k]fluoranthene": "c1ccc2cc3c(cc2c1)-c1cccc2cccc-3c12",
+    "corannulene": "c1cc2ccc3ccc4ccc5ccc1c1c2c3c4c51", "benzo[ghi]perylene": "c1cc2ccc3ccc4ccc5cccc6c(c1)c2c3c4c56",
+    "anthanthrene": "c1cc2ccc3cc4cccc5ccc6cc(c1)c2c3c6c54", "indeno[1,2,3-cd]pyrene": "c1ccc2c(c1)-c1ccc3ccc4cccc5cc-2c1c3c45",
+    "pentacene": "c1ccc2cc3cc4cc5ccccc5cc4cc3cc2c1", "picene": "c1ccc2c(c1)ccc1c2ccc2c3ccccc3ccc21",
+    "dibenz[a,h]anthracene": "c1ccc2c(c1)ccc1cc3c(ccc4ccccc43)cc21", "dibenz[a,c]anthracene": "c1ccc2cc3c4ccccc4c4ccccc4c3cc2c1",
+    "coronene": "c1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61",
+    "1,4-anthraquinone": "O=C1C=CC(=O)c2cc3ccccc3cc12", "1,2-anthraquinone": "O=C1C=Cc2cc3ccccc3cc2C1=O",
+    "pyrene-4,5-dione": "O=C1C(=O)c2cccc3ccc4cccc1c4c23",
+    "1-indenone": "O=C1C=Cc2ccccc12", "2-indanone": "O=C1Cc2ccccc2C1", "1,3-indandione": "O=C1CC(=O)c2ccccc12",
+    "1-tetralone": "O=C1CCCc2ccccc12", "4,5-benzotropone": "O=c1ccc2ccccc2cc1", "2,3-benzotropone": "O=c1ccccc2ccccc12",
+    "1-acenaphthenone": "O=C1Cc2cccc3cccc1c23", "4H-cyclopenta[def]phenanthren-4-one": "O=C1c2cccc3ccc4cccc1c4c23",
+    "dibenzosuberenone": "O=C1c2ccccc2C=Cc2ccccc12", "benzanthrone": "O=C1c2ccccc2-c2cccc3cccc1c23"}
 PHOSPHORUS_ENTRIES = {   # the corpus holds no phosphorus (29 Nov 2026), so both classes are these structures and nothing else:
     # phosphinines and phospholes with the side groups of the hydrocarbon classes, their benzo-fused forms; aryl, benzyl and
     # styryl phosphines and two phosphaalkynes. Trivalent phosphorus only (a test holds it): a phosphine oxide or a
@@ -163,7 +183,8 @@ class ListPlan:
     quotas: Mapping[str, int] = field(default_factory=lambda: dict(QUOTAS))
     bands: tuple[tuple[int, float], ...] = ((150, 0.35), (200, 0.40), (250, 0.25))
     depth_limit: int = 315
-    depth_count: int = 20
+    class_depth_limits: Mapping[str, int] = field(default_factory=lambda: {"aromatic hydrocarbon": 400})
+    depth_count: int = 40
     overflow: tuple[str, ...] = OVERFLOW
 
     def __post_init__(self) -> None:
@@ -172,7 +193,9 @@ class ListPlan:
             raise ValueError(f"bands must rise and their shares sum to one: {self.bands}")
         if self.depth_limit <= self.breadth_limit or self.depth_count < 0 or min(self.quotas.values()) < 0:
             raise ValueError(f"depth must lie above the breadth limit and counts be non-negative: {self}")
-        unknown = (set(self.quotas) | set(self.overflow)) - set(QUOTAS)
+        if any(limit <= self.depth_limit for limit in self.class_depth_limits.values()):
+            raise ValueError(f"a class's own depth must lie above the depth limit: {self.class_depth_limits}")
+        unknown = (set(self.quotas) | set(self.overflow) | set(self.class_depth_limits)) - set(QUOTAS)
         if unknown or not set(self.overflow) <= set(self.quotas):
             raise ValueError(f"a class this tool does not know, or an overflow class without a quota: {sorted(unknown)}, {self.overflow}")
 
@@ -183,6 +206,10 @@ class ListPlan:
     @property
     def total(self) -> int:
         return sum(self.quotas.values())
+
+    def reach(self, kind: str) -> int:
+        """The largest molecule of this class that may be listed, in cc-pVDZ functions."""
+        return self.class_depth_limits.get(kind, self.depth_limit)
 
 
 @dataclass(frozen=True)
@@ -373,7 +400,7 @@ def fill_class(members: list[Candidate], quota: int, plan: ListPlan, have: froze
 
 def choose(candidates: Mapping[str, Candidate], plan: ListPlan, have: frozenset[str]) -> dict[str, list[Candidate]]:
     """Return the list per class: every class to its quota, then the places left open given to the overflow classes."""
-    in_reach = [c for c in candidates.values() if c.functions <= plan.depth_limit or c.mol_id in have]
+    in_reach = [c for c in candidates.values() if c.functions <= plan.reach(c.kind) or c.mol_id in have]
     deep = sorted((c for c in in_reach if c.named and c.functions > plan.breadth_limit and c.mol_id not in have),
                   key=lambda c: c.order)[:plan.depth_count]
     members = {kind: [c for c in in_reach if c.kind == kind] for kind in plan.quotas}
@@ -400,16 +427,17 @@ def summary(chosen: Mapping[str, list[Candidate]], plan: ListPlan, have: frozens
                      f"{len({c.scaffold for c in members})} | {sum(c.core_hours for c in to_make):,.0f} |")
     to_make = [c for c in everything if c.mol_id not in have]
     depth = [c for c in to_make if c.functions > plan.breadth_limit]
-    limits = [limit for limit, _ in plan.bands]
+    limits = [*(limit for limit, _ in plan.bands), plan.depth_limit, *sorted(set(plan.class_depth_limits.values()))]
+    own = "".join(f", {kind} up to {limit}" for kind, limit in plan.class_depth_limits.items())
     yardstick = {Chem.MolToSmiles(Chem.MolFromSmiles(s)) for s in YARDSTICK_RINGS}
     lines += ["", f"Chosen {len(everything)} of {plan.total}; we have or are making {len(everything) - len(to_make)} in scope "
                   f"({out_of_scope} more are not listed: out of scope, as a halogen molecule is); to make {len(to_make)}.",
               f"Breadth (up to {plan.breadth_limit} cc-pVDZ functions): {len(to_make) - len(depth)} molecules, "
               f"{sum(c.core_hours for c in to_make) - sum(c.core_hours for c in depth):,.0f} core-hours.",
-              f"Depth (up to {plan.depth_limit}; {plan.depth_count} places, the named molecules of that size): {len(depth)} "
+              f"Depth (up to {plan.depth_limit}{own}; {plan.depth_count} places, the named molecules of that size): {len(depth)} "
               f"molecules, {sum(c.core_hours for c in depth):,.0f} core-hours.",
               "By size, to make: " + ", ".join(f"up to {limit}: {sum(lower < c.functions <= limit for c in to_make)}"
-                                               for lower, limit in zip([0, *limits], [*limits, plan.depth_limit], strict=True)),
+                                               for lower, limit in pairwise([0, *limits])),
               f"Substituted relatives of a yardstick ring (its ring is the molecule's whole scaffold): "
               f"{sum(c.scaffold in yardstick for c in everything)} — whether they may be trained on is to be decided."]
     return lines
