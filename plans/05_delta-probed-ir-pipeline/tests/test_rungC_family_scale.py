@@ -81,7 +81,7 @@ def test_the_trainer_distorts_the_label_every_target_is_built_from(monkeypatch, 
     seen = {}
     monkeypatch.setattr(RT, "load_molecule", lambda d, use_analytic: {"dH_true": m["dH"]})
     monkeypatch.setattr(RT, "molecule_tensors", lambda i, mm, mol, d, c, cache, res: seen.setdefault(i, mm["dH_true"]))
-    corpus = SimpleNamespace(pool=["x"], sizes=[1], tests={"a": []}, mols={"x": {"masses": m["masses"], "V": m["V"], "family": m["family"]}})
+    corpus = SimpleNamespace(pool=["x"], sizes=[1], tests={"a": []}, validation=[], mols={"x": {"masses": m["masses"], "V": m["V"], "family": m["family"]}})
     RT.build_tensors(cfg(family_scale="CH-oop=-0.43", out_prefix=str(tmp_path / "p")), corpus)
     np.testing.assert_allclose(seen["x"], RT.distort_families(m["dH"], m["masses"], m["V"], m["family"], {"CH-oop": -0.43}))
     seen.clear()

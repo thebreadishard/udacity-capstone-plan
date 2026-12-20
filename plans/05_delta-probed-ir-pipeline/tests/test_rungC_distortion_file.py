@@ -122,7 +122,7 @@ def test_a_missing_file_and_the_two_distortions_together_are_refused(tmp_path):
 
 def corpus_of(m: dict, ids: list[str]) -> SimpleNamespace:
     entry = {"masses": m["masses"], "V": m["V"], "w": m["w"], "family": m["family"]}
-    return SimpleNamespace(pool=ids, sizes=[len(ids)], tests={"a": []}, mols=dict.fromkeys(ids, entry))
+    return SimpleNamespace(pool=ids, sizes=[len(ids)], tests={"a": []}, validation=[], mols=dict.fromkeys(ids, entry))
 
 
 def test_the_trainer_distorts_each_molecule_by_its_context(monkeypatch, tmp_path):
