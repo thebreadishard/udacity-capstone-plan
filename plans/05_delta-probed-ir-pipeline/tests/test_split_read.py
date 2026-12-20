@@ -58,7 +58,11 @@ def fake_modes(hessian, geometry) -> SimpleNamespace:
     return SimpleNamespace(n_imaginary=int(hessian == "imaginary" or (hessian == "imaginary when averaged" and geometry == "averaged")))
 
 
-def fake_build(_geometry, hessian, _settings) -> None:
+def fake_build(geometry, hessian, settings) -> None:
+    """The inputs are built for the molecule as computed, with the recipe's settings."""
+    assert geometry != "averaged" and settings == "the recipe's inputs"
+    if hessian == "odd":
+        raise ValueError("no such primitive")
     if hessian == "linear":
         raise FakeAromirError("a linear centre without internal coordinates")
 
@@ -76,7 +80,7 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
         return out
 
     return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(
-        network_version="9.9", shipped=None, recipes=[SimpleNamespace(inputs=None)])),
+        network_version="9.9", shipped=None, recipes=[SimpleNamespace(inputs="the recipe's inputs")])),
                            commit="abc123", uncommitted_changes=False,
                            errors=SimpleNamespace(AromirError=FakeAromirError), network_inputs=SimpleNamespace(build=fake_build),
                            vibrations=SimpleNamespace(vibrational_modes=fake_modes),
@@ -188,15 +192,17 @@ def test_what_aromir_refuses_without_a_network_is_found_before_the_claim_all_at_
     (world.root / "tests" / NEW / "002_N_3.npz").write_bytes(b"imaginary when averaged")
     (world.root / "tests" / NEW / "001_N_2.npz").write_bytes(b"linear")
     (world.root / "tests" / KNOWN / "001_K_2.npz").write_bytes(b"unreadable")
+    (world.root / "tests" / SIZE / "000_S_1.npz").write_bytes(b"odd")
     with pytest.raises(SystemExit) as refusal:
         SR.run(world.request())
     text = str(refusal.value)
-    assert text.startswith("6 molecules that aromir's evaluation refuses without running a network. Nothing is read and nothing is "
-                           "claimed.")
+    assert text.startswith("7 molecules that aromir cannot read or that its evaluation refuses without running a network. Nothing is "
+                           "read and nothing is claimed.")
+    assert "S_1: ValueError: no such primitive" in text and "needs an amendment of the registration" in text
     for expected in ("K_1: an imaginary mode in the computed low-level Hessian", "N_1: outside the scope aromir admits (Si)",
                      "N_3: an imaginary mode in the averaged low-level Hessian", "S_2: FakeSymmetryError: no symmetry map",
                      "N_2: FakeAromirError: a linear centre without internal coordinates",
-                     "K_2: FakeAromirError: no hessian in the file", "an imaginary low-level mode or missing analytic labels"):
+                     "K_2: FakeAromirError: no hessian in the file", "an imaginary low-level mode or missing analytic labels;"):
         assert expected in text
     assert world.calls == [] and not world.claim.exists() and not world.out.exists()
 
@@ -243,9 +249,9 @@ def test_a_molecule_without_a_file_must_be_named_as_dropped_out_with_its_reason(
     (f"{NEW}\tK_1\tfailed\tabsent", "names no molecule of a set of this read with a reason"),
     ("validation\tV_1\tfailed\tabsent", "names no molecule of a set of this read with a reason"),
     (f"{NEW}\tN_2\t \tabsent", "names no molecule of a set of this read with a reason"),
-    (f"{NEW}\tN_2\tfailed\tabsent\n{NEW}\tN_2\timaginary mode\tpresent", "or names one a second time"),
-    (f"{NEW}\tN_2\tfailed\tsomewhere", r"and its labels \(absent or present\)"),
-    (f"{NEW}\tN_2\tfailed", r"and its labels \(absent or present\)"),
+    (f"{NEW}\tN_2\tfailed\tabsent\n{NEW}\tN_2\timaginary mode\tpresent, imaginary as computed", "or names one a second time"),
+    (f"{NEW}\tN_2\tfailed\tpresent", r"and its labels \(absent or present, imaginary as computed or "),
+    (f"{NEW}\tN_2\tfailed", r"and its labels \(absent or present, imaginary as computed or "),
 ], ids=["a molecule that has a file", "a molecule of another set", "a set of the other mode", "no reason", "a molecule twice",
         "an unknown word for the labels", "no word for the labels"])
 def test_the_list_of_dropped_out_molecules_is_checked(world, row, message):

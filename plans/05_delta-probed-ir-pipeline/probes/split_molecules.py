@@ -12,7 +12,8 @@ low-level mode, no analytic labels): `<drop-outs.tsv>` (columns id, reason) name
 `<out folder>/dropped_out.tsv` for the read, with whether the corpus has labels for them. A listed molecule that has neither
 labels in the corpus nor a row there is refused — it may still be computing — and so is a row without a reason, a second
 row for a molecule, and a row for a molecule no set of the mode lists. A molecule with a row is not written. One that has
-labels all the same must have an imaginary mode in its low-level Hessian, which is checked here: no words in a file take a
+labels all the same must have an imaginary mode in its low-level Hessian, computed or averaged over its symmetries, which
+is checked here: no words in a file take a
 molecule with usable labels out of a test set.
 
 Read-only on the corpus and the split folder; no quantum chemistry. The out folder must not exist and appears whole or not at
@@ -35,6 +36,8 @@ import numpy as np
 import split_read as sr
 
 LABELS = ("geometry.json", "hessian_b3lyp_analytic.npz", "hessian_wb97x_analytic.npz")
+AMEND = ("the registration lets a molecule drop out for a failed optimisation, an imaginary low-level mode or missing "
+         "analytic labels; any other reason needs an amendment of the registration")
 MOST_MOLECULES = 1000          # NNN has three digits, and the files' order is the id file's
 
 
@@ -88,19 +91,37 @@ def corpus_molecule(aromir: SimpleNamespace, folder: Path) -> tuple[Any, np.ndar
     return aromir.molecule.Geometry(symbols, np.array(stored["coords_bohr"], float)), hessians[0], hessians[1]
 
 
+def imaginary_mode(aromir: SimpleNamespace, folder: Path) -> str | None:
+    """Which low-level Hessian of a labelled corpus molecule has an imaginary mode, in `split_read.LABELS`' words: the
+    computed one, else the one averaged over the molecule's symmetries (a spectrum is printed from that one under networks
+    that read symmetrized molecules, and the read refuses on either). None: neither, or the labels cannot be read or
+    averaged."""
+    try:
+        geometry, low, _ = corpus_molecule(aromir, folder)
+        if aromir.vibrations.vibrational_modes(low, geometry).n_imaginary:
+            return sr.LABELS[1]
+        averaged, maps = aromir.symmetry.symmetrized_geometry(geometry)
+        if aromir.vibrations.vibrational_modes(aromir.symmetry.symmetrized_hessian(low, maps), averaged).n_imaginary:
+            return sr.LABELS[2]
+    except (aromir.errors.AromirError, ValueError, KeyError):
+        return None
+    return None
+
+
 def labels_of_the_dropped_out(aromir: SimpleNamespace, corpus: Path, gone: dict[str, str]) -> dict[str, str]:
-    """For every dropped-out molecule whether the corpus has its labels (`split_read.LABELS`). Refused, all named: one that
-    has them and no imaginary mode in its low-level Hessian."""
-    absent, present = sr.LABELS
-    labels = {mol_id: present if has_labels(corpus / mol_id) else absent for mol_id in gone}
+    """For every dropped-out molecule what the corpus has of it (`split_read.LABELS`). Refused, all named: one that has its
+    labels and in them no imaginary low-level mode, computed or averaged."""
+    labels: dict[str, str] = {}
     usable = []
-    for mol_id in (i for i, state in labels.items() if state == present):
-        geometry, low, _ = corpus_molecule(aromir, corpus / mol_id)
-        if not aromir.vibrations.vibrational_modes(low, geometry).n_imaginary:
-            usable.append(f"{mol_id} ({gone[mol_id]})")
+    for mol_id, reason in gone.items():
+        found = imaginary_mode(aromir, corpus / mol_id) if has_labels(corpus / mol_id) else sr.LABELS[0]
+        if found is None:
+            usable.append(f"{mol_id} ({reason})")
+        else:
+            labels[mol_id] = found
     if usable:
-        raise SystemExit(f"{len(usable)} dropped-out molecules have labels and no imaginary low-level mode; the registration "
-                         "knows no reason to leave such a molecule out: " + "; ".join(usable))
+        raise SystemExit(f"{len(usable)} dropped-out molecules have labels in which no imaginary low-level mode is found, computed or "
+                         f"averaged; {AMEND}: " + "; ".join(usable))
     return labels
 
 
@@ -124,13 +145,20 @@ def write_molecule(aromir: SimpleNamespace, source: Path, target: Path, scratch:
 
 
 def write_sets(aromir: SimpleNamespace, wanted: dict[str, list[tuple[int, str]]], corpus: Path, root: Path) -> None:
-    """Every set's molecules under `root`."""
+    """Every set's molecules under `root`. Refused, all named: a molecule whose labels cannot be read or whose atoms aromir
+    cannot order."""
+    faults = []
     with tempfile.TemporaryDirectory() as scratch:
         for name, rows in wanted.items():
             (root / name).mkdir()
             for number, mol_id in rows:
-                write_molecule(aromir, corpus / mol_id, root / name / f"{number:03d}_{mol_id}.npz", Path(scratch))
-            print(f"{name}: {len(rows)} molecules", flush=True)
+                try:
+                    write_molecule(aromir, corpus / mol_id, root / name / f"{number:03d}_{mol_id}.npz", Path(scratch))
+                except (aromir.errors.AromirError, ValueError, KeyError) as fault:
+                    faults.append(f"{mol_id}: {type(fault).__name__}: {fault}")
+    if faults:
+        raise SystemExit(f"{len(faults)} molecules with labels that cannot be written in aromir's form; nothing is written. Each needs a "
+                         f"decision: {AMEND}: " + "; ".join(faults))
 
 
 def write_dropped_out(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, str], labels: dict[str, str]) -> None:

@@ -52,27 +52,36 @@ def write(path: Path, reference: Reference) -> None:
              hessian=reference.hessian, reference_hessian=reference.reference_hessian)
 
 
+class FakeAromirError(Exception):
+    """The stand-in's aromir.errors.AromirError."""
+
+
 def fake_aromir(xyz: list[str]) -> SimpleNamespace:
-    """aromir's entry points the writer calls; its canonical order is the atoms reversed."""
+    """aromir's entry points the writer calls; its canonical order is the atoms reversed, an element X has no bonding
+    pattern, and a low-level Hessian whose first element is 0.5 gets an imaginary mode when averaged."""
     def parse_xyz(path: Path) -> int:
+        if "\nX " in path.read_text(encoding="utf-8"):
+            raise FakeAromirError("no neutral bonding pattern")
         xyz.append(path.read_text(encoding="utf-8"))
         return int(xyz[-1].splitlines()[0])
 
     return SimpleNamespace(molecule=SimpleNamespace(Geometry=Geometry), constants=SimpleNamespace(ANGSTROM_PER_BOHR=0.5),
-                           admission=SimpleNamespace(parse_xyz=parse_xyz),
+                           admission=SimpleNamespace(parse_xyz=parse_xyz), errors=SimpleNamespace(AromirError=FakeAromirError),
+                           symmetry=SimpleNamespace(symmetrized_geometry=lambda geometry: (geometry, "maps"),
+                                                    symmetrized_hessian=lambda low, _maps: -low if low[0, 0] == 0.5 else low),
                            vibrations=SimpleNamespace(vibrational_modes=lambda low, _geometry: SimpleNamespace(
                                n_imaginary=int(low[0, 0] < 0))),
                            geometry=SimpleNamespace(canonical_order=lambda n_atoms: list(range(n_atoms))[::-1]),
                            evaluation=SimpleNamespace(Reference=Reference, write=write))
 
 
-def corpus_molecule(corpus: Path, mol_id: str, imaginary: bool = False) -> None:
+def corpus_molecule(corpus: Path, mol_id: str, imaginary: str = "", symbols: tuple[str, str] = ("c", "H")) -> None:
     """Two atoms: the low-level Hessian counts its 36 elements, the reference one is its negative. The stand-in calls a
     low-level Hessian with a negative first element one with an imaginary mode."""
     folder = corpus / mol_id
     folder.mkdir(parents=True)
-    (folder / "geometry.json").write_text(json.dumps({"symbols": ["c", "H"], "coords_bohr": [[0, 0, 0], [2, 4, 6]]}), encoding="utf-8")
-    low = np.arange(36, dtype=float).reshape(6, 6) - (1.0 if imaginary else 0.0)
+    (folder / "geometry.json").write_text(json.dumps({"symbols": list(symbols), "coords_bohr": [[0, 0, 0], [2, 4, 6]]}), encoding="utf-8")
+    low = np.arange(36, dtype=float).reshape(6, 6) + {"": 0.0, "computed": -1.0, "averaged": 0.5}[imaginary]
     np.savez(folder / "hessian_b3lyp_analytic.npz", H_projected=low)
     np.savez(folder / "hessian_wb97x_analytic.npz", H_projected=-low)
 
@@ -124,20 +133,27 @@ def test_the_validation_set_is_written_as_validation(world):
 
 def test_a_dropped_out_molecule_is_not_written_and_keeps_its_place_and_reason(world):
     shutil.rmtree(world.corpus / "N_2")
-    corpus_molecule(world.corpus, "N_2", imaginary=True)
+    shutil.rmtree(world.corpus / "N_1")
+    corpus_molecule(world.corpus, "N_1", imaginary="averaged")
+    corpus_molecule(world.corpus, "N_2", imaginary="computed")
     (world.corpus / "N_3" / "hessian_wb97x_analytic.npz").unlink()
-    world.drop.write_text("id\treason\nN_2\timaginary low-level mode\nN_3\tno analytic labels\n", encoding="utf-8")
+    world.drop.write_text("id\treason\nN_2\timaginary low-level mode\nN_3\tno analytic labels\nN_1\timaginary low-level mode\n",
+                          encoding="utf-8")
+    (world.split / f"{NEW}.txt").write_text("N_1\nN_2\nN_3\nN_4\n", encoding="utf-8")
+    corpus_molecule(world.corpus, "N_4")
     world.run(drop_outs=world.drop)
-    assert names(world.out / NEW) == ["000_N_1.npz"]
+    assert names(world.out / NEW) == ["003_N_4.npz"]
     assert (world.out / SR.DROPPED_OUT).read_text(encoding="utf-8") == (
-        f"set\tid\treason\tlabels\n{NEW}\tN_2\timaginary low-level mode\tpresent\n{NEW}\tN_3\tno analytic labels\tabsent\n")
+        f"set\tid\treason\tlabels\n{NEW}\tN_1\timaginary low-level mode\tpresent, imaginary when averaged\n"
+        f"{NEW}\tN_2\timaginary low-level mode\tpresent, imaginary as computed\n{NEW}\tN_3\tno analytic labels\tabsent\n")
 
 
 def test_no_words_in_a_file_take_a_molecule_with_usable_labels_out_of_a_set(world):
     world.drop.write_text("id\treason\nN_2\timaginary low-level mode\nN_3\tan outlier\n", encoding="utf-8")
     with pytest.raises(SystemExit) as refusal:
         world.run(drop_outs=world.drop)
-    assert str(refusal.value).startswith("2 dropped-out molecules have labels and no imaginary low-level mode")
+    assert str(refusal.value).startswith("2 dropped-out molecules have labels in which no imaginary low-level mode is found")
+    assert "needs an amendment of the registration" in str(refusal.value)
     assert "N_2 (imaginary low-level mode); N_3 (an outlier)" in str(refusal.value) and not world.out.exists()
 
 
@@ -183,6 +199,19 @@ def test_a_writer_that_fails_leaves_no_folder(world, monkeypatch):
     monkeypatch.setattr(SM, "write_dropped_out", fail)
     with pytest.raises(RuntimeError, match="the disk is full"):
         world.run()
+    assert not world.out.exists() and not [p for p in world.root.iterdir() if ".partial." in p.name]
+
+
+def test_molecules_that_cannot_be_written_are_all_named_and_nothing_is_written(world):
+    for mol_id in ("N_2", "S_1"):
+        shutil.rmtree(world.corpus / mol_id)
+        corpus_molecule(world.corpus, mol_id, symbols=("X", "H"))
+    np.savez(world.corpus / "N_3" / "hessian_b3lyp_analytic.npz", H=np.zeros((6, 6)))
+    with pytest.raises(SystemExit) as refusal:
+        world.run()
+    text = str(refusal.value)
+    assert text.startswith("3 molecules with labels that cannot be written in aromir's form; nothing is written.")
+    assert "N_2: FakeAromirError: no neutral bonding pattern" in text and "S_1: FakeAromirError" in text and "N_3: KeyError" in text
     assert not world.out.exists() and not [p for p in world.root.iterdir() if ".partial." in p.name]
 
 

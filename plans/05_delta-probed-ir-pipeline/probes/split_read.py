@@ -49,7 +49,8 @@ RING_KIND_SETS = ("split_test_new_ring",)
 SYSTEMS_SEPARATOR = " + "
 CLAIM = "tests_read_claim.json"
 DROPPED_OUT = "dropped_out.tsv"
-LABELS = ("absent", "present")          # whether the corpus has a dropped-out molecule's labels
+# what the corpus has of a dropped-out molecule: no labels, or labels with an imaginary low-level mode
+LABELS = ("absent", "present, imaginary as computed", "present, imaginary when averaged")
 NETWORKS = "seed-*.safetensors"
 TEST_FILE_STEM = re.compile(r"split_(?P<set>.+)_\d{4}-\d{2}-\d{2}")
 VALIDATION_NOTE = "validation molecules: every seed stopped on them, so these numbers are no test"
@@ -194,14 +195,14 @@ def load_aromir(src: Path) -> SimpleNamespace:
     if commit.returncode != 0 or changed.returncode != 0:
         raise SystemExit(f"{src}: not in a git checkout, so the read cannot name the code it ran on")
     sys.path.insert(0, str(src))
-    from aromir import admission, constants, errors, evaluation, families, molecule, spectrum, vibrations
+    from aromir import admission, constants, errors, evaluation, families, molecule, spectrum, symmetry, vibrations
     from aromir import geometry as geometry_module
     from aromir import release as release_module
     from aromir.network import inputs as network_inputs
 
     return SimpleNamespace(evaluation=evaluation, families=families, spectrum=spectrum, vibrations=vibrations, release=release_module,
                            errors=errors, admission=admission, constants=constants, molecule=molecule, geometry=geometry_module,
-                           network_inputs=network_inputs,
+                           network_inputs=network_inputs, symmetry=symmetry,
                            commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
 
 
@@ -259,9 +260,10 @@ def ready_references(aromir: SimpleNamespace, files: dict[str, list[tuple[str, P
             else:
                 faults.append(fault)
     if faults:
-        raise SystemExit(f"{len(faults)} molecules that aromir's evaluation refuses without running a network. Nothing is read and "
-                         "nothing is claimed. Each needs a decision before the read: the registration lets a molecule drop out for a "
-                         "failed optimisation, an imaginary low-level mode or missing analytic labels, and for nothing else: "
+        raise SystemExit(f"{len(faults)} molecules that aromir cannot read or that its evaluation refuses without running a network. "
+                         "Nothing is read and nothing is claimed. Each needs a decision before the read: the registration lets a "
+                         "molecule drop out for a failed optimisation, an imaginary low-level mode or missing analytic labels; any "
+                         "other reason needs an amendment of the registration: "
                          + "; ".join(faults))
     return references
 
