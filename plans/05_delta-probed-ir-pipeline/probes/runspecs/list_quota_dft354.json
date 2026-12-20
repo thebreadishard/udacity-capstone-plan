@@ -1,0 +1,26 @@
+{
+ "name": "list_quota_dft354",
+ "purpose": "TASKS 306 (the user, 20 Dec 2026: 'Ja, tweede batch'): the DFT of the 22 molecules of the list of 20 Dec that neither DFT run holds — the 19 named entries without a manifest row (pure PAHs to 34 atoms, three quinones, ten ring ketones) and three pending manifest rows (benzo[c]phenanthrene, two 36-atom PAHs) — psi4 1.11 deck v1 optimisation, then analytic B3LYP/ωB97X labels (pyscf 2.15.1). Batch probes/results_m1/list_quota_dft_2026-12-20/dft354, built by probes/list_new_molecules_jobs.py and probes/results_m1/list_pending_dft_build_2026-12-20/build_pending_jobs.py, merged by quota_batch.py there. Deployed with probes/deploy_opt_batch.sh at HEAD ce0d088d into /root/dft354b; both water smokes passed 20 Dec 13:30. Launched when list_pending_dft354 has ended: that run's four lanes hold the server's 32 cores. No new library call: the same runner, workers and label call as list_pending_dft354.",
+ "host": "dft354",
+ "workdir": "/root/dft354b",
+ "command": "CODE=/root/dft354b/modules/05_support_predictor/corpus LANES=4 THREADS=8 CAP_MB=24576 LABEL_ARGS='--max-memory 16000' bash probes/labels_batch_ccx53.sh /root/dft354b LQ /root/dft354b/ids.txt '^#'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh",
+   "remote": "/root/dft354b/probes/labels_batch_ccx53.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^  [A-Za-z0-9_]+ (optimised|labelled|labels started|KILLED|OPTIMISATION FAILED|LABELS FAILED) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "molecules/*/*"
+ },
+ "marker_regex": "^=== \\(LQ\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(LQ\\) all done: 0 failures",
+ "dry_run_args": "--dry-run",
+ "threads": 32,
+ "estimate": {
+  "hours": 35,
+  "basis": "the price model of probes/results_m1/anchor_ideal_2026-11-29/dft_price/dft_price.txt (seconds = e^-1.90 · atoms^3.54 per lane), extrapolated past its 30 atoms: about 13 h for a 36-atom molecule, about 130 lane-hours for the 22, four lanes; the molecules' own logs are the heartbeat between label lines"
+ }
+}
