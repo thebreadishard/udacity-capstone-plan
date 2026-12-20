@@ -99,3 +99,7 @@ Written before any arm is trained or read. The user: 'Zonder F en Cl sowieso, di
 ## Note at the chain's writing (20 December 2026, 16:0x; no rule changes)
 
 The first arm trains on the symmetrized corpus as v1.8 left it. Counted there, in the layers A, A2, B and P3: 340 of 1,291 molecules hold fluorine or chlorine (A2 82 of 336, B 256 of 849, P3 2 of 60). The 347 of 1,353 above were the manifest's done rows, which already hold 62 of the list's new molecules; those belong to the second arm. Test set b as the chain reads it: of the 41 frozen ids, the 39 with a minimum at the low level, less the 9 with fluorine or chlorine — 30 (`modules/05_support_predictor/corpus/holdout_b_no_fluorine_chlorine_2026-12-20.txt`). The chain is `probes/runs/proof_neutral_arm1.json`.
+
+## Note at the read's writing (20 December 2026, 16:2x; before any arm is trained)
+
+Two points the rule left open, fixed in the read script before it met a network of an arm: a band whose ωB97X partner lies at exactly 500 cm⁻¹ is inside the range and one at exactly 3400 cm⁻¹ is outside; and the rule is read on the numbers as aromir's records hold them, rounded to two decimals, as the licence is. A judged cell without a band stops the read. The script (`probes/results_m1/proof_2cm_2026-12-20/region_read.py`) was run on synthetic records with these cases and, as a check, on v1.8's measurement networks.
