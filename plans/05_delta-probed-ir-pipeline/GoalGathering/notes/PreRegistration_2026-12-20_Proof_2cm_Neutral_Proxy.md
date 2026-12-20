@@ -103,3 +103,7 @@ The first arm trains on the symmetrized corpus as v1.8 left it. Counted there, i
 ## Note at the read's writing (20 December 2026, 16:2x; before any arm is trained)
 
 Two points the rule left open, fixed in the read script before it met a network of an arm: a band whose ωB97X partner lies at exactly 500 cm⁻¹ is inside the range and one at exactly 3400 cm⁻¹ is outside; and the rule is read on the numbers as aromir's records hold them, rounded to two decimals, as the licence is. A judged cell without a band stops the read. The script (`probes/results_m1/proof_2cm_2026-12-20/region_read.py`) was run on synthetic records with these cases and, as a check, on v1.8's measurement networks.
+
+## Replaced (20 December 2026, 17:3x)
+
+No arm of this registration was trained. The user, the same afternoon: the test sets from before the first supervisor meeting no longer bind us; one definitive split is wanted. `PreRegistration_2026-12-20_Definitive_Split.md` replaces this file. The chain `probes/runs/proof_neutral_arm1.json` and its run spec are not launched. The read (`region_read.py`) is kept.
