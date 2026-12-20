@@ -1,0 +1,66 @@
+# Pre-registration: 2 cm⁻¹ on the DFT proxy, harmonic, neutrals (TASKS 448)
+
+**Draft of 20 December 2026, written before any training or read. It is registered when the user has agreed to the rule below;
+until then nothing is launched.** It is the proof shown to the supervisor on 20 January 2027 (TASKS 449).
+
+## The claim
+
+A network trained on neutral molecules only, with B3LYP/6-31G* as the low level and ωB97X/6-31G* as the reference (the DFT
+proxy), puts the harmonic band positions of molecules it has not seen within 2 cm⁻¹ of the reference, for CH stretch, ring
+in-plane and CH out-of-plane vibrations, in the range of the aromatic infrared bands (decision 67).
+
+The error meant is the one against our own reference. What ωB97X or coupled cluster misses of a measured band is not part of this
+claim, and neither is the anharmonic step the product adds afterwards.
+
+## The network
+
+v1.8's recipe (`probes/runs/v18_retrain.json`: v1.7's recipe on the symmetrized corpus, `--symmetrize`, seeds 0, 1, 2), with one
+change: the pool is `A,A2,B,P3` — the cation layer `P3c` is left out. Measurement networks (decision 66): the test molecules are
+not trained on. Nothing else is changed, so a difference from v1.8's record has one cause.
+
+Fluorine and chlorine molecules stay in the training pool: they are out of the product's scope, not wrong data, and taking them out
+would be a second change in the same run.
+
+## The test molecules
+
+The two test sets as aromir's v1.8 record holds them, less what is out of scope (aromir's `evaluate` refuses a set that holds such
+a molecule since PR #13):
+
+- **set a**: the eight small molecules of the ten set aside on 19 September 2026, before any network was trained (all neutral,
+  none with F or Cl);
+- **set b**: of the 40 substituted fluorenes and fluoranthenes set aside on 8 October 2026 that have analytic labels, the 30
+  without fluorine or chlorine.
+
+## What is read
+
+aromir's `evaluate`, in its reading since PRs #11–#13 (the molecule as printed), on the three seeds' mean correction: the corrected
+band positions against the ωB97X ones, harmonic. Each band is counted in the region of its ωB97X partner
+(`probes/results_m1/supervisor_chat_2026-11-25/error_by_region.py`, adapted to the new record and run first on synthetic records
+with the edge cases: an empty cell, a band on a region's border, a molecule without CH bonds).
+
+Read per kind of vibration and per set, inside 500–3400 cm⁻¹: the rms, the number of bands, and the 95 % interval from resampling
+molecules (the record's own interval).
+
+## The rule
+
+Six cells: three kinds (CH stretch, ring in-plane, CH out-of-plane) on two sets, inside 500–3400 cm⁻¹.
+
+- **REACHED**: every cell's rms is at most 2.00 cm⁻¹ and every cell's interval ends at or below 2.00.
+- **REACHED, NOT YET SHOWN AT 95 %**: every cell's rms is at most 2.00, and at least one interval ends above 2.00. It is reported
+  in these words, with the cell named.
+- **NOT REACHED**: a cell's rms is above 2.00. It is reported with the cell and its number.
+
+Reported beside it and not judged: the kind 'other' inside the range, every kind outside the range, the whole-range numbers as
+v1.8's record gives them, and the share of bands within 2 cm⁻¹.
+
+## The second arm
+
+The same recipe with the list's new DFT rows added to the pool (the 67 of `list_new_dft_laptop` and the 340 of
+`list_pending_dft354`, neutral, without F or Cl), read by the same rule on the same test molecules. It is trained when those rows
+are in the corpus, whatever the first arm's outcome, and both outcomes are shown. A molecule that is a substituted relative of a
+test molecule's ring is not added (the user, 20 December: 'niet op trainen').
+
+## What is not decided by this read
+
+The licence line in the code (decision 65, 3 cm⁻¹) and the certificate's wording change as a reviewed change after the read. The
+size test on large pure PAHs is TASKS 49 and has its own read.
