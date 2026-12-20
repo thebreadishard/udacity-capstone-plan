@@ -1,0 +1,66 @@
+{
+ "name": "proof_neutral_arm1",
+ "purpose": "TASKS 448: the proof registration's first arm - v1.8's recipe on the neutral pool A,A2,B,P3 without F or Cl, seeds 0,1,2, and the module's read of the two test sets; aromir's evaluate follows by hand",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/proof_neutral_arm1.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "probes/rungC_eval_saved.py"
+  },
+  {
+   "local": "probes/product_error_read.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/internal_coords.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_config.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_targets.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_t2_sqm.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/model_registry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/molecular_symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_infer.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(PN1\\) progress: |^\\(PN1\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(PN1\\) starting: "
+ },
+ "marker_regex": "^=== \\(PN1\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(PN1\\) run done",
+ "fail_regex": "^=== \\(PN1\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 9.5,
+  "basis": "v1.8's bound (chain 41's trainer peak 7.7 GB at n = 972-978, scaled to a pool of 1,203); this pool is smaller, so the bound holds; one training at a time"
+ },
+ "estimate": {
+  "hours": 18.0,
+  "basis": "v1.8 trained about 8 h per seed on a pool of 1,196; this pool is about 800 (the trainer prints it), so about 5.5 h per seed, plus the three reads"
+ }
+}

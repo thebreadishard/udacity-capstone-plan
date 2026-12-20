@@ -95,3 +95,7 @@ Written before any arm is trained or read. The user: 'Zonder F en Cl sowieso, di
   is therefore not measured; it is a choice of scope, not a finding.
 - The test molecules, the three kinds, the six cells, the range and the rule of 2.00 cm⁻¹ are unchanged: the test sets held no
   fluorine or chlorine molecule already.
+
+## Note at the chain's writing (20 December 2026, 16:0x; no rule changes)
+
+The first arm trains on the symmetrized corpus as v1.8 left it. Counted there, in the layers A, A2, B and P3: 340 of 1,291 molecules hold fluorine or chlorine (A2 82 of 336, B 256 of 849, P3 2 of 60). The 347 of 1,353 above were the manifest's done rows, which already hold 62 of the list's new molecules; those belong to the second arm. Test set b as the chain reads it: of the 41 frozen ids, the 39 with a minimum at the low level, less the 9 with fluorine or chlorine — 30 (`modules/05_support_predictor/corpus/holdout_b_no_fluorine_chlorine_2026-12-20.txt`). The chain is `probes/runs/proof_neutral_arm1.json`.
