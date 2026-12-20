@@ -4,3 +4,4 @@
 # a machine whose id differs. Columns are TAB-separated: name, ip, machine-id, what it is.
 
 
+dft354	5.222.74.219	e97cbb1164d04ba08339614b149b2cfc	CCX53 Helsinki (ubuntu-128gb-hel1-1), the DFT of the list's 354 pending molecules from 20 Dec 2026 (TASKS 343; the user: 'Server huren')

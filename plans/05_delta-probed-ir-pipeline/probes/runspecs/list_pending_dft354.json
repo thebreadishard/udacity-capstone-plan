@@ -1,0 +1,26 @@
+{
+ "name": "list_pending_dft354",
+ "purpose": "TASKS 343 and 449 (the user, 20 Dec 2026: 'Server huren'): the DFT of the list of 600's corpus molecules still pending in the manifest — 340 neutral molecules of 9–30 atoms (the 354 of 29 Nov less 14 the manifest has done since) — psi4 1.11 deck v1 optimisation, then analytic B3LYP/ωB97X labels (pyscf 2.15.1), so the list's rows can join the neutral retrain before 20 Jan 2027. Batch probes/results_m1/list_pending_dft_2026-12-20/dft354, built by probes/results_m1/list_pending_dft_build_2026-12-20/build_pending_jobs.py with corpus_opt_jobs.py's own functions (its command refuses 96 molecules with oxygen or sulfur in a ring: the old anchor plan's domain). Deployed with probes/deploy_opt_batch.sh at HEAD 766dac41; both water smokes passed 20 Dec 10:50. No new library call: the same runner, workers and label call as list_new_dft_laptop (the 67) and anc1_dft1.",
+ "host": "dft354",
+ "workdir": "/root/dft354",
+ "command": "CODE=/root/dft354/modules/05_support_predictor/corpus LANES=4 THREADS=8 CAP_MB=24576 LABEL_ARGS='--max-memory 16000' bash probes/labels_batch_ccx53.sh /root/dft354 LP /root/dft354/ids.txt '^#'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh",
+   "remote": "/root/dft354/probes/labels_batch_ccx53.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^  [A-Za-z0-9_]+ (optimised|labelled|labels started|KILLED|OPTIMISATION FAILED|LABELS FAILED) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "molecules/*/*"
+ },
+ "marker_regex": "^=== \\(LP\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(LP\\) all done: 0 failures",
+ "dry_run_args": "--dry-run",
+ "threads": 32,
+ "estimate": {
+  "hours": 115,
+  "basis": "the price model of probes/results_m1/anchor_ideal_2026-11-29/dft_price/dft_price.txt (seconds = e^-1.90 · atoms^3.54 per lane, 705 timed molecules up to 30 atoms): 456 lane-hours for the 354, four lanes; the labels run largest first, so a 30-atom molecule holds a lane for about 7 h by the model — the molecules' own logs are the heartbeat between label lines"
+ }
+}
