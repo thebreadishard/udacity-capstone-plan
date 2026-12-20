@@ -106,7 +106,11 @@ def test_a_single_unit_has_no_interval():
     one = SC.cell(mols, "ring-ip", "inside", resampling(mols))
     assert one["rms_cm"] == 1.0 and one["interval_cm"] is None and "share_of_resamples_within_line" not in one
     out = SC.verdict(SC.read_set(mols, resampling(mols)))
-    assert out["verdict"] == SC.NOT_SHOWN and out["deciding_cells"] == [f"{f}: no interval, 1 resampling unit" for f in SC.JUDGED]
+    assert out["verdict"] == SC.NOT_SHOWN
+    assert out["deciding_cells"] == [f"{f}: no interval, 1 resampling unit with such a band" for f in SC.JUDGED]
+    beside = [*mols, molecule("far", [1.0], [3600.0], "other", (PYRIDINE,))]              # a second unit without such a band
+    one = SC.cell(beside, "ring-ip", "inside", resampling(beside))
+    assert (one["n_units_resampled"], one["n_units_with_a_band"], one["interval_cm"]) == (2, 1, None)
 
 
 @pytest.mark.parametrize(("error", "top", "word", "deciding"), [

@@ -43,7 +43,8 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
             out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED else empty for f in SC.FAMILIES}}
         return out
 
-    return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(network_version="9.9")), commit="abc123",
+    return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(network_version="9.9", shipped=None)),
+                           commit="abc123", uncommitted_changes=False,
                            evaluation=SimpleNamespace(evaluate=evaluate, interval=interval, read=lambda path: path))
 
 
@@ -117,12 +118,31 @@ def test_a_read_that_stops_after_its_claim_stays_claimed(world, monkeypatch):
     def stop(*_args):
         raise RuntimeError("the network failed")
 
-    monkeypatch.setattr(SR, "molecule_bands", stop)
+    monkeypatch.setattr(SR, "load_aromir", lambda _src: SimpleNamespace(**(vars(fake_aromir([])) | {"evaluation": SimpleNamespace(
+        evaluate=stop, read=lambda path: path)})))
     with pytest.raises(RuntimeError, match="the network failed"):
         SR.run(world.request())
     assert world.claim.is_file() and not world.out.exists()
     with pytest.raises(SystemExit, match="a read of them stopped"):
         world.request()
+
+
+@pytest.mark.parametrize("fault", ["release networks", "an unreadable molecule", "an unreadable release folder"])
+def test_a_read_that_cannot_start_does_not_claim_the_split(world, monkeypatch, fault):
+    def refuse(*_args):
+        raise SystemExit(f"aromir: {fault}")
+
+    aromir = fake_aromir(world.calls)
+    if fault == "release networks":
+        aromir.release.load = lambda _folder: SimpleNamespace(network_version="9.9", shipped=object())
+    elif fault == "an unreadable molecule":
+        aromir.evaluation.read = refuse
+    else:
+        aromir.release.load = refuse
+    monkeypatch.setattr(SR, "load_aromir", lambda _src: aromir)
+    with pytest.raises(SystemExit, match=fault):
+        SR.run(world.request())
+    assert world.calls == [] and not world.claim.exists() and not world.out.exists()
 
 
 def test_nothing_is_printed_before_the_record_is_written(world, monkeypatch, capsys):
@@ -166,7 +186,8 @@ def test_a_molecule_without_a_file_must_be_named_as_dropped_out_with_its_reason(
     (f"{NEW}\tK_1\tfailed", "names no molecule of a set of this read with a reason"),
     ("validation\tV_1\tfailed", "names no molecule of a set of this read with a reason"),
     (f"{NEW}\tN_2\t ", "names no molecule of a set of this read with a reason"),
-], ids=["a molecule that has a file", "a molecule of another set", "a set of the other mode", "no reason"])
+    (f"{NEW}\tN_2\tfailed\n{NEW}\tN_2\timaginary mode", "or names one a second time"),
+], ids=["a molecule that has a file", "a molecule of another set", "a set of the other mode", "no reason", "a molecule twice"])
 def test_the_list_of_dropped_out_molecules_is_checked(world, row, message):
     (world.root / "tests" / SR.DROPPED_OUT).write_text(f"set\tid\treason\n{row}\n", encoding="utf-8")
     with pytest.raises(SystemExit, match=message):
@@ -243,6 +264,12 @@ def test_the_interval_is_compared_with_aromirs_only_where_both_resample_molecule
         SR.agree("s", ours, theirs, SC.BY_MOLECULE)
     ours["beside"]["whole range"]["ring-ip"]["interval_cm"] = None             # one molecule: this read has no interval
     SR.agree("s", ours, theirs, SC.BY_MOLECULE)
+
+
+def test_a_training_record_named_twice_does_not_stand_for_two_networks(world):
+    (world.root / "release" / "seed-1.safetensors").write_bytes(b"more")
+    with pytest.raises(SystemExit, match="a training record is named twice"):
+        SR.run(world.request(records=(world.record, world.record)))
 
 
 @pytest.mark.parametrize(("change", "message"), [

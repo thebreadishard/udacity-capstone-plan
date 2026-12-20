@@ -101,20 +101,20 @@ def cell(molecules: Sequence[MoleculeBands], family: str, where: str, resampling
     The interval resamples every unit of the molecules handed in, in the order of their first molecule — a unit without such a
     band included, as aromir's own interval counts a molecule without one (a draw of it adds nothing). The order matters in the
     second decimal, so the caller hands the molecules in one fixed order. With fewer than two units there is nothing to
-    resample and the cell has no interval."""
+    resample and the cell has no interval; so too when a single unit holds every such band."""
     parts = [_selected(m, family, where) for m in molecules]
     per_unit: dict[str, list[NDArray[np.float64]]] = {}
     for molecule, part in zip(molecules, parts, strict=True):
         per_unit.setdefault(resampling.units[molecule.name], []).append(part)
     values = np.concatenate(parts) if parts else np.empty(0)
     n_molecules = sum(1 for p in parts if p.size)
+    with_a_band = sum(1 for unit in per_unit.values() if any(p.size for p in unit))
     out: dict[str, Any] = {"rms_cm": None, "n_modes": int(values.size), "n_molecules": n_molecules,
-                           "enough_molecules": n_molecules >= MIN_MOLECULES,
-                           "n_units_with_a_band": sum(1 for unit in per_unit.values() if any(p.size for p in unit)),
+                           "enough_molecules": n_molecules >= MIN_MOLECULES, "n_units_with_a_band": with_a_band,
                            "n_units_resampled": len(per_unit), "interval_cm": None}
     if values.size:
         out["rms_cm"] = round(float(np.sqrt(np.mean(values**2))), DECIMALS)
-    if values.size and len(per_unit) >= MIN_UNITS_FOR_AN_INTERVAL:
+    if with_a_band >= MIN_UNITS_FOR_AN_INTERVAL:
         low, high, share = resampling.interval([np.concatenate(unit) for unit in per_unit.values()], LINE_CM)
         out |= {"interval_cm": [round(low, DECIMALS), round(high, DECIMALS)], "share_of_resamples_within_line": round(share, DECIMALS)}
     return out
@@ -154,7 +154,7 @@ def verdict(block: Mapping[str, Any]) -> dict[str, Any]:
         elif one["rms_cm"] > LINE_CM:
             over_rms.append(f"{family}: rms {one['rms_cm']:.2f}")
         elif one["interval_cm"] is None:
-            over_interval.append(f"{family}: no interval, {one['n_units_resampled']} resampling unit")
+            over_interval.append(f"{family}: no interval, {one['n_units_with_a_band']} resampling unit with such a band")
         elif one["interval_cm"][1] > LINE_CM:
             over_interval.append(f"{family}: interval ends at {one['interval_cm'][1]:.2f}")
     if len(not_tested) == len(block["judged"]):

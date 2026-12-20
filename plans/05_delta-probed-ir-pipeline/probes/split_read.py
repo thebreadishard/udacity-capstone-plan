@@ -3,9 +3,10 @@
     python split_read.py tests      <aromir src> <split folder> <molecule folders> <release folder> <training record> [...]
     python split_read.py validation <aromir src> <split folder> <molecule folders> <release folder> <training record> [...]
 
-`tests` is the registered read: all test sets of the split in one call. Before a network is run it claims the split
-(`tests_read_claim.json` in the split folder, never overwritten), so a test set is read once whatever the release folder; a
-claim without a record beside it is a read that stopped, and what happens then is a decision, not a retry. `validation`
+`tests` is the registered read: all test sets of the split in one call. When the release folder and every molecule file
+have been found readable, and before a network is run, it claims the split (`tests_read_claim.json` in the split folder,
+never overwritten), so in this checkout a test set is read once whatever the release folder; a claim without a record is a
+read that stopped, and what happens then is a decision, not a retry. `validation`
 reads the molecules of the validation file, which every training record must name as the ones its seeds stopped on, for the
 learning curve and the choice between recipes; its numbers are no test of anything. The record is
 `<release folder>/split_read_<mode>.json`, never overwritten, and nothing of a read is printed before it is written.
@@ -118,6 +119,8 @@ def check_records(request: Request, split: FS.FrozenSplit) -> dict[str, Any]:
     split as it is today (by its checksums), each naming molecules of the validation file as the ones its seeds stopped on.
     Returns what the read's record keeps of them: the records' names and the network files' checksums."""
     networks = sorted(request.release.glob(NETWORKS))
+    if len({path.resolve() for path in request.records}) != len(request.records):
+        raise SystemExit("a training record is named twice; one record per network")
     if len(networks) != len(request.records):
         raise SystemExit(f"{request.release}: {len(networks)} networks ({NETWORKS}), {len(request.records)} training records; one "
                          "record per network")
@@ -141,7 +144,8 @@ def listed_sets(split: FS.FrozenSplit, mode: str) -> dict[str, tuple[str, ...]]:
 
 def dropped_out(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, dict[str, str]]:
     """Per set the molecules that have no usable labels, with the reason, from the folders' own list (no list: none).
-    Refused: a row of a set this read does not have, of a molecule its set does not list, or without a reason."""
+    Refused: a row of a set this read does not have, of a molecule its set does not list, without a reason, or a second
+    row of one molecule."""
     out: dict[str, dict[str, str]] = {name: {} for name in listed}
     path = root / DROPPED_OUT
     if not path.is_file():
@@ -149,21 +153,21 @@ def dropped_out(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, dic
     with path.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
             name, mol_id, reason = row.get("set"), row.get("id"), (row.get("reason") or "").strip()
-            if name not in listed or mol_id not in listed[name] or not reason:
-                raise SystemExit(f"{path}: the row {dict(row)} names no molecule of a set of this read with a reason")
+            if name not in listed or mol_id not in listed[name] or not reason or mol_id in out[name]:
+                raise SystemExit(f"{path}: the row {dict(row)} names no molecule of a set of this read with a reason, or names "
+                                 "one a second time")
             out[name][mol_id] = reason
     return out
 
 
-def molecule_files(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, list[tuple[str, Path]]]:
+def molecule_files(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, dict[str, str]]) -> dict[str, list[tuple[str, Path]]]:
     """Per set every molecule that is there with its file, in the files' order (aromir's own). Refused: a set's folder missing,
     a folder that is no set of this mode (aromir's evaluate reads every folder), a file of a molecule the set does not list, a
-    molecule twice, a listed molecule that has neither a file nor a row among the dropped-out ones, one that has both, an
-    empty set."""
+    molecule twice, a listed molecule that has neither a file nor a row among the dropped-out ones (`gone`), one that has
+    both, an empty set."""
     folders = {p.name for p in root.iterdir() if p.is_dir()}
     if folders != set(listed):
         raise SystemExit(f"{root}: its folders are {sorted(folders)}, this read's sets are {sorted(listed)}")
-    gone = dropped_out(root, listed)
     found: dict[str, list[tuple[str, Path]]] = {}
     for name, ids in listed.items():
         files = [(path.stem.partition("_")[2], path) for path in sorted((root / name).glob("*.npz"))]
@@ -180,16 +184,19 @@ def molecule_files(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, 
 
 
 def load_aromir(src: Path) -> SimpleNamespace:
-    """aromir's modules from a source folder, with the commit that folder is at."""
+    """aromir's modules from a source folder, with the commit that folder is at and whether its tracked files are that
+    commit's."""
     commit = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-    if commit.returncode != 0:
+    changed = subprocess.run(["git", "-C", str(src), "status", "--porcelain", "--untracked-files=no"], capture_output=True,
+                             text=True, check=False)
+    if commit.returncode != 0 or changed.returncode != 0:
         raise SystemExit(f"{src}: not in a git checkout, so the read cannot name the code it ran on")
     sys.path.insert(0, str(src))
     from aromir import evaluation, families, spectrum, vibrations
     from aromir import release as release_module
 
     return SimpleNamespace(evaluation=evaluation, families=families, spectrum=spectrum, vibrations=vibrations, release=release_module,
-                           commit=commit.stdout.strip())
+                           commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
 
 
 def molecule_bands(aromir: SimpleNamespace, reference: Any, release: Any, systems: tuple[str, ...]) -> sc.MoleculeBands:
@@ -250,18 +257,22 @@ def run(request: Request) -> dict[str, Any]:
     networks = check_records(request, split)
     listed = listed_sets(split, request.mode)
     gone = dropped_out(request.molecules, listed)
-    files = molecule_files(request.molecules, listed)
+    files = molecule_files(request.molecules, listed, gone)
     aromir = load_aromir(request.aromir_src)
     head = {"read": request.mode, "note": VALIDATION_NOTE if request.mode == "validation" else None,
             "started": datetime.now().isoformat(timespec="seconds"), "split_dir": split.folder, "split_sha256": split.sha256,
-            **networks, "release": str(request.release), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit}
+            **networks, "release": str(request.release), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit,
+            "aromir_uncommitted_changes": aromir.uncommitted_changes}
+    release = aromir.release.load(request.release)
+    if release.shipped is not None:
+        raise SystemExit(f"{request.release}: release networks, which trained on every molecule; a read is made on measurement networks")
+    references = {name: [(i, aromir.evaluation.read(path)) for i, path in members] for name, members in files.items()}
     if request.mode == "tests":
         write_new(request.claim, head)                 # from here on the test sets count as read, whatever happens next
-    release = aromir.release.load(request.release)
     evaluated = aromir.evaluation.evaluate(release, request.molecules)
     sets: dict[str, Any] = {}
-    for name, members in files.items():
-        molecules = [molecule_bands(aromir, aromir.evaluation.read(path), release, systems[i]) for i, path in members]
+    for name, members in references.items():
+        molecules = [molecule_bands(aromir, reference, release, systems[i]) for i, reference in members]
         block = read_one_set(name, molecules, aromir.evaluation.interval)
         agree(name, block, evaluated[name], block["resampling_unit"])
         sets[name] = {"n_listed": len(listed[name]), "dropped_out": gone[name], **block}
