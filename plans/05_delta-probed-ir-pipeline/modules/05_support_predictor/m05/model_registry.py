@@ -363,14 +363,19 @@ def require_measurement(models: Iterable[Path], reading: str) -> None:
             raise SystemExit(str(e)) from None
 
 
+def refuse_frozen_split(ck: dict, name: str, reading: str) -> None:
+    """A script's refusal of a loaded checkpoint that was trained under a frozen split (`frozen_split.refuse_checkpoint`)."""
+    try:
+        FS.refuse_checkpoint(ck, name, reading)
+    except FS.FrozenSplitNetworkError as e:
+        raise SystemExit(str(e)) from None
+
+
 def require_e6_split(models: Iterable[Path], reading: str) -> None:
-    """On the checkpoints themselves: none may be a network of a frozen split (`frozen_split.refuse_checkpoint`). For every
-    script that reads an error on the e6 split's hold-outs."""
+    """On the checkpoints themselves: none may be a network of a frozen split. For every script that reads an error on the e6
+    split's hold-outs or on molecules named by hand, or fine-tunes a network that is then measured there."""
     for p in models:
-        try:
-            FS.refuse_checkpoint(load_checkpoint(Path(p)), Path(p).name, reading)
-        except FS.FrozenSplitNetworkError as e:
-            raise SystemExit(str(e)) from None
+        refuse_frozen_split(load_checkpoint(Path(p)), Path(p).name, reading)
 
 
 def add_candidates(paths: list, chain: str, note: str, network: str, status_file: Path | None = None,

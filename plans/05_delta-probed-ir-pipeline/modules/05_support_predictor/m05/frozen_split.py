@@ -85,13 +85,16 @@ class FrozenSplitNetworkError(ValueError):
     """A network of a frozen split was handed to a reader of the e6 split's hold-outs."""
 
 
-def refuse_checkpoint(ck: object, source: str, reading: str) -> None:
+def refuse_checkpoint(ck: Mapping, source: str, reading: str) -> None:
     """Raise when the checkpoint's own saved arguments say it was trained under a frozen split: `reading` (what was about to be
-    read, as a noun phrase) would choose its molecules by the e6 split's rules, which this network's split does not follow, and
-    a frozen split's test molecules are read once, by its registered read. A checkpoint without training arguments, or from
-    before the frozen split existed, was not trained under one."""
-    args = ck.get("args") if isinstance(ck, Mapping) else None
+    read, as a noun phrase) takes its molecules from the e6 split's hold-outs or from ids named by hand, and a frozen split's
+    test molecules are read once, by its registered read. A checkpoint without training arguments, or from before the frozen
+    split existed, was not trained under one; what is no checkpoint at all is a fault of the caller."""
+    if not isinstance(ck, Mapping):
+        raise TypeError(f"{source}: a checkpoint is a mapping, not {type(ck).__name__}")
+    args = ck.get("args")
     if isinstance(args, Mapping) and args.get("split") == "frozen":
         raise FrozenSplitNetworkError(
-            f"{source} was trained under the frozen split {args.get('split_dir')}: {reading} would pick its molecules by the e6 "
-            "split's hold-outs, which that split does not have; its test molecules are read once, by the split's registered read")
+            f"{source} was trained under the frozen split {args.get('split_dir')}: {reading} is refused, because this reader takes "
+            "its molecules from the e6 split's hold-outs or from ids named by hand, and that split's test molecules are read once, "
+            "by its registered read")

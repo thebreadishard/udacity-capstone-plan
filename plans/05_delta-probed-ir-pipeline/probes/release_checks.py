@@ -170,6 +170,7 @@ def load_net(path: Path) -> Net:
     if not path.is_file():
         raise SystemExit(f"{path}: no such checkpoint")
     ck = torch.load(path, map_location="cpu", weights_only=False)
+    P.MR.refuse_frozen_split(ck, path.name, "a release check")       # its leak test knows the e6 split's sets alone
     record = P.MR.result_record(path)
     if record is None or not ck.get("train_ids"):
         raise SystemExit(f"{path.name}: {'no training record beside it' if record is None else 'no training ids in it'}; the checks read both")
