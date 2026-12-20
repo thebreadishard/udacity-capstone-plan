@@ -1,6 +1,6 @@
 """The definitive split's read on made-up bands with the regime's edge cases (TASKS 455): the range's two ends, the line on
-the rounded number, a cell with too few molecules, resampling by ring system against by molecule, the rows per kind of ring
-atoms. The interval function here is a stand-in that shows what it was handed."""
+the rounded number, a cell with too few molecules, a unit without a band, a single unit, resampling by ring system against by
+molecule, the rows per kind of ring atoms. The interval function here is a stand-in that shows what it was handed."""
 from __future__ import annotations
 
 import sys
@@ -14,11 +14,13 @@ sys.path.insert(0, str(PLAN / "probes"))
 import split_cells as SC  # noqa: E402
 
 BENZENE, PYRIDINE, FURAN, THIOPHENE, OXAZOLE = "C1CCCCC1", "C1CCNCC1", "C1CCOC1", "C1CCSC1", "C1COCN1"
+THREE_BANDS = [3000.0, 1500.0, 800.0]
 
 
 def shown(parts, line):
-    """A stand-in interval: the smallest and the largest unit's rms, and the number of units in place of the share."""
-    rms = [float(np.sqrt(np.mean(p**2))) for p in parts]
+    """A stand-in interval: the smallest and the largest rms of the units that have a band, and the number of units handed in
+    in place of the share."""
+    rms = [float(np.sqrt(np.mean(p**2))) for p in parts if p.size]
     return min(rms), max(rms), float(len(parts))
 
 
@@ -31,11 +33,15 @@ def molecule(name: str, errors, positions=None, family="ring-ip", systems=(BENZE
 
 def full_set(n: int, error: float = 1.0, systems=(BENZENE,)) -> list[SC.MoleculeBands]:
     """n molecules with one band of each judged kind inside the range."""
-    return [molecule(f"m{i}", [error] * 3, [3000.0, 1500.0, 800.0], SC.JUDGED, systems) for i in range(n)]
+    return [molecule(f"m{i}", [error] * 3, THREE_BANDS, SC.JUDGED, systems) for i in range(n)]
 
 
 def resampling(molecules, unit=SC.BY_SYSTEM) -> SC.Resampling:
     return SC.Resampling(SC.resampling_units(molecules, unit), shown)
+
+
+def fixed(top: float) -> SC.Interval:
+    return lambda _parts, _line: (0.5, top, 1.0)
 
 
 def test_a_band_at_500_is_inside_and_one_at_3400_is_outside():
@@ -48,8 +54,10 @@ def test_a_band_at_500_is_inside_and_one_at_3400_is_outside():
 
 
 def test_a_cell_without_a_band_has_counts_and_no_number():
-    mols = [molecule("m", [1.0])]
-    assert SC.cell(mols, "CH-oop", "inside", resampling(mols)) == {"rms_cm": None, "n_modes": 0, "n_molecules": 0, "n_units": 0}
+    mols = [molecule("m", [1.0]), molecule("n", [1.0], systems=(PYRIDINE,))]
+    assert SC.cell(mols, "CH-oop", "inside", resampling(mols)) == {
+        "rms_cm": None, "n_modes": 0, "n_molecules": 0, "enough_molecules": False, "n_units_with_a_band": 0, "n_units_resampled": 2,
+        "interval_cm": None}
 
 
 def test_a_molecule_with_two_systems_goes_with_the_one_fewer_molecules_hold():
@@ -71,25 +79,34 @@ def test_the_units_refuse_a_molecule_twice_and_an_unknown_unit():
 def test_the_interval_is_handed_whole_ring_systems_or_whole_molecules():
     mols = [molecule("a", [1.0, 1.0]), molecule("b", [3.0, 3.0]), molecule("c", [5.0], systems=(PYRIDINE,))]
     by_system = SC.cell(mols, "ring-ip", "inside", resampling(mols))
-    assert by_system["n_units"] == 2 and by_system["n_molecules"] == 3
+    assert (by_system["n_units_resampled"], by_system["n_units_with_a_band"], by_system["n_molecules"]) == (2, 2, 3)
     assert by_system["interval_cm"] == [round(float(np.sqrt(5.0)), 2), 5.0]       # benzene's two molecules are one unit
     assert by_system["share_of_resamples_within_line"] == 2.0
     by_molecule = SC.cell(mols, "ring-ip", "inside", resampling(mols, SC.BY_MOLECULE))
-    assert by_molecule["n_units"] == 3 and by_molecule["interval_cm"] == [1.0, 5.0]
+    assert by_molecule["n_units_resampled"] == 3 and by_molecule["interval_cm"] == [1.0, 5.0]
     assert by_molecule["rms_cm"] == by_system["rms_cm"]                           # the rms does not depend on the unit
 
 
-def test_the_order_of_the_molecules_does_not_change_a_cell():
-    mols = [molecule("a", [1.0]), molecule("b", [3.0], systems=(PYRIDINE,)), molecule("c", [5.0], systems=(FURAN,))]
-    seen = []
+def test_a_unit_without_such_a_band_is_resampled_too_in_the_order_of_the_molecules():
+    """aromir's interval is handed every molecule, one without a band of the kind included; so is this one, per unit."""
+    mols = [molecule("c", [5.0], systems=(PYRIDINE,)), molecule("x", [9.0], [800.0], "CH-oop", (FURAN,)), molecule("a", [1.0])]
+    handed = []
 
     def recording(parts, line):
-        seen.append([float(p[0]) for p in parts])
+        handed.append([p.tolist() for p in parts])
         return shown(parts, line)
 
-    for order in (mols, mols[::-1]):
-        SC.cell(order, "ring-ip", "inside", SC.Resampling(SC.resampling_units(order, SC.BY_SYSTEM), recording))
-    assert seen[0] == seen[1]
+    one = SC.cell(mols, "ring-ip", "inside", SC.Resampling(SC.resampling_units(mols, SC.BY_SYSTEM), recording))
+    assert handed == [[[5.0], [], [1.0]]]
+    assert (one["n_units_resampled"], one["n_units_with_a_band"], one["n_molecules"]) == (3, 2, 2)
+
+
+def test_a_single_unit_has_no_interval():
+    mols = full_set(30)
+    one = SC.cell(mols, "ring-ip", "inside", resampling(mols))
+    assert one["rms_cm"] == 1.0 and one["interval_cm"] is None and "share_of_resamples_within_line" not in one
+    out = SC.verdict(SC.read_set(mols, resampling(mols)))
+    assert out["verdict"] == SC.NOT_SHOWN and out["deciding_cells"] == [f"{f}: no interval, 1 resampling unit" for f in SC.JUDGED]
 
 
 @pytest.mark.parametrize(("error", "top", "word", "deciding"), [
@@ -100,40 +117,42 @@ def test_the_order_of_the_molecules_does_not_change_a_cell():
 ])
 def test_the_rule_is_read_on_the_rounded_numbers(error, top, word, deciding):
     mols = full_set(30, error)
-    block = SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), lambda _parts, _line: (0.5, top, 1.0)))
-    assert SC.verdict(block) == {"verdict": word, "deciding_cells": deciding, "not_tested_cells": []}
+    block = SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), fixed(top)))
+    assert SC.verdict(block) == {"verdict": word, "verdict_on_tested_cells": word, "deciding_cells": deciding, "not_tested_cells": []}
 
 
 def test_a_cell_above_the_line_decides_whatever_the_intervals_of_the_others():
     mols = [*full_set(30), molecule("bad", [9.0] * 40, [800.0] * 40, "CH-oop")]
-    block = SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), lambda _parts, _line: (0.5, 2.5, 0.2)))
-    out = SC.verdict(block)
+    out = SC.verdict(SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), fixed(2.5))))
     assert out["verdict"] == SC.NOT_REACHED and len(out["deciding_cells"]) == 1 and out["deciding_cells"][0].startswith("CH-oop: rms ")
 
 
-def test_a_cell_with_fewer_than_thirty_molecules_is_not_tested_and_said_so():
+def test_a_set_with_an_untested_cell_is_never_the_bare_word_reached():
     mols = [*full_set(29), molecule("x", [1.0, 1.0], [3000.0, 1500.0], ("CH-stretch", "ring-ip"))]
-    out = SC.verdict(SC.read_set(mols, resampling(mols)))
-    assert out == {"verdict": SC.REACHED, "deciding_cells": [], "not_tested_cells": ["CH-oop: 29 molecules with such a band, 30 needed"]}
+    out = SC.verdict(SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), fixed(1.5))))
+    assert out == {"verdict": "REACHED; NOT TESTED: CH-oop", "verdict_on_tested_cells": SC.REACHED, "deciding_cells": [],
+                   "not_tested_cells": ["CH-oop: 29 molecules with such a band, 30 needed"]}
+    assert out["verdict"] != SC.REACHED
     none = full_set(29)
-    out = SC.verdict(SC.read_set(none, resampling(none)))
-    assert out["verdict"] == SC.NOT_TESTED and len(out["not_tested_cells"]) == 3 and out["deciding_cells"] == []
+    out = SC.verdict(SC.read_set(none, resampling(none, SC.BY_MOLECULE)))
+    assert out["verdict"] == out["verdict_on_tested_cells"] == SC.NOT_TESTED and len(out["not_tested_cells"]) == 3
 
 
-def test_an_untested_cell_above_the_line_does_not_decide():
+def test_an_untested_cell_above_the_line_does_not_decide_and_is_named():
     mols = [molecule("bad", [9.0], [800.0], "CH-oop"),
             *(molecule(f"m{i}", [1.0, 1.0], [3000.0, 1500.0], ("CH-stretch", "ring-ip")) for i in range(30))]
-    out = SC.verdict(SC.read_set(mols, resampling(mols)))
-    assert out["verdict"] == SC.REACHED and out["not_tested_cells"] == ["CH-oop: 1 molecules with such a band, 30 needed"]
+    out = SC.verdict(SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), fixed(1.5))))
+    assert out["verdict"] == "REACHED; NOT TESTED: CH-oop" and out["not_tested_cells"] == ["CH-oop: 1 molecules with such a band, 30 needed"]
 
 
 def test_a_set_reports_what_is_beside_the_rule():
-    mols = [*full_set(30), molecule("o", [1.0, 5.0, 7.0], [1000.0, 1000.0, 400.0], "other")]
+    mols = [*full_set(30), molecule("o", [1.0, 5.0, 7.0], [1000.0, 1000.0, 400.0], "other"), molecule("far", [1.0], [3600.0], "other")]
     block = SC.read_set(mols, resampling(mols))
-    assert block["n_molecules"] == 31 and block["n_units"] == 1
+    assert block["n_molecules"] == 32 and block["n_units"] == 1
+    assert block["molecules_without_a_band_in_the_range"] == ["far"]
     assert block["beside"]["other inside the range"]["n_modes"] == 2
-    assert block["beside"]["outside the range"]["other"]["n_modes"] == 1
-    assert block["beside"]["whole range"]["other"]["n_modes"] == 3
+    assert block["beside"]["outside the range"]["other"]["n_modes"] == 2
+    assert block["beside"]["whole range"]["other"]["n_modes"] == 4
     assert block["beside"]["share of bands within the line, inside the range"] == round(91 / 92, 3)
     with pytest.raises(ValueError, match="a set without molecules"):
         SC.read_set([], resampling([]))
@@ -145,18 +164,29 @@ def test_a_ring_systems_kind_is_its_ring_heteroatoms():
 
 
 def test_the_rows_per_kind_of_ring_atoms_need_thirty_molecules_in_five_systems():
-    carbon = [molecule(f"c{i}", [1.0] * 3, [3000.0, 1500.0, 800.0], SC.JUDGED, (f"C1CCCCC1{'C' * (i % 5)}",)) for i in range(30)]
-    few_systems = [molecule(f"n{i}", [1.0] * 3, [3000.0, 1500.0, 800.0], SC.JUDGED, (f"C1CCNCC1{'C' * (i % 4)}",)) for i in range(30)]
-    chalcogen = ([molecule(f"o{i}", [2.0] * 3, [3000.0, 1500.0, 800.0], SC.JUDGED, (f"C1CCOC1{'C' * (i % 3)}",)) for i in range(15)]
-                 + [molecule(f"s{i}", [2.0] * 3, [3000.0, 1500.0, 800.0], SC.JUDGED, (f"C1CCSC1{'C' * (i % 2)}", BENZENE)) for i in range(15)])
-    mols = carbon + few_systems + chalcogen + [molecule("p", [1.0], systems=("C1CCPCC1",))]
+    carbon = [molecule(f"c{i}", [1.0] * 3, THREE_BANDS, SC.JUDGED, (f"C1CCCCC1{'C' * (i % 5)}",)) for i in range(30)]
+    few_systems = [molecule(f"n{i}", [1.0] * 3, THREE_BANDS, SC.JUDGED, (f"C1CCNCC1{'C' * (i % 4)}",)) for i in range(30)]
+    chalcogen = ([molecule(f"o{i}", [2.0] * 3, THREE_BANDS, SC.JUDGED, (f"C1CCOC1{'C' * (i % 3)}",)) for i in range(15)]
+                 + [molecule(f"s{i}", [2.0] * 3, THREE_BANDS, SC.JUDGED, (f"C1CCSC1{'C' * (i % 2)}", BENZENE)) for i in range(14)]
+                 + [molecule("both", [2.0, 2.0], [3000.0, 1500.0], ("CH-stretch", "ring-ip"), (FURAN, THIOPHENE))])
+    mols = [*carbon, *few_systems, *chalcogen, molecule("p", [1.0], systems=("C1CCPCC1",)), molecule("no", [1.0], systems=(OXAZOLE,))]
     rows = SC.ring_kind_rows(mols, resampling(mols))
-    assert list(rows) == ["carbon rings", "ring N", "ring O or ring S", "ring P"]
-    assert (rows["carbon rings"]["n_molecules"], rows["carbon rings"]["n_systems"], rows["carbon rings"]["tested"]) == (45, 5, True)
+    assert list(rows) == ["carbon rings", "ring N", "ring NO", "ring O or ring S", "ring P"]
+    assert (rows["carbon rings"]["n_molecules"], rows["carbon rings"]["n_systems"], rows["carbon rings"]["tested"]) == (44, 5, True)
     assert rows["ring N"] == {"n_molecules": 30, "n_systems": 4, "tested": False, "cells": None}
-    assert (rows["ring O or ring S"]["n_molecules"], rows["ring O or ring S"]["n_systems"]) == (30, 5)
-    assert rows["ring O or ring S"]["cells"]["ring-ip"]["rms_cm"] == 2.0
-    assert rows["ring P"] == {"n_molecules": 1, "n_systems": 1, "tested": False, "cells": None}
+    both = rows["ring O or ring S"]
+    assert (both["n_molecules"], both["n_systems"], both["tested"]) == (30, 5, True)         # the molecule with both counts once
+    assert both["cells"]["ring-ip"]["rms_cm"] == 2.0 and both["cells"]["ring-ip"]["enough_molecules"]
+    assert both["cells"]["CH-oop"]["n_molecules"] == 29 and not both["cells"]["CH-oop"]["enough_molecules"]
+    assert rows["ring P"] == rows["ring NO"] == {"n_molecules": 1, "n_systems": 1, "tested": False, "cells": None}
+
+
+def test_a_rows_cells_are_resampled_by_the_units_of_the_whole_set():
+    """The units are the ones handed in, made on the whole set; a row does not work them out again on its own molecules."""
+    mols = [molecule(f"c{i}", [1.0], systems=(f"C1CCCCC1{'C' * (i % 5)}",)) for i in range(40)]
+    handed = SC.Resampling({m.name: f"unit {i % 7}" for i, m in enumerate(mols)}, shown)
+    assert SC.ring_kind_rows(mols, handed)["carbon rings"]["cells"]["ring-ip"]["n_units_resampled"] == 7
+    assert SC.ring_kind_rows(mols, resampling(mols))["carbon rings"]["cells"]["ring-ip"]["n_units_resampled"] == 5
 
 
 @pytest.mark.parametrize(("change", "message"), [

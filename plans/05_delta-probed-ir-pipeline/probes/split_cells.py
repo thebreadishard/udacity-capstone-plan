@@ -26,6 +26,7 @@ JUDGED = ("CH-stretch", "ring-ip", "CH-oop")
 FAMILIES = ("ring-ip", "CH-stretch", "CH-oop", "other")
 MIN_MOLECULES = 30
 MIN_SYSTEMS_OF_A_KIND = 5
+MIN_UNITS_FOR_AN_INTERVAL = 2
 REACHED = "REACHED"
 NOT_SHOWN = "REACHED, NOT YET SHOWN AT 95 %"
 NOT_REACHED = "NOT REACHED"
@@ -95,20 +96,27 @@ class Resampling:
 
 
 def cell(molecules: Sequence[MoleculeBands], family: str, where: str, resampling: Resampling) -> dict[str, Any]:
-    """One kind of vibration on one set: the rms, the counts and the resampling interval over whole units, rounded."""
+    """One kind of vibration on one set: the rms, the counts and the resampling interval over whole units, rounded.
+
+    The interval resamples every unit of the molecules handed in, in the order of their first molecule — a unit without such a
+    band included, as aromir's own interval counts a molecule without one (a draw of it adds nothing). The order matters in the
+    second decimal, so the caller hands the molecules in one fixed order. With fewer than two units there is nothing to
+    resample and the cell has no interval."""
     parts = [_selected(m, family, where) for m in molecules]
     per_unit: dict[str, list[NDArray[np.float64]]] = {}
     for molecule, part in zip(molecules, parts, strict=True):
-        if part.size:
-            per_unit.setdefault(resampling.units[molecule.name], []).append(part)
+        per_unit.setdefault(resampling.units[molecule.name], []).append(part)
     values = np.concatenate(parts) if parts else np.empty(0)
-    out: dict[str, Any] = {"rms_cm": None, "n_modes": int(values.size), "n_molecules": sum(1 for p in parts if p.size),
-                           "n_units": len(per_unit)}
+    n_molecules = sum(1 for p in parts if p.size)
+    out: dict[str, Any] = {"rms_cm": None, "n_modes": int(values.size), "n_molecules": n_molecules,
+                           "enough_molecules": n_molecules >= MIN_MOLECULES,
+                           "n_units_with_a_band": sum(1 for unit in per_unit.values() if any(p.size for p in unit)),
+                           "n_units_resampled": len(per_unit), "interval_cm": None}
     if values.size:
-        low, high, share = resampling.interval([np.concatenate(per_unit[unit]) for unit in sorted(per_unit)], LINE_CM)
-        out |= {"rms_cm": round(float(np.sqrt(np.mean(values**2))), DECIMALS),
-                "interval_cm": [round(low, DECIMALS), round(high, DECIMALS)],
-                "share_of_resamples_within_line": round(share, DECIMALS)}
+        out["rms_cm"] = round(float(np.sqrt(np.mean(values**2))), DECIMALS)
+    if values.size and len(per_unit) >= MIN_UNITS_FOR_AN_INTERVAL:
+        low, high, share = resampling.interval([np.concatenate(unit) for unit in per_unit.values()], LINE_CM)
+        out |= {"interval_cm": [round(low, DECIMALS), round(high, DECIMALS)], "share_of_resamples_within_line": round(share, DECIMALS)}
     return out
 
 
@@ -120,6 +128,8 @@ def read_set(molecules: Sequence[MoleculeBands], resampling: Resampling) -> dict
     return {
         "n_molecules": len(molecules),
         "n_units": len({resampling.units[m.name] for m in molecules}),
+        "molecules_without_a_band_in_the_range": sorted(
+            m.name for m in molecules if not any(_selected(m, f, "inside").size for f in FAMILIES)),
         "judged": {f: cell(molecules, f, "inside", resampling) for f in JUDGED},
         "beside": {
             "other inside the range": cell(molecules, "other", "inside", resampling),
@@ -132,15 +142,19 @@ def read_set(molecules: Sequence[MoleculeBands], resampling: Resampling) -> dict
 
 
 def verdict(block: Mapping[str, Any]) -> dict[str, Any]:
-    """The registration's rule on one set's judged cells: the word, the cells that decide it, and the cells that are not
-    tested (fewer than MIN_MOLECULES molecules with such a band). The word is read on the tested cells; with none, the set is
-    NOT TESTED."""
+    """The registration's rule on one set's judged cells.
+
+    A cell with fewer than MIN_MOLECULES molecules that have such a band is not tested. The rule is read on the tested cells
+    (`verdict_on_tested_cells`; NOT TESTED with none), and the set's verdict names every untested cell in its own words, so that
+    a set with one is never the bare word REACHED. A tested cell without an interval (one resampling unit) is not shown at 95 %."""
     over_rms, over_interval, not_tested = [], [], []
     for family, one in block["judged"].items():
-        if one["n_molecules"] < MIN_MOLECULES:
-            not_tested.append(f"{family}: {one['n_molecules']} molecules with such a band, {MIN_MOLECULES} needed")
+        if not one["enough_molecules"]:
+            not_tested.append(family)
         elif one["rms_cm"] > LINE_CM:
             over_rms.append(f"{family}: rms {one['rms_cm']:.2f}")
+        elif one["interval_cm"] is None:
+            over_interval.append(f"{family}: no interval, {one['n_units_resampled']} resampling unit")
         elif one["interval_cm"][1] > LINE_CM:
             over_interval.append(f"{family}: interval ends at {one['interval_cm'][1]:.2f}")
     if len(not_tested) == len(block["judged"]):
@@ -151,17 +165,22 @@ def verdict(block: Mapping[str, Any]) -> dict[str, Any]:
         word, deciding = NOT_SHOWN, over_interval
     else:
         word, deciding = REACHED, []
-    return {"verdict": word, "deciding_cells": deciding, "not_tested_cells": not_tested}
+    whole = word if word == NOT_TESTED or not not_tested else f"{word}; {NOT_TESTED}: {', '.join(not_tested)}"
+    return {"verdict": whole, "verdict_on_tested_cells": word, "deciding_cells": deciding,
+            "not_tested_cells": [f"{f}: {block['judged'][f]['n_molecules']} molecules with such a band, {MIN_MOLECULES} needed"
+                                 for f in not_tested]}
 
 
 def _row_of(kind: str) -> str:
+    """The row a kind of ring system is reported in: oxygen and sulfur share one."""
     return OXYGEN_OR_SULFUR if kind in ("ring O", "ring S") else kind
 
 
 def ring_kind_rows(molecules: Sequence[MoleculeBands], resampling: Resampling) -> dict[str, Any]:
     """Beside the verdict, not judged: the three cells per kind of ring atoms. A molecule counts in every kind one of its ring
-    systems has; oxygen and sulfur are one row. A row gets numbers only with at least MIN_MOLECULES molecules in at least
-    MIN_SYSTEMS_OF_A_KIND ring systems of the kind."""
+    systems has; oxygen and sulfur are one row. A row gets numbers only with at least MIN_MOLECULES molecules that were read
+    in at least MIN_SYSTEMS_OF_A_KIND ring systems of the kind; each of its cells says whether it has enough molecules
+    itself. The resampling units are the whole set's."""
     rows: dict[str, Any] = {}
     for row in sorted({_row_of(system_kind(s)) for m in molecules for s in m.systems}):
         members = [m for m in molecules if any(_row_of(system_kind(s)) == row for s in m.systems)]
