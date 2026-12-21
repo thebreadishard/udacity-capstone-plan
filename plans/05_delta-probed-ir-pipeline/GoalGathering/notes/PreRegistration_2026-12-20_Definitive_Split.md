@@ -163,4 +163,4 @@ tautomers stay under two ids each, every pair inside one set: four pairs of 4- a
 (`B_006cc9d756`/`B_056dec31a6`, `B_151c8ce719`/`B_57fb5d5aba`, `B_b5dfbeea43`/`B_c16f570ee1`, `B_f1cc282148`/`B_f4ac2db100`)
 and the 1H and 2H forms of a pyrazoloquinoxaline in the new-ring test set (`G_0c93046f94`/`G_83ca1f930c`), which the read
 counts as two molecules of one ring system. No structure stands twice: by canonical SMILES, with and without stereo, the
-1,652 rows hold 1,652 structures.
+1,652 rows hold 1,652 structures. The user, 21 December, on the five pairs: 'Ja, laten staan'.
