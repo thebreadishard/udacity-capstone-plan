@@ -49,6 +49,7 @@ ORDER_CORPUS = PLAN / "tests" / "data" / "order_invariance_corpus" / "molecules"
 PHOSPHORUS_CORPUS = ORDER_CORPUS.parent / "phosphorus"
 # training molecules of the split of 20 Dec 2026: phosphorus in a ring with graph ties, and in a linear group
 PHOSPHORUS_MOLECULES = {"L_7492a05a77": "1,3,5-triphosphinine", "L_a564165bac": "phosphaethynylbenzene"}
+NAMES = G.MOLECULES | PHOSPHORUS_MOLECULES
 COUNTS = G.PresentationCounts(rotations=2, listings=6, ties=4)
 SEED = 0
 THREADS = 2          # it runs beside the laptop's trainings (a launch, a commit): two cores, not all of them
@@ -108,7 +109,7 @@ def check_molecule(src: Path, cfg: RC.TrainConfig, rng: np.random.Generator) -> 
         rows = [judged_row(judged, cfg, head, ref, images, pres) for pres in G.presentations(symbols, coords, COUNTS, rng)]
         if cfg.symmetrize:
             rows += [written_row(src, cfg, head, ref, images, x) for x in other_writings(src, rng)]
-    return {"id": src.name, "name": (G.MOLECULES | PHOSPHORUS_MOLECULES).get(src.name, ""), "symmetries": len(images) + 1,
+    return {"id": src.name, "name": NAMES.get(src.name, ""), "symmetries": len(images) + 1,
             "passed": all(r["verdict"] != "differs" for r in rows), "presentations": rows}
 
 
@@ -164,6 +165,9 @@ def order_corpus(ids: list[str] | None = None, phosphorus: bool = False) -> list
     if ids is None:
         return folders
     by_id = {p.name: p for p in folders}
+    without_slot = [i for i in ids if i in PHOSPHORUS_MOLECULES and not phosphorus]
+    if without_slot:
+        raise ValueError(f"{without_slot}: phosphorus molecules, and this recipe has no slot for phosphorus (--phosphorus)")
     unknown = [i for i in ids if i not in by_id]
     if unknown:
         raise ValueError(f"not in {', '.join(str(c) for c in corpora)}: {unknown}")
@@ -230,6 +234,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     a = parse_args(argv)
     chains = guarded_chains() if a.guarded else a.chain
+    order_corpus(a.molecules, phosphorus=True)   # an unknown id is refused before a chain is read
     records, seen = {}, {}
     for chain in chains:
         recipes = chain_recipes(chain)

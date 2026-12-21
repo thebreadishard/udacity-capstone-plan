@@ -49,13 +49,15 @@ MOLECULES = {"benzene": "c1ccccc1", "phenanthrene": "c1ccc2c(c1)ccc1ccccc12", "t
 SMALL = dict(n_s=16, n_v=16, n_blocks=2, hidden=24, tensor_input=False)   # the body's update needs n_s == n_v
 WEIGHT_SPREAD = 0.1                  # small enough that a sum-pooled random body stays within float32's reach
 SIDE_MOLECULES = ("benzene", "toluene", "benzonitrile", "biphenyl")   # the side configurations pin these four
+CARRIED_MOLECULES = (*SIDE_MOLECULES[:1], "phenanthrene", *SIDE_MOLECULES[1:], "chlorophenol", "benzothiophene", "fluoropyridine")
+NO_MMFF = frozenset({"phosphaethynylbenzene"})   # MMFF94 has no parameters for it: its pin is the geometry as embedded
 N_PAIR_FEATURES = 66                 # rung B's pair vector under the raw and cos encodings (2 × 29 + 8)
 SYMMETRIZED = IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos", linear_reference="molecule",
                                    sign_free=True)
 WITH_PHOSPHORUS = dataclasses.replace(SYMMETRIZED, phosphorus=True)
 N_PAIR_FEATURES_PHOSPHORUS = 68      # one more element slot in each half (2 × 30 + 8)
 CONFIGS = {
-    "carried_shape": dict(molecules=tuple(MOLECULES), ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False),
+    "carried_shape": dict(molecules=CARRIED_MOLECULES, ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False),
                           pattern="f", primitives=IC.PrimitiveSettings(), symmetrize=False),
     "order_free": dict(molecules=SIDE_MOLECULES, ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False),
                        pattern="f", primitives=IC.PrimitiveSettings(angle_choice="canonical", dihedral_encoding="cos"), symmetrize=False),
@@ -80,15 +82,19 @@ MASSES = {"H": 1.00782503223, "C": 12.0, "N": 14.00307400443, "O": 15.9949146195
 BOHR = 0.529177210903
 
 
-def start_geometry(smiles: str) -> tuple[list[str], np.ndarray]:
-    """RDKit ETKDG + MMFF, seed 0, atoms as RDKit numbers them: (symbols, coordinates in bohr)."""
+def start_geometry(molecule: str) -> tuple[list[str], np.ndarray]:
+    """RDKit ETKDG, seed 0, then MMFF where it has parameters (a molecule of NO_MMFF stays as embedded, and only such a one),
+    atoms as RDKit numbers them: (symbols, coordinates in bohr)."""
+    smiles = MOLECULES[molecule]
     from rdkit import Chem
     from rdkit.Chem import AllChem
 
     m = Chem.AddHs(Chem.MolFromSmiles(Chem.MolToSmiles(Chem.MolFromSmiles(smiles))))
     if AllChem.EmbedMolecule(m, randomSeed=0) != 0:
         raise RuntimeError(f"{smiles}: no embedding")
-    AllChem.MMFFOptimizeMolecule(m, maxIters=2000)
+    without_parameters = AllChem.MMFFOptimizeMolecule(m, maxIters=2000) == -1
+    if without_parameters != (molecule in NO_MMFF):
+        raise RuntimeError(f"{molecule}: MMFF {'has no' if without_parameters else 'has'} parameters for it, NO_MMFF says otherwise")
     return [a.GetSymbol() for a in m.GetAtoms()], np.asarray(m.GetConformer().GetPositions(), float) / BOHR
 
 
@@ -139,7 +145,7 @@ def pin(name: str, cfg: dict, out: Path, seed: int) -> None:
     settings = TensorSettings(aux="both", head="hybrid", pattern=cfg["pattern"], aux_target=None, ls_lam=None, primitives=primitives,
                               symmetrize=symmetrize)
     for k, molecule in enumerate(cfg["molecules"]):
-        symbols, coords = start_geometry(MOLECULES[molecule])
+        symbols, coords = start_geometry(molecule)
         masses = np.array([MASSES[s] for s in symbols])
         H = random_hessian(len(symbols), seed=100 + k)
         with tempfile.TemporaryDirectory() as tmp:

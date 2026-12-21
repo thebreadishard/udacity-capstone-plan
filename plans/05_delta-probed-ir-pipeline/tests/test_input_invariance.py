@@ -112,6 +112,10 @@ def test_an_unreadable_recipe_and_a_non_analytic_one_are_refused_as_problems(tmp
 def test_the_command_line_refuses_an_unknown_molecule_and_a_chain_without_training(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="not in"):
         II.order_corpus(["no_such_molecule"])
+    with pytest.raises(ValueError, match="not in"):
+        II.main(["--chain", str(RUNS / "v18_retrain.json"), "--molecules", "no_such_molecule"])
+    with pytest.raises(ValueError, match="no slot for phosphorus"):
+        II.main(["--chain", str(RUNS / "v18_retrain.json"), "--molecules", *II.PHOSPHORUS_MOLECULES])
     chain = tmp_path / "c.json"
     chain.write_text(json.dumps({"steps": [{"kind": "cmd", "argv": ["{python}", "a.py"], "log": "a.log"}]}), encoding="utf-8")
     with pytest.raises(SystemExit, match="no step runs"):
@@ -119,7 +123,7 @@ def test_the_command_line_refuses_an_unknown_molecule_and_a_chain_without_traini
 
 
 def with_phosphorus(tmp_path: Path) -> Path:
-    """The current recipe's training (v1.8's chain) with the phosphorus slot, as the split's training will run it."""
+    """The current recipe's training (v1.8's chain) with the phosphorus slot."""
     steps = json.loads((RUNS / "v18_retrain.json").read_text(encoding="utf-8"))["steps"]
     (train,) = (s for s in steps if any(Path(a).name == II.TRAINER for a in s["argv"]))
     chain = tmp_path / "phosphorus.json"
@@ -131,7 +135,7 @@ def test_the_phosphorus_molecules_are_shown_only_to_a_recipe_with_the_slot() -> 
     plain = {p.name for p in II.order_corpus()}
     assert plain.isdisjoint(II.PHOSPHORUS_MOLECULES)
     assert {p.name for p in II.order_corpus(phosphorus=True)} == plain | set(II.PHOSPHORUS_MOLECULES)
-    with pytest.raises(ValueError, match="not in"):
+    with pytest.raises(ValueError, match="no slot for phosphorus"):
         II.order_corpus(list(II.PHOSPHORUS_MOLECULES))
     for folder in II.order_corpus(list(II.PHOSPHORUS_MOLECULES), phosphorus=True):
         symbols = json.loads((folder / "geometry.json").read_text(encoding="utf-8"))["symbols"]
@@ -146,7 +150,9 @@ def test_a_recipe_with_the_slot_builds_the_same_inputs_for_every_writing_of_a_ph
     record = II.check_recipe(cfg, molecules)
     assert [m["name"] for m in record["molecules"]] == [II.PHOSPHORUS_MOLECULES[m.name] for m in molecules]
     assert II.failures(record) == [] and record["passed"]
-    # the ring keeps its twelve symmetries; the optimised C#P group bends out of C2v by more than the symmetrizing tolerance
+    # the ring keeps its twelve symmetries. Phosphaethynylbenzene as stored misses C2v at the symmetrizing tolerance (3e-3 bohr) by
+    # a hair: the swap of its ring halves moves a distance by 3.011e-3 bohr and P lies 4.3e-3 bohr off the plane, so its other
+    # writings fall on both sides of that threshold and must still give the same inputs (the review of TASKS 459)
     assert {m["name"]: m["symmetries"] for m in record["molecules"]} == {"1,3,5-triphosphinine": 12, "phosphaethynylbenzene": 1}
 
 
