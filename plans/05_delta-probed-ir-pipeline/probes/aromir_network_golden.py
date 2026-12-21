@@ -10,6 +10,8 @@ non-planar dihedral. The configurations: the carried shape, the order-free primi
 retrain's inputs (canonical angle choice, cos dihedrals, the linear reference from the molecule, sign-free pair features) with the sign
 carrier — and `symmetrized`, v1.8's recipe: `carrier` on the spatial angle choice, every molecule averaged over its symmetries
 (`molecular_symmetry`, as `rungC_infer.input_tensors_of` does) before its inputs are built; its pins also hold the averaged geometry.
+`phosphorus` is `symmetrized` with the phosphorus slot (TASKS 457, 459) on phosphorus in a ring, as a substituent and in a linear group,
+and on benzene, where the slot stays empty.
 The geometries are RDKit's (no quantum chemistry) and the low-level Hessian is a seeded random symmetric matrix
 with the rigid motions projected out: the network's arithmetic does not care that it is not a real Hessian, and the pin needs no pyscf.
 
@@ -18,6 +20,7 @@ with the rigid motions projected out: the network's arithmetic does not care tha
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import sys
@@ -41,11 +44,16 @@ from safetensors.torch import save_file  # noqa: E402
 
 MOLECULES = {"benzene": "c1ccccc1", "phenanthrene": "c1ccc2c(c1)ccc1ccccc12", "toluene": "Cc1ccccc1", "benzonitrile": "N#Cc1ccccc1",
              "biphenyl": "c1ccc(cc1)-c1ccccc1", "chlorophenol": "Oc1ccc(Cl)cc1", "benzothiophene": "c1ccc2sccc2c1",
-             "fluoropyridine": "Fc1ccncc1"}
+             "fluoropyridine": "Fc1ccncc1", "phosphinine": "c1ccpcc1", "phenylphosphine": "Pc1ccccc1",
+             "phosphaethynylbenzene": "P#Cc1ccccc1"}
 SMALL = dict(n_s=16, n_v=16, n_blocks=2, hidden=24, tensor_input=False)   # the body's update needs n_s == n_v
 WEIGHT_SPREAD = 0.1                  # small enough that a sum-pooled random body stays within float32's reach
 SIDE_MOLECULES = ("benzene", "toluene", "benzonitrile", "biphenyl")   # the side configurations pin these four
 N_PAIR_FEATURES = 66                 # rung B's pair vector under the raw and cos encodings (2 × 29 + 8)
+SYMMETRIZED = IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos", linear_reference="molecule",
+                                   sign_free=True)
+WITH_PHOSPHORUS = dataclasses.replace(SYMMETRIZED, phosphorus=True)
+N_PAIR_FEATURES_PHOSPHORUS = 68      # one more element slot in each half (2 × 30 + 8)
 CONFIGS = {
     "carried_shape": dict(molecules=tuple(MOLECULES), ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False),
                           pattern="f", primitives=IC.PrimitiveSettings(), symmetrize=False),
@@ -60,11 +68,14 @@ CONFIGS = {
     "symmetrized": dict(molecules=(*SIDE_MOLECULES, "phenanthrene"),
                         ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES, parity_odd=False,
                                           sign_carrier=True),
-                        pattern="f", primitives=IC.PrimitiveSettings(angle_choice="canonical_spatial", dihedral_encoding="cos",
-                                                                     linear_reference="molecule", sign_free=True),
-                        symmetrize=True),
+                        pattern="f", primitives=SYMMETRIZED, symmetrize=True),
+    "phosphorus": dict(molecules=("benzene", "phosphinine", "phenylphosphine", "phosphaethynylbenzene"),
+                       ctor=SMALL | dict(aggregation="sum", sqm_scale=True, n_pair_features=N_PAIR_FEATURES_PHOSPHORUS,
+                                         parity_odd=False, sign_carrier=True),
+                       pattern="f", primitives=WITH_PHOSPHORUS, symmetrize=True),
 }
-MASSES = {"H": 1.00782503223, "C": 12.0, "N": 14.00307400443, "O": 15.99491461957, "F": 18.99840316273, "S": 31.9720711744,
+MASSES = {"H": 1.00782503223, "C": 12.0, "N": 14.00307400443, "O": 15.99491461957, "F": 18.99840316273, "P": 30.97376199842,
+          "S": 31.9720711744,
           "Cl": 34.968852682}
 BOHR = 0.529177210903
 

@@ -1,5 +1,6 @@
 """The network-free input check (TASKS 387): the symmetry search and the image map, the check's power on the recipe that moved with the
-writing (v1.6's), and every chain that declares an order-invariant angle choice held to it."""
+writing (v1.6's), every chain that declares an order-invariant angle choice held to it, and the phosphorus molecules a recipe with
+the slot is also judged on (TASKS 459)."""
 from __future__ import annotations
 
 import json
@@ -115,3 +116,41 @@ def test_the_command_line_refuses_an_unknown_molecule_and_a_chain_without_traini
     chain.write_text(json.dumps({"steps": [{"kind": "cmd", "argv": ["{python}", "a.py"], "log": "a.log"}]}), encoding="utf-8")
     with pytest.raises(SystemExit, match="no step runs"):
         II.main(["--chain", str(chain)])
+
+
+def with_phosphorus(tmp_path: Path) -> Path:
+    """The current recipe's training (v1.8's chain) with the phosphorus slot, as the split's training will run it."""
+    steps = json.loads((RUNS / "v18_retrain.json").read_text(encoding="utf-8"))["steps"]
+    (train,) = (s for s in steps if any(Path(a).name == II.TRAINER for a in s["argv"]))
+    chain = tmp_path / "phosphorus.json"
+    chain.write_text(json.dumps({"steps": [dict(train, argv=[*train["argv"], "--phosphorus"])]}), encoding="utf-8")
+    return chain
+
+
+def test_the_phosphorus_molecules_are_shown_only_to_a_recipe_with_the_slot() -> None:
+    plain = {p.name for p in II.order_corpus()}
+    assert plain.isdisjoint(II.PHOSPHORUS_MOLECULES)
+    assert {p.name for p in II.order_corpus(phosphorus=True)} == plain | set(II.PHOSPHORUS_MOLECULES)
+    with pytest.raises(ValueError, match="not in"):
+        II.order_corpus(list(II.PHOSPHORUS_MOLECULES))
+    for folder in II.order_corpus(list(II.PHOSPHORUS_MOLECULES), phosphorus=True):
+        symbols = json.loads((folder / "geometry.json").read_text(encoding="utf-8"))["symbols"]
+        assert "P" in symbols
+
+
+def test_a_recipe_with_the_slot_builds_the_same_inputs_for_every_writing_of_a_phosphorus_molecule(tmp_path: Path) -> None:
+    chain = with_phosphorus(tmp_path)
+    (cfg,) = II.chain_recipes(chain)
+    assert cfg.phosphorus
+    molecules = II.order_corpus(list(II.PHOSPHORUS_MOLECULES), phosphorus=True)
+    record = II.check_recipe(cfg, molecules)
+    assert [m["name"] for m in record["molecules"]] == [II.PHOSPHORUS_MOLECULES[m.name] for m in molecules]
+    assert II.failures(record) == [] and record["passed"]
+    # the ring keeps its twelve symmetries; the optimised C#P group bends out of C2v by more than the symmetrizing tolerance
+    assert {m["name"]: m["symmetries"] for m in record["molecules"]} == {"1,3,5-triphosphinine": 12, "phosphaethynylbenzene": 1}
+
+
+def test_a_recipe_without_the_slot_refuses_a_phosphorus_molecule() -> None:
+    (cfg,) = II.chain_recipes(RUNS / "v18_retrain.json")
+    with pytest.raises(ValueError, match="--phosphorus"):
+        II.check_recipe(cfg, II.order_corpus(list(II.PHOSPHORUS_MOLECULES), phosphorus=True)[:1])

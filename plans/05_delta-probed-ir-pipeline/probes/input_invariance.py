@@ -16,6 +16,9 @@ recipe is judged on the listing and the frame alone. A symmetrizing recipe is ju
 on the stored molecule written at DECIMALS_ANGSTROM and with NOISE_BOHR of noise, whose inputs must agree with it to DECIMALS_RTOL:
 the writing moves the geometry a little, another primitive set or a turned pair moves an input by order one.
 
+A recipe with the phosphorus slot (`--phosphorus`, TASKS 457) is also judged on the phosphorus molecules of
+`tests/data/order_invariance_corpus/phosphorus` (TASKS 459); a recipe without the slot refuses such a molecule and is not shown one.
+
 Used by `tools/runspec.py` before a launch (a training whose recipe fails is not started), by CI and pre-commit on the declared
 order-invariant angle choices, and by hand:
 
@@ -43,6 +46,9 @@ import torch  # noqa: E402
 TensorSettings = G.P.RT.TensorSettings
 
 ORDER_CORPUS = PLAN / "tests" / "data" / "order_invariance_corpus" / "molecules"
+PHOSPHORUS_CORPUS = ORDER_CORPUS.parent / "phosphorus"
+# training molecules of the split of 20 Dec 2026: phosphorus in a ring with graph ties, and in a linear group
+PHOSPHORUS_MOLECULES = {"L_7492a05a77": "1,3,5-triphosphinine", "L_a564165bac": "phosphaethynylbenzene"}
 COUNTS = G.PresentationCounts(rotations=2, listings=6, ties=4)
 SEED = 0
 THREADS = 2          # it runs beside the laptop's trainings (a launch, a commit): two cores, not all of them
@@ -102,7 +108,7 @@ def check_molecule(src: Path, cfg: RC.TrainConfig, rng: np.random.Generator) -> 
         rows = [judged_row(judged, cfg, head, ref, images, pres) for pres in G.presentations(symbols, coords, COUNTS, rng)]
         if cfg.symmetrize:
             rows += [written_row(src, cfg, head, ref, images, x) for x in other_writings(src, rng)]
-    return {"id": src.name, "name": G.MOLECULES.get(src.name, ""), "symmetries": len(images) + 1,
+    return {"id": src.name, "name": (G.MOLECULES | PHOSPHORUS_MOLECULES).get(src.name, ""), "symmetries": len(images) + 1,
             "passed": all(r["verdict"] != "differs" for r in rows), "presentations": rows}
 
 
@@ -150,15 +156,17 @@ def check_recipe(cfg: RC.TrainConfig, molecules: list[Path]) -> dict:
             "molecules": results}
 
 
-def order_corpus(ids: list[str] | None = None) -> list[Path]:
-    """The test copies of the gate's molecules (all, or those named; an unknown one is refused)."""
-    folders = sorted(p for p in ORDER_CORPUS.iterdir() if p.is_dir())
+def order_corpus(ids: list[str] | None = None, phosphorus: bool = False) -> list[Path]:
+    """The test copies of the gate's molecules, with the phosphorus molecules for a recipe that has the slot (all, or those named;
+    an unknown one is refused, and so is a phosphorus molecule named for a recipe without the slot)."""
+    corpora = (ORDER_CORPUS, PHOSPHORUS_CORPUS) if phosphorus else (ORDER_CORPUS,)
+    folders = sorted(p for corpus in corpora for p in corpus.iterdir() if p.is_dir())
     if ids is None:
         return folders
     by_id = {p.name: p for p in folders}
     unknown = [i for i in ids if i not in by_id]
     if unknown:
-        raise ValueError(f"not in {ORDER_CORPUS}: {unknown}")
+        raise ValueError(f"not in {', '.join(str(c) for c in corpora)}: {unknown}")
     return [by_id[i] for i in ids]
 
 
@@ -187,7 +195,7 @@ def chain_problems(chain: Path, molecules: list[Path] | None = None) -> list[str
             problems.append(f"{chain.name}: a training without --use-analytic; the input check builds the analytic path's inputs and "
                             "cannot judge it (probes/input_invariance.py, TASKS 387)")
             continue
-        record = check_recipe(cfg, molecules or order_corpus())
+        record = check_recipe(cfg, molecules or order_corpus(phosphorus=cfg.phosphorus))
         if not record["passed"]:
             problems.append(f"{chain.name}: the training recipe with {cfg.primitives} builds other inputs for another writing of a "
                             f"molecule — {'; '.join(failures(record))} (probes/input_invariance.py, TASKS 387)")
@@ -209,7 +217,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     which = ap.add_mutually_exclusive_group(required=True)
     which.add_argument("--chain", nargs="+", type=Path, help="chains whose training recipes are checked")
     which.add_argument("--guarded", action="store_true", help="every chain under probes/runs that declares an order-invariant angle choice")
-    ap.add_argument("--molecules", nargs="+", help="ids in the order corpus (default: all)")
+    ap.add_argument("--molecules", nargs="+", help="ids in the order corpus (default: all, and the phosphorus molecules for a "
+                                                   "recipe with the slot)")
     ap.add_argument("--out", type=Path, help="write the records here")
     a = ap.parse_args(argv)
     missing = [str(c) for c in (a.chain or []) if not c.is_file()]
@@ -221,7 +230,6 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     a = parse_args(argv)
     chains = guarded_chains() if a.guarded else a.chain
-    molecules = order_corpus(a.molecules)
     records, seen = {}, {}
     for chain in chains:
         recipes = chain_recipes(chain)
@@ -231,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
         for cfg in recipes:
             key = recipe_key(cfg)
             if key not in seen:                      # one recipe in several chains (a retrain and its release) is checked once
-                seen[key] = check_recipe(cfg, molecules)
+                seen[key] = check_recipe(cfg, order_corpus(a.molecules, phosphorus=cfg.phosphorus))
             rec = seen[key]
             records[chain.name].append(rec)
             print(f"{chain.name} {rec['primitives']}: {'PASS' if rec['passed'] else 'FAIL'}", flush=True)
