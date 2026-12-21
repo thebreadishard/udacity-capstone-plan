@@ -82,15 +82,15 @@ def test_a_missing_folder_is_refused(tmp_path):
 
 def test_the_registered_split_of_20_december_loads_and_matches_its_registration():
     split = FS.load(PLAN / "modules" / "05_support_predictor" / "corpus" / "split_2026-12-20")
-    assert (len(split.training), len(split.validation)) == (1101, 150)
+    assert (len(split.training), len(split.validation)) == (1098, 150)
     assert {name: len(ids) for name, ids in split.tests.items()} == {
-        "split_test_known_ring_2026-12-20": 122, "split_test_new_ring_2026-12-20": 232, "split_test_size_2026-12-20": 51}
-    registered = {"split_training_2026-12-20.txt": "6a72145e315ce32d2a69e19bb9a61267f4c30673f95cc048cd698b16e1a9b0f5",
+        "split_test_known_ring_2026-12-20": 121, "split_test_new_ring_2026-12-20": 232, "split_test_size_2026-12-20": 51}
+    registered = {"split_training_2026-12-20.txt": "911bbb0323c3299df33af33b33a31ffe793fbfea9ce69a4c6a3efe3485e803aa",
                   "split_validation_2026-12-20.txt": "f37c2b86ce583145fe8bb223501860c2b776aada7229dee65e463165b280e50e",
                   "split_test_new_ring_2026-12-20.txt": "b06b26a3465fbbd8cd2a4b8b06c91aae995773f0e7955bc3f98f834b8f83cbbc",
-                  "split_test_known_ring_2026-12-20.txt": "b0ef0f8ec3fcbd537d147be629eaa92a8618a9ab6207661ac80ff4c0b5a635fb",
+                  "split_test_known_ring_2026-12-20.txt": "49cf28cbb6018366a73ad05b21ad875c01e9be72da12bf674ed3a87b9726ff2a",
                   "split_test_size_2026-12-20.txt": "d1f32ea3ca9d4a4195596cdf359d186d78d5ebe34f51ca5e07394d0911f3ddf7"}
-    assert split.sha256 == registered          # PreRegistration_2026-12-20_Definitive_Split.md
+    assert split.sha256 == registered          # PreRegistration_2026-12-20_Definitive_Split.md, amendment 1
 
 
 def test_a_line_that_is_more_than_an_id_is_refused(tmp_path):

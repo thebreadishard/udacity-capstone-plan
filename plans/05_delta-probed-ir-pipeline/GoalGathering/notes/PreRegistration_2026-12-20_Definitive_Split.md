@@ -127,3 +127,40 @@ this recipe; otherwise the report says that more molecules would still help and 
 
 Not this read. The release networks (decision 66) train on every molecule, test sets included, after the read; the carried
 version is decided by decision 57's rule as amended to this split's validation set, as a decision of its own.
+
+## Amendment 1 — one id per molecule (21 December 2026, 18:40; TASKS 461)
+
+Found on 21 December by the review of the chain that reads this split, before any network was trained on it and before a label of
+a test molecule was read: four molecules stood in the split under two ids each, once from layer A and once from layer B. One pair
+was in the known-ring test set (2-aminonaphthalene, `A_519351d19c` and `B_519351d19c`), whose bands the read would have counted
+twice; three pairs were in training (2-naphthoic acid `A_`/`B_07cadc7923`, benzonitrile `A_`/`B_3100da3761`, 1-cyanonaphthalene
+`A_`/`B_6aa211768a`). No molecule was in two sets.
+
+The user's decision, 21 December: one id is struck, and the number of ids equals the number of molecules. The rule, set without
+a label or an error in sight: of a pair the id of layer A stays and the id of layer B leaves the split. Nothing else changes: no
+molecule moves between sets and the rule of the read stands.
+
+| set | ids before | ids now | carbon rings before | carbon rings now |
+|---|---|---|---|---|
+| training | 1,101 | 1,098 | 601 in 21 | 598 in 21 |
+| known-ring test | 122 | 121 | 66 in 8 | 65 in 8 |
+
+Of 'computed now' the training set goes from 648 to 645 and the known-ring test set from 82 to 81: the four struck ids had
+labels. Under 'The molecules' the split holds 1,652 molecules, not 1,656, of which 892, not 896, are in the symmetrized
+corpus; the 760 that are coming stand. The numbers '232 + 122 + 51' under 'What a reader must be told' read 232 + 121 + 51.
+The files that changed (sha256):
+
+- `split_training_2026-12-20.txt` 911bbb0323c3299df33af33b33a31ffe793fbfea9ce69a4c6a3efe3485e803aa
+- `split_test_known_ring_2026-12-20.txt` 49cf28cbb6018366a73ad05b21ad875c01e9be72da12bf674ed3a87b9726ff2a
+- `split_2026-12-20.tsv` 45c6ff8077db7e203257263175bf005d125f5d715712f59a90d83b853fc54eca (the four rows are gone)
+
+The validation, new-ring and size files are as registered. The frozen files now differ from what the generator wrote
+(`probes/results_m1/split_design_2026-12-20/split_rule.txt`) by exactly these four ids: the generator keys a molecule by its
+id, so a second run of it would write them back.
+
+A molecule here is one structure: a tautomer is its own molecule, with its own computed geometry and spectrum. Five pairs of
+tautomers stay under two ids each, every pair inside one set: four pairs of 4- and 5-substituted imidazoles in training
+(`B_006cc9d756`/`B_056dec31a6`, `B_151c8ce719`/`B_57fb5d5aba`, `B_b5dfbeea43`/`B_c16f570ee1`, `B_f1cc282148`/`B_f4ac2db100`)
+and the 1H and 2H forms of a pyrazoloquinoxaline in the new-ring test set (`G_0c93046f94`/`G_83ca1f930c`), which the read
+counts as two molecules of one ring system. No structure stands twice: by canonical SMILES, with and without stereo, the
+1,652 rows hold 1,652 structures.
