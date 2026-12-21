@@ -68,9 +68,11 @@ def fake_build(geometry, hessian, settings) -> None:
 
 
 def fake_aromir(calls: list[str]) -> SimpleNamespace:
-    """A stand-in with aromir's entry points: `evaluate` gives the whole-range numbers this read must agree with."""
-    def evaluate(_release, folder):
-        calls.append("evaluate")
+    """A stand-in with aromir's entry points: `measure` gives the whole-range numbers this read must agree with, against the
+    registration's line."""
+    def measure(_networks, folder, line_cm):
+        assert line_cm == SC.LINE_CM
+        calls.append("measure")
         out = {}
         for sub in sorted(p for p in Path(folder).iterdir() if p.is_dir()):
             n = len(list(sub.glob("*.npz")))
@@ -79,12 +81,12 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
             out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED else empty for f in SC.FAMILIES}}
         return out
 
-    return SimpleNamespace(release=SimpleNamespace(load=lambda _folder: SimpleNamespace(
-        network_version="9.9", shipped=None, recipes=[SimpleNamespace(inputs="the recipe's inputs")])),
+    return SimpleNamespace(release=SimpleNamespace(load_unmeasured=lambda _folder: SimpleNamespace(
+        network_version="9.9", recipes=[SimpleNamespace(inputs="the recipe's inputs")])),
                            commit="abc123", uncommitted_changes=False,
                            errors=SimpleNamespace(AromirError=FakeAromirError), network_inputs=SimpleNamespace(build=fake_build),
                            vibrations=SimpleNamespace(vibrational_modes=fake_modes),
-                           evaluation=SimpleNamespace(evaluate=evaluate, interval=interval, read=fake_read, as_printed=fake_as_printed,
+                           evaluation=SimpleNamespace(measure=measure, interval=interval, read=fake_read, as_printed=fake_as_printed,
                                                       ADMITTED_ELEMENTS=frozenset({"C", "H", "N", "O", "S", "P"})))
 
 
@@ -159,7 +161,7 @@ def test_a_read_that_stops_after_its_claim_stays_claimed(world, monkeypatch):
         raise RuntimeError("the network failed")
 
     monkeypatch.setattr(SR, "load_aromir", lambda _src: SimpleNamespace(**(vars(fake_aromir([])) | {"evaluation": SimpleNamespace(
-        evaluate=stop, read=fake_read, as_printed=fake_as_printed, ADMITTED_ELEMENTS=frozenset({"C", "H"}))})))
+        measure=stop, read=fake_read, as_printed=fake_as_printed, ADMITTED_ELEMENTS=frozenset({"C", "H"}))})))
     with pytest.raises(RuntimeError, match="the network failed"):
         SR.run(world.request())
     assert world.claim.is_file() and not world.out.exists()
@@ -167,18 +169,16 @@ def test_a_read_that_stops_after_its_claim_stays_claimed(world, monkeypatch):
         world.request()
 
 
-@pytest.mark.parametrize("fault", ["release networks", "an unreadable molecule", "an unreadable release folder"])
+@pytest.mark.parametrize("fault", ["an unreadable molecule", "a folder aromir refuses to load as unmeasured networks"])
 def test_a_read_that_cannot_start_does_not_claim_the_split(world, monkeypatch, fault):
     def refuse(*_args):
         raise SystemExit(f"aromir: {fault}")
 
     aromir = fake_aromir(world.calls)
-    if fault == "release networks":
-        aromir.release.load = lambda _folder: SimpleNamespace(network_version="9.9", shipped=object())
-    elif fault == "an unreadable molecule":
+    if fault == "an unreadable molecule":
         aromir.evaluation.read = refuse
     else:
-        aromir.release.load = refuse
+        aromir.release.load_unmeasured = refuse
     monkeypatch.setattr(SR, "load_aromir", lambda _src: aromir)
     with pytest.raises(SystemExit, match=fault):
         SR.run(world.request())
@@ -317,7 +317,7 @@ def test_a_read_that_disagrees_with_aromirs_own_writes_no_record(world, monkeypa
         return SC.MoleculeBands(reference.path.stem, np.full(3, 1.2), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
 
     monkeypatch.setattr(SR, "molecule_bands", off)
-    with pytest.raises(SystemExit, match=r"this read gives .* aromir's evaluate"):
+    with pytest.raises(SystemExit, match=r"this read gives .* aromir's measure"):
         SR.run(world.request())
     assert not world.out.exists()
 

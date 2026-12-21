@@ -1,24 +1,29 @@
-"""The read of a frozen split (TASKS 448, 455): aromir's evaluation of a set of networks, cell by cell, on the split's own sets.
+"""The read of a frozen split (TASKS 448, 455): aromir's measurement of a set of networks, cell by cell, on the split's own sets.
 
-    python split_read.py tests      <aromir src> <split folder> <molecule folders> <release folder> <training record> [...]
-    python split_read.py validation <aromir src> <split folder> <molecule folders> <release folder> <training record> [...]
+    python split_read.py tests      <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
+    python split_read.py validation <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
 
-`tests` is the registered read: all test sets of the split in one call. When the release folder and every molecule file
+`<network folder>` is the one `probes/split_networks.py` writes: the seeds and what they trained on, and no record of an
+error, which exists only after this read (`aromir.release.load_unmeasured`; a folder with such a record, or with release
+networks, is refused by aromir).
+
+`tests` is the registered read: all test sets of the split in one call. When the network folder and every molecule file
 have been found readable and free of what aromir refuses without a network, and before a network is run, it claims the
 split (`tests_read_claim.json` in the split folder, never overwritten), so in this checkout a test set is read once
-whatever the release folder; a claim without a record is a read that stopped, and what happens then is a decision, not a
+whatever the network folder; a claim without a record is a read that stopped, and what happens then is a decision, not a
 retry. `validation`
 reads the molecules of the validation file, which every training record must name as the ones its seeds stopped on, for the
 learning curve and the choice between recipes; its numbers are no test of anything. The record is
-`<release folder>/split_read_<mode>.json`, never overwritten, and nothing of a read is printed before it is written.
+`<network folder>/split_read_<mode>.json`, never overwritten, and nothing of a read is printed before it is written.
 
 The molecules are taken from the split folder's id files and from nowhere else: `<molecule folders>` holds one folder per set
 (a test set's folder is named as its id file, the validation set's `validation`), with the molecules in aromir's layout
 (`NNN_<id>.npz`). A file of a molecule the set does not list is refused. A listed molecule without a file is refused too,
 unless `<molecule folders>/dropped_out.tsv` (columns set, id, reason, labels) names it: a molecule that is still being computed has
-not dropped out. One training record per network of the release folder, each naming this split folder's checksums.
+not dropped out. One training record per network of the network folder, each naming this split folder's checksums.
 
-aromir's `evaluate` is run first: it refuses a molecule outside the scope and release networks. Then every molecule is read
+aromir's `measure` is run first, against the registration's line: it refuses a molecule outside the scope or with an element
+the networks have no slot for. Then every molecule is read
 once more as `evaluation.molecule_errors` reads it, keeping the ωB97X position of each band's partner, and the cells of
 split_cells.py are filled. The two reads must agree on the whole range to the record's decimals, or nothing is written.
 """
@@ -118,7 +123,7 @@ def ring_systems(split_dir: Path, split: FS.FrozenSplit) -> dict[str, tuple[str,
 
 
 def check_records(request: Request, split: FS.FrozenSplit) -> dict[str, Any]:
-    """The training records against the split folder and the release folder: one record per network file, each made on this
+    """The training records against the split folder and the network folder: one record per network file, each made on this
     split as it is today (by its checksums), each naming molecules of the validation file as the ones its seeds stopped on.
     Returns what the read's record keeps of them: the records' names and the network files' checksums."""
     networks = sorted(request.release.glob(NETWORKS))
@@ -165,7 +170,7 @@ def dropped_out(root: Path, listed: dict[str, tuple[str, ...]]) -> dict[str, dic
 
 def molecule_files(root: Path, listed: dict[str, tuple[str, ...]], gone: dict[str, dict[str, Any]]) -> dict[str, list[tuple[str, Path]]]:
     """Per set every molecule that is there with its file, in the files' order (aromir's own). Refused: a set's folder missing,
-    a folder that is no set of this mode (aromir's evaluate reads every folder), a file of a molecule the set does not list, a
+    a folder that is no set of this mode (aromir's measure reads every folder), a file of a molecule the set does not list, a
     molecule twice, a listed molecule that has neither a file nor a row among the dropped-out ones (`gone`), one that has
     both, an empty set."""
     folders = {p.name for p in root.iterdir() if p.is_dir()}
@@ -198,11 +203,12 @@ def load_aromir(src: Path) -> SimpleNamespace:
     from aromir import admission, constants, errors, evaluation, families, molecule, spectrum, symmetry, vibrations
     from aromir import geometry as geometry_module
     from aromir import release as release_module
+    from aromir.network import convert as network_convert
     from aromir.network import inputs as network_inputs
 
     return SimpleNamespace(evaluation=evaluation, families=families, spectrum=spectrum, vibrations=vibrations, release=release_module,
                            errors=errors, admission=admission, constants=constants, molecule=molecule, geometry=geometry_module,
-                           network_inputs=network_inputs, symmetry=symmetry,
+                           network_inputs=network_inputs, network_convert=network_convert, symmetry=symmetry,
                            commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
 
 
@@ -242,7 +248,7 @@ def refused_without_a_network(aromir: SimpleNamespace, name: str, reference: Any
 
 def ready_references(aromir: SimpleNamespace, files: dict[str, list[tuple[str, Path]]], release: Any) -> dict[str, list[tuple[str, Any]]]:
     """Every molecule file read, per set. Refused, all of them named at once: a file aromir cannot read and a molecule its
-    evaluation would refuse without running a network — found here, it costs no read; found by `evaluate`, it would come
+    evaluation would refuse without running a network — found here, it costs no read; found by `measure`, it would come
     after the claim."""
     references: dict[str, list[tuple[str, Any]]] = {}
     faults = []
@@ -269,13 +275,13 @@ def ready_references(aromir: SimpleNamespace, files: dict[str, list[tuple[str, P
 
 
 def agree(set_name: str, block: dict[str, Any], record: dict[str, Any], unit: str) -> None:
-    """Refuse a read whose whole-range numbers are not those of aromir's own evaluation. aromir resamples whole molecules, so
+    """Refuse a read whose whole-range numbers are not those of aromir's own measurement. aromir resamples whole molecules, so
     the interval is compared where this read does too and has one."""
     for family, theirs in record["band_error_seed_mean"].items():
         mine = block["beside"]["whole range"][family]
         keys = ("rms_cm", "n_modes", "n_molecules") + (("interval_cm",) if unit == sc.BY_MOLECULE and mine["interval_cm"] else ())
         if any(mine.get(key) != theirs.get(key) for key in keys):
-            raise SystemExit(f"set {set_name}, {family}: this read gives {mine}, aromir's evaluate {theirs}")
+            raise SystemExit(f"set {set_name}, {family}: this read gives {mine}, aromir's measure {theirs}")
 
 
 def read_one_set(name: str, molecules: list[sc.MoleculeBands], interval: sc.Interval) -> dict[str, Any]:
@@ -318,22 +324,20 @@ def run(request: Request) -> dict[str, Any]:
             "started": datetime.now().isoformat(timespec="seconds"), "split_dir": split.folder, "split_sha256": split.sha256,
             **networks, "release": str(request.release), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit,
             "aromir_uncommitted_changes": aromir.uncommitted_changes}
-    release = aromir.release.load(request.release)
-    if release.shipped is not None:
-        raise SystemExit(f"{request.release}: release networks, which trained on every molecule; a read is made on measurement networks")
+    release = aromir.release.load_unmeasured(request.release)
     references = ready_references(aromir, files, release)
     if request.mode == "tests":
         write_new(request.claim, head)                 # from here on the test sets count as read, whatever happens next
-    evaluated = aromir.evaluation.evaluate(release, request.molecules)
+    measured = aromir.evaluation.measure(release, request.molecules, sc.LINE_CM)
     sets: dict[str, Any] = {}
     for name, members in references.items():
         molecules = [molecule_bands(aromir, reference, release, systems[i]) for i, reference in members]
         block = read_one_set(name, molecules, aromir.evaluation.interval)
-        agree(name, block, evaluated[name], block["resampling_unit"])
+        agree(name, block, measured[name], block["resampling_unit"])
         sets[name] = {"n_listed": len(listed[name]), "dropped_out": gone[name], **block}
     record = {**head, "network_version": release.network_version, "against": "ωB97X/6-31G*, harmonic",
               "range_cm": list(sc.RANGE_CM), "line_cm": sc.LINE_CM, "min_molecules_per_cell": sc.MIN_MOLECULES,
-              "sets": sets, "aromir_evaluate": evaluated}
+              "sets": sets, "aromir_measure": measured}
     write_new(request.out, record)
     for name, block in sets.items():
         print_set(name, block)

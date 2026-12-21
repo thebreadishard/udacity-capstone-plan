@@ -1,4 +1,4 @@
-"""The sets of a frozen split in the layout `probes/split_read.py` and `aromir evaluate` read (TASKS 448, 455).
+"""The sets of a frozen split in the layout `probes/split_read.py` and aromir's `evaluation.measure` read (TASKS 448, 455).
 
     python split_molecules.py tests|validation <aromir src> <split folder> <corpus molecules> <out folder> [<drop-outs.tsv>]
 

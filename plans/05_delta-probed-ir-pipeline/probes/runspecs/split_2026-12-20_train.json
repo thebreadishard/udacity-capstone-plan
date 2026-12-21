@@ -1,0 +1,78 @@
+{
+ "name": "split_2026-12-20_train",
+ "purpose": "TASKS 455 (c): the three seeds of the definitive split of 20 Dec 2026 (the carried recipe with --split frozen and --phosphorus, one training per seed), then with aromir in WSL the folder of unmeasured networks and the validation read. The registered read of the test sets is its own run, after this one.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "python ../chain_runner.py probes/runs/split_2026-12-20_train.json",
+ "sources": [
+  {
+   "local": "probes/chain_runner.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_train.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/internal_coords.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_config.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_targets.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/e7_t2_sqm.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/molecular_symmetry.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/symmetrize_corpus.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/rungC_infer.py"
+  },
+  {
+   "local": "modules/05_support_predictor/m05/frozen_split.py"
+  },
+  {
+   "local": "probes/split_networks.py"
+  },
+  {
+   "local": "probes/split_molecules.py"
+  },
+  {
+   "local": "probes/split_read.py"
+  },
+  {
+   "local": "probes/split_cells.py"
+  },
+  {
+   "local": "probes/split_aromir_wsl.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(SPLIT1220\\) progress: |^\\(SPLIT1220\\) .* done ",
+  "max_gap_minutes": 120,
+  "start_regex": "^=== \\(SPLIT1220\\) starting: "
+ },
+ "marker_regex": "^=== \\(SPLIT1220\\) (armed|starting|resuming|RUN FAILED|run done)",
+ "end_regex": "^=== \\(SPLIT1220\\) run done",
+ "fail_regex": "^=== \\(SPLIT1220\\) RUN FAILED",
+ "dry_run_args": "--dry-run",
+ "resumable": true,
+ "memory": {
+  "peak_gb": 9.5,
+  "basis": "v1.8's budget for a pool of 1,203 (probes/runspecs/v18_retrain.json); this split trains on at most 1,101 molecules and stops on 150, one training at a time; to be replaced by the smoke run's peak before launch"
+ },
+ "estimate": {
+  "hours": 26.0,
+  "basis": "v1.8's three seeds took 24.6 h on 1,203 molecules with 15 % held aside for stopping; here every seed fits 1,101 and stops on 150, plus the validation read with aromir (not timed yet: the smoke run says)"
+ }
+}
