@@ -1,0 +1,78 @@
+{
+    "name": "split_smoke_2026-12-24",
+    "purpose": "TASKS 455, 24 Dec 2026: a smoke of the split chain probes/runs/split_2026-12-20_train.json before its launch of about 2 Jan 2027. Every step of that chain with the same arguments, except: six epochs (the cosine schedule refuses five or fewer) and two seeds; the split folder is probes/results_m1/split_smoke_2026-12-24/split, the split of 20 Dec cut down to the molecules whose labels are in the corpus on 23 Dec (678 of 1,098 training, 93 of 150 validation; make_smoke_split.py beside it) — its checksums are not the real split's; outputs under out/split_smoke_2026-12-24. No test set is read. It shows whether a real frozen-split checkpoint with phosphorus converts into aromir's folder, times the validation read and gives a memory figure.",
+    "host": "laptop",
+    "workdir": "probes/results_m1",
+    "command": "python ../chain_runner.py probes/runs/split_smoke_2026-12-24.json",
+    "sources": [
+        {
+            "local": "probes/chain_runner.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/rungC_train.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/rungC_hybrid.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/e7_rungB_pairs.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/internal_coords.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/rungC_config.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/rungC_targets.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/e7_t2_sqm.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/molecular_symmetry.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/symmetrize_corpus.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/rungC_infer.py"
+        },
+        {
+            "local": "modules/05_support_predictor/m05/frozen_split.py"
+        },
+        {
+            "local": "probes/split_networks.py"
+        },
+        {
+            "local": "probes/split_molecules.py"
+        },
+        {
+            "local": "probes/split_read.py"
+        },
+        {
+            "local": "probes/split_cells.py"
+        },
+        {
+            "local": "probes/split_aromir_wsl.sh"
+        }
+    ],
+    "progress": {
+        "regex": "^=== \\(SPLITSMOKE\\) progress: |^\\(SPLITSMOKE\\) .* done ",
+        "max_gap_minutes": 120,
+        "start_regex": "^=== \\(SPLITSMOKE\\) starting: "
+    },
+    "marker_regex": "^=== \\(SPLITSMOKE\\) (armed|starting|resuming|RUN FAILED|run done)",
+    "end_regex": "^=== \\(SPLITSMOKE\\) run done",
+    "fail_regex": "^=== \\(SPLITSMOKE\\) RUN FAILED",
+    "dry_run_args": "--dry-run",
+    "resumable": true,
+    "memory": {
+        "peak_gb": 9.5,
+        "basis": "v1.8's budget for a pool of 1,203 (probes/runspecs/v18_retrain.json); the smoke holds 771 molecules, one training at a time"
+    },
+    "estimate": {
+        "hours": 2.0,
+        "basis": "v1.8's 300 epochs on 1,203 molecules took about 8 h a seed, so six epochs on 771 are minutes; the inputs of 771 molecules are built once per seed; the validation read of 93 molecules with aromir is what the smoke times"
+    }
+}
