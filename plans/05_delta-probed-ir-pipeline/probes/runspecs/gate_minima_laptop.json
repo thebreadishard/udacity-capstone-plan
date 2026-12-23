@@ -1,0 +1,39 @@
+{
+    "name": "gate_minima_laptop",
+    "purpose": "TASKS 428 (the user, 23 Dec 2026: 'Doe punt 1, 2 en 3'): the two molecules of aromir's invariance gate whose stored corpus geometry is a B3LYP saddle point — diphenylacetylene A_014f8519af (-22.2 cm-1, ring torsion; measured -21.92 with the grid's response, probes/results_m1/imaginary_mode_repair_2026-12-23) and 9-methylanthracene A_78896cfe24 (-50.8, methyl rotor; measured -48.55) — through the DFT step again from the stored geometry displaced 0.25 A along the imaginary mode (probes/saddle_restart_jobs.py; the jobs completed by results_m1/gate_minima_2026-12-23/complete_jobs.py: hessians false, 8 threads): B3LYP/6-31G* optimisation (psi4_worker.py), then the analytic B3LYP and wB97X Hessians with dipole derivatives (analytic_hessians.py), by labels_batch_ccx53.sh. One side only: both displacements are mirror images for these two. The results stay in their batch folder; the corpus folders are not touched. In WSL, capped by probes/wsl_capped.sh.",
+    "host": "laptop",
+    "workdir": "probes/results_m1/gate_minima_2026-12-23",
+    "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/gate_minima_2026-12-23; bash $R/labels_batch_ccx53.sh $B/plus GMIN $B/plus/ids.txt \"^#\"'",
+    "sources": [
+        {
+            "local": "probes/labels_batch_ccx53.sh"
+        },
+        {
+            "local": "probes/wsl_capped.sh"
+        },
+        {
+            "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+        },
+        {
+            "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+        }
+    ],
+    "progress": {
+        "regex": "^=== \\(GMIN\\) |^  A_",
+        "max_gap_minutes": 120,
+        "heartbeat_glob": "plus/molecules/*/*"
+    },
+    "marker_regex": "^=== \\(GMIN\\) .*(STOPPED|failed)|Traceback|KILLED",
+    "end_regex": "^=== \\(GMIN\\) all done: 0 failures",
+    "fail_regex": "^=== \\(GMIN\\) (all done: [1-9]|STOPPED)",
+    "threads": 8,
+    "estimate": {
+        "hours": 6.0,
+        "basis": "two optimisations and label sets of 24 and 27 atoms, one at a time on eight threads; today's 17-atom phosphines took 40 to 72 min each for their labels, and the cost grows faster than the atom count"
+    },
+    "memory": {
+        "peak_gb": 8.0,
+        "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; the largest recorded peak of the 67 list molecules was 4.04 GB"
+    },
+    "resumable": true
+}

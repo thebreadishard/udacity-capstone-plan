@@ -1,0 +1,28 @@
+{
+    "name": "aromir_gate_rehearsal_v18",
+    "purpose": "TASKS 428, 23 Dec 2026: a rehearsal of the 0.1.0 re-evaluation's invariance part. aromir main (2719ff2, with pull request 13's reads-as-printed) measures the bundled v1.8 release (measure_invariance.py) and holds it to the gate (invariance_gate.py) on the eleven registered molecules as they are in the corpus. The numbers are not kept for the model card: the released networks change with the training on the definitive split. What is looked for is whether the code path runs and how the record compares with src/aromir/releases/v1.8/invariance.json. No QC, no training. In WSL, capped by probes/wsl_capped.sh.",
+    "host": "laptop",
+    "workdir": "probes/results_m1",
+    "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c \"export PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONPATH=/mnt/c/Users/thebr/Documents/aromir-anharm/src; P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; C=\\$P/modules/05_support_predictor/corpus; O=\\$P/probes/results_m1/aromir_gate_rehearsal_2026-12-23; mkdir -p \\$O; cd /mnt/c/Users/thebr/Documents/aromir-anharm && echo '=== (AREH) start' && bash \\$P/probes/wsl_capped.sh 3072 -- /home/thebreadishard/aromir_dev/bin/python scripts/measure_invariance.py \\$C/molecules \\$C/manifest.csv \\$O/invariance.json; echo \\\"=== (AREH) measure exit \\$?\\\"; bash \\$P/probes/wsl_capped.sh 3072 -- /home/thebreadishard/aromir_dev/bin/python scripts/invariance_gate.py \\$C/molecules \\$C/manifest.csv \\$O/gate.json --table \\$O/gate.md; echo \\\"=== (AREH) done, exit \\$?\\\"\"",
+    "sources": [
+        {
+            "local": "probes/wsl_capped.sh"
+        }
+    ],
+    "progress": {
+        "regex": "\\(AREH\\)|: PASS$|: FAIL$",
+        "max_gap_minutes": 20
+    },
+    "marker_regex": "^=== \\(AREH\\) |Traceback|Error|KILLED",
+    "end_regex": "^=== \\(AREH\\) done",
+    "threads": 2,
+    "estimate": {
+        "hours": 0.1,
+        "basis": "aromir_invariance_gate_v18 took 68 s; the measurement is seconds per molecule"
+    },
+    "memory": {
+        "peak_gb": 3.0,
+        "basis": "a bound: probes/wsl_capped.sh stops the run at 3072 MB; v1.5's gate peaked at 445 MB"
+    },
+    "resumable": false
+}
