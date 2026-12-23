@@ -6,7 +6,8 @@ B3LYP Hessian of its folder, finds the imaginary mode with `corpus/saddle_restar
 2026) and writes the batch runner's job again with the geometry displaced along that mode — the largest Cartesian component of the
 displacement is `--amplitude` Angstrom — so that the optimiser leaves the saddle. The new batch has the layout `probes/labels_batch_ccx53.sh` takes:
 molecules/<id>/job.json and ids.txt. The finished batch is read only; a molecule without an imaginary mode is refused, as is an
-output folder that exists.
+output folder that exists. A molecule without a mirror plane through the twisted group (3-tolylphosphine) can reach another
+conformer on each side of the saddle: build a second batch with the negative amplitude for it and keep the lower energy.
 
     python probes/saddle_restart_jobs.py --batch probes/results_m1/list_new_dft_2026-12-19/laptop \
         --out probes/results_m1/list_new_dft_restart_2026-12-23/laptop \
@@ -17,8 +18,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import numpy as np
 
@@ -27,25 +30,38 @@ sys.path.insert(0, str(HERE.parent / "modules" / "05_support_predictor" / "corpu
 from saddle_restarts import BOHR, imaginary_mode  # noqa: E402  (corpus scripts are not a package)
 
 HESSIAN = "hessian_b3lyp_analytic.npz"      # the deck optimises at B3LYP, so that surface's saddle is the one to leave
-AMPLITUDE_ANGSTROM = 0.25                   # saddle_restarts.py's step: far enough to leave a torsion's saddle, near enough to stay the molecule
+# The projected Hessian: its six translations and rotations are zero, so a soft imaginary mode is not confused with a rotation's
+# residual (up to 13 cm-1 in the raw Hessians of this batch, against saddle modes from -37 cm-1).
+HESSIAN_KEY = "H_projected"
+AMPLITUDE_ANGSTROM = 0.25                   # saddle_restarts.py's step; the bonded distances of the five phosphines change by < 0.05 A
+LARGEST_AMPLITUDE_ANGSTROM = 1.0            # past this the displaced geometry is no longer the molecule's saddle region
+
+
+def _folder_file(folder: Path, name: str) -> Path:
+    path = folder / name
+    if not path.is_file():
+        raise SystemExit(f"{folder.name}: no {name} in {folder.as_posix()}")
+    return path
 
 
 def restart_job(folder: Path, out_dir: str, amplitude: float) -> dict:
     """The folder's job with its start geometry replaced by the optimised one, displaced along the imaginary B3LYP mode."""
-    job = json.loads((folder / "job.json").read_text(encoding="utf-8"))
-    geometry = json.loads((folder / "geometry.json").read_text(encoding="utf-8"))
+    job = json.loads(_folder_file(folder, "job.json").read_text(encoding="utf-8"))
+    geometry = json.loads(_folder_file(folder, "geometry.json").read_text(encoding="utf-8"))
+    if out_dir.rstrip("/") == str(job["out_dir"]).rstrip("/"):
+        raise SystemExit(f"{folder.name}: the restart would write into the finished job's own folder {out_dir}")
     symbols = [atom[0] for atom in job["xyz_angstrom"]]
-    if symbols != geometry["symbols"]:
+    if [s.upper() for s in symbols] != [s.upper() for s in geometry["symbols"]]:
         raise SystemExit(f"{folder.name}: the job's atoms {symbols} are not the optimised geometry's {geometry['symbols']}")
-    with np.load(folder / HESSIAN) as data:
-        if "H_raw" not in data.files:
-            raise SystemExit(f"{folder.name}: {HESSIAN} holds no H_raw")
-        frequency, step = imaginary_mode(data["H_raw"], np.array(geometry["masses_amu"], float))
+    with np.load(_folder_file(folder, HESSIAN)) as data:
+        if HESSIAN_KEY not in data.files:
+            raise SystemExit(f"{folder.name}: {HESSIAN} holds no {HESSIAN_KEY}")
+        frequency, step = imaginary_mode(data[HESSIAN_KEY], np.array(geometry["masses_amu"], float))
     if frequency is None:
         raise SystemExit(f"{folder.name}: no imaginary mode in {HESSIAN} - nothing to restart")
     displaced = np.array(geometry["coords_bohr"], float) * BOHR + amplitude * step
-    source = dict(job["source"], restart_from={"batch_folder": folder.as_posix(), "functional": "b3lyp",
-                                                "imaginary_cm": round(frequency, 1), "displacement_angstrom": amplitude})
+    source = dict(job.get("source", {}), restart_from={"batch_folder": folder.resolve().as_posix(), "functional": "b3lyp",
+                                                       "imaginary_cm": round(frequency, 1), "displacement_angstrom": amplitude})
     return dict(job, xyz_angstrom=[[s, *xyz] for s, xyz in zip(symbols, displaced.tolist(), strict=True)], out_dir=out_dir, source=source)
 
 
@@ -56,11 +72,14 @@ def write_batch(batch: Path, ids: list[str], out: Path, server_root: str, amplit
         raise SystemExit(f"{out} or {staging} exists: a batch a host may be working on is not rewritten")
     if len(set(ids)) != len(ids):
         raise SystemExit("an id is named twice")
+    odd = [mid for mid in ids if not re.fullmatch(r"[A-Za-z0-9_+-]+", mid)]
+    if odd:
+        raise SystemExit(f"not a molecule folder's plain name: {odd}")
     jobs = [restart_job(batch / "molecules" / mid, f"{server_root}/{mid}", amplitude) for mid in ids]
     for mid, job in zip(ids, jobs, strict=True):
         (staging / "molecules" / mid).mkdir(parents=True)
         (staging / "molecules" / mid / "job.json").write_text(json.dumps(job, indent=1), encoding="utf-8", newline="\n")
-    (staging / "ids.txt").write_text(f"# saddle restarts of {batch.as_posix()} (TASKS 342)\n" + "".join(mid + "\n" for mid in ids),
+    (staging / "ids.txt").write_text(f"# saddle restarts of {batch.resolve().as_posix()} (TASKS 342)\n" + "".join(mid + "\n" for mid in ids),
                                      encoding="utf-8", newline="\n")
     staging.rename(out)
     return jobs
@@ -79,8 +98,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.server_root.startswith("/") or args.server_root.rstrip("/") == "":
         raise SystemExit(f"--server-root must be an absolute POSIX folder on the host, not {args.server_root!r} "
                          "(from Git Bash, set MSYS_NO_PATHCONV=1 so that the path is not rewritten)")
-    if args.amplitude == 0:
-        raise SystemExit("--amplitude 0 would restart on the saddle")
+    if PurePosixPath(args.server_root).name != "molecules":
+        raise SystemExit(f"--server-root must end in /molecules, where the batch runner looks, not {args.server_root!r}")
+    if not math.isfinite(args.amplitude) or args.amplitude == 0 or abs(args.amplitude) > LARGEST_AMPLITUDE_ANGSTROM:
+        raise SystemExit(f"--amplitude must be a step off the saddle of at most {LARGEST_AMPLITUDE_ANGSTROM} Angstrom, not {args.amplitude}")
     for job in write_batch(args.batch, args.ids, args.out, args.server_root.rstrip("/"), args.amplitude):
         was = job["source"]["restart_from"]
         print(f"{Path(job['out_dir']).name} {job['source']['name']}: {was['imaginary_cm']} cm-1, displaced {was['displacement_angstrom']} A")
