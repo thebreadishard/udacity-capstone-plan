@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -14,10 +15,18 @@ from conftest import SHELL_HANG_GUARD_S
 
 PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
+WATCH = (PLAN / "probes" / "watch.sh").as_posix()
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
 
 
-def _run(tmp: Path, jobs: str, hosts: str = "", ssh_out: str = "", battery: str = "2 100", github: str = "true") -> subprocess.CompletedProcess:
+def _run(tmp: Path, jobs: str, *stand_ins: str, extra: dict[str, str] | None = None, **named_stand_ins: str) -> subprocess.CompletedProcess:
+    """One watch with `_env`'s stand-ins (hosts, ssh_out, battery, github), `extra` laid over its environment."""
+    return subprocess.run([BASH, WATCH], env=_env(tmp, jobs, *stand_ins, **named_stand_ins) | (extra or {}), capture_output=True, text=True,
+                          timeout=SHELL_HANG_GUARD_S, check=False)
+
+
+def _env(tmp: Path, jobs: str, hosts: str = "", ssh_out: str = "", battery: str = "2 100", github: str = "true") -> dict[str, str]:
+    """The environment of a watch that touches nothing live: its files in tmp, stand-ins for ssh, gh, the battery and GitHub."""
     (tmp / "jobs.tsv").write_text(jobs, encoding="utf-8", newline="\n")
     (tmp / "hosts.tsv").write_text(hosts, encoding="utf-8", newline="\n")
     (tmp / "ssh_out.txt").write_text(ssh_out + "\n", encoding="utf-8", newline="\n")
@@ -27,14 +36,13 @@ def _run(tmp: Path, jobs: str, hosts: str = "", ssh_out: str = "", battery: str 
     fake_bin.mkdir(exist_ok=True)
     (fake_bin / "gh").write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8", newline="\n")
     (fake_bin / "gh").chmod(0o755)
-    env = dict(os.environ, WATCH_JOBS=str(tmp / "jobs.tsv"), WATCH_SEEN=str(tmp / "seen.txt"), WATCH_CYCLES="1", WATCH_SLEEP="0",
+    return dict(os.environ, WATCH_JOBS=str(tmp / "jobs.tsv"), WATCH_SEEN=str(tmp / "seen.txt"), WATCH_CYCLES="1", WATCH_SLEEP="0",
                WATCH_BEAT=str(tmp / "watch_heartbeat"),                   # never the live heartbeat: a test would make a stopped watch look alive
-               WATCH_BATTERY_CMD=f"echo {battery}",                       # never the laptop's own battery
+               WATCH_BATTERY_CMD=f"echo '{battery}'",                     # never the laptop's own battery; quoted: a '?' is no file pattern
                WATCH_GITHUB_CMD=github,                                     # never the live GitHub
                PATH=fake_bin.as_posix() + os.pathsep + os.environ["PATH"],
                HOSTS_FILE=str(tmp / "hosts.tsv"), HOSTS_SSH=f"bash {stub.as_posix()}",   # not BASH: its path may hold a space
                RUNSPEC_ROOT=str(tmp), RUNSPEC_DIR=str(tmp / "specs"), RUNSPEC_STATE=str(tmp / "runstate"), RUNSPEC_PYTHON=sys.executable)
-    return subprocess.run([BASH, (PLAN / "probes" / "watch.sh").as_posix()], env=env, capture_output=True, text=True, timeout=SHELL_HANG_GUARD_S, check=False)
 
 
 def _job(tmp: Path, lines: list[str]) -> str:
@@ -139,18 +147,87 @@ def test_every_check_stamps_the_heartbeat(tmp_path):
     assert abs(datetime.now() - datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S")) < timedelta(minutes=2)
 
 
-@pytest.mark.parametrize(("battery", "why"), [("1 97", "discharging"), ("2 40", "on 'AC' but draining, as on 23 Oct")])
-def test_a_battery_in_trouble_wakes_once_an_hour(tmp_path, battery, why):
+@pytest.mark.parametrize(("battery", "why", "words"), [
+    ("1 97", "discharging", "mains off"),
+    ("2 40", "on 'AC' but draining, as on 23 Oct", "below 90% on mains"),
+    ("? 80 0", "22 Dec: the status came back empty while the battery discharged; the power line says so", "mains off"),
+    ("", "22 Dec: an empty answer made the check return without a word", "cannot be read"),
+])
+def test_a_battery_in_trouble_wakes_once_an_hour(tmp_path, battery, why, words):
     """24 Oct 2026: the laptop slept 26 h after its battery ran down while Windows said AC; nobody was told."""
     first = _run(tmp_path, "", battery=battery)
-    assert first.returncode == 1 and "ANOMALY" in first.stdout and "laptop battery" in first.stdout, why
-    assert _run(tmp_path, "", battery=battery).returncode == 0                  # the same hour: reported already
+    assert first.returncode == 1 and "ANOMALY" in first.stdout and "laptop battery" in first.stdout and words in first.stdout, why
+    if battery == "1 97":                                                       # one case shows the hour's rule: a watch is seconds
+        assert _run(tmp_path, "", battery=battery).returncode == 0              # the same hour: reported already
 
 
-@pytest.mark.parametrize("battery", ["2 100", "2 91", ""])
+@pytest.mark.parametrize("battery", ["2 91", "2 100 1", "? 100 1", "none"])
 def test_a_full_battery_or_none_is_quiet(tmp_path, battery):
     res = _run(tmp_path, "", battery=battery)
     assert res.returncode == 0 and "battery" not in res.stdout
+
+
+def _register_a_run(tmp: Path) -> None:
+    (tmp / "runstate").mkdir(exist_ok=True)
+    (tmp / "runstate" / "far.json").write_text('{\n "started_at": "2026-12-22T06:02:00+01:00",\n "status": "running"\n}', encoding="utf-8")
+
+
+def test_a_watch_that_starts_long_after_the_last_check_says_so_while_a_run_is_registered(tmp_path):
+    """22 Dec 2026 (TASKS 464): the laptop slept 5 h 20 min beside a run and nothing said so afterwards."""
+    old = (datetime.now() - timedelta(hours=5)).strftime("%Y-%m-%d %H:%M:%S")
+    (tmp_path / "watch_heartbeat").write_text(old + "\n", encoding="utf-8", newline="\n")
+    assert _run(tmp_path, "").returncode == 0                                    # no run registered: a watch that was not armed is no news
+    (tmp_path / "watch_heartbeat").write_text(old + "\n", encoding="utf-8", newline="\n")
+    _register_a_run(tmp_path)
+    late = _run(tmp_path, "", extra={"RUNSPEC_DIR": str(tmp_path / "no_specs")})   # the state alone registers the run; no spec to check
+    assert late.returncode == 1 and "ANOMALY" in late.stdout and f"no watch checked from {old}" in late.stdout
+    assert "while a run is registered" in late.stdout
+    stamp = (tmp_path / "watch_heartbeat").read_text(encoding="utf-8").strip()   # stamped before the exit: the next watch is on time
+    assert abs(datetime.now() - datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S")) < timedelta(minutes=5)
+
+
+def test_a_check_that_comes_late_within_one_watch_is_a_sleep(tmp_path):
+    """The watch's own process stood still between two checks: the machine was suspended."""
+    late = _run(tmp_path, "", battery="2 100 1", extra={"WATCH_CYCLES": "2", "WATCH_SLEEP": "1", "WATCH_LATE": "1",
+                                                        "WATCH_BATTERY_CMD": "sleep 4; echo 2 100 1"})
+    assert late.returncode == 1 and "the watch stood still from " in late.stdout and "the laptop slept" in late.stdout
+
+
+def test_a_second_watch_does_not_start_and_a_dead_ones_lock_is_taken_over(tmp_path):
+    """22 Nov 2026: four orphaned watches consumed markers that never reached a session. A quiet watch has no end (WATCH_CYCLES=0)."""
+    first = subprocess.Popen([BASH, WATCH], env=_env(tmp_path, "") | {"WATCH_CYCLES": "0", "WATCH_SLEEP": "3"}, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            if (tmp_path / "watch.pid").exists():
+                break
+            time.sleep(0.1)
+        second = _run(tmp_path, "")
+        assert second.returncode == 3 and "another watch is running" in second.stdout
+        time.sleep(4)
+        assert first.poll() is None                                              # past its first sleep and still watching
+    finally:
+        first.kill()
+        first.wait()
+    assert _run(tmp_path, "").returncode == 0                                    # the lock names a process that has gone
+
+
+@pytest.mark.parametrize("by_hook_file", [False, True])
+def test_every_check_hands_the_heartbeat_to_the_push_command(tmp_path, by_hook_file):
+    """TASKS 464 (9): an observer outside the laptop reads the heartbeat; the laptop's side is a command or a hook file beside it."""
+    out = (tmp_path / "pushed.txt").as_posix()
+    line = f"echo \"$WATCH_BEAT_STAMP|$WATCH_RUNS_REGISTERED\" > '{out}'"
+    _register_a_run(tmp_path)
+    extra = {"RUNSPEC_DIR": str(tmp_path / "no_specs")}
+    if by_hook_file:
+        (tmp_path / "push_heartbeat.sh").write_text(line + "\n", encoding="utf-8", newline="\n")
+    else:
+        extra["WATCH_PUSH_CMD"] = line
+    assert _run(tmp_path, "", extra=extra).returncode == 0
+    stamp, registered = (tmp_path / "pushed.txt").read_text(encoding="utf-8").strip().split("|")
+    assert stamp == (tmp_path / "watch_heartbeat").read_text(encoding="utf-8").strip() and registered == "1"
+    if not by_hook_file:
+        assert _run(tmp_path, "", extra=extra | {"WATCH_PUSH_CMD": "exit 7"}).returncode == 0   # a push that fails does not stop the watch
 
 
 def test_a_new_github_comment_is_a_marker(tmp_path):

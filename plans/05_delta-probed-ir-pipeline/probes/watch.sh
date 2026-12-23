@@ -1,24 +1,37 @@
 #!/usr/bin/env bash
 # watch.sh (10 Oct 2026) — the one watch, replacing the dated copies watch_1007 … watch_1012 (each a copy of the last with a line changed) and the
 # server-specific watchers of deleted servers (hel2_watch_wsl.sh still pointed at 157.180.32.149, now another machine; all removed). Alarm-only;
-# one cycle ≈ 110 min (11 checks, 10 min apart), re-armed on every wake. Exit 1 = anomaly, 2 = a new marker (reported once), 0 = quiet cycle.
+# a check every 10 min until there is something to say, re-armed on every wake. Exit 1 = anomaly, 2 = a new marker (reported once),
+# 3 = another watch holds the lock (this one did not start), 0 = WATCH_CYCLES quiet checks (0, the default, = no end: since 23 Dec 2026 a
+# quiet watch keeps running instead of ending every 110 min for the session to arm again, TASKS 464).
 #   laptop jobs  — probes/watch_jobs.tsv: each job's markers reported once; a job whose process is gone before its end marker is an anomaly.
 #   rented hosts — tools/hosts.tsv via tools/hosts.sh: the machine-id is checked on every call, so a re-used IP is an anomaly, not a silent read
 #                  of the wrong machine; a host row that is deleted is no longer watched. Labels lanes ('labels'), pool 3 runners ('pool3').
 #   specced runs — since 15 Oct 2026 every run launched through tools/runspec.py (probes/runspecs/): its progress contract is checked there.
-#   laptop power — since 24 Oct 2026 an anomaly (once an hour) when the battery discharges or falls below WATCH_BATTERY_MIN percent.
-#   GitHub       — since 24 Oct 2026 once per cycle: new comments by others on our pull requests and issues (tools/github_threads.py).
+#   laptop power — since 24 Oct 2026 an anomaly (once an hour) when the laptop is on battery, the battery falls below WATCH_BATTERY_MIN
+#                  percent, or (23 Dec 2026) its state cannot be read.
+#   GitHub       — since 24 Oct 2026 every GITHUB_EVERY checks: new comments by others on our pull requests and issues (tools/github_threads.py).
+#   its own gaps — since 23 Dec 2026: a check that comes later than WATCH_SLEEP + WATCH_LATE seconds after the last one is an anomaly (the
+#                  laptop slept 5 h 20 min beside a run on 22 Dec, unreported); the last check's time is the heartbeat file's.
+#   outside      — since 23 Dec 2026: every check hands the heartbeat to WATCH_PUSH_CMD or, when that is unset, to push_heartbeat.sh beside
+#                  the heartbeat file (git-ignored; absent = nothing is pushed), for an observer that does not sleep with the laptop.
 # The seen markers live in the plan (probes/watch_state/seen.txt, git-ignored), not in a session's scratchpad.
-# Overridable for tests: WATCH_JOBS, WATCH_SEEN, WATCH_CYCLES, WATCH_SLEEP, WATCH_BEAT, WATCH_BATTERY_CMD, WATCH_BATTERY_MIN, WATCH_GITHUB_CMD, HOSTS_FILE, HOSTS_SSH, RUNSPEC_DIR, RUNSPEC_STATE, RUNSPEC_PYTHON.
+# Overridable for tests: WATCH_JOBS, WATCH_SEEN, WATCH_CYCLES, WATCH_SLEEP, WATCH_LATE, WATCH_BEAT, WATCH_LOCK, WATCH_PUSH_CMD, WATCH_BATTERY_CMD,
+# WATCH_BATTERY_MIN, WATCH_GITHUB_CMD, HOSTS_FILE, HOSTS_SSH, RUNSPEC_DIR, RUNSPEC_STATE, RUNSPEC_PYTHON.
 #   bash probes/watch.sh
 set -uo pipefail
 # no-set-e: every check decides its own exit
 P=$(cd "$(dirname "$0")/.." && pwd)
 JOBS=${WATCH_JOBS:-$P/probes/watch_jobs.tsv}
 SEEN=${WATCH_SEEN:-$P/probes/watch_state/seen.txt}
-CYCLES=${WATCH_CYCLES:-11}
+CYCLES=${WATCH_CYCLES:-0}
 SLEEP=${WATCH_SLEEP:-600}
+LATE=${WATCH_LATE:-900}                # seconds a check may come after its time: a round of checks with a slow server takes minutes, not this
+GITHUB_EVERY=11                        # ~30 s of API calls: every 110 min
 BEAT=${WATCH_BEAT:-$P/probes/watch_state/watch_heartbeat}   # 19 Oct 2026: stamped at every check; state.sh reads its age
+LOCK=${WATCH_LOCK:-$(dirname "$SEEN")/watch.pid}
+PUSH_HOOK=$(dirname "$BEAT")/push_heartbeat.sh
+RUNSTATE=${RUNSPEC_STATE:-$P/probes/watch_state/runs}
 BATTERY_MIN=${WATCH_BATTERY_MIN:-90}   # percent; plugged in the laptop holds 99-100 %, and 90 % leaves about an hour under load
 # shellcheck source=../tools/hosts.sh
 . "$P/tools/hosts.sh"
@@ -29,24 +42,64 @@ new_marker() {   # $1 = a line; prints and records it when not seen before
   echo "$1" >> "$SEEN"; echo "MARKER $(t): $1"; return 0
 }
 has_host() { [ -n "$(_host_row "$1")" ]; }
+runs_registered() { grep -qs '"status": "running"' "$RUNSTATE"/*.json; }
 
-battery_state() {   # '<Win32_Battery status> <percent>', or nothing (no battery, no PowerShell)
+hold_lock() {   # one watch at a time: on 22 Nov 2026 four orphaned watches consumed markers that never reached a session
+  local other
+  other=$(cat "$LOCK" 2> /dev/null)
+  if [ -n "$other" ] && [ "$other" != "$$" ] && kill -0 "$other" 2> /dev/null && tr '\0' ' ' < "/proc/$other/cmdline" 2> /dev/null | grep -q 'watch\.sh'; then
+    echo "ANOMALY $(t): another watch is running (pid $other, $LOCK) — this one did not start"
+    exit 3
+  fi
+  echo "$$" > "$LOCK"
+  trap '[ "$(cat "$LOCK" 2> /dev/null)" = "$$" ] && rm -f "$LOCK"' EXIT
+}
+
+late_text() {   # $1 = the check's number; prints why this check is late, nothing when it is on time
+  local prev from gap
+  prev=$(cat "$BEAT" 2> /dev/null) || return 0
+  from=$(date -d "$prev" '+%s' 2> /dev/null) || return 0
+  gap=$(( $(date '+%s') - from ))
+  [ "$gap" -gt "$((SLEEP + LATE))" ] || return 0
+  if [ "$1" != "1" ]; then
+    echo "the watch stood still from $prev to $(date '+%F %T') ($((gap / 60)) min): the laptop slept, and every laptop run stood still with it"
+  elif runs_registered; then   # a watch that starts after a gap: only news while a run is registered
+    echo "no watch checked from $prev to $(date '+%F %T') ($((gap / 60)) min) while a run is registered: the laptop slept or no watch was armed"
+  fi
+}
+
+push_beat() {   # an observer outside the laptop reads this; a push that fails says nothing here — a stale heartbeat there is the alarm
+  local cmd=${WATCH_PUSH_CMD:-}
+  [ -z "$cmd" ] && [ -f "$PUSH_HOOK" ] && cmd="bash $(printf '%q' "$PUSH_HOOK")"
+  [ -n "$cmd" ] || return 0
+  WATCH_BEAT_STAMP=$(cat "$BEAT") WATCH_RUNS_REGISTERED=$(runs_registered && echo 1 || echo 0) timeout 60 bash -c "$cmd" > /dev/null 2>&1
+  return 0
+}
+
+battery_state() {   # '<Win32_Battery status> <percent> <power line: 1 mains, 0 battery>' with '?' for a value not given; 'none' = no battery
   if [ -n "${WATCH_BATTERY_CMD:-}" ]; then bash -c "$WATCH_BATTERY_CMD"; return 0; fi
-  command -v powershell.exe > /dev/null || return 0
+  command -v powershell.exe > /dev/null || { echo none; return 0; }
   powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$P/probes/battery_state.ps1")" 2> /dev/null | tr -d '\r'
 }
 
 check_power() {   # 23 Oct 2026: 99 -> 2 % in 79 min while Windows said AC (a charger too weak for the load), then 26 h asleep, unreported
-  local st pct key
-  read -r st pct < <(battery_state) || return 0
-  [ -n "${pct:-}" ] || return 0
-  if [ "$st" = "1" ] || [ "$pct" -lt "$BATTERY_MIN" ]; then
-    key="power alarm $(date '+%F %H')"
-    grep -qxF "$key" "$SEEN" && return 0
-    echo "$key" >> "$SEEN"
-    echo "ANOMALY $(t): laptop battery ${pct}% (Win32_Battery status $st; 1 = discharging) — mains off or the charger too weak for the load: plug in or check the adapter"
-    exit 1
+  # 22 Dec 2026: an empty status made this check return without a word beside a discharging battery — an answer that cannot be read is an
+  # anomaly, and the power line is a second source for 'on battery'
+  local st pct line key why=""
+  read -r st pct line < <(battery_state) || true
+  st=${st:-?}; pct=${pct:-?}; line=${line:-?}
+  [ "$st" = "none" ] && return 0
+  case "$pct" in *[!0-9]*) pct="?" ;; esac
+  if [ "$st" = "?" ] && [ "$line" = "?" ]; then why="its state cannot be read (no status and no power line from Windows): look at the laptop's power"
+  elif [ "$st" = "1" ] || [ "$line" = "0" ]; then why="mains off: plug in"
+  elif [ "$pct" != "?" ] && [ "$pct" -lt "$BATTERY_MIN" ]; then why="below ${BATTERY_MIN}% on mains: charging after a time on battery, or the charger too weak for the load — check the adapter"
   fi
+  [ -n "$why" ] || return 0
+  key="power alarm $(date '+%F %H')"
+  grep -qxF "$key" "$SEEN" && return 0
+  echo "$key" >> "$SEEN"
+  echo "ANOMALY $(t): laptop battery ${pct}% (Win32_Battery status $st; 1 = discharging; power line $line; 0 = on battery) — $why"
+  exit 1
 }
 
 check_jobs() {
@@ -189,8 +242,14 @@ check_ci() {   # 13 Oct 2026: six red plan05 runs in a row went unseen for eight
   return 0
 }
 
-for i in $(seq 1 "$CYCLES"); do
+hold_lock
+i=0
+while :; do
+  i=$((i + 1))
+  late=$(late_text "$i")   # read before the stamp below replaces the last check's time
   date '+%F %T' > "$BEAT.tmp" && mv "$BEAT.tmp" "$BEAT"
+  push_beat
+  [ -n "$late" ] && { echo "ANOMALY $(t): $late"; exit 1; }
   check_power
   check_jobs
   check_labels
@@ -203,8 +262,9 @@ for i in $(seq 1 "$CYCLES"); do
   check_r4srv
   check_runs
   check_ci
-  [ "$i" = "1" ] && check_github     # ~30 s of API calls: once per cycle
-  [ "$i" -lt "$CYCLES" ] && sleep "$SLEEP"
+  [ "$(( (i - 1) % GITHUB_EVERY ))" = "0" ] && check_github
+  [ "$CYCLES" != "0" ] && [ "$i" -ge "$CYCLES" ] && break
+  sleep "$SLEEP"
 done
 echo "quiet cycle $(t): labels ${lb:-—} | pool3 ${np:-—} | anchors3 $(echo "${an:-—}" | tail -n 1 | cut -c1-80) | s1 $(echo "${so:-—}" | tail -n 1 | cut -c1-60) | s2 $(echo "${s2o:-—}" | tail -n 1 | cut -c1-60) | runs ${ro:-—}"
 exit 0

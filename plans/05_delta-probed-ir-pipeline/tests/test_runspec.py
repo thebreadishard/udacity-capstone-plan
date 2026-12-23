@@ -137,7 +137,7 @@ def test_unreachable_once_is_quiet_twice_is_an_anomaly():
 
 def test_markers_and_the_estimate_overrun():
     s = spec(estimate={"hours": 2, "basis": "measured: 2 h on hel1-6, 14 Oct"})
-    ev, _ = R.assess(s, run_state(), alive(5, markers=("=== (X) step 1 done",)), T0 + timedelta(minutes=170))
+    ev, _ = R.assess(s, run_state(), alive(5, markers=((1, "=== (X) step 1 done"),)), T0 + timedelta(minutes=170))
     assert ev == ["MARKER run demo: === (X) step 1 done"]
     ev, _ = R.assess(s, run_state(progress_count=5, progress_seen_at=T0 + timedelta(minutes=170)), alive(5), T0 + timedelta(minutes=181))
     assert ev == ["MARKER run demo past 1.5x its estimate of 2 h - read its log"]
@@ -162,7 +162,7 @@ def test_probe_lines_read_a_real_run_folder(tmp_path):
     running = subprocess.run([BASH, "-c", "cd w && echo $$ > demo.pid && cd .. && " + script], cwd=tmp_path, capture_output=True, text=True, check=True)
     obs = R.parse_probe(s, running.stdout)
     assert obs == R.Observation(alive=True, progress_count=2, started=True, ended_marker=True,
-                                markers=("=== (X) start", "=== (X) all done"))
+                                markers=((1, "=== (X) start"), (1, "=== (X) all done")))
     (w / "demo.pid").write_text("999999\n", encoding="utf-8")
     (w / "demo.exit").write_text("0\n", encoding="utf-8")
     obs = R.parse_probe(s, subprocess.run([BASH, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=True).stdout)
@@ -178,8 +178,56 @@ def test_the_probe_sums_the_heartbeat_files(tmp_path):
         (tmp_path / "w" / sub).mkdir(parents=True)
         (tmp_path / "w" / sub / "pyscf.log").write_text(text, encoding="utf-8")
     script = R.probe_script(s)
-    assert R.parse_probe(s, subprocess.run([BASH, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=True).stdout).heartbeat_bytes == 345
+    obs = R.parse_probe(s, subprocess.run([BASH, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=True).stdout)
+    assert (obs.heartbeat_bytes, obs.heartbeat_files) == (345, 2)
     assert "heartbeat" not in R.probe_script(spec())                              # no glob, no line
+
+
+@pytest.mark.skipif(BASH is None, reason="bash not available")
+def test_a_heartbeat_glob_that_matches_nothing_is_named_in_the_gap_anomaly(tmp_path):
+    """TASKS 460: `list_new_dft_laptop`'s glob was written from the plan folder, matched no file from the workdir, and for four days
+    every long molecule was reported as silence while its pyscf.log grew."""
+    s = spec(workdir="w", progress={"regex": "^  progress ", "max_gap_minutes": 60, "heartbeat_glob": "w/*/pyscf.log"})
+    (tmp_path / "w" / "a").mkdir(parents=True)
+    (tmp_path / "w" / "a" / "pyscf.log").write_text("x" * 300, encoding="utf-8")
+    out = subprocess.run([BASH, "-c", "cd w && echo $$ > demo.pid && cd .. && " + R.probe_script(s)], cwd=tmp_path, capture_output=True,
+                         text=True, check=True).stdout
+    obs = R.parse_probe(s, out)
+    assert (obs.heartbeat_bytes, obs.heartbeat_files) == (0, 0)
+    ev, _ = R.assess(s, run_state(), obs, T0 + timedelta(minutes=61))
+    assert ev == ["ANOMALY run demo: no progress line and no heartbeat growth since 15 Oct 18:00 (the spec allows 60 min); its "
+                  "heartbeat_glob w/*/pyscf.log matches no file from the workdir, so no library log is seen"]
+    ev, _ = R.assess(s, run_state(), alive(heartbeat_files=3), T0 + timedelta(minutes=61))       # files that stand still: the plain text
+    assert ev == ["ANOMALY run demo: no progress line and no heartbeat growth since 15 Oct 18:00 (the spec allows 60 min)"]
+    assert R.parse_probe(s, "exit=\nalive=1\nprogress=0\nheartbeat=77\n").heartbeat_files is None   # a probe from before the count
+
+
+def test_a_marker_line_the_log_holds_again_gets_its_count():
+    """TASKS 464 (4): the watch reports a text once; a run killed eleven times at its cap wrote the same line each time."""
+    ev, _ = R.assess(spec(), run_state(), alive(1, markers=((1, "KILLED: over the cap"), (2, "KILLED: over the cap"))), T0)
+    assert ev == ["MARKER run demo: KILLED: over the cap", "MARKER run demo (time 2): KILLED: over the cap"]
+
+
+@pytest.mark.skipif(BASH is None, reason="bash not available")
+def test_the_probe_counts_repeated_markers_finished_units_and_a_cap_kill_at_the_end(tmp_path):
+    s = spec(workdir="w", resumable=True, marker_regex="KILLED", progress={"regex": "^  ", "max_gap_minutes": 60, "done_regex": "^  [a-z]+ done"})
+    w = tmp_path / "w"
+    w.mkdir()
+    killed = "KILLED: over the cap of 300 MB (the kernel's journal names the out-of-memory kill in scope capped-1-2)"
+
+    def look() -> R.Observation:
+        return R.parse_probe(s, subprocess.run([BASH, "-c", R.probe_script(s)], cwd=tmp_path, capture_output=True, text=True, check=True).stdout)
+
+    (w / "demo.log").write_text(f"  a started\n  a done\n  b started\n{killed}\n  b started\n{killed}\n", encoding="utf-8", newline="\n")
+    obs = look()
+    assert obs.markers == ((1, killed), (2, killed)) and obs.done_count == 1 and obs.cap_killed
+    (w / "demo.log").write_text(f"  a started\n{killed}\n  a started\n", encoding="utf-8", newline="\n")
+    assert not look().cap_killed                                                  # relaunched since: the kill is not the log's end
+    for other in ("KILLED from outside (exit 137): the kernel's journal has no out-of-memory kill in scope capped-1-2, capped at 300 MB",
+                  "KILLED: exit 137, over the cap of 300 MB or stopped from outside — the kernel's journal could not be read to tell which"):
+        (w / "demo.log").write_text(other + "\n", encoding="utf-8", newline="\n")
+        assert not look().cap_killed, other                                        # only a kill the journal confirms holds a run
+    assert "capkill" not in R.probe_script(spec()) and "done=" not in R.probe_script(spec())
 
 
 # ---------------------------------------------------------------- launch and check against a stand-in shell
@@ -874,6 +922,9 @@ def test_the_state_of_a_run_nobody_stopped_keeps_the_keys_of_the_reader_before_t
     stopped = run_state(status="stopped", stopped_at=T0, stop_reported=True)
     assert set(R.json.loads(stopped.to_json())) == before_the_stop | {"stopped_at", "stop_reported"}
     assert R.RunState.from_json(stopped.to_json()) == stopped
+    held = run_state(status="held", stopped_at=T0, hold_reason="its log ends with a kill", done_count=4, barren_relaunches=2)
+    assert set(R.json.loads(held.to_json())) == before_the_stop | {"stopped_at", "hold_reason", "done_count", "barren_relaunches"}
+    assert R.RunState.from_json(held.to_json()) == held
 
 
 @pytest.mark.parametrize("wsl_out, note", [
@@ -1029,3 +1080,64 @@ def test_room_problems_answer_for_a_peak_without_a_spec(tmp_path, monkeypatch):
     assert R.room_problems(5.5, "nightly plan 05", specs, state) == ["memory: 5.5 GB + 8 GB of laptop runs in progress = 13.5 GB > 13 GB"]
     monkeypatch.setattr(R, "measure_free_commit_gb", lambda: 8.0)                       # 8 - 5 < the 4 GB margin beside a run
     assert R.room_problems(5.0, "nightly plan 05", specs, state)[0].startswith("memory: 8.0 GB can be committed now")
+
+
+# ---------------------------------------------------------------- the resume task holds a run it should not relaunch (TASKS 464)
+
+GONE = "exit=\nalive=0\nprogress=3\n"
+
+
+def test_resume_holds_a_run_killed_at_its_memory_cap_and_the_check_says_so_once(tmp_path):
+    """21 Dec 2026: a batch killed at its cap was relaunched eleven times in one night, each time killed after twelve minutes."""
+    specs, state = tmp_path / "specs", tmp_path / "state"
+    path = write_spec(specs, spec(resumable=True))
+    R.save_state("demo", run_state(), state)
+    sh = FakeShell(probe_out=GONE + "capkill=1\n")
+    line = "demo: gone without an exit file - HELD, not relaunched{}: its log ends with a kill at the memory cap, which a relaunch would meet again"
+    assert R.resume(sh, T0, specs, state, dry=True, second_look=0) == [line.format(" (dry run)")]
+    assert R.load_state("demo", state).status == "running"                         # a dry run changes nothing
+    assert R.resume(sh, T0, specs, state, second_look=0) == [line.format("")] and sh.launched == []
+    held = R.load_state("demo", state)
+    assert (held.status, held.stopped_at) == ("held", T0) and held.hold_reason.startswith("its log ends with a kill")
+    assert R.resume(sh, T0, specs, state, second_look=0) == []                      # held: the resume task leaves it
+    later = T0 + timedelta(minutes=10)
+    peeked = R.check(sh, later, specs, state, peek=True)                            # a look by hand leaves the line for the watch
+    assert peeked[0].startswith("ANOMALY run demo held by the resume task 15 Oct 18:00, not relaunched: its log ends with a kill")
+    assert R.check(sh, later, specs, state) == [peeked[0], "QUIET demo held"]
+    assert R.check(sh, later, specs, state) == ["QUIET no runs"]                    # reported once
+    R.launch(path, FakeShell(), later, state)                                       # a fresh launch arms it again
+    fresh = R.load_state("demo", state)
+    assert (fresh.status, fresh.hold_reason, fresh.barren_relaunches) == ("running", None, 0)
+
+
+def test_resume_holds_a_run_relaunched_twice_without_a_finished_unit(tmp_path):
+    """TASKS 464 (6): a run that starts over writes fresh progress lines; what counts is the units it finishes."""
+    specs, state = tmp_path / "specs", tmp_path / "state"
+    write_spec(specs, spec(resumable=True, progress={"regex": "^  ", "max_gap_minutes": 60, "done_regex": "^  [a-z]+ done"}))
+    R.save_state("demo", run_state(), state)
+
+    def resume(done: int) -> list[str]:
+        return R.resume(FakeShell(probe_out=GONE + f"done={done}\n"), T0, specs, state, second_look=0)
+
+    assert resume(5)[0].startswith("demo: RELAUNCHED (pid 4242, relaunch 1)")       # five units done since the launch
+    assert resume(5)[0].startswith("demo: RELAUNCHED (pid 4242, relaunch 2)")       # none since: the second in a row
+    assert R.load_state("demo", state).barren_relaunches == 2
+    assert resume(6)[0].startswith("demo: RELAUNCHED (pid 4242, relaunch 3)")       # one more unit: the count starts again
+    assert R.load_state("demo", state).barren_relaunches == 1
+    assert resume(6)[0].startswith("demo: RELAUNCHED (pid 4242, relaunch 4)")
+    assert resume(6) == ["demo: gone without an exit file - HELD, not relaunched: relaunched 2 times in a row without a newly finished "
+                         "unit (/^  [a-z]+ done/)"]
+    assert R.load_state("demo", state).status == "held"
+
+
+def test_without_a_done_regex_relaunches_are_not_counted_against_a_run(tmp_path):
+    specs, state = tmp_path / "specs", tmp_path / "state"
+    write_spec(specs, spec(resumable=True))
+    R.save_state("demo", run_state(), state)
+    for nth in (1, 2, 3, 4):
+        assert R.resume(FakeShell(probe_out=GONE), T0, specs, state, second_look=0)[0].startswith(f"demo: RELAUNCHED (pid 4242, relaunch {nth})")
+
+
+def test_done_regex_is_posix_ere():
+    with pytest.raises(ValidationError, match="not POSIX ERE"):
+        spec(progress={"regex": "^  ", "max_gap_minutes": 60, "done_regex": r"done \d"})
