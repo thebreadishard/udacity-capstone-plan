@@ -84,8 +84,11 @@ def fill(candidates: list[dict], manifest: list[dict], computed: set[str]) -> Fi
 
 
 def write(rows: list[dict], manifest_path: Path, label: str = "cation_fill") -> Path:
-    """The manifest with the rows appended, in its own line ending; a dated copy named after the fill (`label`) is kept beside it."""
+    """The manifest with the rows appended, in its own line ending; a dated copy named after the fill (`label`) is kept beside it
+    and never written over: a second write within the minute is refused."""
     backup = manifest_path.with_name(f"{manifest_path.name}.pre_{label}_{time.strftime('%Y-%m-%d_%H%M')}")
+    if backup.exists():
+        raise FileExistsError(f"{backup} exists: a fill wrote it this very minute; run again in the next")
     shutil.copy2(manifest_path, backup)
     term = "\r\n" if b"\r\n" in manifest_path.read_bytes()[:4096] else "\n"
     tmp = manifest_path.with_suffix(".csv.tmp")
