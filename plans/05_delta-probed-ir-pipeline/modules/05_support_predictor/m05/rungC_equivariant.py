@@ -8,6 +8,15 @@ Body: three PaiNN-type interaction blocks, 64 scalar + 64 vector channels, 20 Ga
 mean (dated amendment 28 Sep 2026; `aggregation="sum"` is the body registered on 25 Sep, kept for the records made with it).
 No cross products, so the network is
 O(3)-equivariant (rotations and reflections) and permutation-equivariant by construction; no augmentation.
+Source of the body: K. T. Schütt, O. T. Unke and M. Gastegger, 'Equivariant message passing for the prediction of tensorial properties and
+molecular spectra', Proceedings of the 38th International Conference on Machine Learning, PMLR 139, 9377–9388 (2021),
+https://proceedings.mlr.press/v139/schutt21a.html (arXiv:2102.03150) — PaiNN. Taken from it: scalar and vector features per atom, and the two
+halves of an interaction (`Interaction`): the message from the neighbours' scalars and vectors through a filter, and the update that mixes
+the vectors and feeds their norms and scalar products back into the scalars. The main differences: the filter reads the low-level
+Hessian's pair invariants beside the radial basis of the distance (Gaussians here), and an atom starts from its element plus the invariants of
+its own Hessian block; and the read-out is not the paper's per-atom one: the head below gives a correction to the Hessian per atom pair, and
+`m05/rungC_hybrid.py`'s head on this body, the carried recipe's, one number per pair of internal coordinates (ΔF, with ΔH = Bᵀ ΔF B).
+Pooling the messages by their mean is this file's default; a recipe with `aggregation="sum"` pools as the paper does.
 Output: per atom pair within the cutoff ΔH_ij = a_ij I + b_ij r̂_ij r̂_ijᵀ + Σ_k c_ij^k (u_i^k u_j^kᵀ + u_j^k u_i^kᵀ), a, b, c invariant read-outs of the
 symmetric pair features (s_i + s_j, s_i ⊙ s_j, the radial basis of d_ij), u a linear projection of the vector channels to 16 tensor channels; the
 diagonal block ΔH_ii = −Σ_j ΔH_ij (translational invariance). Registered restriction: each off-diagonal block is itself symmetric.
