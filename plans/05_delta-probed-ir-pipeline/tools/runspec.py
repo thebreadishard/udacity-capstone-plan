@@ -346,16 +346,24 @@ def hold_reason(spec: RunSpec, state: RunState, obs: Observation) -> str | None:
     killed at its cap was relaunched eleven times in one night, twelve minutes each (TASKS 464)."""
     if obs.cap_killed:
         return "its log ends with a kill at the memory cap, which a relaunch would meet again"
-    barren = state.barren_relaunches if obs.done_count <= state.done_count else 0
+    barren = _barren_so_far(state, obs)
     if spec.progress.done_regex and barren >= BARREN_RELAUNCHES:
         return f"relaunched {barren} times in a row without a newly finished unit (/{spec.progress.done_regex}/)"
     return None
 
 
-def relaunched(state: RunState, obs: Observation) -> RunState:
-    """The state after a relaunch: one more, and one more in a row without a finished unit unless the log gained one since the last."""
-    barren = state.barren_relaunches if obs.done_count <= state.done_count else 0
-    return replace(state, relaunches=state.relaunches + 1, gone_seen_at=None, done_count=obs.done_count, barren_relaunches=barren + 1)
+def _barren_so_far(state: RunState, obs: Observation) -> int:
+    """Relaunches in a row that finished no unit, as the log stands now: none once it gained a finished unit since the last relaunch."""
+    return state.barren_relaunches if obs.done_count <= state.done_count else 0
+
+
+def relaunched(spec: RunSpec, state: RunState, obs: Observation) -> RunState:
+    """The state after a relaunch: one more. Only a spec that names its finished units (done_regex) has its fruitless relaunches
+    counted — without one the state keeps the keys it had, so a checkout from before 23 Dec 2026 still reads it."""
+    state = replace(state, relaunches=state.relaunches + 1, gone_seen_at=None)
+    if not spec.progress.done_regex:
+        return state
+    return replace(state, done_count=obs.done_count, barren_relaunches=_barren_so_far(state, obs) + 1)
 
 
 # ---------------------------------------------------------------- the shell: everything that touches a machine
@@ -789,7 +797,7 @@ def _hold_or_relaunch(spec: RunSpec, state: RunState, seen: tuple[str, Observati
     rc, out = call.shell.launch_laptop(spec, append=True)
     if rc != 0:
         return f"{spec.name}: RELAUNCH FAILED (exit {rc}): {out.strip()[-200:]}"
-    save_state(spec.name, relaunched(state, obs), call.state_dir)
+    save_state(spec.name, relaunched(spec, state, obs), call.state_dir)
     return f"{spec.name}: RELAUNCHED (pid {out.strip()}, relaunch {state.relaunches + 1}): {spec.command} - {reason}"
 
 
@@ -959,8 +967,8 @@ def stop(spec_path: Path, shell: Shell, now: datetime, state_dir: Path = STATE_D
 
 
 def held(name: str, state: RunState, now: datetime, state_dir: Path, peek: bool) -> str | None:
-    """The check's line for a run a stop holds: one MARKER when it is stopped (with peek it stays for the watch), an ANOMALY while a
-    stop has not finished for STOP_STALE; None otherwise."""
+    """The check's line for a run a stop or the resume task holds: one MARKER when it is stopped and one ANOMALY when it is held
+    (with peek either stays for the watch), an ANOMALY while a stop has not finished for STOP_STALE; None otherwise."""
     if state.status == "stopped" and not state.stop_reported:
         if not peek:
             save_state(name, replace(state, stop_reported=True), state_dir)

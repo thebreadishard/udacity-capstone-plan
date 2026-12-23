@@ -29,7 +29,12 @@ systemd-run "${MODE[@]}" --scope --quiet --unit "$UNIT" -p MemoryMax="${CAP}M" -
 rc=$?
 case "$rc" in
   137|143)
-    if ! kernel_log=$(journalctl -k --no-pager --since "@$START" 2> /dev/null); then
+    for _ in 1 2 3; do   # the kernel's line can reach the journal a second after the exit (seen 25 Oct 2026, cation_oom_check.sh)
+      kernel_log=$(journalctl -k --no-pager --since "@$START" 2> /dev/null) || { kernel_log=; unreadable=1; break; }
+      echo "$kernel_log" | grep -q "oom_memcg=.*$UNIT" && break
+      sleep 1
+    done
+    if [ -n "${unreadable:-}" ]; then
       echo "KILLED: exit $rc, over the cap of $CAP MB or stopped from outside — the kernel's journal could not be read to tell which"
     elif echo "$kernel_log" | grep -q "oom_memcg=.*$UNIT"; then
       echo "KILLED: over the cap of $CAP MB (the kernel's journal names the out-of-memory kill in scope $UNIT)"

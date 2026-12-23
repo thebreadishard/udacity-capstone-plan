@@ -11,12 +11,13 @@
 #   laptop power — since 24 Oct 2026 an anomaly (once an hour) when the laptop is on battery, the battery falls below WATCH_BATTERY_MIN
 #                  percent, or (23 Dec 2026) its state cannot be read.
 #   GitHub       — since 24 Oct 2026 every GITHUB_EVERY checks: new comments by others on our pull requests and issues (tools/github_threads.py).
-#   its own gaps — since 23 Dec 2026: a check that comes later than WATCH_SLEEP + WATCH_LATE seconds after the last one is an anomaly (the
-#                  laptop slept 5 h 20 min beside a run on 22 Dec, unreported); the last check's time is the heartbeat file's.
+#   its own gaps — since 23 Dec 2026: a wait between two checks that takes WATCH_LATE seconds longer than WATCH_SLEEP is an anomaly (the
+#                  laptop slept 5 h 20 min beside a run on 22 Dec, unreported), and so is a first check that comes later than
+#                  WATCH_SLEEP + WATCH_LATE after the heartbeat file's stamp while a run is registered.
 #   outside      — since 23 Dec 2026: every check hands the heartbeat to WATCH_PUSH_CMD or, when that is unset, to push_heartbeat.sh beside
 #                  the heartbeat file (git-ignored; absent = nothing is pushed), for an observer that does not sleep with the laptop.
 # The seen markers live in the plan (probes/watch_state/seen.txt, git-ignored), not in a session's scratchpad.
-# Overridable for tests: WATCH_JOBS, WATCH_SEEN, WATCH_CYCLES, WATCH_SLEEP, WATCH_LATE, WATCH_BEAT, WATCH_LOCK, WATCH_PUSH_CMD, WATCH_BATTERY_CMD,
+# Overridable for tests: WATCH_JOBS, WATCH_SEEN, WATCH_CYCLES, WATCH_SLEEP, WATCH_SLEEP_CMD, WATCH_LATE, WATCH_BEAT, WATCH_LOCK, WATCH_PUSH_CMD, WATCH_BATTERY_CMD,
 # WATCH_BATTERY_MIN, WATCH_GITHUB_CMD, HOSTS_FILE, HOSTS_SSH, RUNSPEC_DIR, RUNSPEC_STATE, RUNSPEC_PYTHON.
 #   bash probes/watch.sh
 set -uo pipefail
@@ -25,6 +26,7 @@ P=$(cd "$(dirname "$0")/.." && pwd)
 JOBS=${WATCH_JOBS:-$P/probes/watch_jobs.tsv}
 SEEN=${WATCH_SEEN:-$P/probes/watch_state/seen.txt}
 CYCLES=${WATCH_CYCLES:-0}
+[[ $CYCLES =~ ^[0-9]+$ ]] || { echo "ANOMALY: WATCH_CYCLES must be a whole number (0 = no end), not '$CYCLES'"; exit 1; }
 SLEEP=${WATCH_SLEEP:-600}
 LATE=${WATCH_LATE:-900}                # seconds a check may come after its time: a round of checks with a slow server takes minutes, not this
 GITHUB_EVERY=11                        # ~30 s of API calls: every 110 min
@@ -51,19 +53,34 @@ hold_lock() {   # one watch at a time: on 22 Nov 2026 four orphaned watches cons
     echo "ANOMALY $(t): another watch is running (pid $other, $LOCK) — this one did not start"
     exit 3
   fi
-  echo "$$" > "$LOCK"
+  rm -f "$LOCK"                                  # a dead watch's lock
+  ( set -C; echo "$$" > "$LOCK" ) 2> /dev/null || {   # noclobber: of two watches that start together one loses here
+    echo "ANOMALY $(t): another watch took the lock $LOCK at the same moment — this one did not start"
+    exit 3
+  }
   trap '[ "$(cat "$LOCK" 2> /dev/null)" = "$$" ] && rm -f "$LOCK"' EXIT
+}
+
+OVERSLEPT=0   # seconds the last wait between two checks took beyond WATCH_SLEEP
+wait_for_next() {   # the wait itself is timed, not the round of checks: a slow server makes a round long, only a suspended laptop a wait
+  local before
+  before=$(date '+%s')
+  ${WATCH_SLEEP_CMD:-sleep} "$SLEEP"
+  OVERSLEPT=$(( $(date '+%s') - before - SLEEP ))
 }
 
 late_text() {   # $1 = the check's number; prints why this check is late, nothing when it is on time
   local prev from gap
+  if [ "$1" != "1" ]; then
+    [ "$OVERSLEPT" -gt "$LATE" ] || return 0
+    echo "the watch's wait of $SLEEP s took $((OVERSLEPT / 60)) min longer, until $(date '+%F %T'): the laptop slept, and every laptop run stood still with it"
+    return 0
+  fi
   prev=$(cat "$BEAT" 2> /dev/null) || return 0
   from=$(date -d "$prev" '+%s' 2> /dev/null) || return 0
   gap=$(( $(date '+%s') - from ))
   [ "$gap" -gt "$((SLEEP + LATE))" ] || return 0
-  if [ "$1" != "1" ]; then
-    echo "the watch stood still from $prev to $(date '+%F %T') ($((gap / 60)) min): the laptop slept, and every laptop run stood still with it"
-  elif runs_registered; then   # a watch that starts after a gap: only news while a run is registered
+  if runs_registered; then   # a watch that starts after a gap: only news while a run is registered
     echo "no watch checked from $prev to $(date '+%F %T') ($((gap / 60)) min) while a run is registered: the laptop slept or no watch was armed"
   fi
 }
@@ -264,7 +281,7 @@ while :; do
   check_ci
   [ "$(( (i - 1) % GITHUB_EVERY ))" = "0" ] && check_github
   [ "$CYCLES" != "0" ] && [ "$i" -ge "$CYCLES" ] && break
-  sleep "$SLEEP"
+  wait_for_next
 done
 echo "quiet cycle $(t): labels ${lb:-—} | pool3 ${np:-—} | anchors3 $(echo "${an:-—}" | tail -n 1 | cut -c1-80) | s1 $(echo "${so:-—}" | tail -n 1 | cut -c1-60) | s2 $(echo "${s2o:-—}" | tail -n 1 | cut -c1-60) | runs ${ro:-—}"
 exit 0

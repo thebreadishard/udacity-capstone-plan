@@ -12,7 +12,7 @@
 # the command, whatever its exit, the unit's cgroup is read: processes still in it get `systemctl --user kill --signal=KILL`
 # on the unit, the cgroup is read again, and survivors are an error (exit 70), never a silence.
 # Exit: the command's own code; 124 when the budget was reached (also where the exit itself was a kill's, by the clock);
-# 137 / 143 with the line 'KILLED: over the cap …' as wsl_capped.sh prints it; 70 when processes survive; 2 on a usage error or
+# 137 / 143 with a line 'KILLED: over the cap … or stopped from outside' (this script does not ask the journal which); 70 when processes survive; 2 on a usage error or
 # where no systemd user scope can be made ('--check' asks only that, and exits 0 or 2).
 # Markers '=== (SCOPE) …'. SCOPE_UNIT is exported for the command (probes/xtb_field_for_step.sh reads its own scope's peak memory).
 set -u

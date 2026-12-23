@@ -3,7 +3,8 @@
 # watch stayed silent beside a discharging battery (TASKS 464). The power line is a second source, root\wmi BatteryStatus.PowerOnline:
 # 1 = on mains, 0 = on battery.
 # Read by probes/watch.sh (check_power) and probes/state.sh; BatteryStatus 1 = discharging, 2 = on AC.
-$battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
+# A query that fails is not a machine without a battery: it prints '? ? ?', which the watch reports as unreadable.
+try { $battery = Get-CimInstance Win32_Battery -ErrorAction Stop | Select-Object -First 1 } catch { '? ? ?'; exit 0 }
 if (-not $battery) { 'none'; exit 0 }
 $line = Get-CimInstance -Namespace root\wmi -ClassName BatteryStatus -ErrorAction SilentlyContinue | Select-Object -First 1
 $status = if ($null -ne $battery.BatteryStatus) { $battery.BatteryStatus } else { '?' }

@@ -13,12 +13,13 @@ PLAN = Path(__file__).resolve().parents[1]
 BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
 
-STARTED = 'Started run-p78716-i80017.scope - [systemd-run] /usr/bin/time -f "({tag}) P3c_428228e5a5 max RSS %M kB, wall %e s" python x.py\n'
+STARTED = 'Started {scope}.scope - [systemd-run] /usr/bin/time -f "({tag}) P3c_428228e5a5 max RSS %M kB, wall %e s" python x.py\n'
 
 
-def _run(tmp_path, unit_lines: str, tag: str = "CA", journal: str = "--user", journal_tag: str | None = None) -> subprocess.CompletedProcess:
+def _run(tmp_path, unit_lines: str, tag: str = "CA", journal: str = "--user", journal_tag: str | None = None,
+         scope: str = "run-p78716-i80017") -> subprocess.CompletedProcess:
     """A journalctl that prints the whole journal, or the scope's own lines when called with -u; it records whether --user was given."""
-    (tmp_path / "all.txt").write_text(STARTED.format(tag=journal_tag or tag), encoding="utf-8", newline="\n")
+    (tmp_path / "all.txt").write_text(STARTED.format(tag=journal_tag or tag, scope=scope), encoding="utf-8", newline="\n")
     (tmp_path / "unit.txt").write_text(unit_lines, encoding="utf-8", newline="\n")
     stub = tmp_path / "bin" / "journalctl"
     stub.parent.mkdir()
@@ -36,6 +37,13 @@ def test_the_kernel_line_alone_is_a_kill(tmp_path):
     """25 Oct 2026: the kernel's line was in the journal one second before systemd's result."""
     res = _run(tmp_path, "run-p78716-i80017.scope: The kernel OOM killer killed some processes in this unit.\n")
     assert res.returncode == 0 and "oom-kill" in res.stdout
+
+
+def test_a_scope_named_by_wsl_capped_is_found(tmp_path):
+    """23 Dec 2026: wsl_capped.sh names its scope capped-<pid>-<epoch> instead of taking systemd's run-… name."""
+    res = _run(tmp_path, "capped-4711-1766500000.scope: Failed with result 'oom-kill'.\n", scope="capped-4711-1766500000")
+    assert res.returncode == 0
+    assert "-u capped-4711-1766500000.scope" in (tmp_path / "args.txt").read_text(encoding="utf-8")
 
 
 def test_systemds_result_is_a_kill(tmp_path):

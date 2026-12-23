@@ -925,6 +925,17 @@ def test_the_state_of_a_run_nobody_stopped_keeps_the_keys_of_the_reader_before_t
     held = run_state(status="held", stopped_at=T0, hold_reason="its log ends with a kill", done_count=4, barren_relaunches=2)
     assert set(R.json.loads(held.to_json())) == before_the_stop | {"stopped_at", "hold_reason", "done_count", "barren_relaunches"}
     assert R.RunState.from_json(held.to_json()) == held
+    again = R.relaunched(spec(resumable=True), run_state(), R.Observation())        # no done_regex: nothing is counted, no new key
+    assert again.relaunches == 1 and set(R.json.loads(again.to_json())) == before_the_stop
+
+
+def test_the_cap_kill_pattern_is_the_line_wsl_capped_prints_and_only_that_one():
+    """The resume task holds a run on the journal-confirmed line alone; a reworded echo in the script must fail here."""
+    script = (PLAN / "probes" / "wsl_capped.sh").read_text(encoding="utf-8")
+    printed = [line.split('echo "', 1)[1].rsplit('"', 1)[0].replace("$CAP", "300").replace("$UNIT", "capped-1-2").replace("$rc", "137")
+               for line in script.splitlines() if line.strip().startswith('echo "KILLED')]
+    assert len(printed) == 3
+    assert [bool(R.re.search(R.CAP_KILL_ERE, line)) for line in printed] == [False, True, False]
 
 
 @pytest.mark.parametrize("wsl_out, note", [

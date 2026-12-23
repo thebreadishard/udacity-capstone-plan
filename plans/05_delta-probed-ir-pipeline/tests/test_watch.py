@@ -36,7 +36,9 @@ def _env(tmp: Path, jobs: str, hosts: str = "", ssh_out: str = "", battery: str 
     fake_bin.mkdir(exist_ok=True)
     (fake_bin / "gh").write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8", newline="\n")
     (fake_bin / "gh").chmod(0o755)
-    return dict(os.environ, WATCH_JOBS=str(tmp / "jobs.tsv"), WATCH_SEEN=str(tmp / "seen.txt"), WATCH_CYCLES="1", WATCH_SLEEP="0",
+    own = {k: v for k, v in os.environ.items() if k not in ("WATCH_LATE", "WATCH_LOCK", "WATCH_SLEEP_CMD")}
+    return dict(own, WATCH_PUSH_CMD="",                                   # never the live observer: only a test's own hook file or command
+               WATCH_JOBS=str(tmp / "jobs.tsv"), WATCH_SEEN=str(tmp / "seen.txt"), WATCH_CYCLES="1", WATCH_SLEEP="0",
                WATCH_BEAT=str(tmp / "watch_heartbeat"),                   # never the live heartbeat: a test would make a stopped watch look alive
                WATCH_BATTERY_CMD=f"echo '{battery}'",                     # never the laptop's own battery; quoted: a '?' is no file pattern
                WATCH_GITHUB_CMD=github,                                     # never the live GitHub
@@ -187,10 +189,24 @@ def test_a_watch_that_starts_long_after_the_last_check_says_so_while_a_run_is_re
 
 
 def test_a_check_that_comes_late_within_one_watch_is_a_sleep(tmp_path):
-    """The watch's own process stood still between two checks: the machine was suspended."""
+    """The wait between two checks took longer than asked: the machine was suspended. A stand-in sleeps 4 s more than WATCH_SLEEP."""
     late = _run(tmp_path, "", battery="2 100 1", extra={"WATCH_CYCLES": "2", "WATCH_SLEEP": "1", "WATCH_LATE": "1",
-                                                        "WATCH_BATTERY_CMD": "sleep 4; echo 2 100 1"})
-    assert late.returncode == 1 and "the watch stood still from " in late.stdout and "the laptop slept" in late.stdout
+                                                        "WATCH_SLEEP_CMD": "sleep 4"})
+    assert late.returncode == 1 and "the watch's wait of 1 s took " in late.stdout and "the laptop slept" in late.stdout
+
+
+def test_a_slow_round_of_checks_is_not_called_a_sleep(tmp_path):
+    """A server that does not answer makes a round long; only the wait itself is timed. The first round takes 25 s, more than
+    WATCH_SLEEP + WATCH_LATE; the margin of 15 s is for a machine on which the wait's own `sleep 1` starts slowly."""
+    once = (tmp_path / "slow_once").as_posix()
+    slow = _run(tmp_path, "", extra={"WATCH_CYCLES": "2", "WATCH_SLEEP": "1", "WATCH_LATE": "15",
+                                     "WATCH_BATTERY_CMD": f"[ -f '{once}' ] || {{ touch '{once}'; sleep 25; }}; echo 2 100 1"})
+    assert slow.returncode == 0 and "slept" not in slow.stdout
+
+
+def test_a_cycle_count_that_is_no_number_is_refused(tmp_path):
+    refused = _run(tmp_path, "", extra={"WATCH_CYCLES": "two"})
+    assert refused.returncode == 1 and "WATCH_CYCLES must be a whole number" in refused.stdout
 
 
 def test_a_second_watch_does_not_start_and_a_dead_ones_lock_is_taken_over(tmp_path):
