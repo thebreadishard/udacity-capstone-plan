@@ -1,0 +1,89 @@
+"""probes/saddle_restart_jobs.py (23 Dec 2026, TASKS 342): a finished batch's saddle-point molecules get the runner's job again, from
+the optimised geometry displaced along the imaginary B3LYP mode. Synthetic folders: a Hessian built from chosen eigenvectors."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+PLAN = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PLAN / "probes"))
+import saddle_restart_jobs as S  # noqa: E402
+
+SYMBOLS = ["P", "C", "H", "H"]
+MASSES = np.array([30.974, 12.0, 1.008, 1.008])
+COORDS_BOHR = np.array([[0.0, 0.0, 0.0], [3.4, 0.1, 0.0], [-0.9, 2.3, 0.4], [-0.8, -1.1, 2.2]])
+AU_PER_CM2 = 1822.888486209 / 219474.6313705 ** 2      # eigenvalue of the mass-weighted Hessian per cm-2, as saddle_restarts converts
+
+
+def hessian(lowest_cm: float) -> tuple[np.ndarray, np.ndarray]:
+    """A 12x12 Cartesian Hessian with six zero modes, one mode at `lowest_cm` (negative = imaginary) and five real ones; and the
+    Cartesian direction of that lowest mode."""
+    vectors, _ = np.linalg.qr(np.random.default_rng(7).normal(size=(12, 12)))
+    cm = np.array([0.0] * 6 + [lowest_cm, 400.0, 900.0, 1200.0, 2300.0, 2400.0])
+    weighted = (vectors * (np.sign(cm) * cm ** 2 * AU_PER_CM2)) @ vectors.T
+    root = np.sqrt(np.repeat(MASSES, 3))
+    return weighted * np.outer(root, root), (vectors[:, 6] / root).reshape(4, 3)
+
+
+def folder(tmp: Path, mid: str, lowest_cm: float, symbols: list[str] | None = None) -> np.ndarray:
+    """One finished molecule folder under tmp/batch; returns the Cartesian direction of its lowest mode."""
+    where = tmp / "batch" / "molecules" / mid
+    where.mkdir(parents=True)
+    H, direction = hessian(lowest_cm)
+    np.savez(where / S.HESSIAN, H_raw=H)
+    (where / "geometry.json").write_text(json.dumps({"symbols": symbols or SYMBOLS, "coords_bohr": COORDS_BOHR.tolist(),
+                                                     "masses_amu": MASSES.tolist()}), encoding="utf-8")
+    start = [[s, *xyz] for s, xyz in zip(SYMBOLS, (COORDS_BOHR * S.BOHR + 0.3).tolist(), strict=True)]
+    (where / "job.json").write_text(json.dumps({"id": mid, "layer": "L", "xyz_angstrom": start, "deck": {"deck": "v1"},
+                                                "out_dir": f"/old/{mid}", "optimise": True,
+                                                "source": {"list": "test", "name": "phosphine", "smiles": "CP"}}), encoding="utf-8")
+    return direction
+
+
+def test_the_restart_starts_from_the_optimised_geometry_displaced_along_the_imaginary_mode(tmp_path):
+    direction = folder(tmp_path, "L_saddle", -80.0)
+    assert S.main(["--batch", str(tmp_path / "batch"), "--out", str(tmp_path / "restart"), "--server-root", "/new/molecules/",
+                   "--ids", "L_saddle", "--amplitude", "0.25"]) == 0
+    job = json.loads((tmp_path / "restart" / "molecules" / "L_saddle" / "job.json").read_text(encoding="utf-8"))
+    assert [atom[0] for atom in job["xyz_angstrom"]] == SYMBOLS
+    moved = np.array([atom[1:] for atom in job["xyz_angstrom"]]) - COORDS_BOHR * S.BOHR      # from the optimised geometry, not the job's start
+    assert np.abs(moved).max() == pytest.approx(0.25)
+    assert abs(np.vdot(moved, direction)) == pytest.approx(np.linalg.norm(moved) * np.linalg.norm(direction))   # along the mode
+    assert job["out_dir"] == "/new/molecules/L_saddle" and job["optimise"] is True and job["deck"] == {"deck": "v1"}
+    assert job["source"]["restart_from"] == {"batch_folder": (tmp_path / "batch" / "molecules" / "L_saddle").as_posix(),
+                                             "functional": "b3lyp", "imaginary_cm": -80.0, "displacement_angstrom": 0.25}
+    assert (tmp_path / "restart" / "ids.txt").read_text(encoding="utf-8").splitlines()[1:] == ["L_saddle"]
+    assert not (tmp_path / "restart.partial").exists()
+    assert json.loads((tmp_path / "batch" / "molecules" / "L_saddle" / "job.json").read_text(encoding="utf-8"))["out_dir"] == "/old/L_saddle"
+
+
+def test_the_other_side_of_the_saddle_is_the_negative_amplitude(tmp_path):
+    folder(tmp_path, "L_saddle", -80.0)
+    plus = S.restart_job(tmp_path / "batch" / "molecules" / "L_saddle", "/x/L_saddle", 0.25)
+    minus = S.restart_job(tmp_path / "batch" / "molecules" / "L_saddle", "/x/L_saddle", -0.25)
+    middle = (np.array([a[1:] for a in plus["xyz_angstrom"]]) + np.array([a[1:] for a in minus["xyz_angstrom"]])) / 2
+    assert middle == pytest.approx(COORDS_BOHR * S.BOHR)
+
+
+@pytest.mark.parametrize(("make", "args", "words"), [
+    (lambda tmp: folder(tmp, "L_min", 150.0), ["--ids", "L_min"], "no imaginary mode"),
+    (lambda tmp: folder(tmp, "L_other", -80.0, ["P", "C", "H", "O"]), ["--ids", "L_other"], "are not the optimised geometry's"),
+    (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "L_saddle"], "named twice"),
+    (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--amplitude", "0"], "on the saddle"),
+    (lambda tmp: (folder(tmp, "L_saddle", -80.0), (tmp / "restart").mkdir()), ["--ids", "L_saddle"], "exists"),
+])
+def test_refusals_write_nothing(tmp_path, make, args, words):
+    make(tmp_path)
+    before = sorted(p.name for p in tmp_path.iterdir())
+    with pytest.raises(SystemExit, match=words):
+        S.main(["--batch", str(tmp_path / "batch"), "--out", str(tmp_path / "restart"), "--server-root", "/new/molecules", *args])
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+def test_a_server_root_rewritten_by_git_bash_is_refused(tmp_path):
+    folder(tmp_path, "L_saddle", -80.0)
+    with pytest.raises(SystemExit, match="absolute POSIX folder"):
+        S.main(["--batch", str(tmp_path / "batch"), "--out", str(tmp_path / "restart"), "--server-root", "C:/Program Files/Git/new",
+                "--ids", "L_saddle"])
