@@ -1,0 +1,39 @@
+{
+ "name": "list_new_dft_restart_laptop",
+ "purpose": "TASKS 342 (the user, 23 Dec 2026: 'reken daarna de vijf fosfines opnieuw'): the five aryl phosphines of the 67 whose B3LYP optimisation ended on the saddle of the PH2 torsion (one imaginary B3LYP mode, -37 to -81 cm-1, none at wB97X) through the same DFT step again — B3LYP/6-31G* optimisation (psi4_worker.py) and the analytic B3LYP and wB97X Hessians with dipole derivatives (analytic_hessians.py) by the batch runner (labels_batch_ccx53.sh) — from the optimised geometry displaced 0.25 A along the imaginary mode (probes/saddle_restart_jobs.py, reviewed 23 Dec). First the batch 'plus' with all five, then 'minus' with 3-tolylphosphine alone: its meta-methyl breaks the mirror, so the two sides of the saddle can end in different conformers and the lower energy is kept; for the other four the two sides are mirror images (the reviewer's distance comparison, 0.0003 A). Command, environments and cap as list_new_dft_laptop_1lane, which ended 23 Dec 11:59 with 0 failures. To read at the end: no imaginary mode at either functional, an energy below the saddle's, and the last max force in psi4.out (the torsion is flat: the forces at the displaced start are near psi4's threshold).",
+ "host": "laptop",
+ "workdir": "probes/results_m1/list_new_dft_restart_2026-12-23",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 11264 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/list_new_dft_restart_2026-12-23; bash $R/labels_batch_ccx53.sh $B/plus LRP $B/plus/ids.txt \"^#\" && bash $R/labels_batch_ccx53.sh $B/minus LRM $B/minus/ids.txt \"^#\"'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(LR[PM]\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(LR[PM]\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(LRM\\) all done: 0 failures",
+ "fail_regex": "^=== \\(LR[PM]\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 8.0,
+  "basis": "six optimisations and label sets of 14 to 21 atoms, one at a time on eight threads; phenylphosphine (14 atoms) took 1,384 s in the smoke of 29 Nov on the laptop, the larger ones up to about an hour and a half each"
+ },
+ "memory": {
+  "peak_gb": 11.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 11,264 MB; one lane at pyscf max_memory 4,500 MB; the largest recorded peak of the 67 was 4.04 GB, on a larger molecule"
+ },
+ "resumable": true
+}
