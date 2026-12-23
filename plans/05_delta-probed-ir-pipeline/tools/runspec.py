@@ -19,6 +19,9 @@ A run is a spec, probes/runspecs/<name>.json (committed: the launch record), and
             appended. The watch gives a resumable run RESUME_GRACE before it reports it gone, so a restart does not wake the session.
             With a fail_regex a run that left a non-zero exit file but neither its end nor its failure line counts as interrupted (a
             restart killed it after its wrapper wrote the exit file, TASKS 83) and is resumed the same way.
+            Not relaunched but held (status 'held', one ANOMALY in the check, armed again by a fresh launch): a run whose log ends with
+            probes/wsl_capped.sh's line for a kill at the memory cap, and one with a progress.done_regex that was relaunched
+            BARREN_RELAUNCHES times in a row without a newly finished unit (TASKS 464).
   stop      ends a running run's process tree and holds it (TASKS 251; on 16 Nov v14_stage1 was paused with taskkill by hand, which left it
             'running': counted against the memory budget and due for the resume task). Laptop: taskkill /T /F from the Windows process of
             the pid file's bash (the whole Windows tree, wsl.exe included), then every WSL process that carries the run's RUNSPEC_RUN tag,
@@ -77,6 +80,9 @@ RUN_ENV = "export PYTHONUNBUFFERED=1; "  # a print to a file is block-buffered o
 STOP_EXIT = 143                 # 128 + SIGTERM in the exit file of a stopped run; the state, not the code, says the stop was deliberate
 STOP_WAIT_S = 15                # how long a run's processes may take to go after TERM before they get KILL
 STOP_STALE = timedelta(minutes=15)   # a stop takes a minute or two; one still 'stopping' after this did not finish
+BARREN_RELAUNCHES = 2           # relaunches without a newly finished unit after which the resume task holds the run
+# The line probes/wsl_capped.sh ends with when the kernel's journal names its scope's out-of-memory kill. A relaunch meets the same cap.
+CAP_KILL_ERE = r"^KILLED: over the cap of [0-9]+ MB \("
 RUN_TAG = "RUNSPEC_RUN"         # set to the run's name in every process of a laptop run, WSL ones included: how the stop finds them
 _NOT_ERE = re.compile(r"\\[dDsSwWbB]|\(\?")
 
@@ -110,7 +116,11 @@ class Progress(_Frozen):
                                        description="a library log (glob, relative to the workdir or absolute) whose growth also resets the gap: a run "
                                                    "whose own pyscf.log grows is not stuck, however far apart its progress lines are (19 Oct 2026)")
 
-    _check_regex = field_validator("regex", "start_regex")(_ere)
+    done_regex: str | None = Field(default=None, description="ERE of the line that says one unit of the work is finished (a molecule, a "
+                                   f"seed). With it the resume task holds a run it relaunched {BARREN_RELAUNCHES} times without a new one: "
+                                   "a run that starts over writes fresh progress lines and looks healthy (21 Dec 2026, TASKS 464)")
+
+    _check_regex = field_validator("regex", "start_regex", "done_regex")(_ere)
 
 
 class Estimate(_Frozen):
@@ -183,7 +193,7 @@ def laptop_log(spec: RunSpec) -> Path:
 @dataclass(frozen=True)
 class RunState:
     started_at: datetime
-    status: str = "running"                 # running | stopping (the stop at work) | stopped | ended
+    status: str = "running"                 # running | stopping (the stop at work) | stopped | held (by the resume task) | ended
     phase_started_at: datetime | None = None  # when the progress gap began to count (the launch, or start_regex's first line)
     progress_count: int = 0
     progress_seen_at: datetime | None = None  # the last check at which the count (or the heartbeat's size) changed
@@ -192,11 +202,15 @@ class RunState:
     gone_seen_at: datetime | None = None      # a resumable run first seen gone (cleared when it is alive again)
     relaunches: int = 0
     stopped_at: datetime | None = None
-    stop_reported: bool = False               # the check has reported the stop once
+    stop_reported: bool = False               # the check has reported the stop, or the hold, once
+    done_count: int = 0                       # the finished units (done_regex) at the last relaunch
+    barren_relaunches: int = 0                # relaunches in a row without a newly finished unit
+    hold_reason: str | None = None            # why the resume task did not relaunch it (status 'held')
 
     def to_json(self) -> str:
-        """The stop's two fields are written only once a stop set them: the file of a run nobody stopped keeps the keys the reader
-        from before the stop command knows, so that reader still loads it after a rollback (`cls(**raw)` refuses an unknown key)."""
+        """The fields of a stop, a hold and the relaunch count are written only once one set them: the file of a run nobody stopped
+        keeps the keys the reader from before the stop command knows, so that reader still loads it after a rollback (`cls(**raw)`
+        refuses an unknown key)."""
         raw = {k: v for k, v in asdict(self).items() if not (k in _STOP_FIELDS and v == _STOP_FIELDS[k])}
         return json.dumps({k: v.isoformat() if isinstance(v, datetime) else v for k, v in raw.items()}, indent=1)
 
@@ -206,7 +220,8 @@ class RunState:
         return cls(**{k: datetime.fromisoformat(v) if k.endswith("_at") and v else v for k, v in raw.items()})
 
 
-_STOP_FIELDS = {"stopped_at": None, "stop_reported": False}   # with their defaults, which to_json leaves out
+# with their defaults, which to_json leaves out
+_STOP_FIELDS = {"stopped_at": None, "stop_reported": False, "done_count": 0, "barren_relaunches": 0, "hold_reason": None}
 
 
 @dataclass(frozen=True)
@@ -219,11 +234,14 @@ class Observation:
     alive: bool = False
     progress_count: int = 0
     heartbeat_bytes: int = 0
+    heartbeat_files: int | None = None        # how many files the heartbeat glob matches; None when the probe did not count them
+    done_count: int = 0                       # lines matching done_regex
+    cap_killed: bool = False                  # the log ends with wsl_capped.sh's line for a kill at the memory cap
     started: bool = False
     ended_marker: bool = False
     failed_marker: bool = False
     lived_s: int | None = None                # exit file's mtime minus pid file's: how long the run lived (with fail_regex only)
-    markers: tuple[str, ...] = ()
+    markers: tuple[tuple[int, str], ...] = ()   # (how many times the log holds this line so far, the line)
 
 
 def _unreachable(spec: RunSpec, state: RunState, obs: Observation) -> tuple[list[str], RunState] | None:
@@ -285,10 +303,20 @@ def _progress(spec: RunSpec, state: RunState, obs: Observation, events: list[str
     seen = state.progress_seen_at or state.phase_started_at
     if now - seen > timedelta(minutes=spec.progress.max_gap_minutes):
         what = "no progress line and no heartbeat growth" if spec.progress.heartbeat_glob else "no progress line"
-        events = [*events, f"ANOMALY {who}: {what} since {seen:%d %b %H:%M} (the spec allows {spec.progress.max_gap_minutes} min)"]
+        # 20-23 Dec 2026 (TASKS 460): a glob written from the plan folder instead of the workdir matched nothing for four days, and
+        # every long molecule was reported as silence while its pyscf.log grew
+        blind = (f"; its heartbeat_glob {spec.progress.heartbeat_glob} matches no file from the workdir, so no library log is seen"
+                 if spec.progress.heartbeat_glob and obs.heartbeat_files == 0 else "")
+        events = [*events, f"ANOMALY {who}: {what} since {seen:%d %b %H:%M} (the spec allows {spec.progress.max_gap_minutes} min){blind}"]
     if spec.estimate and now - state.phase_started_at > timedelta(hours=ESTIMATE_OVERRUN * spec.estimate.hours):
         events = [*events, f"MARKER {who} past {ESTIMATE_OVERRUN}x its estimate of {spec.estimate.hours:g} h - read its log"]
     return events, state
+
+
+def _again(nth: int) -> str:
+    """A marker line the log holds for the nth time gets its count in the text: the watch reports a text once, and on 21 Dec 2026 a run
+    killed eleven times at its cap was reported the first time only (TASKS 464)."""
+    return "" if nth <= 1 else f" (time {nth})"
 
 
 def assess(spec: RunSpec, state: RunState, obs: Observation, now: datetime) -> tuple[list[str], RunState]:
@@ -297,7 +325,7 @@ def assess(spec: RunSpec, state: RunState, obs: Observation, now: datetime) -> t
     if early is not None:
         return early
     state = replace(state, unreachable=0)
-    events = [f"MARKER run {spec.name}: {m[:MARKER_WIDTH]}" for m in obs.markers]
+    events = [f"MARKER run {spec.name}{_again(nth)}: {text[:MARKER_WIDTH]}" for nth, text in obs.markers]
     if obs.exit_code is not None and not interrupted(spec, obs):
         return _ended(spec, state, obs, events)
     if not obs.alive:
@@ -312,6 +340,32 @@ def summary(spec: RunSpec, state: RunState) -> str:
     return f"{spec.name} {state.progress_count} lines, last {seen:%H:%M}"
 
 
+def hold_reason(spec: RunSpec, state: RunState, obs: Observation) -> str | None:
+    """Why the resume task leaves a gone run alone instead of relaunching it, None when a relaunch is in order. A relaunch meets the
+    same memory cap, and a run that keeps dying before it finishes a unit gains nothing from one more start: on 21 Dec 2026 a batch
+    killed at its cap was relaunched eleven times in one night, twelve minutes each (TASKS 464)."""
+    if obs.cap_killed:
+        return "its log ends with a kill at the memory cap, which a relaunch would meet again"
+    barren = _barren_so_far(state, obs)
+    if spec.progress.done_regex and barren >= BARREN_RELAUNCHES:
+        return f"relaunched {barren} times in a row without a newly finished unit (/{spec.progress.done_regex}/)"
+    return None
+
+
+def _barren_so_far(state: RunState, obs: Observation) -> int:
+    """Relaunches in a row that finished no unit, as the log stands now: none once it gained a finished unit since the last relaunch."""
+    return state.barren_relaunches if obs.done_count <= state.done_count else 0
+
+
+def relaunched(spec: RunSpec, state: RunState, obs: Observation) -> RunState:
+    """The state after a relaunch: one more. Only a spec that names its finished units (done_regex) has its fruitless relaunches
+    counted — without one the state keeps the keys it had, so a checkout from before 23 Dec 2026 still reads it."""
+    state = replace(state, relaunches=state.relaunches + 1, gone_seen_at=None)
+    if not spec.progress.done_regex:
+        return state
+    return replace(state, done_count=obs.done_count, barren_relaunches=_barren_so_far(state, obs) + 1)
+
+
 # ---------------------------------------------------------------- the shell: everything that touches a machine
 
 def probe_script(spec: RunSpec) -> str:
@@ -323,16 +377,29 @@ def probe_script(spec: RunSpec) -> str:
              f'p=$(cat {q(spec.name + ".pid")} 2>/dev/null); if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then echo alive=1; else echo alive=0; fi',
              f'echo "progress=$(grep -cE {q(spec.progress.regex)} {log} 2>/dev/null)"']
     if spec.progress.heartbeat_glob:                         # unquoted so the shell expands it; the field's pattern admits no other syntax
-        lines.append(f"echo \"heartbeat=$(ls -l {spec.progress.heartbeat_glob} 2>/dev/null | awk '{{s += $5}} END {{print s + 0}}')\"")
+        # the bytes, and how many names the glob matches: one that matches nothing is told from files that stand still
+        lines.append(f"echo \"heartbeat=$(ls -l {spec.progress.heartbeat_glob} 2>/dev/null | awk '{{s += $5}} END {{print s + 0}}') "
+                     f"$(ls -d {spec.progress.heartbeat_glob} 2>/dev/null | wc -l)\"")
+    if spec.progress.done_regex:
+        lines.append(f'echo "done=$(grep -cE {q(spec.progress.done_regex)} {log} 2>/dev/null)"')
     for key, rx in (("started", spec.progress.start_regex), ("ended", spec.end_regex), ("failed", spec.fail_regex)):
         if rx:
             lines.append(f"grep -qE {q(rx)} {log} 2>/dev/null && echo {key}=1")
+    if spec.resumable:                                       # the log's last line: after a relaunch other lines follow it
+        lines.append(f"tail -n 1 {log} 2>/dev/null | grep -qE {q(CAP_KILL_ERE)} && echo capkill=1")
     if spec.fail_regex:
         exit_file, pid_file = q(spec.name + ".exit"), q(spec.name + ".pid")
         lines.append(f'[ -f {exit_file} ] && [ -f {pid_file} ] && echo "lived=$(( $(stat -c %Y {exit_file}) - $(stat -c %Y {pid_file}) ))"')
     if spec.marker_regex:
-        lines.append(f"grep -E {q(spec.marker_regex)} {log} 2>/dev/null | tail -n 30 | sed 's/^/marker=/'")
+        # each line with the number of times the log holds it up to there, so a repeated ending is told from its first time
+        lines.append(f"grep -E {q(spec.marker_regex)} {log} 2>/dev/null | awk '{{print \"marker=\" ++n[$0] \"|\" $0}}' | tail -n 30")
     return "\n".join(lines) + "\n"
+
+
+def _marker(value: str) -> tuple[int, str]:
+    """A probe's marker value, '<nth>|<line>'; a value without the count (a probe from before it) is the line's first time."""
+    nth, bar, text = value.partition("|")
+    return (int(nth), text.strip()) if bar and nth.isdigit() else (1, value.strip())
 
 
 def parse_probe(spec: RunSpec, out: str) -> Observation:
@@ -341,14 +408,17 @@ def parse_probe(spec: RunSpec, out: str) -> Observation:
     for line in out.splitlines():
         key, _, value = line.partition("=")
         if key == "marker":
-            markers.append(value.strip())
+            markers.append(_marker(value))
         elif key:
             fields[key] = value.strip()
     if fields.get("workdir") == "missing":
         return Observation(workdir_missing=True)
     code, lived = fields.get("exit", ""), fields.get("lived", "")
+    beat = (fields.get("heartbeat") or "0").split()          # '<bytes> <files>'; the bytes alone from a probe before the count
     return Observation(exit_code=int(code) if code.lstrip("-").isdigit() else None, alive=fields.get("alive") == "1",
-                       progress_count=int(fields.get("progress") or 0), heartbeat_bytes=int(fields.get("heartbeat") or 0),
+                       progress_count=int(fields.get("progress") or 0), heartbeat_bytes=int(beat[0]),
+                       heartbeat_files=int(beat[1]) if len(beat) > 1 else None,
+                       done_count=int(fields.get("done") or 0), cap_killed=fields.get("capkill") == "1",
                        started=spec.progress.start_regex is None or fields.get("started") == "1",
                        ended_marker=fields.get("ended") == "1", failed_marker=fields.get("failed") == "1",
                        lived_s=int(lived) if lived.lstrip("-").isdigit() else None, markers=tuple(markers))
@@ -666,15 +736,16 @@ def launch(spec_path: Path, shell: Shell, now: datetime, state_dir: Path = STATE
 
 # ---------------------------------------------------------------- resume
 
-def _resume_reason(spec: RunSpec, shell: Shell) -> str | None:
-    """Why a resumable laptop run is to be relaunched now: gone without an exit file, or interrupted; None when it is not."""
+def _resume_reason(spec: RunSpec, shell: Shell) -> tuple[str, Observation] | None:
+    """Why a resumable laptop run is to be relaunched now - gone without an exit file, or interrupted - with what the look saw; None
+    when it is not."""
     obs = observe(spec, shell)
     if not obs.reachable or obs.workdir_missing or obs.alive:
         return None
     if obs.exit_code is None:
-        return "gone without an exit file"
+        return "gone without an exit file", obs
     if interrupted(spec, obs):
-        return f"interrupted (exit {obs.exit_code} without its end or failure line, after {obs.lived_s} s)"
+        return f"interrupted (exit {obs.exit_code} without its end or failure line, after {obs.lived_s} s)", obs
     return None
 
 
@@ -691,26 +762,43 @@ def resume(shell: Shell, now: datetime, spec_dir: Path = SPEC_DIR, state_dir: Pa
         except ValidationError as e:
             lines.append(f"{path.stem}: spec invalid, not resumed: {str(e).splitlines()[0]}")
             continue
-        reason = _resume_reason(spec, shell) if spec.host == LAPTOP and spec.resumable else None
-        if reason is None:
+        if not (spec.host == LAPTOP and spec.resumable) or _resume_reason(spec, shell) is None:
             continue
         time.sleep(second_look)
-        if _resume_reason(spec, shell) is None or not still_running(spec.name, state_dir):   # a stop in the 30 s holds it
+        second = _resume_reason(spec, shell)
+        if second is None or not still_running(spec.name, state_dir):   # a stop in the 30 s holds it
             continue
-        if dry:
-            lines.append(f"{spec.name}: {reason} - would relaunch: {spec.command}")
-            continue
-        problems = preflight(spec, shell) + memory_problems(spec, spec_dir, state_dir)
-        if problems:
-            lines.append(f"{spec.name}: NOT relaunched: {'; '.join(problems)}")
-            continue
-        rc, out = shell.launch_laptop(spec, append=True)
-        if rc != 0:
-            lines.append(f"{spec.name}: RELAUNCH FAILED (exit {rc}): {out.strip()[-200:]}")
-            continue
-        save_state(spec.name, replace(state, relaunches=state.relaunches + 1, gone_seen_at=None), state_dir)
-        lines.append(f"{spec.name}: RELAUNCHED (pid {out.strip()}, relaunch {state.relaunches + 1}): {spec.command} - {reason}")
+        lines.append(_hold_or_relaunch(spec, state, second, _ResumeCall(shell, now, spec_dir, state_dir, dry)))
     return lines
+
+
+@dataclass(frozen=True)
+class _ResumeCall:
+    shell: Shell
+    now: datetime
+    spec_dir: Path
+    state_dir: Path
+    dry: bool
+
+
+def _hold_or_relaunch(spec: RunSpec, state: RunState, seen: tuple[str, Observation], call: _ResumeCall) -> str:
+    """What the resume task does with a run that is gone, as its one line: hold it, or relaunch it with its log appended."""
+    reason, obs = seen
+    why_not = hold_reason(spec, state, obs)
+    if why_not is not None:
+        if not call.dry:
+            save_state(spec.name, replace(state, status="held", stopped_at=call.now, hold_reason=why_not), call.state_dir)
+        return f"{spec.name}: {reason} - HELD, not relaunched{' (dry run)' if call.dry else ''}: {why_not}"
+    if call.dry:
+        return f"{spec.name}: {reason} - would relaunch: {spec.command}"
+    problems = preflight(spec, call.shell) + memory_problems(spec, call.spec_dir, call.state_dir)
+    if problems:
+        return f"{spec.name}: NOT relaunched: {'; '.join(problems)}"
+    rc, out = call.shell.launch_laptop(spec, append=True)
+    if rc != 0:
+        return f"{spec.name}: RELAUNCH FAILED (exit {rc}): {out.strip()[-200:]}"
+    save_state(spec.name, relaunched(spec, state, obs), call.state_dir)
+    return f"{spec.name}: RELAUNCHED (pid {out.strip()}, relaunch {state.relaunches + 1}): {spec.command} - {reason}"
 
 
 # ---------------------------------------------------------------- stop
@@ -879,12 +967,17 @@ def stop(spec_path: Path, shell: Shell, now: datetime, state_dir: Path = STATE_D
 
 
 def held(name: str, state: RunState, now: datetime, state_dir: Path, peek: bool) -> str | None:
-    """The check's line for a run a stop holds: one MARKER when it is stopped (with peek it stays for the watch), an ANOMALY while a
-    stop has not finished for STOP_STALE; None otherwise."""
+    """The check's line for a run a stop or the resume task holds: one MARKER when it is stopped and one ANOMALY when it is held
+    (with peek either stays for the watch), an ANOMALY while a stop has not finished for STOP_STALE; None otherwise."""
     if state.status == "stopped" and not state.stop_reported:
         if not peek:
             save_state(name, replace(state, stop_reported=True), state_dir)
         return f"MARKER run {name} stopped by hand {state.stopped_at:%d %b %H:%M} (launched {state.started_at:%d %b %H:%M})"
+    if state.status == "held" and not state.stop_reported:
+        if not peek:
+            save_state(name, replace(state, stop_reported=True), state_dir)
+        return (f"ANOMALY run {name} held by the resume task {state.stopped_at:%d %b %H:%M}, not relaunched: {state.hold_reason} "
+                f"(launched {state.started_at:%d %b %H:%M}) - read its log; a fresh launch arms it again")
     if state.status == "stopping" and now - state.stopped_at > STOP_STALE:
         return f"ANOMALY run {name}: a stop began {state.stopped_at:%d %b %H:%M} and did not finish - `runspec.py stop` it again"
     return None

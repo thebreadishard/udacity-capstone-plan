@@ -29,7 +29,8 @@ printf "  host free %s GB   C: free %s GB\n" \
   "$(powershell.exe -NoProfile -Command "[math]::Round((Get-PSDrive C).Free/1GB,0)" 2>/dev/null | tr -d '\r')"
 BAT=$(powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$PWD/$R/probes/battery_state.ps1")" \
   2>/dev/null | tr -d '\r')
-[ -n "$BAT" ] && echo "  battery ${BAT#* }% (Win32_Battery status ${BAT%% *}; 2 = AC, 1 = discharging; the watch wakes below 90 %)"
+read -r BAT_ST BAT_PCT BAT_LINE <<< "$BAT"   # '<status> <percent> <power line>', '?' for a value Windows did not give; 'none' = no battery
+[ -n "${BAT_PCT:-}" ] && echo "  battery ${BAT_PCT}% (Win32_Battery status $BAT_ST; 2 = AC, 1 = discharging; power line ${BAT_LINE:-?}: 1 = mains, 0 = battery; the watch wakes below 90 %)"
 echo "--- monitor processes (expect 1 poller + its wrapper; 26 Sep 2026: 93 orphans found) ---"
 echo "  $(ps -ef 2>/dev/null | grep -c "[m]onitor_cmd_") monitor_cmd processes; $(ps -ef 2>/dev/null | grep -c "[s]sh -i") ssh sessions"
 echo "--- git ---"

@@ -19,7 +19,7 @@ case "${OOM_JOURNAL:---user}" in
   system) J=(journalctl -o cat --no-pager) ;;
   *) echo "OOM_JOURNAL must be --user or system, not '${OOM_JOURNAL}'"; exit 2 ;;
 esac
-unit=$("${J[@]}" 2>/dev/null | grep -F "($TAG) $ID max RSS" | grep -o 'run-[a-z0-9-]*\.scope' | tail -n 1)
+unit=$("${J[@]}" 2>/dev/null | grep -F "($TAG) $ID max RSS" | grep -oE '(run|capped)-[a-z0-9-]*\.scope' | tail -n 1)
 [ -n "$unit" ] || { echo "no scope found for $ID in the journal"; exit 2; }
 for _ in $(seq 0 "$WAIT"); do
   log=$("${J[@]}" -u "$unit" 2>/dev/null)
