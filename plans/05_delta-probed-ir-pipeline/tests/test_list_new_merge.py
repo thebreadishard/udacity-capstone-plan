@@ -96,7 +96,8 @@ def test_a_ready_molecule_gets_its_folder_and_row_and_one_on_a_saddle_point_is_n
     assert not (world["corpus"] / "molecules" / PYRIDINE).exists(), "without --write nothing is written"
     assert M.main([*world["argv"], "--write"]) == 0
     out = capsys.readouterr().out
-    assert f"left out  {BENZENE}: laptop:" in out and "1 folders to copy, 1 rows to append, 1 molecules left out" in out
+    assert f"left out  {BENZENE}: laptop:" in out
+    assert "1 folders to copy, 1 rows to append, 1 molecules left out, 0 of the list in no source" in out
     rows = manifest(world)
     assert set(rows) == {"A_old", PYRIDINE} and rows["A_old"]["note"] == "kept"
     row = rows[PYRIDINE]
@@ -114,13 +115,13 @@ def test_of_several_ready_folders_the_lowest_energy_is_merged_and_a_restart_is_n
     molecule(world["first"], "benzene")
     plus = batch_at(world["tmp"] / "restart" / "plus", [PYRIDINE])
     minus = batch_at(world["tmp"] / "restart" / "minus", [PYRIDINE])
-    molecule(plus, "pyridine", energy=-100.5, restart=-37.04, seed=11)
-    kept = molecule(minus, "pyridine", energy=-100.6, restart=-37.04, seed=13)
-    argv = [*world["argv"], "--source", f"Asus18={plus}", "--source", f"Asus18b={minus}", "--write"]
+    kept = molecule(plus, "pyridine", energy=-100.6, restart=-37.04, seed=11)
+    molecule(minus, "pyridine", energy=-100.5, restart=-37.04, seed=13)
+    argv = [*world["argv"], "--source", f"Asus18b={plus}", "--source", f"Asus18={minus}", "--write"]
     assert M.main(argv) == 0
     rows = manifest(world)
-    assert rows[PYRIDINE]["machine"] == "Asus18b"
-    assert rows[PYRIDINE]["note"].endswith("merged from restart/minus; run again off a B3LYP saddle point (-37.0 cm-1)")
+    assert rows[PYRIDINE]["machine"] == "Asus18b", "the lower energy, which is neither the first nor the last source"
+    assert rows[PYRIDINE]["note"].endswith("merged from restart/plus; run again off a B3LYP saddle point (-37.0 cm-1)")
     assert "saddle" not in rows[BENZENE]["note"]
     assert (world["corpus"] / "molecules" / PYRIDINE / "geometry.json").read_bytes() == (kept / "geometry.json").read_bytes()
 
@@ -132,11 +133,43 @@ def test_a_second_run_writes_nothing_and_an_interrupted_one_is_finished(world, c
     capsys.readouterr()
     assert M.main([*world["argv"], "--write"]) == 0
     assert "0 folders to copy, 0 rows to append" in capsys.readouterr().out
-    assert len(list(world["corpus"].glob("manifest.csv.pre_list_new_merge_*"))) == 1
+    backups = list(world["corpus"].glob("manifest.csv.pre_list_new_merge_*"))
+    assert len(backups) == 1
     write_manifest(world["corpus"], [r for i, r in manifest(world).items() if i != BENZENE])   # the folder moved in, the row not yet
+    kept = backups[0].read_bytes()
+    with pytest.raises(FileExistsError, match="this very minute"):               # the first write's copy is not written over
+        M.main([*world["argv"], "--write"])
+    assert backups[0].read_bytes() == kept and BENZENE not in manifest(world)
+    backups[0].rename(backups[0].with_name("manifest.csv.pre_list_new_merge_earlier"))
     assert M.main([*world["argv"], "--write"]) == 0
     assert "0 folders to copy, 1 rows to append" in capsys.readouterr().out
     assert manifest(world)[BENZENE]["status"] == "done"
+
+
+def test_a_source_s_note_does_not_depend_on_how_its_path_is_typed(world, monkeypatch):
+    molecule(world["first"], "pyridine")
+    molecule(world["first"], "benzene")
+    monkeypatch.chdir(world["first"].parent)
+    argv = [*world["argv"][:-1], "Asus18=laptop"]
+    assert M.main([*argv, "--write"]) == 0
+    assert manifest(world)[PYRIDINE]["note"].endswith("merged from run1/laptop")
+    assert M.main(world["argv"]) == 0, "the same folder typed in full is the same row"
+
+
+def test_a_molecule_of_the_list_in_no_source_is_counted(world, capsys):
+    molecule(world["first"], "pyridine")
+    (world["first"] / "ids.txt").write_text(f"{PYRIDINE}\n")
+    assert M.main(world["argv"]) == 0
+    assert "1 folders to copy, 1 rows to append, 0 molecules left out, 1 of the list in no source" in capsys.readouterr().out
+
+
+def test_a_staging_folder_left_by_an_interrupted_copy_refuses_by_name(world):
+    molecule(world["first"], "pyridine")
+    molecule(world["first"], "benzene")
+    (world["corpus"] / M.OM.STAGING).mkdir()
+    with pytest.raises(SystemExit, match="left from an interrupted merge"):
+        M.main([*world["argv"], "--write"])
+    assert set(manifest(world)) == {"A_old"} and not (world["corpus"] / "corpus.lock").exists()
 
 
 @pytest.mark.parametrize(("change", "says"), [
@@ -145,6 +178,11 @@ def test_a_second_run_writes_nothing_and_an_interrupted_one_is_finished(world, c
     (lambda w: write_manifest(w["corpus"], [{"id": "L_stray", "layer": "L", "smiles": "CC", "status": "done"}]),
      "not molecules of the list"),
     (lambda w: molecule(w["corpus"], "pyridine", seed=23), "is not the chosen ready folder"),
+    (lambda w: molecule(w["corpus"], "pyridine", imaginary=True), "is not the chosen ready folder"),
+    (lambda w: (w["first"] / "molecules" / PYRIDINE / "result.json").write_text('{"labels": "analytic_only", "e_opt": NaN}'),
+     "it holds nan"),
+    (lambda w: (w["first"] / "molecules" / PYRIDINE / "job.json").write_text(json.dumps(
+        {"id": PYRIDINE, "deck": JOB_DECK, "source": {"smiles": "c1ccncc1", "restart_from": {}}})), "restart_from cannot be read"),
     (lambda w: (w["first"] / "ids.txt").write_text(f"{PYRIDINE}\n{PYRIDINE}\n"), "listed twice"),
     (lambda w: (w["first"] / "ids.txt").write_text(f"{PYRIDINE}\nL_0000000000\n"), "not molecules of the list"),
     (lambda w: (w["first"] / "molecules" / PYRIDINE / "result.json").write_text('{"status": "done", "labels": "analytic_only"}'),
@@ -159,6 +197,8 @@ def test_what_does_not_fit_the_list_or_the_corpus_is_refused_and_nothing_is_writ
         M.main([*world["argv"], "--write"])
     assert (world["corpus"] / "manifest.csv").read_bytes() == before
     assert not (world["corpus"] / "molecules" / BENZENE).exists()
+    left = {p.name for p in world["corpus"].iterdir()} - {"manifest.csv", "molecules", "decks"}
+    assert not left, "no lock, staging folder or manifest copy is left"
 
 
 def test_a_molecule_another_layer_holds_is_refused(world):

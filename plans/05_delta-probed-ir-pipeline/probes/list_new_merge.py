@@ -8,15 +8,18 @@ The rows are the ones the jobs were written from (`list_new_molecules_jobs.molec
 SMILES, and a molecule that another layer's row already holds is refused). Checked before anything is written, with the checks of
 `probes/opt_batch_merge.py`:
 - every id of a source is a molecule of the list, and every folder's job is that molecule at the corpus deck with an optimised
-  geometry that is the SMILES's molecule;
+  geometry that is the SMILES's molecule — one folder that is not refuses the whole merge, also when the molecule has another;
 - a folder counts when it is ready by the trainer's own test (`large_pah_ready.state`: no imaginary mode at either functional
   among the rest). Of several ready folders of one molecule the one with the lowest optimised energy is merged; a molecule without
-  a ready folder is named with every folder's state and left out, row and all;
+  a ready folder is named with every folder's state and left out, row and all; a molecule of the list in no source is counted;
 - a row the manifest already holds under the id must be the row this merge writes, and a folder the corpus already holds must be
-  ready and have the chosen geometry: a second run finishes an interrupted one and writes nothing twice.
+  ready and have the chosen geometry: a second run writes nothing twice.
 `--write` copies each folder beside corpus/molecules and moves it in whole, then appends the rows (status done; a dated copy of the
-manifest is kept beside it), under the corpus lock and `opt_batch_merge`'s guards against another writer of the manifest and
-against a reader of the corpus.
+manifest is kept beside it, never written over), under the corpus lock and `opt_batch_merge`'s guards against another writer of
+the manifest and against a reader of the corpus. Folders first, because a done row without its folder would be wrong; until the
+rows are there a trainer that starts stops on a folder without a row (`m05/holdout_twins.py`). A second run finishes a merge
+that stopped between the two; one that stopped while copying leaves the staging folder, which is looked at and removed by hand
+first. The symmetrised copy of the corpus (`m05/symmetrize_corpus.py`) is not written here.
 
     python probes/list_new_merge.py --list probes/results_m1/anchor_ideal_2026-11-29/dft_owed/dft_owed_new.tsv \
         --source Asus18=probes/results_m1/list_new_dft_2026-12-19/laptop \
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,19 +61,23 @@ class Plan:
     copy: tuple[OM.Item, ...]
     rows: tuple[dict, ...]
     not_ready: dict[str, str]
+    absent: tuple[str, ...]            # molecules of the list that no source lists
 
 
 def parse_sources(pairs: list[str]) -> list[Source]:
-    """The sources as given; a pair without both parts, a folder that is not a batch, or one folder twice is refused."""
+    """The sources with their folders resolved, so that a row's note does not depend on how a path was typed; a pair without
+    both parts, a folder that is not a batch or has no folder above it to name it by, or one folder twice is refused."""
     sources = []
     for pair in pairs:
         machine, _, folder = pair.partition("=")
         if not machine or not folder:
             raise SystemExit(f"--source {pair!r}: give <machine>=<batch folder>")
-        path = Path(folder)
+        path = Path(folder).resolve()
         if not (path / "ids.txt").is_file() or not (path / "molecules").is_dir():
             raise SystemExit(f"--source {pair!r}: no ids.txt and molecules/ under {folder}")
-        if path.resolve() in {s.folder.resolve() for s in sources}:
+        if not path.name or not path.parent.name:
+            raise SystemExit(f"--source {pair!r}: {path} has no folder above it to name the batch by")
+        if path in {s.folder for s in sources}:
             raise SystemExit(f"--source {pair!r}: {folder} is given twice")
         sources.append(Source(machine, path))
     return sources
@@ -91,11 +99,14 @@ def candidates(sources: list[Source], listed: set[str]) -> dict[str, list[Source
 
 
 def optimised_energy(folder: Path) -> float:
-    """The optimised energy of a ready folder, from its result.json."""
+    """The optimised energy of a ready folder, from its result.json; a missing or non-finite one is refused."""
     try:
-        return float(json.loads((folder / "result.json").read_text(encoding="utf-8"))["e_opt"])
+        energy = float(json.loads((folder / "result.json").read_text(encoding="utf-8"))["e_opt"])
     except (OSError, KeyError, TypeError, ValueError) as e:
         raise ValueError(f"{folder}: no optimised energy in result.json ({type(e).__name__}: {e})") from e
+    if not math.isfinite(energy):
+        raise ValueError(f"{folder}: no optimised energy in result.json (it holds {energy})")
+    return energy
 
 
 def chosen(mol_id: str, row: dict, sources: list[Source], deck_file: Path) -> tuple[OM.Item | None, str]:
@@ -153,7 +164,8 @@ def plan(records: list[dict], sources: list[Source], corpus: Path) -> Plan:
     if stray:
         raise ValueError(f"the manifest holds layer {LN.LAYER} rows that are not molecules of the list: {stray}")
     copy, append, not_ready = [], [], {}
-    for mol_id, among in sorted(candidates(sources, set(rows)).items()):
+    found = candidates(sources, set(rows))
+    for mol_id, among in sorted(found.items()):
         item, states = chosen(mol_id, rows[mol_id], among, corpus / "decks" / "deck_v1.json")
         if item is None:
             if mol_id in own:
@@ -166,7 +178,7 @@ def plan(records: list[dict], sources: list[Source], corpus: Path) -> Plan:
             copy.append(item)
         if to_append:
             append.append(new_row)
-    return Plan(tuple(copy), tuple(append), not_ready)
+    return Plan(tuple(copy), tuple(append), not_ready, tuple(sorted(set(rows) - set(found))))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -190,12 +202,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"left out  {mol_id}: {why}")
     for item in p.copy:
         print(f"merge     {item.mol_id} from {item.folder.parents[1]}")
-    print(f"{len(p.copy)} folders to copy, {len(p.rows)} rows to append, {len(p.not_ready)} molecules left out")
+    print(f"{len(p.copy)} folders to copy, {len(p.rows)} rows to append, {len(p.not_ready)} molecules left out, "
+          f"{len(p.absent)} of the list in no source")
     if not a.write:
         return 0
     with OM.corpus_lock(a.corpus):
         readers = OM.refuse_unsafe_write(a.beside_training)
-        OM.copy_folders(p.copy, a.corpus)
+        try:
+            OM.copy_folders(p.copy, a.corpus)
+        except FileExistsError as e:
+            raise SystemExit(f"refused, nothing written: {e}") from e
         print(f"copied {len(p.copy)} folders into {a.corpus / 'molecules'}")
         if p.rows:
             backup = CF.write(list(p.rows), a.corpus / "manifest.csv", BACKUP_LABEL)
