@@ -12,6 +12,7 @@ sys.path.insert(0, str(PLAN / "probes"))
 import saddle_restart_jobs as S  # noqa: E402
 
 SYMBOLS = ["P", "C", "H", "H"]
+DECK = {"deck": "v1", "threads": 16, "memory_gb": 24}
 MASSES = np.array([30.974, 12.0, 1.008, 1.008])
 COORDS_BOHR = np.array([[0.0, 0.0, 0.0], [3.4, 0.1, 0.0], [-0.9, 2.3, 0.4], [-0.8, -1.1, 2.2]])
 AU_PER_CM2 = 1822.888486209 / 219474.6313705 ** 2      # eigenvalue of the mass-weighted Hessian per cm-2, as saddle_restarts converts
@@ -36,7 +37,7 @@ def folder(tmp: Path, mid: str, lowest_cm: float, symbols: list[str] | None = No
     (where / "geometry.json").write_text(json.dumps({"symbols": symbols or SYMBOLS, "coords_bohr": COORDS_BOHR.tolist(),
                                                      "masses_amu": MASSES.tolist()}), encoding="utf-8")
     start = [[s, *xyz] for s, xyz in zip(SYMBOLS, (COORDS_BOHR * S.BOHR + 0.3).tolist(), strict=True)]
-    (where / "job.json").write_text(json.dumps({"id": mid, "layer": "L", "xyz_angstrom": start, "deck": {"deck": "v1"},
+    (where / "job.json").write_text(json.dumps({"id": mid, "layer": "L", "xyz_angstrom": start, "deck": DECK,
                                                 "out_dir": f"/old/molecules/{mid}", "optimise": True,
                                                 "source": {"list": "test", "name": "phosphine", "smiles": "CP"}}), encoding="utf-8")
     return direction
@@ -51,7 +52,7 @@ def test_the_restart_starts_from_the_optimised_geometry_displaced_along_the_imag
     moved = np.array([atom[1:] for atom in job["xyz_angstrom"]]) - COORDS_BOHR * S.BOHR      # from the optimised geometry, not the job's start
     assert np.abs(moved).max() == pytest.approx(0.25)
     assert abs(np.vdot(moved, direction)) == pytest.approx(np.linalg.norm(moved) * np.linalg.norm(direction))   # along the mode
-    assert job["out_dir"] == "/new/molecules/L_saddle" and job["optimise"] is True and job["deck"] == {"deck": "v1"}
+    assert job["out_dir"] == "/new/molecules/L_saddle" and job["optimise"] is True and job["deck"] == DECK
     assert job["source"]["restart_from"] == {"batch_folder": (tmp_path / "batch" / "molecules" / "L_saddle").resolve().as_posix(),
                                              "functional": "b3lyp", "imaginary_cm": -80.0, "displacement_angstrom": 0.25}
     assert (tmp_path / "restart" / "ids.txt").read_text(encoding="utf-8").splitlines()[1:] == ["L_saddle"]
@@ -64,16 +65,30 @@ def test_a_job_of_an_older_deck_restarts_without_a_name_and_without_psi4s_hessia
     where = tmp_path / "batch" / "molecules" / "B_old" / "job.json"
     old = json.loads(where.read_text(encoding="utf-8"))
     del old["source"]
-    where.write_text(json.dumps(dict(old, hessians=True, opt_options={"opt_coordinates": "cartesian"})), encoding="utf-8")
+    where.write_text(json.dumps(dict(old, hessians=True, optimise=False, opt_options={"opt_coordinates": "cartesian"})),
+                     encoding="utf-8")
     assert S.main(["--batch", str(tmp_path / "batch"), "--out", str(tmp_path / "restart"), "--server-root", "/new/molecules",
                    "--ids", "B_old"]) == 0
     job = json.loads((tmp_path / "restart" / "molecules" / "B_old" / "job.json").read_text(encoding="utf-8"))
-    assert job["hessians"] is False and job["opt_options"] == {"opt_coordinates": "cartesian"}      # the job's own options stay
+    assert job["hessians"] is False and job["optimise"] is True                # whatever the finished job asked of psi4
+    assert job["opt_options"] == {"opt_coordinates": "cartesian"}                # the job's own options stay
     assert list(job["source"]) == ["restart_from"]
     assert capsys.readouterr().out == "B_old: -7.0 cm-1, displaced 0.25 A\n"
 
 
-def test_tight_replaces_the_optimiser_options_and_the_default_adds_none(tmp_path, capsys):
+@pytest.mark.parametrize(("own", "tight"), [
+    ({"opt_coordinates": "cartesian", "geom_maxiter": 200}, {"opt_coordinates": "cartesian", "g_convergence": "gau_tight", "geom_maxiter": 200}),
+    ({"g_convergence": "qchem", "geom_maxiter": 50}, {"g_convergence": "gau_tight", "geom_maxiter": 150}),
+])
+def test_tight_joins_the_jobs_own_optimiser_options_and_keeps_the_larger_step_limit(tmp_path, own, tight):
+    folder(tmp_path, "B_triple", -28.0)
+    where = tmp_path / "batch" / "molecules" / "B_triple" / "job.json"
+    where.write_text(json.dumps(dict(json.loads(where.read_text(encoding="utf-8")), opt_options=own)), encoding="utf-8")
+    assert S.restart_job(where.parent, "/x/B_triple", S.Restart(tight=True))["opt_options"] == tight
+    assert S.restart_job(where.parent, "/x/B_triple", S.Restart())["opt_options"] == own
+
+
+def test_tight_gives_its_options_to_a_job_without_any_and_the_default_adds_none(tmp_path, capsys):
     folder(tmp_path, "L_saddle", -80.0)
     assert S.main(["--batch", str(tmp_path / "batch"), "--out", str(tmp_path / "restart"), "--server-root", "/new/molecules",
                    "--ids", "L_saddle", "--tight"]) == 0
@@ -81,20 +96,40 @@ def test_tight_replaces_the_optimiser_options_and_the_default_adds_none(tmp_path
     assert job["opt_options"] == {"g_convergence": "gau_tight", "geom_maxiter": 150} and job["hessians"] is False
     assert capsys.readouterr().out == "L_saddle phosphine: -80.0 cm-1, displaced 0.25 A\n"
     plain = S.restart_job(tmp_path / "batch" / "molecules" / "L_saddle", "/x/L_saddle", S.Restart())
-    assert "opt_options" not in plain and plain["hessians"] is False and plain["deck"] == {"deck": "v1"}
+    assert "opt_options" not in plain and plain["hessians"] is False and plain["deck"] == DECK
 
 
 def test_the_hosts_threads_and_memory_replace_the_decks_and_nothing_else(tmp_path):
     folder(tmp_path, "B_server", -7.0)
     where = tmp_path / "batch" / "molecules" / "B_server" / "job.json"
     old = json.loads(where.read_text(encoding="utf-8"))
-    where.write_text(json.dumps(dict(old, deck={"deck": "v1", "threads": 16, "memory_gb": 24})), encoding="utf-8")
     assert S.main(["--batch", str(tmp_path / "batch"), "--out", str(tmp_path / "restart"), "--server-root", "/new/molecules",
                    "--ids", "B_server", "--threads", "8", "--memory-gb", "6"]) == 0
     job = json.loads((tmp_path / "restart" / "molecules" / "B_server" / "job.json").read_text(encoding="utf-8"))
     assert job["deck"] == {"deck": "v1", "threads": 8, "memory_gb": 6}
+    assert {key: value for key, value in job.items() if key not in ("deck", "xyz_angstrom", "out_dir", "source", "hessians")} \
+        == {key: value for key, value in old.items() if key not in ("deck", "xyz_angstrom", "out_dir", "source")}
     kept = S.restart_job(tmp_path / "batch" / "molecules" / "B_server", "/x/B_server", S.Restart(memory_gb=6))
     assert kept["deck"] == {"deck": "v1", "threads": 16, "memory_gb": 6}
+
+
+def test_a_deck_that_names_no_threads_or_memory_is_refused_unless_the_restart_gives_them(tmp_path):
+    folder(tmp_path, "B_bare", -7.0)
+    where = tmp_path / "batch" / "molecules" / "B_bare" / "job.json"
+    where.write_text(json.dumps(dict(json.loads(where.read_text(encoding="utf-8")), deck={"deck": "v1", "threads": 4})), encoding="utf-8")
+    with pytest.raises(SystemExit, match="B_bare: the job's deck names no memory_gb for psi4"):
+        S.restart_job(where.parent, "/x/B_bare", S.Restart())
+    assert S.restart_job(where.parent, "/x/B_bare", S.Restart(memory_gb=6))["deck"] == {"deck": "v1", "threads": 4, "memory_gb": 6}
+
+
+@pytest.mark.parametrize(("settings", "words"), [
+    ({"amplitude": 0.0}, "amplitude must be a step off the saddle"),
+    ({"threads": 2.5}, "threads must be a whole number of at least 1"),
+    ({"memory_gb": 0}, "memory_gb must be a whole number of at least 1"),
+])
+def test_the_settings_of_a_restart_are_checked_when_they_are_made(settings, words):
+    with pytest.raises(ValueError, match=words):
+        S.Restart(**settings)
 
 
 def test_the_other_side_of_the_saddle_is_the_negative_amplitude(tmp_path):
@@ -112,8 +147,8 @@ def test_the_other_side_of_the_saddle_is_the_negative_amplitude(tmp_path):
     (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--amplitude", "0"], "step off the saddle"),
     (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--amplitude", "nan"], "step off the saddle"),
     (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--amplitude", "2.5"], "at most 1.0 Angstrom"),
-    (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--threads", "0"], "--threads must be at least 1"),
-    (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--memory-gb", "-4"], "--memory-gb must be at least 1"),
+    (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--threads", "0"], "settings: threads must be a whole number of at least 1"),
+    (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "--memory-gb", "-4"], "settings: memory_gb must be a whole number of at least 1"),
     (lambda tmp: (folder(tmp, "L_saddle", -80.0), (tmp / "restart").mkdir()), ["--ids", "L_saddle"], "exists"),
     (lambda tmp: (folder(tmp, "L_saddle", -80.0), (tmp / "restart.partial").mkdir()), ["--ids", "L_saddle"], "exists"),
     (lambda tmp: folder(tmp, "L_saddle", -80.0), ["--ids", "L_saddle", "L_nope"], "L_nope: no job.json in"),

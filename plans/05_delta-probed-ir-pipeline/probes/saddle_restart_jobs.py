@@ -8,10 +8,12 @@ displacement is `--amplitude` Angstrom — so that the optimiser leaves the sadd
 molecules/<id>/job.json and ids.txt. The finished batch is read only; a molecule without an imaginary mode is refused, as is an
 output folder that exists. A molecule without a mirror plane through the twisted group (3-tolylphosphine) can reach another
 conformer on each side of the saddle: build a second batch with the negative amplitude for it and keep the lower energy.
-The restart only optimises ("hessians": false): the batch runner computes the analytic labels, whatever the finished job asked
-of psi4. `--tight` is for a mode so soft that the default criteria stop on it (methyl and vinyl rotors of a few cm-1).
-`--threads` and `--memory-gb` replace the deck's when the restart runs on another host than the finished job did (a server's
-16 threads and 24 GB do not fit the laptop).
+The restart optimises and nothing else ("optimise": true, "hessians": false): the batch runner computes the analytic labels,
+whatever the finished job asked of psi4. `--tight` is for a mode so soft that the default criteria stop on it (methyl and
+vinyl rotors of a few cm-1); it joins the finished job's own optimiser options — the Cartesian coordinates of a molecule with
+a triple bond stay — and never lowers their step limit. `--threads` and `--memory-gb` replace the deck's when the restart runs
+on another host than the finished job did (a server's 16 threads and 24 GB do not fit the laptop): psi4 takes the deck's
+threads, not the runner's THREADS, so give the run spec's.
 
     python probes/saddle_restart_jobs.py --batch probes/results_m1/list_new_dft_2026-12-19/laptop \
         --out probes/results_m1/list_new_dft_restart_2026-12-23/laptop \
@@ -41,6 +43,7 @@ HESSIAN_KEY = "H_projected"
 AMPLITUDE_ANGSTROM = 0.25                   # saddle_restarts.py's step; the bonded distances of the five phosphines change by < 0.05 A
 LARGEST_AMPLITUDE_ANGSTROM = 1.0            # past this the displaced geometry is no longer the molecule's saddle region
 TIGHT_OPTIONS = {"g_convergence": "gau_tight", "geom_maxiter": 150}     # psi4's names; the worker passes them to set_options
+HOST_RESOURCES = ("threads", "memory_gb")   # the deck's keys the worker gives to psi4
 
 
 def _folder_file(folder: Path, name: str) -> Path:
@@ -55,28 +58,40 @@ class Restart:
     """How a saddle is left: the step along the mode, the optimiser's criteria, and the host's resources where they differ."""
 
     amplitude: float = AMPLITUDE_ANGSTROM   # largest Cartesian component of the step, Angstrom; negative: the saddle's other side
-    tight: bool = False                     # TIGHT_OPTIONS in place of the finished job's optimiser options
+    tight: bool = False                     # TIGHT_OPTIONS joined to the finished job's optimiser options
     threads: int | None = None              # None: the finished job's deck
     memory_gb: int | None = None
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.amplitude) or self.amplitude == 0 or abs(self.amplitude) > LARGEST_AMPLITUDE_ANGSTROM:
-            raise SystemExit(f"--amplitude must be a step off the saddle of at most {LARGEST_AMPLITUDE_ANGSTROM} Angstrom, "
+            raise ValueError(f"amplitude must be a step off the saddle of at most {LARGEST_AMPLITUDE_ANGSTROM} Angstrom, "
                              f"not {self.amplitude}")
-        for name, value in (("--threads", self.threads), ("--memory-gb", self.memory_gb)):
-            if value is not None and value < 1:
-                raise SystemExit(f"{name} must be at least 1, not {value}")
+        for name in HOST_RESOURCES:
+            value = getattr(self, name)
+            if value is not None and (not isinstance(value, int) or value < 1):
+                raise ValueError(f"{name} must be a whole number of at least 1, not {value}")
 
     def deck(self, finished: dict) -> dict:
         """The finished job's deck with this host's threads and memory where they are given."""
-        mine = {key: value for key, value in (("threads", self.threads), ("memory_gb", self.memory_gb)) if value is not None}
+        mine = {name: getattr(self, name) for name in HOST_RESOURCES if getattr(self, name) is not None}
         return dict(finished, **mine)
+
+    def optimiser_options(self, finished: dict) -> dict:
+        """The finished job's optimiser options; when tight, with TIGHT_OPTIONS over them and the larger of the step limits."""
+        if not self.tight:
+            return dict(finished)
+        steps = max(TIGHT_OPTIONS["geom_maxiter"], int(finished.get("geom_maxiter", 0)))
+        return {**finished, **TIGHT_OPTIONS, "geom_maxiter": steps}
 
 
 def restart_job(folder: Path, out_dir: str, how: Restart) -> dict:
     """The folder's job with its start geometry replaced by the optimised one, displaced along the imaginary B3LYP mode. It
-    optimises only; with `how.tight` under TIGHT_OPTIONS, which replace the finished job's own optimiser options."""
+    optimises and computes no Hessians, under the settings of `how`."""
     job = json.loads(_folder_file(folder, "job.json").read_text(encoding="utf-8"))
+    deck = how.deck(job.get("deck", {}))
+    without = [name for name in HOST_RESOURCES if name not in deck]
+    if without:
+        raise SystemExit(f"{folder.name}: the job's deck names no {' or '.join(without)} for psi4; give them for the restart's host")
     geometry = json.loads(_folder_file(folder, "geometry.json").read_text(encoding="utf-8"))
     if out_dir.rstrip("/") == str(job["out_dir"]).rstrip("/"):
         raise SystemExit(f"{folder.name}: the restart would write into the finished job's own folder {out_dir}")
@@ -93,8 +108,9 @@ def restart_job(folder: Path, out_dir: str, how: Restart) -> dict:
     source = dict(job.get("source", {}), restart_from={"batch_folder": folder.resolve().as_posix(), "functional": "b3lyp",
                                                        "imaginary_cm": round(frequency, 1), "displacement_angstrom": how.amplitude})
     restart = dict(job, xyz_angstrom=[[s, *xyz] for s, xyz in zip(symbols, displaced.tolist(), strict=True)], out_dir=out_dir,
-                   source=source, hessians=False, deck=how.deck(job["deck"]))
-    return dict(restart, opt_options=dict(TIGHT_OPTIONS)) if how.tight else restart
+                   source=source, optimise=True, hessians=False, deck=deck)
+    options = how.optimiser_options(job.get("opt_options", {}))
+    return dict(restart, opt_options=options) if options else restart
 
 
 def write_batch(batch: Path, ids: list[str], out: Path, server_root: str, how: Restart) -> list[dict]:
@@ -126,8 +142,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ids", required=True, nargs="+")
     parser.add_argument("--amplitude", type=float, default=AMPLITUDE_ANGSTROM,
                         help="largest Cartesian component of the step along the mode, Angstrom; negative for the other side of the saddle")
-    parser.add_argument("--tight", action="store_true", help=f"optimise under {TIGHT_OPTIONS}")
-    parser.add_argument("--threads", type=int, help="psi4's threads on the host of the restart; default: the finished job's")
+    parser.add_argument("--tight", action="store_true",
+                        help=f"optimise under {TIGHT_OPTIONS}, joined to the finished job's own optimiser options")
+    parser.add_argument("--threads", type=int,
+                        help="psi4's threads on the host of the restart, as the runner's THREADS; default: the finished job's")
     parser.add_argument("--memory-gb", type=int, help="psi4's memory on the host of the restart; default: the finished job's")
     args = parser.parse_args(argv)
     if not args.server_root.startswith("/") or args.server_root.rstrip("/") == "":
@@ -135,7 +153,10 @@ def main(argv: list[str] | None = None) -> int:
                          "(from Git Bash, set MSYS_NO_PATHCONV=1 so that the path is not rewritten)")
     if PurePosixPath(args.server_root).name != "molecules":
         raise SystemExit(f"--server-root must end in /molecules, where the batch runner looks, not {args.server_root!r}")
-    how = Restart(args.amplitude, args.tight, args.threads, args.memory_gb)
+    try:
+        how = Restart(amplitude=args.amplitude, tight=args.tight, threads=args.threads, memory_gb=args.memory_gb)
+    except ValueError as fault:
+        raise SystemExit(f"the restart's settings: {fault}") from fault
     for job in write_batch(args.batch, args.ids, args.out, args.server_root.rstrip("/"), how):
         was = job["source"]["restart_from"]
         name = job["source"].get("name")        # a job of the older decks names no molecule
