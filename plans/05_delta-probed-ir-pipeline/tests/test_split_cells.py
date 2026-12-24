@@ -76,6 +76,16 @@ def test_the_range_of_20_december_holds_500_and_not_3400():
     assert SC.cell(mols, SC.Group(SC.FAMILY, "ring-ip"), r)["n_modes"] == 4          # all four lie in today's range
 
 
+def test_the_cells_of_20_december_are_read_on_their_own_range():
+    low = molecule("low", [20.0, 20.0], [450.0, 3450.0], ("ring-ip", "CH-stretch"), band=("skeleton-bend", "NH-OH-stretch"))
+    mols = [*full_set(30), low]
+    block = SC.read_set(mols, SC.Resampling(SC.resampling_units(mols, SC.BY_MOLECULE), fixed(1.5)))
+    old = block["beside"]["as registered on 20 December"]
+    assert old["verdict"] == SC.REACHED and old["cells"]["ring-ip"]["n_modes"] == old["cells"]["CH-stretch"]["n_modes"] == 30
+    assert block["judged"]["H-stretch"]["n_modes"] == block["judged"]["skeleton"]["n_modes"] == 31     # today's range holds them
+    assert block["judged"]["H-stretch"]["word"] == SC.NOT_REACHED
+
+
 def test_a_kind_holds_the_bands_it_is_made_of_and_a_band_only_its_own():
     mols = [molecule("m", [1.0, 3.0, 5.0], band=("CC-stretch", "CO-stretch", "CH-oop"))]
     r = resampling(mols)
@@ -209,9 +219,11 @@ def test_a_set_reports_what_is_beside_the_rule():
     block = SC.read_set(mols, resampling(mols))
     assert block["n_molecules"] == 32 and block["n_units"] == 1
     assert block["molecules_without_a_band_in_the_range"] == ["far"]
-    assert block["beside"]["other inside the range"]["n_modes"] == 3
-    assert block["beside"]["outside the range"]["other"]["n_modes"] == 1
-    assert block["beside"]["whole range"]["other"]["n_modes"] == 34                  # the family: 30 skeleton bends are 'other' in it
+    assert block["beside"]["kind other inside the range"]["n_modes"] == 3
+    assert block["beside"]["kinds outside the range"]["other"]["n_modes"] == 1
+    assert block["beside"][SC.FAMILIES_EVERYWHERE]["other"]["n_modes"] == 34         # the family: 30 skeleton bends are 'other' in it
+    assert "other" not in block["bands"] and len(block["bands"]) == 16
+    assert block["judged"]["skeleton"]["word"] == SC.NOT_SHOWN                       # one ring system: no interval
     assert block["beside"]["as registered on 20 December"]["other inside that range"]["n_modes"] == 32
     assert block["beside"]["as registered on 20 December"]["range_cm"] == [500.0, 3400.0]
     assert block["beside"]["share of bands within the line, inside the range"] == round(121 / 123, 3)
@@ -226,12 +238,18 @@ def test_the_error_against_size_names_the_first_step_above_the_line():
                for i in range(count)]
         return [SC.MoleculeBands(**(vars(m) | {"n_heavy": n_heavy})) for m in six]
 
-    mols = [*sized(25, 1.0, 3), *sized(29, 1.5, 2), *sized(30, 9.0, 4), *sized(36, 2.5, 5), *sized(41, 3.0, 5)]
+    outside = molecule("far", [50.0], [4100.0], "other", band="CC-stretch")               # beyond the range: in no step's number
+    lone = molecule("lone", [50.0], [3000.0], "CH-stretch")                               # one molecule with a C-H stretch
+    mols = [*sized(25, 1.0, 3), *sized(29, 1.5, 2), *sized(30, 9.0, 4), *sized(36, 2.5, 5), *sized(41, 3.0, 5),
+            SC.MoleculeBands(**(vars(outside) | {"n_heavy": 26})), SC.MoleculeBands(**(vars(lone) | {"n_heavy": 27}))]
     out = SC.size_rows(mols)
     assert list(out["steps"]) == ["25-29 heavy atoms", "30-34 heavy atoms", "35-39 heavy atoms", "40-44 heavy atoms"]
-    assert out["steps"]["25-29 heavy atoms"]["kinds"]["stretch-bend"] == {"rms_cm": round(float(np.sqrt((3 + 4.5) / 5)), 2), "n_modes": 5}
-    assert out["steps"]["30-34 heavy atoms"] == {"n_molecules": 4, "shown": False, "kinds": None}      # four molecules: no number
-    assert out["steps"]["35-39 heavy atoms"]["kinds"]["H-stretch"] == {"rms_cm": None, "n_modes": 0}
+    first = out["steps"]["25-29 heavy atoms"]
+    assert first["n_molecules"] == 7
+    assert first["kinds"]["stretch-bend"] == {"rms_cm": round(float(np.sqrt((3 + 4.5) / 5)), 2), "n_modes": 5, "n_molecules": 5}
+    assert first["kinds"]["H-stretch"] == {"rms_cm": None, "n_modes": 1, "n_molecules": 1}      # one molecule: no number
+    assert out["steps"]["30-34 heavy atoms"]["kinds"]["stretch-bend"] == {"rms_cm": None, "n_modes": 4, "n_molecules": 4}
+    assert out["steps"]["35-39 heavy atoms"]["kinds"]["H-stretch"] == {"rms_cm": None, "n_modes": 0, "n_molecules": 0}
     assert out["first_step_above_the_line"] == {"H-stretch": None, "stretch-bend": "35-39 heavy atoms", "out-of-plane": None,
                                                 "skeleton": None}
 

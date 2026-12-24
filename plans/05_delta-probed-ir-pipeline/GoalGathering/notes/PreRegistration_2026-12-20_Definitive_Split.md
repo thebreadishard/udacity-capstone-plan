@@ -184,22 +184,28 @@ O–H stretches above 3400 cm⁻¹ are judged with the rest.
 stretch-bend, out-of-plane, skeleton. A band of the spectrum has the kind and the band of the low-level mode it is paired
 with. The rule on a cell is unchanged — REACHED, REACHED NOT YET SHOWN AT 95 %, NOT REACHED on the rounded rms and the
 interval's end against 2.00; NOT TESTED below 30 molecules that have such a band — and so are the intervals, the three sets
-and their three verdicts. The kind 'other' (imaginary modes and what no rule takes) stands beside, not judged.
+and their three verdicts. Each kind's cell also carries the rule's word on it alone. The kind 'other' (what no rule
+takes; a molecule with an imaginary low-level mode is not read) stands beside, not judged, and gets no word.
 
 **The bands.** Each of the sixteen bands the four kinds are made of gets the same rule's word on its own cell, beside the
 set's verdict: a band with at least 30 molecules in a test set carries its own claim there (the user, 24 December: 'Minimum
 30 moleculen is prima'); a thinner one is shown with its counts and the words NOT TESTED. A band's word does not enter the
 set's verdict, which is on the kinds. The read refuses an aromir whose kinds and bands are not the ones written in
-`probes/split_cells.py`.
+`probes/split_cells.py`, and the test read refuses an aromir whose tracked files differ from its commit; the record names
+that commit. A molecule whose modes aromir cannot name is found before the split is claimed.
 
 **The claim** '2 cm⁻¹ on the DFT proxy, harmonic, neutral' is made per kind on the known-ring and the new-ring test, whose
-molecules have at most 24 heavy atoms as the training molecules do, where the set's verdict is REACHED; per band where the
-band's word is REACHED.
+molecules have at most 24 heavy atoms as the training molecules do: for a kind where that kind's word is REACHED on the
+set, and for a band where the band's word is REACHED — each on its own cell, so a kind can be claimed beside one that is
+not reached or not tested, and a band inside a kind that is not reached. The set's verdict is REACHED only when all four
+kinds are, and 'on every kind of vibration' is said of a set only with that verdict.
 
 **The size test** keeps its own verdict, an extrapolation reported as one. Beside every set's verdict, not judged: the rms
-of each kind per step of five heavy atoms (5–9, …, 40–44), a step being given numbers with at least five molecules, and per
-kind the smallest step whose rms lies above 2.00. That step is what the report names as the size at which the line is
-crossed, with its count of molecules; no interval is given for a step.
+of each kind per step of five heavy atoms (5–9, …, 40–44), a kind being given a number in a step with at least five
+molecules of that step that have such a band, and per set and kind the smallest step whose rms lies above 2.00. The size at
+which the line is crossed is read from the size test's steps (25 heavy atoms and up) and named with the step's count of
+molecules; the steps of the other two sets show the sizes the network trained on, and a step above the line there is
+reported as what it is. No interval is given for a step.
 
 **Beside, not judged, as before or new:** the three cells of this registration as it stood (CH stretch, ring in-plane, CH
 out-of-plane by `aromir.families`, inside 500–3400 cm⁻¹) with that rule's word, so that the read of 20 December can still be

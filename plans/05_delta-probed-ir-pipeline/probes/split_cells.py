@@ -7,8 +7,10 @@ beside it and do not enter the set's verdict. Errors are rounded to two decimals
 The resampling interval is the caller's function (aromir's own), handed the errors per resampling unit: a whole ring system,
 or a whole molecule where a set is resampled by molecule. Each test set gets its own verdict; none is folded into another.
 
-Kept beside, not judged: the three cells of the registration as it stood on 20 December (the families inside 500–3400 cm⁻¹),
-the families over the whole spectrum (aromir's own measurement is compared on them), and the error against molecule size.
+Kept beside, not judged: the kind 'other' inside the range and every kind outside it; the three cells of the registration
+as it stood on 20 December (the families inside 500–3400 cm⁻¹); the families over the whole spectrum (aromir's own measurement
+is compared on them); the share of bands within the line; the number of bands near one half out of plane; the error against
+molecule size; and, for the new-ring test, the rows per kind of ring atoms.
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ NOT_REACHED = "NOT REACHED"
 NOT_TESTED = "NOT TESTED"
 BY_SYSTEM, BY_MOLECULE = "ring system", "molecule"
 CARBON = "carbon rings"
+FAMILIES_EVERYWHERE = "families, whole spectrum"
 OXYGEN_OR_SULFUR = "ring O or ring S"
 
 Interval = Callable[[list[NDArray[np.float64]], float], tuple[float, float, float]]
@@ -207,32 +210,34 @@ def verdict(cells: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
                                  for name in not_tested]}
 
 
+def with_word(name: str, one: dict[str, Any]) -> dict[str, Any]:
+    """A cell with the rule's word on it alone."""
+    return {**one, "word": verdict({name: one})["verdict_on_tested_cells"]}
+
+
 def band_cells(molecules: Sequence[MoleculeBands], resampling: Resampling) -> dict[str, Any]:
-    """Beside the set's verdict: every band inside the range with the rule's word on it alone, under the kind it belongs to."""
-    cells: dict[str, Any] = {}
-    for band in BANDS:
-        one = cell(molecules, Group(BAND, band), resampling)
-        cells[band] = {"kind": KIND_OF[band], **one, "word": verdict({band: one})["verdict_on_tested_cells"]}
-    return cells
+    """Beside the set's verdict: every band of a judged kind inside the range, with the rule's word on it alone."""
+    return {band: {"kind": kind, **with_word(band, cell(molecules, Group(BAND, band), resampling))}
+            for kind in JUDGED for band in KINDS[kind]}
 
 
 def size_rows(molecules: Sequence[MoleculeBands]) -> dict[str, Any]:
-    """Beside the verdict, not judged: the judged kinds' rms per step of SIZE_STEP heavy atoms, and per kind the smallest step
-    whose rms lies above the line. A step gets numbers only with at least MIN_MOLECULES_OF_A_SIZE molecules."""
+    """Beside the verdict, not judged: the judged kinds' rms inside the range per step of SIZE_STEP heavy atoms, and per kind
+    the smallest step whose rms lies above the line. A kind gets a number in a step only with at least
+    MIN_MOLECULES_OF_A_SIZE molecules of that step that have such a band."""
     rows: dict[str, Any] = {}
     first_above: dict[str, str | None] = dict.fromkeys(JUDGED)
     for step in sorted({m.n_heavy // SIZE_STEP for m in molecules}):
         members = [m for m in molecules if m.n_heavy // SIZE_STEP == step]
         label = f"{step * SIZE_STEP}-{step * SIZE_STEP + SIZE_STEP - 1} heavy atoms"
-        shown = len(members) >= MIN_MOLECULES_OF_A_SIZE
-        rows[label] = {"n_molecules": len(members), "shown": shown, "kinds": None}
-        if not shown:
-            continue
-        rows[label]["kinds"] = {}
+        rows[label] = {"n_molecules": len(members), "kinds": {}}
         for kind in JUDGED:
-            values = np.concatenate([_selected(m, Group(KIND, kind)) for m in members])
-            rms = round(float(np.sqrt(np.mean(values**2))), DECIMALS) if values.size else None
-            rows[label]["kinds"][kind] = {"rms_cm": rms, "n_modes": int(values.size)}
+            parts = [_selected(m, Group(KIND, kind)) for m in members]
+            values = np.concatenate(parts)
+            with_a_band = sum(1 for part in parts if part.size)
+            shown = with_a_band >= MIN_MOLECULES_OF_A_SIZE
+            rms = round(float(np.sqrt(np.mean(values**2))), DECIMALS) if shown else None
+            rows[label]["kinds"][kind] = {"rms_cm": rms, "n_modes": int(values.size), "n_molecules": with_a_band}
             if rms is not None and rms > LINE_CM and first_above[kind] is None:
                 first_above[kind] = label
     return {"steps": rows, "first_step_above_the_line": first_above}
@@ -254,12 +259,12 @@ def read_set(molecules: Sequence[MoleculeBands], resampling: Resampling) -> dict
         "n_molecules": len(molecules),
         "n_units": len({resampling.units[m.name] for m in molecules}),
         "molecules_without_a_band_in_the_range": sorted(m.name for m in molecules if not _place(m, INSIDE).any()),
-        "judged": {kind: cell(molecules, Group(KIND, kind), resampling) for kind in JUDGED},
+        "judged": {kind: with_word(kind, cell(molecules, Group(KIND, kind), resampling)) for kind in JUDGED},
         "bands": band_cells(molecules, resampling),
         "beside": {
-            "other inside the range": cell(molecules, Group(KIND, REST), resampling),
-            "outside the range": {kind: cell(molecules, Group(KIND, kind, OUTSIDE), resampling) for kind in KINDS},
-            "whole range": {f: cell(molecules, Group(FAMILY, f, EVERYWHERE), resampling) for f in FAMILIES},
+            "kind other inside the range": cell(molecules, Group(KIND, REST), resampling),
+            "kinds outside the range": {kind: cell(molecules, Group(KIND, kind, OUTSIDE), resampling) for kind in KINDS},
+            FAMILIES_EVERYWHERE: {f: cell(molecules, Group(FAMILY, f, EVERYWHERE), resampling) for f in FAMILIES},
             "as registered on 20 December": as_registered_on_20_december(molecules, resampling),
             "share of bands within the line, inside the range":
                 round(float(np.mean(np.abs(in_range) <= LINE_CM)), 3) if in_range.size else None,

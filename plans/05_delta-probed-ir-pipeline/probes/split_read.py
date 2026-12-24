@@ -205,20 +205,27 @@ def load_aromir(src: Path) -> SimpleNamespace:
     if commit.returncode != 0 or changed.returncode != 0:
         raise SystemExit(f"{src}: not in a git checkout, so the read cannot name the code it ran on")
     sys.path.insert(0, str(src))
-    from aromir import admission, bands, constants, errors, evaluation, families, molecule, spectrum, symmetry, vibrations
-    from aromir import geometry as geometry_module
-    from aromir import release as release_module
-    from aromir.network import convert as network_convert
-    from aromir.network import inputs as network_inputs
-
-    if {kind: tuple(names) for kind, names in bands.KINDS.items()} != sc.KINDS:
-        raise SystemExit(f"{src}: aromir's kinds and bands are not the registered ones (split_cells.KINDS); the read names its "
-                         "bands by the registered rule or not at all")
+    try:
+        from aromir import admission, bands, constants, errors, evaluation, families, molecule, spectrum, symmetry, vibrations
+        from aromir import geometry as geometry_module
+        from aromir import release as release_module
+        from aromir.network import convert as network_convert
+        from aromir.network import inputs as network_inputs
+    except ImportError as fault:
+        raise SystemExit(f"{src}: not the aromir this chain needs ({fault}); `aromir.bands` is in aromir from afb971f on") from fault
+    check_kinds(bands.KINDS, src)
     return SimpleNamespace(evaluation=evaluation, families=families, bands=bands, spectrum=spectrum, vibrations=vibrations,
                            release=release_module,
                            errors=errors, admission=admission, constants=constants, molecule=molecule, geometry=geometry_module,
                            network_inputs=network_inputs, network_convert=network_convert, symmetry=symmetry,
                            commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
+
+
+def check_kinds(kinds: Any, src: Path) -> None:
+    """Refuse an aromir whose kinds and bands are not the registered ones."""
+    if {kind: tuple(names) for kind, names in kinds.items()} != sc.KINDS:
+        raise SystemExit(f"{src}: aromir's kinds and bands are not the registered ones (split_cells.KINDS); the read names its "
+                         "bands by the registered rule or not at all")
 
 
 def molecule_bands(aromir: SimpleNamespace, reference: Any, release: Any, systems: tuple[str, ...]) -> sc.MoleculeBands:
@@ -252,7 +259,7 @@ def refused_without_a_network(aromir: SimpleNamespace, name: str, reference: Any
     """Why aromir's evaluation would refuse a molecule before any network is run, as `evaluation._references` and
     `evaluation.molecule_errors` do: an element outside the scope, an imaginary mode in the computed or in the averaged
     low-level Hessian, a molecule that cannot be symmetrized, or one the network's inputs cannot be built for (its internal
-    coordinates). None for a molecule it reads."""
+    coordinates) — and a molecule whose modes aromir cannot name by family and band. None for a molecule it reads."""
     outside = sorted(set(reference.geometry.symbols) - set(aromir.evaluation.ADMITTED_ELEMENTS))
     if outside:
         return f"{name}: outside the scope aromir admits ({', '.join(outside)})"
@@ -260,8 +267,12 @@ def refused_without_a_network(aromir: SimpleNamespace, name: str, reference: Any
         if aromir.vibrations.vibrational_modes(reference.hessian, reference.geometry).n_imaginary:
             return f"{name}: an imaginary mode in the computed low-level Hessian"
         geometry, low_hessian, _ = aromir.evaluation.as_printed(reference, release)
-        if aromir.vibrations.vibrational_modes(low_hessian, geometry).n_imaginary:
+        low = aromir.vibrations.vibrational_modes(low_hessian, geometry)
+        if low.n_imaginary:
             return f"{name}: an imaginary mode in the averaged low-level Hessian"
+        aromir.families.classify(geometry, low)
+        aromir.bands.classify(geometry, low)
+        aromir.bands.out_of_plane(geometry, low)
         aromir.network_inputs.build(reference.geometry, reference.hessian, release.recipes[0].inputs)
     except (aromir.errors.AromirError, ValueError) as fault:
         return f"{name}: {type(fault).__name__}: {fault}"
@@ -300,7 +311,7 @@ def agree(set_name: str, block: dict[str, Any], record: dict[str, Any], unit: st
     """Refuse a read whose whole-range numbers are not those of aromir's own measurement. aromir resamples whole molecules, so
     the interval is compared where this read does too and has one."""
     for family, theirs in record["band_error_seed_mean"].items():
-        mine = block["beside"]["whole range"][family]
+        mine = block["beside"][sc.FAMILIES_EVERYWHERE][family]
         keys = ("rms_cm", "n_modes", "n_molecules") + (("interval_cm",) if unit == sc.BY_MOLECULE and mine["interval_cm"] else ())
         if any(mine.get(key) != theirs.get(key) for key in keys):
             raise SystemExit(f"set {set_name}, {family}: this read gives {mine}, aromir's measure {theirs}")
@@ -346,6 +357,9 @@ def run(request: Request) -> dict[str, Any]:
     gone = dropped_out(request.molecules, listed)
     files = molecule_files(request.molecules, listed, gone)
     aromir = load_aromir(request.aromir_src)
+    if request.mode == "tests" and aromir.uncommitted_changes:
+        raise SystemExit(f"{request.aromir_src}: tracked files differ from commit {aromir.commit}; the registered read runs on a "
+                         "commit, so that its record names the code")
     head = {"read": request.mode, "note": VALIDATION_NOTE if request.mode == "validation" else None,
             "started": datetime.now().isoformat(timespec="seconds"), "split_dir": split.folder, "split_sha256": split.sha256,
             **networks, "release": str(request.release), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit,
@@ -363,7 +377,7 @@ def run(request: Request) -> dict[str, Any]:
         sets[name] = {"n_listed": len(listed[name]), "dropped_out": gone[name], **block}
     record = {**head, "network_version": release.network_version, "against": "ωB97X/6-31G*, harmonic",
               "range_cm": list(sc.RANGE_CM), "line_cm": sc.LINE_CM, "min_molecules_per_cell": sc.MIN_MOLECULES,
-              "kinds": {kind: list(names) for kind, names in sc.KINDS.items()}, "judged": list(sc.JUDGED),
+              "kinds": {kind: list(names) for kind, names in sc.KINDS.items()}, "judged_kinds": list(sc.JUDGED),
               "near_half": {"window_cm": list(OUT_OF_PLANE_WINDOW_CM), "share_between": list(NEAR_HALF)},
               "sets": sets, "aromir_measure": measured}
     write_new(request.out, record)
