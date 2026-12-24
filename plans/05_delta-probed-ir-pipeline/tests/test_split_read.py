@@ -78,7 +78,7 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
             n = len(list(sub.glob("*.npz")))
             cell = {"rms_cm": 1.0, "n_modes": n, "n_molecules": n, "interval_cm": [1.0, 1.0]}
             empty = {"rms_cm": None, "n_modes": 0, "n_molecules": 0}
-            out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED else empty for f in SC.FAMILIES}}
+            out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED_ON_20_DECEMBER else empty for f in SC.FAMILIES}}
         return out
 
     return SimpleNamespace(release=SimpleNamespace(load_unmeasured=lambda _folder: SimpleNamespace(
@@ -90,9 +90,18 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
                                                       ADMITTED_ELEMENTS=frozenset({"C", "H", "N", "O", "S", "P"})))
 
 
+THREE_BANDS = ("CH-sp2-stretch", "CC-stretch", "CH-oop")       # one band in each of the three families of 20 December
+
+
+def three_bands(name: str, error: float, systems) -> SC.MoleculeBands:
+    return SC.MoleculeBands(name=name, error_cm=np.full(3, error), reference_cm=np.array([3000.0, 1500.0, 800.0]),
+                            family=SC.JUDGED_ON_20_DECEMBER, band=THREE_BANDS, near_half=np.array([False, False, True]),
+                            systems=systems, n_heavy=6)
+
+
 def fake_bands(_aromir, reference, _release, systems):
-    """One band of each judged kind, 1 cm-1 off, per molecule file."""
-    return SC.MoleculeBands(reference.path.stem.partition("_")[2], np.ones(3), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
+    """Three bands, 1 cm-1 off, per molecule file."""
+    return three_bands(reference.path.stem.partition("_")[2], 1.0, systems)
 
 
 @pytest.fixture
@@ -131,6 +140,12 @@ def test_the_tests_are_read_from_the_id_files_and_written_once(world):
     assert record["sets"][SIZE]["resampling_unit"] == SC.BY_MOLECULE and record["sets"][SIZE]["n_units"] == 2
     assert record["sets"][NEW]["resampling_unit"] == SC.BY_SYSTEM and record["sets"][NEW]["n_units"] == 1
     assert record["sets"][NEW]["verdict"] == SC.NOT_TESTED                     # three molecules: no cell has thirty
+    assert list(record["sets"][NEW]["judged"]) == list(SC.JUDGED) == record["judged"]
+    assert record["sets"][NEW]["judged"]["skeleton"]["n_modes"] == 0 and record["sets"][NEW]["judged"]["out-of-plane"]["n_modes"] == 3
+    assert record["sets"][NEW]["bands"]["CC-stretch"] | {"kind": "stretch-bend", "n_modes": 3, "word": SC.NOT_TESTED} == \
+        record["sets"][NEW]["bands"]["CC-stretch"]
+    assert record["sets"][NEW]["beside"]["bands with an out-of-plane share near one half"] == 3
+    assert record["range_cm"] == [0.0, 4000.0] and record["kinds"]["out-of-plane"] == ["CH-oop", "oop-deformation"]
     assert record["sets"][NEW]["per_kind_of_ring_atoms"] == {"ring O or ring S": {"n_molecules": 3, "n_systems": 1, "tested": False,
                                                                                  "cells": None}}
     assert record["sets"][KNOWN]["per_kind_of_ring_atoms"] is None
@@ -222,8 +237,10 @@ def test_nothing_is_printed_before_the_record_is_written(world, monkeypatch, cap
 def test_a_written_read_is_printed_per_set_with_its_verdict(world, capsys):
     SR.run(world.request("validation"))
     out = capsys.readouterr().out
-    assert out.startswith("validation: 2 of 2 molecules in 1 resampling units (ring system), 0 dropped out; inside 500-3400 cm-1")
-    assert "  NOT TESTED; CH-stretch: 2 molecules with such a band, 30 needed" in out
+    assert out.startswith("validation: 2 of 2 molecules in 1 resampling units (ring system), 0 dropped out; inside 0-4000 cm-1")
+    assert "  out-of-plane rms 1.0  interval None  2 bands of 2 molecules\n" in out
+    assert "    CH-oop               rms 1.0  interval None  2 bands of 2 molecules  NOT TESTED\n" in out
+    assert "  NOT TESTED; H-stretch: 2 molecules with such a band, 30 needed" in out
 
 
 def test_the_validation_read_takes_the_validation_file_and_says_what_it_is(world):
@@ -314,7 +331,7 @@ def test_an_id_files_set_is_the_tables_by_its_whole_name(file_name, table_name, 
 
 def test_a_read_that_disagrees_with_aromirs_own_writes_no_record(world, monkeypatch):
     def off(_aromir, reference, _release, systems):
-        return SC.MoleculeBands(reference.path.stem, np.full(3, 1.2), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
+        return three_bands(reference.path.stem, 1.2, systems)
 
     monkeypatch.setattr(SR, "molecule_bands", off)
     with pytest.raises(SystemExit, match=r"this read gives .* aromir's measure"):

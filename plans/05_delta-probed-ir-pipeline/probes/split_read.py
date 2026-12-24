@@ -1,4 +1,4 @@
-"""The read of a frozen split (TASKS 448, 455): aromir's measurement of a set of networks, cell by cell, on the split's own sets.
+"""The read of a frozen split (TASKS 448, 455, 472): aromir's measurement of a set of networks, cell by cell, on the split's own sets.
 
     python split_read.py tests      <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
     python split_read.py validation <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
@@ -24,8 +24,10 @@ not dropped out. One training record per network of the network folder, each nam
 
 aromir's `measure` is run first, against the registration's line: it refuses a molecule outside the scope or with an element
 the networks have no slot for. Then every molecule is read
-once more as `evaluation.molecule_errors` reads it, keeping the ωB97X position of each band's partner, and the cells of
-split_cells.py are filled. The two reads must agree on the whole range to the record's decimals, or nothing is written.
+once more as `evaluation.molecule_errors` reads it, keeping the ωB97X position of each band's partner and naming each band
+by `aromir.bands` on the low-level mode it comes from, and the cells of split_cells.py are filled: the kinds are judged, the
+bands stand beside them (amendment 2 of the registration). The two reads must agree per family on the whole range to the
+record's decimals, or nothing is written.
 """
 
 from __future__ import annotations
@@ -59,6 +61,9 @@ LABELS = ("absent", "present, imaginary as computed", "present, imaginary when a
 NETWORKS = "seed-*.safetensors"
 TEST_FILE_STEM = re.compile(r"split_(?P<set>.+)_\d{4}-\d{2}-\d{2}")
 VALIDATION_NOTE = "validation molecules: every seed stopped on them, so these numbers are no test"
+# a low-level mode in aromir's out-of-plane window whose out-of-plane share lies strictly between these is near one half
+OUT_OF_PLANE_WINDOW_CM = (600.0, 1050.0)
+NEAR_HALF = (0.3, 0.7)
 
 
 @dataclass(frozen=True)
@@ -200,30 +205,47 @@ def load_aromir(src: Path) -> SimpleNamespace:
     if commit.returncode != 0 or changed.returncode != 0:
         raise SystemExit(f"{src}: not in a git checkout, so the read cannot name the code it ran on")
     sys.path.insert(0, str(src))
-    from aromir import admission, constants, errors, evaluation, families, molecule, spectrum, symmetry, vibrations
+    from aromir import admission, bands, constants, errors, evaluation, families, molecule, spectrum, symmetry, vibrations
     from aromir import geometry as geometry_module
     from aromir import release as release_module
     from aromir.network import convert as network_convert
     from aromir.network import inputs as network_inputs
 
-    return SimpleNamespace(evaluation=evaluation, families=families, spectrum=spectrum, vibrations=vibrations, release=release_module,
+    if {kind: tuple(names) for kind, names in bands.KINDS.items()} != sc.KINDS:
+        raise SystemExit(f"{src}: aromir's kinds and bands are not the registered ones (split_cells.KINDS); the read names its "
+                         "bands by the registered rule or not at all")
+    return SimpleNamespace(evaluation=evaluation, families=families, bands=bands, spectrum=spectrum, vibrations=vibrations,
+                           release=release_module,
                            errors=errors, admission=admission, constants=constants, molecule=molecule, geometry=geometry_module,
                            network_inputs=network_inputs, network_convert=network_convert, symmetry=symmetry,
                            commit=commit.stdout.strip(), uncommitted_changes=bool(changed.stdout.strip()))
 
 
 def molecule_bands(aromir: SimpleNamespace, reference: Any, release: Any, systems: tuple[str, ...]) -> sc.MoleculeBands:
-    """One molecule's bands as aromir's evaluation pairs them, with each partner's ωB97X position."""
+    """One molecule's bands as aromir's evaluation pairs them, with each partner's ωB97X position. The family, the band and
+    the out-of-plane share of a band are those of the low-level mode it is paired with."""
     geometry, low_hessian, reference_hessian = aromir.evaluation.as_printed(reference, release)
     low = aromir.vibrations.vibrational_modes(low_hessian, geometry)
     target = aromir.vibrations.vibrational_modes(reference_hessian, geometry)
     corrections = release.corrections(reference.geometry, reference.hessian)
     corrected = aromir.vibrations.vibrational_modes(low_hessian + corrections.mean, geometry)
     to_target = aromir.spectrum.partners(corrected, target)
+    to_low = aromir.spectrum.partners(corrected, low)
     family = aromir.families.classify(geometry, low)
+    band = aromir.bands.classify(geometry, low)
     partner_cm = np.asarray(target.wavenumbers[to_target], dtype=float)
-    return sc.MoleculeBands(reference.name, np.asarray(corrected.wavenumbers, dtype=float) - partner_cm, partner_cm,
-                            tuple(family[index] for index in aromir.spectrum.partners(corrected, low)), systems)
+    return sc.MoleculeBands(
+        name=reference.name, error_cm=np.asarray(corrected.wavenumbers, dtype=float) - partner_cm, reference_cm=partner_cm,
+        family=tuple(family[index] for index in to_low), band=tuple(band[index] for index in to_low),
+        near_half=near_half(np.asarray(low.wavenumbers, dtype=float), aromir.bands.out_of_plane(geometry, low))[to_low],
+        systems=systems, n_heavy=sum(1 for symbol in geometry.symbols if symbol != "H"))
+
+
+def near_half(position_cm: np.ndarray, out_of_plane_share: np.ndarray) -> np.ndarray:
+    """Which modes lie in the out-of-plane window with an out-of-plane share near one half: the modes whose kind a small
+    change of the molecule could turn."""
+    in_window = (position_cm >= OUT_OF_PLANE_WINDOW_CM[0]) & (position_cm < OUT_OF_PLANE_WINDOW_CM[1])
+    return in_window & (out_of_plane_share > NEAR_HALF[0]) & (out_of_plane_share < NEAR_HALF[1])
 
 
 def refused_without_a_network(aromir: SimpleNamespace, name: str, reference: Any, release: Any) -> str | None:
@@ -285,11 +307,11 @@ def agree(set_name: str, block: dict[str, Any], record: dict[str, Any], unit: st
 
 
 def read_one_set(name: str, molecules: list[sc.MoleculeBands], interval: sc.Interval) -> dict[str, Any]:
-    """One set's cells, its verdict and, for the new-ring test, the rows per kind of ring atoms."""
+    """One set's cells, its verdict on the kinds and, for the new-ring test, the rows per kind of ring atoms."""
     unit = sc.BY_MOLECULE if name.startswith(BY_MOLECULE_SETS) else sc.BY_SYSTEM
     resampling = sc.Resampling(sc.resampling_units(molecules, unit), interval)
     block = sc.read_set(molecules, resampling)
-    return {"resampling_unit": unit, **block, **sc.verdict(block),
+    return {"resampling_unit": unit, **block, **sc.verdict(block["judged"]),
             "per_kind_of_ring_atoms": sc.ring_kind_rows(molecules, resampling) if name.startswith(RING_KIND_SETS) else None}
 
 
@@ -306,8 +328,12 @@ def print_set(name: str, block: dict[str, Any]) -> None:
     """One set of a written record, for the log."""
     print(f"{name}: {block['n_molecules']} of {block['n_listed']} molecules in {block['n_units']} resampling units "
           f"({block['resampling_unit']}), {len(block['dropped_out'])} dropped out; inside {sc.RANGE_CM[0]:.0f}-{sc.RANGE_CM[1]:.0f} cm-1")
-    for family, one in block["judged"].items():
-        print(f"  {family:11s} rms {one['rms_cm']}  interval {one['interval_cm']}  {one['n_modes']} bands of {one['n_molecules']} molecules")
+    for kind, one in block["judged"].items():
+        print(f"  {kind:12s} rms {one['rms_cm']}  interval {one['interval_cm']}  {one['n_modes']} bands of {one['n_molecules']} molecules")
+        for band, cell in block["bands"].items():
+            if cell["kind"] == kind:
+                print(f"    {band:20s} rms {cell['rms_cm']}  interval {cell['interval_cm']}  {cell['n_modes']} bands of "
+                      f"{cell['n_molecules']} molecules  {cell['word']}")
     print(f"  {block['verdict']}" + "".join(f"; {c}" for c in block["deciding_cells"] + block["not_tested_cells"]), flush=True)
 
 
@@ -337,6 +363,8 @@ def run(request: Request) -> dict[str, Any]:
         sets[name] = {"n_listed": len(listed[name]), "dropped_out": gone[name], **block}
     record = {**head, "network_version": release.network_version, "against": "ωB97X/6-31G*, harmonic",
               "range_cm": list(sc.RANGE_CM), "line_cm": sc.LINE_CM, "min_molecules_per_cell": sc.MIN_MOLECULES,
+              "kinds": {kind: list(names) for kind, names in sc.KINDS.items()}, "judged": list(sc.JUDGED),
+              "near_half": {"window_cm": list(OUT_OF_PLANE_WINDOW_CM), "share_between": list(NEAR_HALF)},
               "sets": sets, "aromir_measure": measured}
     write_new(request.out, record)
     for name, block in sets.items():
