@@ -1,0 +1,39 @@
+{
+ "name": "training_saddles_laptop",
+ "purpose": "TASKS 455/342 (the user, 24 Dec 2026: 'Ja, herstart ze vanavond'): the two training molecules of the split of 20 Dec that the trainer drops for an imaginary B3LYP mode, B_04f049ae58 (COc1ccc(C)nc1, -7.2 cm-1) and B_84485091e3 (C=Cc1ccc2cc(C)ccc2c1, -3.5 cm-1), through the DFT step again. Start: the corpus folder's optimised geometry displaced 0.25 A along that mode (probes/saddle_restart_jobs.py --tight --threads 8 --memory-gb 6: g_convergence gau_tight, geom_maxiter 150, optimisation only); then the analytic B3LYP and wB97X Hessians (analytic_hessians.py), by labels_batch_ccx53.sh. The result stays in its batch folder; the corpus folder is not touched. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/training_saddles_2026-12-24",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/training_saddles_2026-12-24; bash $R/labels_batch_ccx53.sh $B/restart TSAD $B/restart/ids.txt \"^#\"'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(TSAD\\) |^  B_",
+  "max_gap_minutes": 90,
+  "heartbeat_glob": "restart/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(TSAD\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(TSAD\\) all done: 0 failures",
+ "fail_regex": "^=== \\(TSAD\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 6.0,
+  "basis": "18 and 25 atoms against diphenylacetylene's 24 (optimisation 2 min, each of the two analytic Hessians about 2 h there): about 4 h for the larger and 2 h for the smaller; a guess from size, and the tight optimisation of a soft rotor may take more steps"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; the largest recorded peak of the 67 list molecules was 4.04 GB"
+ },
+ "resumable": true
+}
