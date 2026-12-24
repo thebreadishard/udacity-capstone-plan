@@ -223,8 +223,20 @@ the number of bands whose low-level mode lies between 600 and 1050 cm⁻¹ with 
   code was checked (93 validation molecules; its numbers are no result).
 - The rule's borders are windows and shares of one half; where it is soft is written in `aromir.bands` (an out-of-plane
   share near one half; an atom at the limit of planar or bent; methyl rocks out of the ring plane). The sources of the
-  bands are the astronomical assignments cited in TASKS 455 (arXiv astro-ph/0103035, 1111.3680, 2506.20468, 2503.02204,
-  1508.04766, astro-ph/0507008, 2111.08592); their DOIs are added to this document before the read.
+  bands are the astronomical assignments cited in TASKS 455, with the DOIs as looked up on 24 December 2026 (the arXiv
+  page's 'Related DOI', or Crossref where the page has none):
+  - Hony et al. 2001, the CH out-of-plane bending modes of PAHs — arXiv astro-ph/0103035,
+    https://doi.org/10.1051/0004-6361:20010242
+  - Peeters 2011, the PAH hypothesis after 25 years — arXiv 1111.3680, https://doi.org/10.1017/S174392131102494X
+  - Misselt et al. 2025, JWST observations of photo-dissociation regions II, A&A 700, A158 — arXiv 2506.20468,
+    https://doi.org/10.1051/0004-6361/202554851
+  - Yang et al. 2025, deuterated PAHs in the Orion Bar with JWST, ApJ 983, 136 — arXiv 2503.02204,
+    https://doi.org/10.3847/1538-4357/adbd11 (from Crossref, by title)
+  - Shannon et al. 2015, the 15–20 μm emission bands — arXiv 1508.04766, https://doi.org/10.1088/0004-637X/811/2/153
+  - Peeters et al. 2005, the 15–21 μm PAH plateau — arXiv astro-ph/0507008; no journal DOI on the arXiv page and none
+    found in Crossref by title, so the arXiv one: https://doi.org/10.48550/arXiv.astro-ph/0507008
+  - Wiersma et al. 2021, gas-phase spectroscopy of PAH ions from the mid to the far infrared — arXiv 2111.08592,
+    https://doi.org/10.1093/mnras/stac2627
 - Thin places by the counts of 24 December, named as limits and not closed before 20 January: phosphorus (25 training
   molecules, TASKS 469), the size test almost only hydrocarbons (TASKS 470), the S–H/P–H and sp C–H stretches (TASKS 471).
 - Two training molecules have an imaginary low-level mode and are not trained on (TASKS 455).
