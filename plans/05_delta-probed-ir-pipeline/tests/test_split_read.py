@@ -67,6 +67,12 @@ def fake_build(geometry, hessian, settings) -> None:
         raise FakeAromirError("a linear centre without internal coordinates")
 
 
+def fake_classify(geometry, _modes) -> tuple[str, ...]:
+    """The band rule is asked on the averaged geometry, as the read asks it."""
+    assert geometry == "averaged"
+    return ()
+
+
 def fake_aromir(calls: list[str]) -> SimpleNamespace:
     """A stand-in with aromir's entry points: `measure` gives the whole-range numbers this read must agree with, against the
     registration's line."""
@@ -78,21 +84,32 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
             n = len(list(sub.glob("*.npz")))
             cell = {"rms_cm": 1.0, "n_modes": n, "n_molecules": n, "interval_cm": [1.0, 1.0]}
             empty = {"rms_cm": None, "n_modes": 0, "n_molecules": 0}
-            out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED else empty for f in SC.FAMILIES}}
+            out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED_ON_20_DECEMBER else empty for f in SC.FAMILIES}}
         return out
 
     return SimpleNamespace(release=SimpleNamespace(load_unmeasured=lambda _folder: SimpleNamespace(
         network_version="9.9", recipes=[SimpleNamespace(inputs="the recipe's inputs")])),
                            commit="abc123", uncommitted_changes=False,
+                           families=SimpleNamespace(classify=lambda _geometry, _modes: ()),
+                           bands=SimpleNamespace(classify=fake_classify, out_of_plane=lambda _geometry, _modes: ()),
                            errors=SimpleNamespace(AromirError=FakeAromirError), network_inputs=SimpleNamespace(build=fake_build),
                            vibrations=SimpleNamespace(vibrational_modes=fake_modes),
                            evaluation=SimpleNamespace(measure=measure, interval=interval, read=fake_read, as_printed=fake_as_printed,
                                                       ADMITTED_ELEMENTS=frozenset({"C", "H", "N", "O", "S", "P"})))
 
 
+THREE_BANDS = ("CH-sp2-stretch", "CC-stretch", "CH-oop")       # one band in each of the three families of 20 December
+
+
+def three_bands(name: str, error: float, systems) -> SC.MoleculeBands:
+    return SC.MoleculeBands(name=name, error_cm=np.full(3, error), reference_cm=np.array([3000.0, 1500.0, 800.0]),
+                            family=SC.JUDGED_ON_20_DECEMBER, band=THREE_BANDS, near_half=np.array([False, False, True]),
+                            systems=systems, n_heavy=6)
+
+
 def fake_bands(_aromir, reference, _release, systems):
-    """One band of each judged kind, 1 cm-1 off, per molecule file."""
-    return SC.MoleculeBands(reference.path.stem.partition("_")[2], np.ones(3), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
+    """Three bands, 1 cm-1 off, per molecule file."""
+    return three_bands(reference.path.stem.partition("_")[2], 1.0, systems)
 
 
 @pytest.fixture
@@ -131,6 +148,13 @@ def test_the_tests_are_read_from_the_id_files_and_written_once(world):
     assert record["sets"][SIZE]["resampling_unit"] == SC.BY_MOLECULE and record["sets"][SIZE]["n_units"] == 2
     assert record["sets"][NEW]["resampling_unit"] == SC.BY_SYSTEM and record["sets"][NEW]["n_units"] == 1
     assert record["sets"][NEW]["verdict"] == SC.NOT_TESTED                     # three molecules: no cell has thirty
+    assert list(record["sets"][NEW]["judged"]) == list(SC.JUDGED) == record["judged_kinds"]
+    assert record["sets"][NEW]["judged"]["out-of-plane"]["word"] == SC.NOT_TESTED and "other" not in record["sets"][NEW]["bands"]
+    assert record["sets"][NEW]["judged"]["skeleton"]["n_modes"] == 0 and record["sets"][NEW]["judged"]["out-of-plane"]["n_modes"] == 3
+    assert record["sets"][NEW]["bands"]["CC-stretch"] | {"kind": "stretch-bend", "n_modes": 3, "word": SC.NOT_TESTED} == \
+        record["sets"][NEW]["bands"]["CC-stretch"]
+    assert record["sets"][NEW]["beside"]["bands with an out-of-plane share near one half"] == 3
+    assert record["range_cm"] == [0.0, 4000.0] and record["kinds"]["out-of-plane"] == ["CH-oop", "oop-deformation"]
     assert record["sets"][NEW]["per_kind_of_ring_atoms"] == {"ring O or ring S": {"n_molecules": 3, "n_systems": 1, "tested": False,
                                                                                  "cells": None}}
     assert record["sets"][KNOWN]["per_kind_of_ring_atoms"] is None
@@ -222,8 +246,10 @@ def test_nothing_is_printed_before_the_record_is_written(world, monkeypatch, cap
 def test_a_written_read_is_printed_per_set_with_its_verdict(world, capsys):
     SR.run(world.request("validation"))
     out = capsys.readouterr().out
-    assert out.startswith("validation: 2 of 2 molecules in 1 resampling units (ring system), 0 dropped out; inside 500-3400 cm-1")
-    assert "  NOT TESTED; CH-stretch: 2 molecules with such a band, 30 needed" in out
+    assert out.startswith("validation: 2 of 2 molecules in 1 resampling units (ring system), 0 dropped out; inside 0-4000 cm-1")
+    assert "  out-of-plane rms 1.0  interval None  2 bands of 2 molecules\n" in out
+    assert "    CH-oop               rms 1.0  interval None  2 bands of 2 molecules  NOT TESTED\n" in out
+    assert "  NOT TESTED; H-stretch: 2 molecules with such a band, 30 needed" in out
 
 
 def test_the_validation_read_takes_the_validation_file_and_says_what_it_is(world):
@@ -314,7 +340,7 @@ def test_an_id_files_set_is_the_tables_by_its_whole_name(file_name, table_name, 
 
 def test_a_read_that_disagrees_with_aromirs_own_writes_no_record(world, monkeypatch):
     def off(_aromir, reference, _release, systems):
-        return SC.MoleculeBands(reference.path.stem, np.full(3, 1.2), np.array([3000.0, 1500.0, 800.0]), SC.JUDGED, systems)
+        return three_bands(reference.path.stem, 1.2, systems)
 
     monkeypatch.setattr(SR, "molecule_bands", off)
     with pytest.raises(SystemExit, match=r"this read gives .* aromir's measure"):
@@ -323,12 +349,12 @@ def test_a_read_that_disagrees_with_aromirs_own_writes_no_record(world, monkeypa
 
 
 def test_the_interval_is_compared_with_aromirs_only_where_both_resample_molecules():
-    ours = {"beside": {"whole range": {"ring-ip": {"rms_cm": 1.0, "n_modes": 4, "n_molecules": 2, "interval_cm": [0.5, 1.5]}}}}
+    ours = {"beside": {SC.FAMILIES_EVERYWHERE: {"ring-ip": {"rms_cm": 1.0, "n_modes": 4, "n_molecules": 2, "interval_cm": [0.5, 1.5]}}}}
     theirs = {"band_error_seed_mean": {"ring-ip": {"rms_cm": 1.0, "n_modes": 4, "n_molecules": 2, "interval_cm": [0.9, 1.1]}}}
     SR.agree("s", ours, theirs, SC.BY_SYSTEM)
     with pytest.raises(SystemExit, match="set s, ring-ip"):
         SR.agree("s", ours, theirs, SC.BY_MOLECULE)
-    ours["beside"]["whole range"]["ring-ip"]["interval_cm"] = None             # one molecule: this read has no interval
+    ours["beside"][SC.FAMILIES_EVERYWHERE]["ring-ip"]["interval_cm"] = None             # one molecule: this read has no interval
     SR.agree("s", ours, theirs, SC.BY_MOLECULE)
 
 
@@ -343,6 +369,54 @@ def test_a_training_record_named_twice_does_not_stand_for_two_networks(world):
 def test_a_request_is_checked_as_it_is_made(world, change, message):
     with pytest.raises(SystemExit, match=message):
         world.request(**change)
+
+
+def test_the_registered_read_refuses_an_aromir_with_uncommitted_changes_before_the_claim(world, monkeypatch):
+    changed = SimpleNamespace(**(vars(fake_aromir([])) | {"uncommitted_changes": True}))
+    monkeypatch.setattr(SR, "load_aromir", lambda _src: changed)
+    with pytest.raises(SystemExit, match="tracked files differ from commit abc123"):
+        SR.run(world.request())
+    assert not world.claim.exists()
+    SR.run(world.request("validation"))                       # the validation read is no registered read and says so in its record
+    assert json.loads((world.root / "release" / "split_read_validation.json").read_text(encoding="utf-8"))["aromir_uncommitted_changes"]
+
+
+def test_an_aromir_with_other_kinds_or_bands_is_refused():
+    SR.check_kinds({kind: list(names) for kind, names in SC.KINDS.items()}, Path("src"))
+    renamed = {kind: tuple(names) for kind, names in SC.KINDS.items()} | {"out-of-plane": ("CH-oop", "ring-pucker")}
+    with pytest.raises(SystemExit, match="not the registered ones"):
+        SR.check_kinds(renamed, Path("src"))
+    with pytest.raises(SystemExit, match="not the registered ones"):
+        SR.check_kinds({kind: names for kind, names in SC.KINDS.items() if kind != "other"}, Path("src"))
+
+
+def test_a_mode_is_near_one_half_inside_the_window_and_strictly_between_the_shares():
+    position = np.array([599.9, 600.0, 800.0, 800.0, 800.0, 800.0, 1049.9, 1050.0])
+    share = np.array([0.5, 0.5, 0.3, 0.31, 0.69, 0.7, 0.5, 0.5])
+    assert SR.near_half(position, share).tolist() == [False, True, False, True, True, False, True, False]
+
+
+def test_a_band_has_the_names_and_the_mark_of_the_low_level_mode_it_is_paired_with():
+    """The corrected modes come in another order than the low-level ones: names and marks follow the pairing, not the index."""
+    wavenumbers = {"low": [700.0, 800.0, 3000.0], "low+c": [3001.0, 702.0, 803.0], "target": [3010.0, 705.0, 810.0]}
+
+    def nearest(modes, others):
+        return np.array([int(np.argmin(np.abs(others.wavenumbers - w))) for w in modes.wavenumbers])
+
+    geometry = SimpleNamespace(symbols=("C", "C", "H", "N"))
+    aromir = SimpleNamespace(
+        evaluation=SimpleNamespace(as_printed=lambda _reference, _release: (geometry, "low", "target")),
+        vibrations=SimpleNamespace(vibrational_modes=lambda hessian, _geometry: SimpleNamespace(wavenumbers=np.array(wavenumbers[hessian]))),
+        spectrum=SimpleNamespace(partners=nearest),
+        families=SimpleNamespace(classify=lambda _geometry, _low: ("CH-oop", "CH-oop", "CH-stretch")),
+        bands=SimpleNamespace(classify=lambda _geometry, _low: ("CH-oop", "oop-deformation", "CH-sp2-stretch"),
+                              out_of_plane=lambda _geometry, _low: np.array([0.5, 0.9, 0.0])))
+    release = SimpleNamespace(corrections=lambda _geometry, _hessian: SimpleNamespace(mean="+c"))
+    reference = SimpleNamespace(name="m", geometry="as computed", hessian="as computed")
+    one = SR.molecule_bands(aromir, reference, release, ("C1CCCCC1",))
+    assert one.error_cm.tolist() == [-9.0, -3.0, -7.0] and one.reference_cm.tolist() == [3010.0, 705.0, 810.0]
+    assert one.band == ("CH-sp2-stretch", "CH-oop", "oop-deformation") and one.family == ("CH-stretch", "CH-oop", "CH-oop")
+    assert one.near_half.tolist() == [False, True, False] and one.n_heavy == 3
 
 
 def test_too_few_arguments_print_the_usage():

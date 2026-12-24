@@ -164,3 +164,67 @@ tautomers stay under two ids each, every pair inside one set: four pairs of 4- a
 and the 1H and 2H forms of a pyrazoloquinoxaline in the new-ring test set (`G_0c93046f94`/`G_83ca1f930c`), which the read
 counts as two molecules of one ring system. No structure stands twice: by canonical SMILES, with and without stereo, the
 1,652 rows hold 1,652 structures. The user, 21 December, on the five pairs: 'Ja, laten staan'.
+
+## Amendment 2 — kinds and bands over the whole infrared (24 December 2026, 13:30; TASKS 455, 472)
+
+Made before any network was trained on this split's training file for the read and before any test molecule was read with a
+network: `tests_read_claim.json` does not exist. What had been seen when it was written is listed under 'What a reader must be
+told' below.
+
+The user's claim for 20 January 2027, 24 December: the network is within 2 cm⁻¹ of the proxy on every kind of vibration, for
+molecules up to the size it trained on; beside it, how the error grows with molecule size and at which size the line is
+crossed. And: every vibration that is computed is used, also outside 500–3400 cm⁻¹ — the range is widened, not dropped.
+
+What changes in 'What is read, and when' and 'The rule of the read'; everything not named here stands.
+
+**The range** is 0–4000 cm⁻¹ by the ωB97X partner (0 inside, 4000 outside): the far infrared below 500 cm⁻¹ and the N–H and
+O–H stretches above 3400 cm⁻¹ are judged with the rest.
+
+**The cells.** Per test set four cells, the kinds of `aromir.bands` (aromir main `afb971f`, pull request 19): H-stretch,
+stretch-bend, out-of-plane, skeleton. A band of the spectrum has the kind and the band of the low-level mode it is paired
+with. The rule on a cell is unchanged — REACHED, REACHED NOT YET SHOWN AT 95 %, NOT REACHED on the rounded rms and the
+interval's end against 2.00; NOT TESTED below 30 molecules that have such a band — and so are the intervals, the three sets
+and their three verdicts. Each kind's cell also carries the rule's word on it alone. The kind 'other' (what no rule
+takes; a molecule with an imaginary low-level mode is not read) stands beside, not judged, and gets no word.
+
+**The bands.** Each of the sixteen bands the four kinds are made of gets the same rule's word on its own cell, beside the
+set's verdict: a band with at least 30 molecules in a test set carries its own claim there (the user, 24 December: 'Minimum
+30 moleculen is prima'); a thinner one is shown with its counts and the words NOT TESTED. A band's word does not enter the
+set's verdict, which is on the kinds. The read refuses an aromir whose kinds and bands are not the ones written in
+`probes/split_cells.py`, and the test read refuses an aromir whose tracked files differ from its commit; the record names
+that commit. A molecule whose modes aromir cannot name is found before the split is claimed.
+
+**The claim** '2 cm⁻¹ on the DFT proxy, harmonic, neutral' is made per kind on the known-ring and the new-ring test, whose
+molecules have at most 24 heavy atoms as the training molecules do: for a kind where that kind's word is REACHED on the
+set, and for a band where the band's word is REACHED — each on its own cell, so a kind can be claimed beside one that is
+not reached or not tested, and a band inside a kind that is not reached. The set's verdict is REACHED only when all four
+kinds are, and 'on every kind of vibration' is said of a set only with that verdict.
+
+**The size test** keeps its own verdict, an extrapolation reported as one. Beside every set's verdict, not judged: the rms
+of each kind per step of five heavy atoms (5–9, …, 40–44), a kind being given a number in a step with at least five
+molecules of that step that have such a band, and per set and kind the smallest step whose rms lies above 2.00. The size at
+which the line is crossed is read from the size test's steps (25 heavy atoms and up) and named with the step's count of
+molecules; the steps of the other two sets show the sizes the network trained on, and a step above the line there is
+reported as what it is. No interval is given for a step.
+
+**Beside, not judged, as before or new:** the three cells of this registration as it stood (CH stretch, ring in-plane, CH
+out-of-plane by `aromir.families`, inside 500–3400 cm⁻¹) with that rule's word, so that the read of 20 December can still be
+read off; the families over the whole spectrum, on which the read is compared with aromir's own measurement; per kind of ring
+atoms on the new-ring test the four kinds in place of the three families, under the same 30 molecules in 5 ring systems; and
+the number of bands whose low-level mode lies between 600 and 1050 cm⁻¹ with an out-of-plane share strictly between 0.3 and
+0.7 — the modes whose kind a small change of the molecule could turn.
+
+**What a reader must be told, added:**
+
+- The band rule was written on 24 December with the analytic B3LYP modes of the 959 split molecules that had labels then in
+  sight, 181 of them test molecules of the known-ring and new-ring sets and 7 of the size test: their low-level modes and
+  the counts per band, and the count of each functional group from the SMILES. No error of a network on a test molecule
+  was computed or seen. One validation read of two six-epoch smoke networks was printed per kind and band while the read's
+  code was checked (93 validation molecules; its numbers are no result).
+- The rule's borders are windows and shares of one half; where it is soft is written in `aromir.bands` (an out-of-plane
+  share near one half; an atom at the limit of planar or bent; methyl rocks out of the ring plane). The sources of the
+  bands are the astronomical assignments cited in TASKS 455 (arXiv astro-ph/0103035, 1111.3680, 2506.20468, 2503.02204,
+  1508.04766, astro-ph/0507008, 2111.08592); their DOIs are added to this document before the read.
+- Thin places by the counts of 24 December, named as limits and not closed before 20 January: phosphorus (25 training
+  molecules, TASKS 469), the size test almost only hydrocarbons (TASKS 470), the S–H/P–H and sp C–H stretches (TASKS 471).
+- Two training molecules have an imaginary low-level mode and are not trained on (TASKS 455).
