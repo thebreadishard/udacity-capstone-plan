@@ -240,3 +240,30 @@ the number of bands whose low-level mode lies between 600 and 1050 cm⁻¹ with 
 - Thin places by the counts of 24 December, named as limits and not closed before 20 January: phosphorus (25 training
   molecules, TASKS 469), the size test almost only hydrocarbons (TASKS 470), the S–H/P–H and sp C–H stretches (TASKS 471).
 - Two training molecules have an imaginary low-level mode and are not trained on (TASKS 455).
+
+## Amendment 3 — a supplementary set for bands under the minimum (25 December 2026, 00:40; TASKS 475)
+
+Written before any network of the split exists and before the labels of the supplement were read.
+
+- **Why.** Counted from the SMILES of the frozen files
+  (`probes/results_m1/vibration_kinds_2026-12-24/count_group_molecules.py`), five cells of the two judged test sets stay
+  under the minimum of 30 molecules: known ring S–H/P–H 15, sp C–H 16, sp³ C–H 22; new ring S–H/P–H 22, sp C–H 15.
+  They would read NOT TESTED.
+- **What.** A supplementary set beside the frozen files. The frozen files, their sets and their verdicts do not change.
+  A supplementary molecule is never trained on and never used for stopping, in the measurement networks.
+- **First part, chosen 25 December: eight known-ring molecules with an sp³ C–H.** The rule
+  (`probes/results_m1/supplement_bands_2026-12-25/choose_sp3_known_ring.py`, list `sp3_known_ring.tsv`): a parent is a
+  training molecule's ring skeleton when it is one fused ring system with no atom outside a ring, of C, N, O and S, of
+  at most ten heavy atoms; parents go by the number of training molecules that have them; each gives its first single
+  C-ethyl derivative, in canonical SMILES order, that is no corpus row and no split molecule and whose ring systems are
+  all training ring systems; the first eight parents that give one make the list. Ethyl and not methyl because every
+  methyl derivative of these parents is a corpus row already (`diagnose_free_candidates.py`). The eight:
+  2-ethylbenzofuran, 3-ethylindole, 2-ethylbenzothiophene, 4-ethylpyrimidine, 4-ethylimidazole, 3-ethylpyrrole,
+  5-ethyloxazole, 5-ethylthiazole. Labels by the corpus's own step, the same recipe as every other label.
+- **How it is read.** The frozen known-ring set is read first and alone, as registered. Beside it the read gives each
+  band that the supplement was made for one more cell, 'known ring with its supplement', with the same line, minimum
+  and words; that cell is named as supplemented wherever it is quoted. A supplementary molecule with an imaginary
+  low-level mode drops out as any other. The set verdict and the kinds' words come from the frozen set only.
+- **A weakness, named.** All eight carry the same group, an ethyl on an aromatic ring; the cell then says more about
+  ethyl and methyl groups on rings than about sp³ C–H in general.
+- Further parts (S–H/P–H and sp C–H, both sets) are added here, by their own rule, before their labels are read.
