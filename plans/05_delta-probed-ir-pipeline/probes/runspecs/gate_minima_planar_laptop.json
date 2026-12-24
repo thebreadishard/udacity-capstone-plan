@@ -1,0 +1,39 @@
+{
+ "name": "gate_minima_planar_laptop",
+ "purpose": "TASKS 428 (the user, 24 Dec 2026: 'Stop nu, en verdraai nu'): diphenylacetylene A_014f8519af through the DFT step from a planar start. Both restarts began with the rings 76 degrees apart and ended there (lowest B3LYP mode -20.6 cm-1 with gau_tight): the ring torsion is flat to 1e-9 Eh between optimisation steps. Start: the tight run's optimised geometry with the second ring turned about the long axis until the rings are coplanar (make_planar_job.py); opt_options g_convergence gau_tight and geom_maxiter 150; then the analytic B3LYP and wB97X Hessians (analytic_hessians.py), by labels_batch_ccx53.sh. The result stays in its batch folder; the corpus folder is not touched. In WSL, capped by probes/wsl_capped.sh.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/gate_minima_2026-12-24",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/gate_minima_2026-12-24; bash $R/labels_batch_ccx53.sh $B/planar GPLAN $B/planar/ids.txt \"^#\"'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(GPLAN\\) |^  A_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "planar/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(GPLAN\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(GPLAN\\) all done: 0 failures",
+ "fail_regex": "^=== \\(GPLAN\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 4.5,
+  "basis": "the tight run of this molecule: optimisation 2 min, the B3LYP Hessian and dipole derivatives 1.9 h; wB97X taken as the same or somewhat more"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; the largest recorded peak of the 67 list molecules was 4.04 GB"
+ },
+ "resumable": true
+}
