@@ -443,3 +443,9 @@ tests and the product, decided on a measurement of the validation set.
   against is said by a label version in `modules/05_support_predictor/corpus/DATA_VERSIONS.md` and in the records.
 - **Limits said now.** The measurement has no converged reference yet, one step size, a cut at 100 cm⁻¹ and evidence at
   ≤ 25 atoms only; the checks are on TASKS 218 and none of them is a condition of this rule.
+- **Two definitions made exact (2026-12-25 13:3x, with the read script `probes/low_mode_label_shift.py`, before any
+  report is read).** The difference of (a) is, per molecule, the mean over the places in the ascending order where
+  either functional's mode lay below 100 cm⁻¹ as made, of the ωB97X shift minus the B3LYP shift at that place. The kind
+  of a mode in (b) is the kind aromir's band rule gives the B3LYP mode as made at the same place, as the registered read
+  files a band under the kind of its low-level mode; the imaginary modes as made are counted in the record. The read is
+  refused until every listed molecule is measured.
