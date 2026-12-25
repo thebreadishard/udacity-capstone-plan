@@ -359,3 +359,30 @@ The files that changed (sha256):
 - `split_test_known_ring_2026-12-20.txt` 6fe00834902c19c8bf485c39c09da7570f9a8eab1bc358ec18e38ae92cefd289
 - `split_test_new_ring_2026-12-20.txt` a820807fc212e84b94c824e709b3e65df12d8dedee5d71f85223cefe937511fe
 - `split_2026-12-20.tsv` 732d50291f7da3bafbdd28043849b404f52de71b5e25e7cf83d729e459be48c1 (52 rows more, state coming)
+
+## Amendment 6 — the test labels below 100 cm⁻¹ are measured again, and those count (2026-12-25 11:0x; TASKS 218)
+
+Written before any network of the whole split exists and before any of the measurements below was made.
+
+- **Why (the user, 25 December: 'De opnieuw gemeten labels tellen voor het oordeel').** The analytic DFT Hessian behind
+  the labels leaves out the derivative of the quadrature weights. Two cold reads of 23 December put that error at
+  roughly 100–250 cm⁻² in ν²: about 1 cm⁻¹ near 80–100 cm⁻¹, more below, under 0.2 cm⁻¹ in the 3–20 µm bands. Since
+  Amendment 2 the bands below 500 cm⁻¹ are read, so the error sits in what is judged.
+- **What is measured.** Per test molecule: the label modes below 100 cm⁻¹ in either functional give one set of
+  directions, the same for both functionals (`probes/low_mode_patch.py`, `label_directions`). Along each direction the
+  Hessian's column comes from central differences of grid-response gradients at ± 0.01 bohr, per functional
+  (`probes/low_mode_patch_run.py`, the route of the corpus repair below 20 cm⁻¹). The measured columns replace the
+  label's rows and columns along those directions; everything outside them stays the analytic label. Geometry,
+  functionals, basis and grid are the labels' own.
+- **What counts.** The judged read of the known-ring and the new-ring test set, and the size test's read, are against
+  these measured labels for every test molecule that has them. The read against the labels as made is printed beside
+  it, per kind and band, so the measurement's effect can be seen.
+- **Training and validation labels stay as made** (repaired below 20 cm⁻¹ only, as the corpus is). The networks learn
+  from them, so a difference between the two label kinds lands in the judged error; it is not corrected for.
+- **A test molecule without a measurement** (no mode below 100 cm⁻¹: nothing to measure; a failed or missing
+  measurement: named) is read against its labels as made. The number of test molecules with a mode below 100 cm⁻¹ that
+  were read without a measurement is printed per set with the result.
+- **Named limits.** The step of 0.01 bohr carries a bias of about +0.2 cm⁻¹ at 20 cm⁻¹ and +0.4 at 10 (the registered
+  read of 20 November); modes that are torsions or methyl rotors are large-amplitude motions for which a harmonic number
+  is a convention either way.
+- The files of the split do not change.
