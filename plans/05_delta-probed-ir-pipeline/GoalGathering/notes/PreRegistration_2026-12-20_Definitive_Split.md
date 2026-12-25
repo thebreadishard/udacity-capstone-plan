@@ -419,3 +419,27 @@ Written before any network of the whole split exists and before the three molecu
   failed optimisation, an imaginary low-level mode or missing labels, is named with that reason and not read; the others
   are read all the same. A molecule that ends later is read then, with the same networks, and its row says so.
 - The files of the split do not change.
+
+## Amendment 8 — the validation labels below 100 cm⁻¹ are measured, to decide on the training labels (2026-12-25 13:0x; TASKS 218)
+
+Before any training and before any report of the measurement is read. Asked by the user ('Ja, eerst validatie') after three
+cold referees were given the plan of amendment 6 and all three said: one definition of a label for training, validation,
+tests and the product, decided on a measurement of the validation set.
+
+- **What is measured.** The validation molecules whose labels are in the corpus on 25 Dec and that have a label mode below
+  100 cm⁻¹ in either functional (76 of 93; 104 directions), by the route of amendment 6. No test molecule is involved.
+- **What is read**, by a script that is written and run on made-up records before the reports are read: per molecule and
+  per functional the wavenumbers as made and as measured, paired in ascending order. From them (a) the signed shift of
+  every mode that lay below 100 cm⁻¹ as made, its mean over molecules (a molecule's mean counts once) with its standard
+  error, per functional and for the difference ωB97X minus B3LYP; (b) the rms shift of the ωB97X wavenumbers per judged
+  kind, over all modes of the 76 molecules, the unmoved ones included: the floor that labels as made put under a judged
+  number; (c) the largest shift of a mode that lay above 100 cm⁻¹ as made.
+- **The rule.** The training and validation labels are measured below 100 cm⁻¹ before the training if the mean of (a) for
+  the difference differs from zero by more than two standard errors, or if (b) exceeds 0.5 cm⁻¹ in a judged kind.
+  Otherwise the networks train on the labels as made. Either way the choice is the user's, made on these numbers; the rule
+  says what the numbers recommend.
+- **What stays.** The labels as made are never overwritten: measured Hessians live in a folder of their own, and a
+  training on measured labels reads a corpus copy built for it. Which labels a network trained on and which a read judged
+  against is said by a label version in `modules/05_support_predictor/corpus/DATA_VERSIONS.md` and in the records.
+- **Limits said now.** The measurement has no converged reference yet, one step size, a cut at 100 cm⁻¹ and evidence at
+  ≤ 25 atoms only; the checks are on TASKS 218 and none of them is a condition of this rule.
