@@ -1293,13 +1293,16 @@ L_034a7fe72a	test_new_ring	coming	16	C1CNC2C(C1)CCC1CCCNC12	C=Cc1cc2cccnc2c2nccc
 L_0375e27243	validation	coming	18	C1CC2CCC3CCC4CCCC5C(C1)C2C3C45	c1cc2c3c(c1)ccc1ccc4cccc-2c4c13
 L_0382cbc38a	validation	coming	14	C1CCC2C(C1)NC1NCNC12	O=Cc1ccc2[nH]c3nc[nH]c3c2c1
 L_03baf4c77f	training	coming	16	C1CCC2NC3NNCN3CC2C1	O=[N+]([O-])c1cccc2cn3cnnc3nc12
+L_05b7b0c1ec	test_known_ring	coming	7	C1CSCN1	SCc1cncs1
 L_06517d6d73	test_new_ring	coming	15	C1CCC2C(C1)NCC1NCNN12	C=Cc1cccc2ncc3ncnn3c12
 L_06fefa81f4	validation	coming	14	C1CC2CCC3CCSC3C2S1	O=Cc1cc2ccsc2c2sccc12
 L_07da9b1cba	training	coming	20	C1CCC2C(C1)CCC1C3CCCC4CCCC(C43)C21	c1ccc2c3c(ccc2c1)-c1cccc2cccc-3c12
 L_081147faf7	training	coming	20	C1CCC2C(C1)CCC1SC3CCCCC3C12	NC(=O)c1cccc2c1ccc1sc3ccccc3c12
 L_08221053a4	test_new_ring	coming	16	C1CCC2CC3CCCCC3CC2C1	O=C1C=Cc2cc3ccccc3cc2C1=O
 L_08dff00017	training	coming	6	C1CPCPC1	c1cpcpc1
+L_0a531e9fb8	test_known_ring	coming	6	C1COCN1	Pc1cnco1
 L_0ab390e04d	training	coming	8	C1CCCCC1	Pc1ccccc1P
+L_0ad4d146e4	test_known_ring	coming	7	C1CNCNC1	Pc1ccncn1
 L_0bc3085bae	test_known_ring	coming	14	C1CCC2C(C1)NC1NCCC12	N#Cc1cccc2[nH]c3[nH]ccc3c12
 L_0cdceeae59	training	coming	24	C1CCC2OC3C(CCC4CC5CCCCC5C43)CC2C1	O=C(O)c1c2ccccc2oc2c1ccc1cc3ccccc3c12
 L_0d27769a45	validation	coming	22	C1CCC2C(C1)CCC1C2CCC2C3CCCCC3OC21	Nc1cc2c3ccccc3ccc2c2oc3ccccc3c12
@@ -1328,6 +1331,7 @@ L_1fa86c0f40	training	coming	18	C1CCC2C(C1)CCC1CC3CCSC3CC12	Sc1csc2cc3c(ccc4cccc
 L_1fc434dad6	training	coming	21	C1CCC2C(C1)CCC1C3CCCCC3CCC21	NC(=O)c1cccc2c1ccc1c3ccccc3ccc21
 L_215388a7ec	training	coming	14	C1CCC2C(C1)CC1CCCCC12	O=C1c2ccccc2-c2ccccc21
 L_21a2b3c182	validation	coming	13	C1CC2CCC3CCSC3C2S1	Sc1cc2ccsc2c2sccc12
+L_231f04bf8f	test_known_ring	coming	7	C1CCNC1	CCc1cc[nH]c1
 L_2337cfd10b	test_known_ring	coming	23	C1CCC2C(C1)CCC1C2CCC2C3CCOC3CCC21	N#Cc1cc2ccccc2c2ccc3c4ccoc4ccc3c12
 L_23db92447a	training	coming	14	C1CCC2PC3CCCCC3CC2C1	c1ccc2pc3ccccc3cc2c1
 L_248eb6c3d4	validation	coming	18	C1CC2CCC3CCCC4CCC(C1)C2C34	O=c1c(=O)c2cccc3ccc4cccc1c4c32
@@ -1340,6 +1344,7 @@ L_27ed6a0c1e	test_new_ring	coming	19	C1CCC2CC3C(CC2C1)SC1CCCCC13	C=Cc1cccc2sc3cc
 L_29685ef85e	training	coming	14	C1CCC2C(C1)NC1NCCN12	C#Cc1ccc2[nH]c3nccn3c2c1
 L_29da28647b	validation	coming	18	C1CCC2C(C1)OC1C3CCCCC3OC21	COc1cccc2c1oc1c3ccccc3oc21
 L_2a67edaa43	test_known_ring	coming	21	C1CCC2C(C1)SC1C2SC2SC3CCCCC3C21	N#Cc1ccc2c(c1)sc1c2sc2sc3ccccc3c21
+L_2c0646e188	test_known_ring	coming	7	C1CNCN1	CCc1c[nH]cn1
 L_2c6999a306	training	coming	16	C1CCC2NC3NNNC3NC2C1	O=C(O)c1ccc2nc3n[nH]nc3nc2c1
 L_2c708676dd	training	coming	19	C1CCC2C(C1)CCC1CC3CCSC3CC12	COc1ccc2c(ccc3cc4ccsc4cc32)c1
 L_2c8d0fd9a5	training	coming	14	C1CC2CCC3NCNC3C2N1	C=Cc1cc2ccc3[nH]cnc3c2[nH]1
@@ -1365,6 +1370,7 @@ L_3e74582293	training	coming	23	C1CCC2CC3C(CC2C1)OC1CC2CCCCC2CC13	C#Cc1ccc2cc3oc
 L_3ef01a2cca	training	coming	19	C1CCC2C(C1)SC1CC3CCSC3CC12	O=C(O)c1csc2cc3c(cc12)sc1ccccc13
 L_403a88d6b8	test_new_ring	coming	20	C1CCC2C(C1)CCC1CCC3CCCCC3C12	COc1cc2ccccc2c2c1ccc1ccccc12
 L_40bcb5454e	training	coming	14	C1CCCCC1 + C1CCNCC1	C#Cc1ccc(-c2ccncc2)cc1
+L_4130e15b51	test_known_ring	coming	8	C1CNCNC1	SCc1cncnc1
 L_41c066d08f	validation	coming	8	C1CCPCC1	C=Cc1ccccp1
 L_435c94e327	validation	coming	16	C1CC2CCC3NNNN3C2CN1	O=C(O)c1nccc2ccc3nnnn3c12
 L_440cb26600	training	coming	23	C1CCC2CC3C(CC2C1)OC1CC2CCCCC2CC13	O=Cc1cccc2cc3c(cc12)oc1cc2ccccc2cc13
@@ -1372,15 +1378,19 @@ L_48f0859d5c	training	coming	17	C1CCC2C(C1)SC1CCC3SCCC3C12	Cc1cc2sccc2c2c1sc1ccc
 L_49dd4f24d7	training	coming	18	C1CCC2CC3C(CCC4CCOC43)CC2C1	Sc1cccc2cc3c(ccc4ccoc43)cc12
 L_4a253ad00f	training	coming	14	C1CCC2C(C1)CNN1CNNC21	Nc1cccc2c1cnn1cnnc21
 L_4a3f6e4ffc	test_new_ring	coming	16	C1CCC2CC3CCCCC3CC2C1	O=C1c2ccccc2C(=O)c2ccccc21
+L_4a6deba9c4	test_known_ring	coming	11	C1CCC2NCCC2C1	CCc1c[nH]c2ccccc12
+L_4a8ec594fc	test_known_ring	coming	7	C1CCNC1	SCc1cc[nH]c1
 L_4a8fdb823c	test_new_ring	coming	15	C1CCC2C(C1)NCC1NNCN12	C=Cc1cccc2ncc3nncn3c12
 L_4ab3b0337b	training	coming	9	C1CCCCC1	CCc1ccc(P)cc1
 L_4ae6afc80b	training	coming	22	C1CCC2CC3C(CC2C1)OC1CCC2CCCCC2C13	Oc1c2ccccc2cc2c1oc1ccc3ccccc3c12
 L_4b1a51ba49	training	coming	13	C1CCC2C(C1)NC1CCNC12	Cc1cc2[nH]c3ccccc3c2[nH]1
 L_4cd96cca74	test_known_ring	coming	6	C1CPCCP1	c1cpccp1
+L_4d11e39137	test_known_ring	coming	8	C1CNCCN1	SCc1cnccn1
 L_4d8c82259e	training	coming	13	C1CCC2C(C1)NC1CCNC12	Sc1ccc2c(c1)[nH]c1cc[nH]c12
 L_4dbbf6dd49	training	coming	17	C1CCC2C(C1)SC1CCC3SCCC3C12	Nc1csc2ccc3sc4ccccc4c3c12
 L_4eda0a46e3	training	coming	15	C1CCC2NC3NNCN3CC2C1	C=Cc1c2ccccc2nc2nncn12
 L_4fd4f50b03	training	coming	20	C1CCC2C(C1)SC1C2SC2SC3CCCCC3C21	Oc1ccc2c(c1)sc1sc3c4ccccc4sc3c12
+L_5168fe4940	test_known_ring	coming	8	C1CNCNC1	SCc1ccncn1
 L_527fe0bbb8	test_new_ring	coming	23	C1CCC2CC3C4CCCCC4C4CCCCC4C3CC2C1	Nc1ccc2c(c1)c1ccccc1c1cc3ccccc3cc21
 L_5524b725bb	training	coming	22	C1CCC2C(C1)SC1CC3C(CC12)SC1CCCCC13	O=Cc1cccc2sc3cc4c(cc3c12)sc1ccccc14
 L_56bd70588d	validation	coming	19	C1CCC2C(C1)OC1C3CCCCC3OC21	O=C(O)c1cccc2c1oc1c3ccccc3oc21
@@ -1389,6 +1399,7 @@ L_57ecff2186	training	coming	11	C1CCC2PCCCC2C1	Cc1ccc2ccccc2p1
 L_57fa7a479f	validation	coming	8	C1CCPCC1	CCc1ccccp1
 L_5858f96d13	training	coming	15	C1CCCCC1 + C1CCNCC1	O=C(O)c1cc(-c2ccccc2)ccn1
 L_588f01f18b	test_new_ring	coming	6	C1CCPC1	Cc1ccc[pH]1
+L_5996cf8cf1	test_known_ring	coming	7	C1CCNCC1	Pc1cccnc1
 L_59a4152a6d	training	coming	14	C1CCC2C(C1)NC1NCCC12	COc1ccc2c(c1)[nH]c1[nH]ccc12
 L_5b3bc149a7	validation	coming	9	C1CCC2PCCC2C1	c1ccc2[pH]ccc2c1
 L_5b76b7c447	training	coming	11	C1CCC2OCCCC2C1	O=c1ccoc2ccccc12
@@ -1404,6 +1415,7 @@ L_631d3c686a	validation	coming	7	C1CCPCC1	Cc1ccpcc1
 L_65d4beeefe	test_new_ring	coming	20	C1CCC2CC3CC4OCCC4CC3CC2C1	O=C(O)c1ccc2cc3cc4ccoc4cc3cc2c1
 L_6661328be0	test_new_ring	coming	11	C1CCCCC1 + C1CCPC1	c1ccc(-p2cccc2)cc1
 L_66c7251b4c	test_new_ring	coming	7	C1CCPC1	Cc1c[pH]cc1C
+L_6733788ce3	test_known_ring	coming	6	C1CCNC1	Pc1cc[nH]c1
 L_68516b64b6	test_new_ring	coming	24	C1CCC2CC3C4CCCCC4C4CCCCC4C3CC2C1	COc1cccc2c3cc4ccccc4cc3c3ccccc3c12
 L_69634602b3	test_new_ring	coming	16	C1CC2CCC3CCCC4CC(C1)C2C34	O=c1c2cccc3ccc4cccc1c4c32
 L_6ac1d2e607	test_size	coming	25	C1CC2CCC3CCC4CCC5CCC6CCC1C1C2C3C4C5C61	Cc1cc2ccc3ccc4ccc5ccc6ccc1c1c6c5c4c3c21
@@ -1418,6 +1430,7 @@ L_6fa86a91ab	test_new_ring	coming	12	C1CCC2CCCC2C1	O=C(O)c1ccc2c(c1)C=CC2
 L_710709a7f7	training	coming	19	C1CCC2C(C1)CCC1CC3CCSC3CC12	C=Cc1cccc2ccc3cc4ccsc4cc3c12
 L_7171f7bd87	training	coming	12	C1CCC2CCCCC2C1	O=C1C=Cc2ccccc2C1=O
 L_7279f444d6	test_known_ring	coming	13	C1CCCCC1	c1ccc(Pc2ccccc2)cc1
+L_72ed7dfa6a	test_known_ring	coming	7	C1COCN1	CCc1cnco1
 L_7319d88873	test_new_ring	coming	16	C1CCC2C(C1)NCC1NNNN12	O=[N+]([O-])c1ccc2ncc3nnnn3c2c1
 L_73fb8ada83	test_new_ring	coming	16	C1CNC2C(C1)CCC1CCCNC12	COc1ccnc2c1ccc1cccnc12
 L_7492a05a77	training	coming	6	C1PCPCP1	c1pcpcp1
@@ -1443,15 +1456,18 @@ L_830157104a	test_new_ring	coming	15	C1CNC2C(C1)CCC1CCCNC12	Nc1ccc2ccc3cccnc3c2n
 L_84a5925356	validation	coming	15	C1CC2CC3SCCC3CC2S1	O=[N+]([O-])c1cc2cc3sccc3cc2s1
 L_879629a3fe	test_new_ring	coming	16	C1CNC2C(CCC3NCNC32)N1	NC(=O)c1nc2ccc3nccnc3c2[nH]1
 L_87ad91222f	training	coming	24	C1CC2CCC3CCC4CCC5CCCC6C(C1)C2C3C4C56	COc1cc2ccc3ccc4cccc5c6cccc1c6c2c3c45
+L_88c0ad238e	test_known_ring	coming	7	C1CNCCN1	Pc1cnccn1
 L_89397e0ff5	training	coming	15	C1CCC2C(C1)CNN1CNNC21	C=Cc1nn2cnnc2c2ccccc12
 L_8c61449c48	test_new_ring	coming	18	C1CCC2CC3CC4OCCC4CC3CC2C1	Nc1coc2cc3cc4ccccc4cc3cc12
 L_8d5da823a1	test_new_ring	coming	15	C1CCC2C(C1)CCC1SCCC12	C#Cc1cccc2c1ccc1sccc12
 L_8f6e1608fa	validation	coming	7	C1CCPCC1	Cc1ccccp1
 L_90456b6720	test_new_ring	coming	7	C1CCPC1	Cc1ccc(C)[pH]1
+L_90dd415c0d	test_known_ring	coming	7	C1CSCN1	CCc1cncs1
 L_90e5390dde	training	coming	24	C1CC2CCC3CCC4CCC5CCCC6C(C1)C2C3C4C56	COc1cc2ccc3ccc4ccc5cccc6c(c1)c2c3c4c56
 L_9197e77447	test_new_ring	coming	16	C1CCC2CC3CCCCC3CC2C1	O=C1C=CC(=O)c2cc3ccccc3cc21
 L_93a242d650	validation	coming	13	C1CC2CC3SCCC3CC2S1	Nc1c2ccsc2cc2ccsc12
 L_93f4b287d5	test_new_ring	coming	15	C1CC2C(CCC3NCCNC32)N1	O=Cc1cc2c(ccc3nccnc32)[nH]1
+L_951420300c	test_known_ring	coming	7	C1CCNCC1	Pc1ccccn1
 L_952742d33c	validation	coming	19	C1CCC2C(C1)C1CCCCC1C1OCCC21	C=Cc1cccc2c3ccccc3c3ccoc3c12
 L_9772ca3c2f	validation	coming	22	C1CCC2C(C1)CCC1C2CCC2C3CCCCC3OC21	Cc1ccc2ccc3c(ccc4c5ccccc5oc43)c2c1
 L_97e011cb2e	training	coming	19	C1CCC2C(C1)SC1CCC3SCCC3C12	O=C(O)c1ccc2sc3ccc4sccc4c3c2c1
@@ -1465,6 +1481,7 @@ L_9b22d80e7b	validation	coming	8	C1CCPCC1	Cc1cccc(C)p1
 L_9bad37dcdb	validation	coming	16	C1CC2CCC3NNNC3C2CN1	NC(=O)c1cc2ccncc2c2n[nH]nc12
 L_9be9966c55	training	coming	19	C1CCC2CC3CC4CCCCC4CC3CC2C1	Nc1cccc2cc3cc4ccccc4cc3cc12
 L_9c0a8d2623	test_new_ring	coming	15	C1CCC2C(C1)NCC1NCNN12	O=Cc1cccc2ncc3ncnn3c12
+L_9d5d977cfd	test_known_ring	coming	8	C1CNCNC1	CCc1ccncn1
 L_9d8d988641	training	coming	22	C1CCC2OC3C(CCC4CC5CCCCC5C43)CC2C1	Cc1cc2cc3ccccc3oc2c2c1cc1ccccc12
 L_9db975cfb7	training	coming	22	C1CCC2C(C1)SC1CC3C(CC12)SC1CCCCC13	C=Cc1ccc2sc3cc4c(cc3c2c1)sc1ccccc14
 L_9f73486c75	test_new_ring	coming	19	C1CCC2C(C1)CCC1C3CCCCC3SC21	C#Cc1ccc2ccc3c4ccccc4sc3c2c1
@@ -1472,6 +1489,7 @@ L_9fdd03c8ce	training	coming	18	C1CCC2C(C1)SC1CC3CCSC3CC12	O=Cc1cccc2sc3cc4ccsc4
 L_a00643cb94	training	coming	21	C1CCC2C(C1)SC1C2SC2SC3CCCCC3C21	C#Cc1cccc2c1sc1sc3c4ccccc4sc3c12
 L_a17b841697	training	coming	23	C1CCC2CC3C(CC2C1)OC1CCC2CCCCC2C13	C=Cc1cccc2cc3c(cc12)oc1ccc2ccccc2c13
 L_a2187d5fa1	test_new_ring	coming	16	C1CCC2NC3NNCC3NC2C1	O=[N+]([O-])c1cccc2nc3cn[nH]c3nc12
+L_a272055137	test_known_ring	coming	7	C1COCN1	SCc1cnco1
 L_a3e1402c64	training	coming	8	C1CCCCC1	PCc1ccccc1
 L_a564165bac	training	coming	8	C1CCCCC1	P#Cc1ccccc1
 L_a61b05a6ba	test_new_ring	coming	14	C1CCC2C(C1)CNC1NNNN12	Oc1ccc2c(cnc3nnnn32)c1
@@ -1492,6 +1510,7 @@ L_b166bec4fd	training	coming	23	C1CCC2CC3C(CC2C1)OC1CCC2CCCCC2C13	COc1c2ccccc2cc
 L_b1dbfb3cf6	test_new_ring	coming	21	C1CCC2C(C1)CCC1CCC3CCCCC3C12	O=[N+]([O-])c1cc2ccccc2c2c1ccc1ccccc12
 L_b2820c7ea3	validation	coming	16	C1CC2CCC3NNNN3C2CN1	O=C(O)c1cc2ccc3nnnn3c2cn1
 L_b57cb23d71	test_size	coming	27	C1CCC2C(C1)C1CCCC3C4CCCCC4C4CCCC2C4C13	O=[N+]([O-])c1cc2c3ccccc3c3cccc4c5ccccc5c(c1)c2c34
+L_b5a1db520d	test_known_ring	coming	6	C1CNCN1	Pc1c[nH]cn1
 L_b689615b1d	validation	coming	16	C1CCC2NN3CNNC3NC2C1	NC(=O)c1ccc2nc3nncn3nc2c1
 L_b7c0a1522d	validation	coming	20	C1CCC2C(C1)CC1C3CCCCC3C3CCCC2C31	c1ccc2c(c1)-c1cccc3c1c-2cc1ccccc13
 L_b97d9138f2	training	coming	14	C1CC2CCC3NCNC3C2N1	N#Cc1c[nH]c2c1ccc1[nH]cnc12
@@ -1501,6 +1520,7 @@ L_bbcc093da7	training	coming	15	C1CCC2NC3CNCC3NC2C1	O=Cc1cccc2nc3c[nH]cc3nc12
 L_bbcd3a2e13	test_new_ring	coming	18	C1CCC2CC3C(CC2C1)SC1CCCCC13	Oc1ccc2cc3sc4ccccc4c3cc2c1
 L_bbdb1f260b	test_new_ring	coming	15	C1CCC2C(C1)NCC1NNCN12	C#Cc1ccc2ncc3nncn3c2c1
 L_bc3aa9eeb4	validation	coming	13	C1CCC2C(C1)NC1NCNC12	Nc1cccc2c1[nH]c1nc[nH]c12
+L_bc3adf8216	test_known_ring	coming	6	C1CSCN1	Pc1cncs1
 L_bcdd41ce7d	training	coming	15	C1CCC2C(C1)CCC1NNNN12	N#Cc1cc2nnnn2c2ccccc12
 L_bd0b3214cc	test_known_ring	coming	15	C1CCC2NC3CNCC3NC2C1	O=Cc1ccc2nc3c[nH]cc3nc2c1
 L_be6602edf2	training	coming	14	C1CCC2NC3CNCC3NC2C1	Nc1cccc2nc3c[nH]cc3nc12
@@ -1508,6 +1528,7 @@ L_bf0fb19b96	training	coming	18	C1CCC2C(C1)CCC1C2CCC2CCOC21	Cc1cc2c3ccccc3ccc2c2
 L_c04f1e9d32	validation	coming	12	C1CCCCC1 + C1CCPCC1	c1ccc(-c2ccccp2)cc1
 L_c1220867ad	training	coming	19	C1CCC2C(C1)CCC1CC3CCSC3CC12	COc1cc2cc3ccc4ccccc4c3cc2s1
 L_c1662e2c09	validation	coming	19	C1CCC2C(C1)C1CCCCC1C1OCCC21	O=Cc1cccc2c3ccccc3c3occc3c12
+L_c36a0f50a2	test_known_ring	coming	11	C1CCC2SCCC2C1	CCc1cc2ccccc2s1
 L_c3afbfab46	training	coming	9	C1CCCCC1	P/C=C/c1ccccc1
 L_c40522326f	validation	coming	8	C1CCPCC1	C#Cc1ccccp1
 L_c4bb92888e	training	coming	19	C1CCC2C(C1)CCC1SC3CCCCC3C12	C=Cc1ccc2c(ccc3sc4ccccc4c32)c1
@@ -1532,9 +1553,11 @@ L_d47903abeb	validation	coming	14	C1CC2CCC3NNNN3C2CN1	Oc1cncc2c1ccc1nnnn12
 L_d47dedae99	training	coming	15	C1CCC2C(C1)CCN1NNNC21	C#Cc1cc2ccccc2c2nnnn12
 L_d5a37b16f4	training	coming	11	C1CCC2CCCCC2C1	Pc1cccc2ccccc12
 L_d616de343a	test_size	coming	25	C1CCC2C(C1)C1CCCC3C4CCCCC4C4CCCC2C4C13	Nc1ccc2c3ccccc3c3cccc4c5ccccc5c1c2c34
+L_d7cdb75308	test_known_ring	coming	11	C1CCC2OCCC2C1	CCc1cc2ccccc2o1
 L_d7f998a276	test_new_ring	coming	15	C1CCC2C(C1)NC1CNCN12	O=[N+]([O-])c1ccc2c(c1)[nH]c1cncn12
 L_da815c053c	training	coming	8	C1CCCCC1	Cc1ccccc1P
 L_daa25dcdbd	test_known_ring	coming	15	C1CCC2C(C1)CCC1NNNN12	C#Cc1ccc2c(ccc3nnnn32)c1
+L_db29c2c88b	test_known_ring	coming	7	C1CNCN1	SCc1c[nH]cn1
 L_dc71902f8b	training	coming	8	C1CCCCC1	O=C1C=CC(=O)C=C1
 L_debf2e6678	test_size	coming	27	C1CCC2C(C1)C1CCCC3C4CCCCC4C4CCCC2C4C13	O=C(O)c1cccc2c3cccc4c5ccccc5c5cccc(c12)c5c43
 L_e0053bafbe	validation	coming	7	C1CCPCC1	Cc1cccpc1

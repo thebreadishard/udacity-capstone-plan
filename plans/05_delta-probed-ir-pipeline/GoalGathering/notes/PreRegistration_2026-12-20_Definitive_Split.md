@@ -282,3 +282,31 @@ Written before any network of the split exists and before the labels of the supp
   and pyrazine. Seven carry an S–H, eight a P–H.
 - **Its weakness, named.** No S–H sits on a ring here, all seven are on a CH₂; all eight P–H are primary
   phosphines; no molecule has more than one ring. The supplemented cell says that much and no more.
+
+## Amendment 4 — the supplement joins the known-ring test set (25 December 2026, 09:36; TASKS 475)
+
+Written before any network of the whole split exists. The two six-epoch smoke networks of 24 December (676 training
+molecules, one validation read, Amendment 2) read no test molecule. Of the 23 molecules below, the labels of the eight of Amendment 3's
+first part exist and were looked at for one thing only, whether each is a minimum (all eight are, at both functionals);
+the fifteen of its second part were being computed.
+
+- **Why (the user, 25 December: before the training has begun the training set and the test set are not really frozen
+  yet).** No network of the whole split has been trained, and no prediction exists for any test molecule or for any of
+  the 23, so adding test molecules by a rule written down beforehand tells a network nothing. One set is simpler to read and to report than a
+  set with a supplement beside it.
+- **What changes.** The 23 molecules of Amendment 3 (eight with an sp³ C–H, fifteen with an S–H or a P–H) are molecules
+  of the known-ring test set: 121 becomes 144, the table 1,652 becomes 1,675 rows. They are read as every other
+  known-ring molecule, in every kind, band and verdict of that set. Amendment 3's extra cell 'known ring with its
+  supplement' is dropped; its rule for choosing the molecules stands. The other four files do not change.
+- **What it does to the set, named.** The 23 were chosen to fill two bands, not drawn like the 121: all are small (6 to
+  11 heavy atoms), eight carry an ethyl group, seven a CH₂SH, eight a PH₂. The set's verdict and every kind's word now
+  rest on 144 molecules of which these are 16 %. Wherever the known-ring result is quoted, the 23 are named.
+- A molecule of the 23 that ends without usable labels drops out of the set as any other.
+- A further addition to a test set (sp C–H in both sets, S–H/P–H in the new-ring set) needs its own amendment, written
+  before its labels are read and before the first network of the split is trained. After that first training the files
+  are closed.
+
+The files that changed (sha256), by `probes/results_m1/supplement_bands_2026-12-25/join_known_ring.py`:
+
+- `split_test_known_ring_2026-12-20.txt` b6e8ecbdf94b61d456ee62b52eeae27ee55cad874c1826739b375e9c9a037255
+- `split_2026-12-20.tsv` 1a8ecf4dce3e19ba609ed18811728e684958e44b5bf061aea2813e17f4fbf005 (23 rows more, state coming)
