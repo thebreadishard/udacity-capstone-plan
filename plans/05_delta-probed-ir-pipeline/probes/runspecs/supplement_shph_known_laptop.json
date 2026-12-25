@@ -1,0 +1,39 @@
+{
+ "name": "supplement_shph_known_laptop",
+ "purpose": "TASKS 475 (the user, 25 Dec 2026: 'Ja, kies en start de kleine ringen'): fifteen supplementary known-ring test molecules that carry an S-H or a P-H, so that the band reaches the registered minimum of 30 molecules there (15 in the frozen set). Chosen by the rule in probes/results_m1/supplement_bands_2026-12-25/choose_shph_known_ring.py (single-ring training parents by frequency; each gives one S-H and one P-H derivative that is no manifest row and no split molecule; list shph_known_ring.tsv), registered in Amendment 3 before this launch. Through the corpus's own DFT step: B3LYP/6-31G* optimisation (psi4_worker.py) and the analytic B3LYP and wB97X Hessians (analytic_hessians.py), by labels_batch_ccx53.sh, smallest first. Jobs built by probes/list_new_molecules_jobs.py, which gives them layer L and its own list name (the anchor list's); they are not anchor-list molecules. The results stay in the batch folder; the corpus and the frozen split are not touched. In WSL, capped by probes/wsl_capped.sh. The laptop goes off in the evening: a stop keeps every finished molecule.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/supplement_bands_2026-12-25",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/supplement_bands_2026-12-25/batch_shph/laptop; bash $R/labels_batch_ccx53.sh $B SHPH $B/ids.txt \"^#\"'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(SHPH\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "batch_shph/laptop/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(SHPH\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(SHPH\\) all done: 0 failures",
+ "fail_regex": "^=== \\(SHPH\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 7.5,
+  "basis": "10 to 14 atoms; the five single-ring molecules of supplement_sp3_known_laptop (14 to 16 atoms) took 24 to 42 min each for both Hessians at 8 threads on 25 Dec; half an hour each here, with a third-row atom in every molecule"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; the largest recorded peak of the 67 list molecules was 4.04 GB"
+ },
+ "resumable": true
+}

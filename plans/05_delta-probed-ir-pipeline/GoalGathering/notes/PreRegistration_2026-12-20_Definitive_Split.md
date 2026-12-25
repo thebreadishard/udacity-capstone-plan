@@ -267,3 +267,18 @@ Written before any network of the split exists and before the labels of the supp
 - **A weakness, named.** All eight carry the same group, an ethyl on an aromatic ring; the cell then says more about
   ethyl and methyl groups on rings than about sp³ C–H in general.
 - Further parts (S–H/P–H and sp C–H, both sets) are added here, by their own rule, before their labels are read.
+- **Second part, chosen 25 December 09:31, before its run was launched: fifteen known-ring molecules with an S–H or
+  a P–H** (the frozen set has 15 such molecules). The rule
+  (`probes/results_m1/supplement_bands_2026-12-25/choose_shph_known_ring.py`, list `shph_known_ring.tsv`): the parents
+  of the first part that are a single ring, by the number of training molecules that have them; each gives one S–H
+  molecule and one P–H molecule on a ring C–H, in canonical SMILES order, that is no corpus row and no split molecule
+  and whose ring systems are all training ring systems: its first thiol (–SH), or else its first mercaptomethyl
+  (–CH₂SH); its first phosphine (–PH₂), or else its first phosphinomethyl (–CH₂PH₂). The parents are gone over again
+  until the list holds fifteen. Single rings only because the laptop had one day (the user, 25 December). The CH₂
+  homologue because every thiol of these parents is a corpus row already, as is phenylphosphine
+  (`diagnose_shph.py`). The fifteen: the 2- and 3-phosphines of pyridine; the 4-phosphines of pyrimidine and
+  imidazole; the 3-phosphine of pyrrole; the 5-phosphines of oxazole and thiazole; the phosphine of pyrazine; the
+  mercaptomethyl derivatives of pyrimidine (4- and 5-), imidazole (4-), pyrrole (3-), oxazole (5-), thiazole (5-)
+  and pyrazine. Seven carry an S–H, eight a P–H.
+- **Its weakness, named.** No S–H sits on a ring here, all seven are on a CH₂; all eight P–H are primary
+  phosphines; no molecule has more than one ring. The supplemented cell says that much and no more.
