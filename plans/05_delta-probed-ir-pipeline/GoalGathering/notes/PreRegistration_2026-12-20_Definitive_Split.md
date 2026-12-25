@@ -310,3 +310,52 @@ The files that changed (sha256), by `probes/results_m1/supplement_bands_2026-12-
 
 - `split_test_known_ring_2026-12-20.txt` b6e8ecbdf94b61d456ee62b52eeae27ee55cad874c1826739b375e9c9a037255
 - `split_2026-12-20.tsv` 1a8ecf4dce3e19ba609ed18811728e684958e44b5bf061aea2813e17f4fbf005 (23 rows more, state coming)
+
+## Amendment 5 — the three cells still under the minimum (25 December 2026, 10:49; TASKS 475)
+
+Written before any network of the whole split exists and before any of the 52 molecules below was computed.
+
+- **Why (the user, 25 December: 'Vul de drie dunne banden aan vóór de training').** After Amendment 4 three cells of
+  the two judged sets stay under 30 molecules by the count from the SMILES: known ring with an sp C–H (16), new ring
+  with an sp C–H (15), new ring with an S–H or a P–H (22).
+- **What changes.** 23 molecules join the known-ring test set (144 becomes 167) and 29 the new-ring test set (232
+  becomes 261); the table has 1,727 rows. They are read as every other molecule of their set.
+- **The rule** (`probes/results_m1/supplement_bands_2026-12-25/choose_thin_cells.py`; lists `sp_known_ring.tsv`,
+  `sp_new_ring.tsv`, `shph_new_ring.tsv`; written into the files by `join_test_set.py`): a parent is the ring skeleton
+  of a molecule of the part's own set — a training molecule for the known ring, a new-ring test molecule for the new
+  ring — that is one fused ring system with no atom outside a ring, of C, N, O and S, of at most 6 heavy atoms (known
+  ring) or 10 (new ring); parents go by the number of that set's molecules that have them; each gives per kind of group
+  its first derivative on a ring C–H, in canonical SMILES order, that is no corpus row, no split molecule and no
+  molecule chosen before, has fewer than 25 heavy atoms, and whose ring systems fit the set: all training ring systems
+  for the known ring; for the new ring all ring systems of new-ring test molecules and none of a training or
+  validation molecule. The groups: for an sp C–H an ethynyl (–C≡CH), or else a propargyl (–CH₂–C≡CH); for S–H and P–H
+  as in Amendment 3's second part. The parents are gone over in rounds until the part is full.
+- **What the rule gave.** Known ring, sp C–H: fourteen propargyl derivatives of six single rings (pyrimidine,
+  imidazole, pyrrole, oxazole, thiazole, pyrazine) — every ethynyl derivative of these parents is a corpus row
+  already. New ring, sp C–H: thirteen propargyl derivatives of quinoline, isoquinoline, quinoxaline, furan and
+  thiophene and two ethynylindenes. New ring, S–H/P–H: a mercaptomethyl and a phosphine each of quinoline,
+  isoquinoline, quinoxaline and furan.
+- **The margin.** With the molecules above the four cells for an sp C–H and for an S–H or a P–H stand at exactly 30 by
+  the count from the SMILES, so one molecule that drops out would leave such a cell NOT TESTED. The same rule goes on (`--margin`, lists
+  `margin_known_ring.tsv` and `margin_new_ring.tsv`) and gives three molecules more for each of the five cells of
+  Amendments 3 to 5: for the known ring three ethyl, three S–H/P–H and three propargyl derivatives (the last on
+  benzofuran, indole and benzothiophene: the single rings give one more only), for the new ring three with an sp C–H and
+  three with an S–H or a P–H. Those four cells then count 33; the known ring's sp³ C–H cell counts 58, because the CH₂ of
+  a propargyl and of a mercaptomethyl group is an sp³ C–H too.
+- **Tautomers, named.** Two pairs of the known-ring set are the 4- and the 5-substituted form of one NH-imidazole:
+  `C#CCc1c[nH]cn1` with `C#CCc1cnc[nH]1` (both of this amendment), and `CCc1cnc[nH]1` (the margin) with `CCc1c[nH]cn1`
+  (Amendment 3). Each is computed as its own minimum, but as compounds the sp C–H cell holds 32 and the ethyl margin adds
+  two, not three. None of the 52 is a tautomer of a training, validation or corpus molecule (RDKit's canonical tautomer).
+- **What it does to the sets, named.** The 75 supplementary molecules of Amendments 4 and 5 were chosen to fill bands,
+  not drawn like the rest: 46 of the known-ring set's 167 (28 %) and 29 of the new-ring set's 261 (11 %). The sp C–H of
+  the supplement is, but for three ethynylindenes, the C–H of a propargyl group, not of an ethynyl group on the ring. The
+  new-ring supplement stands on six ring systems of that set and adds none. Wherever a set's result is quoted, its
+  supplementary molecules are named.
+- A molecule of the 52 that ends without usable labels drops out of its set as any other; nothing replaces it.
+- With this the files are closed: no further molecule joins a set of this split.
+
+The files that changed (sha256):
+
+- `split_test_known_ring_2026-12-20.txt` 6fe00834902c19c8bf485c39c09da7570f9a8eab1bc358ec18e38ae92cefd289
+- `split_test_new_ring_2026-12-20.txt` a820807fc212e84b94c824e709b3e65df12d8dedee5d71f85223cefe937511fe
+- `split_2026-12-20.tsv` 732d50291f7da3bafbdd28043849b404f52de71b5e25e7cf83d729e459be48c1 (52 rows more, state coming)

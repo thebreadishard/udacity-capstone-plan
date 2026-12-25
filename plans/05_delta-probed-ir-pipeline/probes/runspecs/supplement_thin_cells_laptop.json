@@ -1,0 +1,39 @@
+{
+ "name": "supplement_thin_cells_laptop",
+ "purpose": "TASKS 475 (the user, 25 Dec 2026: 'Vul de drie dunne banden aan vóór de training'): the 52 supplementary test molecules of Amendment 5, five batches one after the other, the known ring first: sp_known_ring (14, tag SPK), margin_known_ring (9, MKN), shph_new_ring (8, SHN), sp_new_ring (15, SPN), margin_new_ring (6, MNW). Chosen by the rule in probes/results_m1/supplement_bands_2026-12-25/choose_thin_cells.py and rows of the split's test sets since Amendment 5, registered before this launch. Through the corpus's own DFT step: B3LYP/6-31G* optimisation (psi4_worker.py) and the analytic B3LYP and wB97X Hessians (analytic_hessians.py), by labels_batch_ccx53.sh, smallest first within a batch. Jobs built by probes/list_new_molecules_jobs.py, which gives them layer L and its own list name (the anchor list's); they are not anchor-list molecules. The results stay in the batch folders; the corpus is not touched. In WSL, capped by probes/wsl_capped.sh. The laptop goes off for the night: a stop keeps every finished molecule and resume goes on with the rest. A batch with a failure does not stop the next one, and the run then ends non-zero.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/supplement_bands_2026-12-25",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; S=$R/results_m1/supplement_bands_2026-12-25; rc=0; for pair in sp_known_ring:SPK margin_known_ring:MKN shph_new_ring:SHN sp_new_ring:SPN margin_new_ring:MNW; do B=$S/batch_${pair%%:*}/laptop; bash $R/labels_batch_ccx53.sh $B ${pair##*:} $B/ids.txt \"^#\" || rc=1; done; exit $rc'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\((SPK|MKN|SHN|SPN|MNW)\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "batch_*/laptop/molecules/*/*"
+ },
+ "marker_regex": "^=== \\((SPK|MKN|SHN|SPN|MNW)\\) .*(STOPPED|all done: [1-9])|FAILED|SKIPPED|DEFERRED|Traceback|KILLED",
+ "end_regex": "^=== \\(MNW\\) all done: 0 failures",
+ "fail_regex": "^=== \\((SPK|MKN|SHN|SPN|MNW)\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 40.0,
+  "basis": "measured on 25 Dec at 8 threads: 13 to 16 min per molecule of 10 to 12 atoms (supplement_shph_known_laptop), 24 to 42 min at 14 to 16 atoms and 1.7 h at 21 to 22 atoms (supplement_sp3_known_laptop). Here 23 known-ring molecules (20 of 12 to 16 atoms, 3 of 20 to 21) and 29 new-ring ones (22 of 18 to 22 atoms, 7 of 11 to 14): about 12 h and 28 h"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; the largest recorded peak of the 67 list molecules was 4.04 GB"
+ },
+ "resumable": true
+}

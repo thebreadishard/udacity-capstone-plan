@@ -428,7 +428,7 @@ def test_the_registered_folders_table_holds_every_molecule_with_a_ring_system():
     split = SR.FS.load(REGISTERED)
     systems = SR.ring_systems(REGISTERED, split)
     listed = [i for ids in (split.training, split.validation, *split.tests.values()) for i in ids]
-    assert len(listed) == 1675 and all(systems[i] for i in listed)
+    assert len(listed) == 1727 and all(systems[i] for i in listed)
     assert sorted(SR.listed_sets(split, "tests")) == ["split_test_known_ring_2026-12-20", "split_test_new_ring_2026-12-20",
                                                       "split_test_size_2026-12-20"]
     assert {len(v) for v in SR.listed_sets(split, "validation").values()} == {150}
