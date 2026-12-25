@@ -87,8 +87,8 @@ def test_the_folder_holds_every_seed_and_what_they_trained_on(world):
     assert training == {"network_version": "9.9", "elements": ["C", "H", "P"], "min_atoms": 12, "max_atoms": 15,
                         "trained_smiles": sorted(SMILES[i].lower() for i in ("T_1", "T_2", "V_1")),
                         "held_out_smiles": {NEW: ["c1ccoc1", "c1ccsc1"], SIZE: ["c1ccc2ccccc2c1"]}, "soft_mode_repair": False}
-    assert sorted(p.name for p in world.out.iterdir()) == ["seed-0.json", "seed-0.safetensors", "seed-1.json", "seed-1.safetensors",
-                                                           SN.TRAINING_FILE]
+    assert sorted(p.name for p in world.out.iterdir()) == [SN.sr.PROVENANCE, "seed-0.json", "seed-0.safetensors", "seed-1.json",
+                                                           "seed-1.safetensors", SN.TRAINING_FILE]
     assert len(world.loads) == 1 and world.loads[0] != world.out          # aromir loaded it before it was moved into place
     assert left_behind(world) == [world.out.name]
 
@@ -177,3 +177,15 @@ def test_a_molecule_in_two_test_sets_is_refused_and_one_twice_in_a_set_is_named(
     training = SN.run(world.request())
     assert training["held_out_smiles"][NEW] == ["c1ccoc1"]
     assert f"{NEW}: 1 molecules under more than one id, each counted once in training.json: N_1 = N_2 (c1ccoc1)" in capsys.readouterr().out
+
+
+def test_the_folder_says_which_checkpoint_and_record_each_network_came_from(world):
+    request = world.request()
+    SN.run(request)
+    provenance = json.loads((world.out / SN.sr.PROVENANCE).read_text(encoding="utf-8"))
+    assert sorted(provenance) == ["seed-0.safetensors", "seed-1.safetensors"]
+    one = provenance["seed-0.safetensors"]
+    checkpoint, record = next(pair for pair in request.pairs if "seed0" in pair[0].name)
+    assert (one["seed"], one["checkpoint"], one["training_record"]) == (0, checkpoint.name, record.name)
+    assert one["checkpoint_sha256"] == SN.sr.sha256_of(checkpoint) and one["training_record_sha256"] == SN.sr.sha256_of(record)
+    assert one["network_sha256"] == SN.sr.sha256_of(world.out / "seed-0.safetensors")

@@ -386,3 +386,36 @@ Written before any network of the whole split exists and before any of the measu
   read of 20 November); modes that are torsions or methyl rotors are large-amplitude motions for which a harmonic number
   is a convention either way.
 - The files of the split do not change.
+- Added on 2026-12-25 12:4x, with the read's code and before any training: (a) a measurement whose low-level Hessian has
+  an imaginary mode, as computed or averaged over the molecule's symmetries, is not taken: the read refuses such a
+  molecule, and its labels as made are the ones the split admitted. The molecule is read as made, named and counted,
+  like one without a measurement. (b) A measurement counts only when both Hessians are there and each file says it was
+  made below 100 cm⁻¹ with the step of 0.01 bohr; one Hessian of the two stops the writing until the measurement is
+  whole. (c) The judged read is written to its record first; the read against the labels as made goes into a record of
+  its own after that, so nothing that fails there can cost the judged read.
+
+## Amendment 7 — the three pure PAHs above the size test (2026-12-25 11:3x; TASKS 49)
+
+Written before any network of the whole split exists and before the three molecules are computed (their run,
+`size49_dft354`, has not been launched).
+
+- **Why.** The size test of this split ends at 42 heavy atoms; the question of 20 January is up to which size the error
+  stays within the line. Three pure PAHs carry it further (the user, 21 December: 'De drie tot C54'): circumpyrene
+  C42H16 (`T_b50b43b8bd`), dicoronylene C48H20 (`T_7440ff317f`) and circumcoronene C54H18 (`T_778c02dcc6`). None is a
+  molecule of this split and none was ever trained on.
+- **How they are read.** Once, with the networks of the registered read and after it, each molecule by itself: per judged
+  kind the rms of its bands inside 0–4000 cm⁻¹ and the number of bands, by the steps of the read (`aromir.bands` on the
+  low-level mode, the ωB97X partner's position). No interval and no word: one molecule is no sample. They are printed
+  under the size test's steps as three rows more, named by formula.
+- **What is said from them.** The size at which the line is crossed stays the size test's (Amendment 2: the smallest step
+  of five heavy atoms whose rms of a kind lies above 2.00, with the step's count of molecules). The three rows say whether
+  a single compact PAH of 42, 48 and 54 carbon atoms lies under or above 2.00 per kind, and are named as that: three
+  molecules of one shape family, hydrocarbon bands only, nothing about ring systems with other atoms (TASKS 470) and
+  nothing about 55 to 80 carbon atoms.
+- **Their labels** are as made. The measurement below 100 cm⁻¹ of Amendment 6 is not asked of them: a gradient point of
+  such a molecule takes hours. If a server does measure one, it is read against the measured labels with the read
+  against the labels as made beside it, as the test sets are; the row says which labels it has.
+- **A molecule that is not there.** One whose computation has not ended when the three are read, or that ends with a
+  failed optimisation, an imaginary low-level mode or missing labels, is named with that reason and not read; the others
+  are read all the same. A molecule that ends later is read then, with the same networks, and its row says so.
+- The files of the split do not change.

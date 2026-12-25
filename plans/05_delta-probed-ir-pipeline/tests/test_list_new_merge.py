@@ -239,3 +239,34 @@ def test_bad_arguments_are_refused(world, tmp_path):
         M.main([*world["argv"], "--source", "nothing"])
     with pytest.raises(SystemExit, match="no list file"):
         M.main(["--list", str(tmp_path / "none.tsv"), *world["argv"][2:]])
+
+
+def supplement_world(world, monkeypatch) -> tuple[Path, Path, list[str]]:
+    """A supplement list of one molecule (thiophene) with its batch, and the arguments that name both."""
+    name, smiles = "supplement-1", M.LN.BM.canon("c1ccsc1")
+    monkeypatch.setitem(LISTED, name, smiles)
+    monkeypatch.setitem(IDS, name, f"L_{sha(smiles)[:10]}")
+    listed = world["tmp"] / "supplement.tsv"
+    listed.write_text(f"name\tsmiles\tclass\tatoms\n{name}\t{smiles}\tsupplement\t{len(geometry(smiles)['symbols'])}\n", encoding="utf-8")
+    batch = batch_at(world["tmp"] / "supplement_bands" / "laptop", [IDS[name]])
+    return listed, batch, ["--supplement", str(listed), "--source", f"Asus18={batch}"]
+
+
+def test_a_molecule_of_a_supplement_list_is_merged_with_a_note_that_says_so(world, monkeypatch):
+    molecule(world["first"], "pyridine")
+    molecule(world["first"], "benzene")
+    _, batch, extra = supplement_world(world, monkeypatch)
+    molecule(batch, "supplement-1")
+    assert M.main([*world["argv"], *extra, "--write"]) == 0
+    rows = manifest(world)
+    assert rows[IDS["supplement-1"]]["note"].startswith("supplementary test molecule of the definitive split")
+    assert rows[IDS["supplement-1"]]["note"].endswith("merged from supplement_bands/laptop")
+    assert rows[PYRIDINE]["note"].startswith("anchor list molecule without a row")
+    with pytest.raises(SystemExit, match=r"rows that are not molecules of the lists given .*--supplement"):
+        M.main(world["argv"])                       # the anchor list alone no longer explains the layer's rows
+    assert M.main([*world["argv"], *extra, "--write"]) == 0 and manifest(world) == rows, "a second run writes nothing twice"
+
+
+def test_a_supplement_list_that_is_not_there_is_refused(world):
+    with pytest.raises(SystemExit, match="no list file"):
+        M.main([*world["argv"], "--supplement", str(world["tmp"] / "nowhere.tsv")])

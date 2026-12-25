@@ -21,6 +21,10 @@ rows are there a trainer that starts stops on a folder without a row (`m05/holdo
 that stopped between the two; one that stopped while copying leaves the staging folder, which is looked at and removed by hand
 first. The symmetrised copy of the corpus (`m05/symmetrize_corpus.py`) is not written here.
 
+`--supplement <list>` (repeatable) names a list of the definitive split's supplementary test molecules (TASKS 475), built into
+jobs by the same tool and so in the same layer; its molecules are merged by the same checks and their note says what they are.
+The anchor list is named all the same: the layer's rows must all be molecules of the lists given.
+
     python probes/list_new_merge.py --list probes/results_m1/anchor_ideal_2026-11-29/dft_owed/dft_owed_new.tsv \
         --source Asus18=probes/results_m1/list_new_dft_2026-12-19/laptop \
         --source Asus18=probes/results_m1/list_new_dft_restart_2026-12-23/plus [--source …] [--write]
@@ -42,6 +46,8 @@ import opt_batch_merge as OM  # noqa: E402
 from pool3_candidates import manifest_rows, sha  # noqa: E402
 
 NOTE = "anchor list molecule without a row (TASKS 342): psi4 optimisation, analytic labels only; merged from {batch}"
+SUPPLEMENT_NOTE = ("supplementary test molecule of the definitive split (TASKS 475; the registration's amendments 3 to 5): psi4 "
+                   "optimisation, analytic labels only; merged from {batch}")
 RESTART_NOTE = "; run again off a B3LYP saddle point ({imaginary_cm:.1f} cm-1)"
 BACKUP_LABEL = "list_new_merge"
 
@@ -124,9 +130,10 @@ def chosen(mol_id: str, row: dict, sources: list[Source], deck_file: Path) -> tu
     return min(ready, key=lambda pair: pair[0])[1], ""
 
 
-def note_of(folder: Path) -> str:
-    """The row's note: the batch the folder came from, and the saddle point a restarted job left."""
-    note = NOTE.format(batch=f"{folder.parents[2].name}/{folder.parents[1].name}")
+def note_of(folder: Path, origin: str = NOTE) -> str:
+    """The row's note: what the molecule is (`origin`, NOTE or SUPPLEMENT_NOTE), the batch the folder came from, and the
+    saddle point a restarted job left."""
+    note = origin.format(batch=f"{folder.parents[2].name}/{folder.parents[1].name}")
     restart = json.loads((folder / "job.json").read_text(encoding="utf-8"))["source"].get("restart_from")
     if restart is None:
         return note
@@ -136,11 +143,11 @@ def note_of(folder: Path) -> str:
         raise ValueError(f"{folder}: its job's restart_from cannot be read ({type(e).__name__}: {e})") from e
 
 
-def manifest_row(row: dict, item: OM.Item) -> dict:
+def manifest_row(row: dict, item: OM.Item, origin: str = NOTE) -> dict:
     """The manifest row of a merged molecule, in the manifest's own columns."""
     return dict(id=row["id"], layer=row["layer"], priority=sha(row["smiles"]), name=row["name"], smiles=row["smiles"], qm9_label="",
                 n_heavy=str(row["n_heavy"]), n_atoms=str(row["n_atoms"]), status="done", machine=item.host, deck=item.deck,
-                note=note_of(item.folder))
+                note=note_of(item.folder, origin))
 
 
 def settle(item: OM.Item, new_row: dict, held: dict | None, corpus: Path) -> tuple[bool, bool]:
@@ -155,14 +162,16 @@ def settle(item: OM.Item, new_row: dict, held: dict | None, corpus: Path) -> tup
     return not dst.exists(), held is None
 
 
-def plan(records: list[dict], sources: list[Source], corpus: Path) -> Plan:
-    """Every molecule of the sources checked; refusals raise ValueError, molecules without a ready folder are named."""
+def plan(records: list[dict], sources: list[Source], corpus: Path, supplement: frozenset[str] = frozenset()) -> Plan:
+    """Every molecule of the sources checked; refusals raise ValueError, molecules without a ready folder are named.
+    `supplement` holds the names of the records that came from a supplement list."""
     manifest = manifest_rows(corpus / "manifest.csv")
     own = {r["id"]: r for r in manifest if r["layer"] == LN.LAYER}
     rows = {r["id"]: r for r in LN.molecule_rows(records, [r for r in manifest if r["layer"] != LN.LAYER])}
     stray = sorted(set(own) - set(rows))
     if stray:
-        raise ValueError(f"the manifest holds layer {LN.LAYER} rows that are not molecules of the list: {stray}")
+        raise ValueError(f"the manifest holds layer {LN.LAYER} rows that are not molecules of the lists given (a supplement "
+                         f"list is named with --supplement): {stray}")
     copy, append, not_ready = [], [], {}
     found = candidates(sources, set(rows))
     for mol_id, among in sorted(found.items()):
@@ -172,7 +181,7 @@ def plan(records: list[dict], sources: list[Source], corpus: Path) -> Plan:
                 raise ValueError(f"{mol_id}: it has a manifest row and no ready folder in the sources ({states})")
             not_ready[mol_id] = states
             continue
-        new_row = manifest_row(rows[mol_id], item)
+        new_row = manifest_row(rows[mol_id], item, SUPPLEMENT_NOTE if rows[mol_id]["name"] in supplement else NOTE)
         to_copy, to_append = settle(item, new_row, own.get(mol_id), corpus)
         if to_copy:
             copy.append(item)
@@ -185,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
     """Check the arguments, print the plan and, with --write, carry it out under the corpus lock."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--list", required=True, type=Path, help="tab-separated: name, smiles, class, atoms")
+    ap.add_argument("--supplement", action="append", default=[], type=Path,
+                    help="a list of the definitive split's supplementary test molecules, same columns; repeat per list")
     ap.add_argument("--source", action="append", required=True, help="<machine>=<batch folder>; repeat per batch")
     ap.add_argument("--corpus", type=Path, default=OM.CORPUS)
     ap.add_argument("--write", action="store_true", help="copy the folders and append the rows")
@@ -192,10 +203,12 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.beside_training and not a.write:
         raise SystemExit("--beside-training belongs to --write")
-    if not a.list.is_file():
-        raise SystemExit(f"no list file {a.list}")
+    for path in (a.list, *a.supplement):
+        if not path.is_file():
+            raise SystemExit(f"no list file {path}")
+    extra = [record for path in a.supplement for record in LN.listed(path)]
     try:
-        p = plan(LN.listed(a.list), parse_sources(a.source), a.corpus)
+        p = plan(LN.listed(a.list) + extra, parse_sources(a.source), a.corpus, frozenset(r["name"] for r in extra))
     except ValueError as e:
         raise SystemExit(f"refused, nothing written: {e}") from e
     for mol_id, why in sorted(p.not_ready.items()):

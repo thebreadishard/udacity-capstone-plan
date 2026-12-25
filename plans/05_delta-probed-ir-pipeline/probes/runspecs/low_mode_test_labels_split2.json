@@ -1,0 +1,29 @@
+{
+ "name": "low_mode_test_labels_split2",
+ "purpose": "TASKS 218 (a) (the user, 25 Dec 2026: 'meet de testlabels onder 100 cm-1 opnieuw'; 'Ja, dag extra' for the servers after their labels): the label modes below 100 cm-1 of this host's 43 molecules of the known-ring and new-ring test sets measured with grid-response gradients (probes/low_mode_patch_run.py, step 0.01 bohr, the same directions in both functionals), four molecules at a time by probes/low_mode_patch_lanes.sh from the code root /root/lmp (deployed by probes/low_mode_patch_deploy.sh; /root/lmp/molecules links to the batch's molecules, which are only read). To be launched when split_dft_split2 has ended: a molecule without labels is named and counted, not waited for. Two-machine check of 25 Dec on the training molecule B_04927bf562: this host (pyscf 2.15.1) and the laptop (pyscf 2.15.0) both give 82.29 -> 83.34 (B3LYP) and 115.80 -> 116.86 cm-1 (wB97X), the last point's energy equal to 1e-10 hartree. No new library call: the runner of the corpus repair of 13 Nov. The size test's 20 molecules of this host are a run of their own (ids_split2_size.txt), on the user's word.",
+ "host": "split2",
+ "workdir": "/root/lmp",
+ "command": "LANES=4 THREADS=8 CAP_MB=24576 bash probes/low_mode_patch_lanes.sh /root/lmp LM2 /root/lmp/ids_split2_judged.txt /root/lmp/out",
+ "sources": [
+  {
+   "local": "probes/low_mode_patch_lanes.sh",
+   "remote": "/root/lmp/probes/low_mode_patch_lanes.sh"
+  },
+  {
+   "local": "probes/low_mode_patch_run.py",
+   "remote": "/root/lmp/probes/low_mode_patch_run.py"
+  }
+ ],
+ "progress": {
+  "regex": "^  [A-Za-z0-9_]+ (measured|kept|NO LABELS|MEASUREMENT FAILED)",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "out/pyscf.log"
+ },
+ "marker_regex": "^=== \\(LM2\\) .*(STOPPED|all done: [1-9])|NO LABELS|MEASUREMENT FAILED|Traceback|KILLED",
+ "end_regex": "^=== \\(LM2\\) all done: 0 failures",
+ "threads": 32,
+ "estimate": {
+  "hours": 2,
+  "basis": "43 molecules of 9 to 24 heavy atoms, about 1.2 directions each, four gradient points a direction; the check molecule (6 heavy atoms, one direction) took 216 s at 4 threads on this host, the corpus repair of 13-14 Nov 3 to 12 min a point at 8 threads; four lanes"
+ }
+}

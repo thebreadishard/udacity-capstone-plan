@@ -2,8 +2,11 @@
 # split_aromir_wsl.sh <networks|molecules|read> [validation|tests] — the aromir side of the frozen split's chain (TASKS 455), run in
 # WSL, where aromir is installed:
 #   networks            the seeds' checkpoints and records -> the folder aromir loads as unmeasured networks (probes/split_networks.py)
-#   molecules <mode>    the mode's sets in aromir's layout (probes/split_molecules.py); DROP_OUTS names the drop-outs' tsv, if any
-#   read <mode>         the read (probes/split_read.py); `read tests` is the registered read and claims the split: once
+#   molecules <mode>    the mode's sets in aromir's layout (probes/split_molecules.py); DROP_OUTS names the drop-outs' tsv, if any.
+#                       The tests are written twice (the registration, amendment 6): molecules_tests with the labels measured
+#                       again below 100 cm-1, from the patch folder MEASURED names (required), and molecules_tests_as_made
+#   read <mode>         the read (probes/split_read.py); `read tests` is the registered read and claims the split: once. It is
+#                       judged on molecules_tests and prints the read of molecules_tests_as_made beside it
 # Every tool refuses a folder or record that exists, so a step is not repeated by accident. aromir is the checkout AROMIR_SRC
 # points at (a git checkout: the read names its commit), under the Python of AROMIR_PYTHON. The plan folder is the one this
 # script lies in, so a chain in a worktree reads that worktree's checkpoints. The variables below are read inside WSL: one
@@ -23,6 +26,7 @@ VERSION=${NETWORK_VERSION:-1.9}
 SEEDS=${SPLIT_SEEDS:-0 1 2}
 export PYTHONPATH=$SRC PYTHONUNBUFFERED=1 PYTHONUTF8=1 OMP_NUM_THREADS=${THREADS:-2}
 say() { echo "=== (SPLIT) $* $(date '+%F %T')"; }
+trap 'say "STOPPED: $WHAT ${MODE:-} ended with exit $?"' ERR      # a refusal of a step is one line a watch can match
 
 case "$WHAT" in
   networks)
@@ -37,14 +41,26 @@ case "$WHAT" in
     ;;
   molecules)
     case "$MODE" in validation|tests) ;; *) echo "split_aromir_wsl.sh molecules: '$MODE' is not validation or tests"; exit 2 ;; esac
-    "$PY" "$PW/probes/split_molecules.py" "$MODE" "$SRC" "$SPLIT" "$M05/corpus/molecules" "$OUT/molecules_$MODE" ${DROP_OUTS:+"$DROP_OUTS"}
+    if [ "$MODE" = tests ]; then
+      [ -n "${MEASURED:-}" ] || { say "STOPPED: MEASURED names no patch folder; the tests are read against the measured labels"; exit 1; }
+      # the folder with the measured labels first: it is the one that can be refused (a half-fetched measurement, other
+      # settings), and then nothing is left behind that a second call would stop on
+      "$PY" "$PW/probes/split_molecules.py" tests "$SRC" "$SPLIT" "$M05/corpus/molecules" "$OUT/molecules_tests" ${DROP_OUTS:+"$DROP_OUTS"} \
+        --measured "$MEASURED"
+      "$PY" "$PW/probes/split_molecules.py" tests "$SRC" "$SPLIT" "$M05/corpus/molecules" "$OUT/molecules_tests_as_made" ${DROP_OUTS:+"$DROP_OUTS"}
+    else
+      "$PY" "$PW/probes/split_molecules.py" "$MODE" "$SRC" "$SPLIT" "$M05/corpus/molecules" "$OUT/molecules_$MODE" ${DROP_OUTS:+"$DROP_OUTS"}
+    fi
     ;;
   read)
     case "$MODE" in validation|tests) ;; *) echo "split_aromir_wsl.sh read: '$MODE' is not validation or tests"; exit 2 ;; esac
     RECORDS=()
     for s in $SEEDS; do RECORDS+=("$OUT/${STEM}_seed${s}.json"); done
     say "start: the $MODE read on $OUT/networks"
-    nice -n 10 "$PY" "$PW/probes/split_read.py" "$MODE" "$SRC" "$SPLIT" "$OUT/molecules_$MODE" "$OUT/networks" "${RECORDS[@]}"
+    AS_MADE=()
+    [ "$MODE" != tests ] || AS_MADE=(--as-made "$OUT/molecules_tests_as_made")
+    nice -n 10 "$PY" "$PW/probes/split_read.py" "$MODE" "$SRC" "$SPLIT" "$OUT/molecules_$MODE" "$OUT/networks" "${RECORDS[@]}" \
+      ${AS_MADE[@]+"${AS_MADE[@]}"}
     say "done: $OUT/networks/split_read_$MODE.json"
     ;;
   *)

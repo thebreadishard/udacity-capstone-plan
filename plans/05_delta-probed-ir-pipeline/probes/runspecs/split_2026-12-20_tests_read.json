@@ -1,0 +1,43 @@
+{
+ "name": "split_2026-12-20_tests_read",
+ "purpose": "TASKS 455 (f): the registered read of the definitive split's test sets (GoalGathering/notes/PreRegistration_2026-12-20_Definitive_Split.md with its amendments 1 to 7), once. Two steps with aromir in WSL (probes/split_aromir_wsl.sh): `molecules tests` writes the test molecules twice, with the labels measured again below 100 cm-1 (amendment 6; MEASURED is the folder that holds the laptop's and the servers' measurements) and with the labels as made; `read tests` claims the split, reads the three test sets against the measured labels into split_read_tests.json, and after that the same molecules against the labels as made into split_read_tests_labels_as_made.json. Run after split_2026-12-20_train has ended and its validation read is written, after every test molecule's labels are in the corpus (TASKS 475: the 75 supplementary ones too) and the measurements are fetched into MEASURED. DROP_OUTS names the test molecules that dropped out, each with its reason; the file is written before the launch (a header alone when none dropped out). The read prints nothing until its record is written. Rehearsed twice on 25 Dec on a throwaway copy of the smoke split with the smoke networks of 24 Dec, the second time with one measured molecule and the networks' provenance file: 188 molecules in both forms, the read in 5 min, a second read refused.",
+ "host": "laptop",
+ "workdir": "probes/results_m1",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash -c 'P=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline; export MEASURED=$P/probes/results_m1/low_mode_test_labels_2026-12-25/patch_below100 DROP_OUTS=$P/modules/05_support_predictor/out/split_2026-12-20/drop_outs_tests.tsv THREADS=4; bash $P/probes/wsl_capped.sh 8192 -- bash $P/probes/split_aromir_wsl.sh molecules tests && bash $P/probes/wsl_capped.sh 8192 -- bash $P/probes/split_aromir_wsl.sh read tests'",
+ "sources": [
+  {
+   "local": "probes/split_aromir_wsl.sh"
+  },
+  {
+   "local": "probes/split_molecules.py"
+  },
+  {
+   "local": "probes/split_read.py"
+  },
+  {
+   "local": "probes/split_cells.py"
+  },
+  {
+   "local": "probes/low_mode_patch.py"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(SPLIT\\) |molecules written|^split_test_",
+  "max_gap_minutes": 120
+ },
+ "marker_regex": "^=== \\(SPLIT\\) STOPPED|Traceback|KILLED|exists: |refuse|no such",
+ "end_regex": "^=== \\(SPLIT\\) done: .*split_read_tests\\.json",
+ "threads": 4,
+ "estimate": {
+  "hours": 1.0,
+  "basis": "the rehearsal of 25 Dec: 188 molecules in both forms and two networks read in 5 min at 4 threads; here about 530 molecules and three networks, taken as nine times that"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops each step at 8,192 MB; the rehearsal gave no peak figure"
+ },
+ "resumable": false
+}

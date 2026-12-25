@@ -1,6 +1,7 @@
 """The read of a frozen split (TASKS 448, 455, 472): aromir's measurement of a set of networks, cell by cell, on the split's own sets.
 
     python split_read.py tests      <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
+                                    --as-made <molecule folders>
     python split_read.py validation <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
 
 `<network folder>` is the one `probes/split_networks.py` writes: the seeds and what they trained on, and no record of an
@@ -15,6 +16,16 @@ retry. `validation`
 reads the molecules of the validation file, which every training record must name as the ones its seeds stopped on, for the
 learning curve and the choice between recipes; its numbers are no test of anything. The record is
 `<network folder>/split_read_<mode>.json`, never overwritten, and nothing of a read is printed before it is written.
+
+Since amendment 6 of the registration the tests are judged against labels whose modes below 100 cm⁻¹ were measured
+again: `<molecule folders>` is then the folder `split_molecules.py --measured` wrote, with its `labels_measured.tsv` (which
+molecule has measured labels, which had nothing to measure, which had no measurement), and `--as-made` names the folder of
+the same molecules with the labels as they were made. Both are read by the same steps. The first is the judged read: its
+record is written as soon as it is read. The second stands beside it in a record of its own
+(`split_read_tests_labels_as_made.json`), read after that, so a fault there costs nothing of the judged read. Before the
+claim the two folders are checked against each other: the same files and drop-outs, per molecule the same geometry and atom
+order, other Hessians where the list says measured and the same ones where it says as made. The validation read takes one
+folder, with the labels as made.
 
 The molecules are taken from the split folder's id files and from nowhere else: `<molecule folders>` holds one folder per set
 (a test set's folder is named as its id file, the validation set's `validation`), with the molecules in aromir's layout
@@ -56,6 +67,13 @@ RING_KIND_SETS = ("split_test_new_ring",)
 SYSTEMS_SEPARATOR = " + "
 CLAIM = "tests_read_claim.json"
 DROPPED_OUT = "dropped_out.tsv"
+LABELS_MEASURED = "labels_measured.tsv"       # in the judged molecule folders: set, id, labels (one of MEASURED_WORDS)
+MEASURED_WORDS = ("measured", "as made: no mode below the threshold", "as made: no measurement",
+                  "as made: the measured low-level Hessian has an imaginary mode")
+LABELS_NOTE = ("judged: against labels with the modes below the threshold measured again where a measurement exists; the same "
+               "molecules against the labels as made are in the record labels_as_made_record (the registration, amendment 6)")
+AS_MADE_FLAG = "--as-made"
+PROVENANCE = "provenance.json"                 # in a network folder: per network its checkpoint, record and checksums
 # what the corpus has of a dropped-out molecule: no labels, or labels with an imaginary low-level mode
 LABELS = ("absent", "present, imaginary as computed", "present, imaginary when averaged")
 NETWORKS = "seed-*.safetensors"
@@ -69,7 +87,9 @@ NEAR_HALF = (0.3, 0.7)
 @dataclass(frozen=True)
 class Request:
     """One call: what is read, with what, and where the record goes. Refused as it is made: an unknown mode, a missing
-    folder, no training record, a record that exists, and for the tests a split that has been claimed."""
+    folder, no training record, a record that exists, for the tests a split that has been claimed, and label folders that
+    are not the mode's (the tests: measured labels with their list, and the labels as made; the validation read: one
+    folder, as made)."""
 
     mode: str
     aromir_src: Path
@@ -77,25 +97,47 @@ class Request:
     molecules: Path
     release: Path
     records: tuple[Path, ...]
+    as_made: Path | None = None
 
     def __post_init__(self) -> None:
         if self.mode not in MODES:
             raise SystemExit(f"mode {self.mode!r}: one of {MODES}")
+        self._check_label_folders()
         if not self.records:
             raise SystemExit("no training record: the read checks the split's checksums against the record of every seed")
         for path in (self.aromir_src, self.split_dir, self.molecules, self.release):
             if not path.is_dir():
                 raise SystemExit(f"{path}: no such folder")
-        if self.out.exists():
-            raise SystemExit(f"{self.out} exists: a read is never overwritten")
+        for record in (self.out, self.out_as_made):
+            if record.exists():
+                raise SystemExit(f"{record} exists: a read is never overwritten")
         if self.mode == "tests" and self.claim.exists():
             raise SystemExit(f"{self.claim} exists: the test sets of this split have been read, or a read of them stopped; a test set "
                              "is read once")
+
+    def _check_label_folders(self) -> None:
+        """The tests take two folders, measured labels and labels as made; the validation read one, as made."""
+        if (self.mode == "tests") != (self.as_made is not None):
+            raise SystemExit(f"the tests are read with {AS_MADE_FLAG} <molecule folders> beside the measured labels (the registration, "
+                             "amendment 6); the validation read takes one folder")
+        if self.as_made is not None and not self.as_made.is_dir():
+            raise SystemExit(f"{self.as_made}: no such folder")
+        holds_as_made = self.molecules if self.as_made is None else self.as_made
+        if (holds_as_made / LABELS_MEASURED).exists():
+            raise SystemExit(f"{holds_as_made} holds {LABELS_MEASURED}: it is to hold the labels as made")
+        if self.as_made is not None and not (self.molecules / LABELS_MEASURED).is_file():
+            raise SystemExit(f"{self.molecules / LABELS_MEASURED}: no such file; the tests are read against the measured labels, "
+                             "and the list says which molecule has them")
 
     @property
     def out(self) -> Path:
         """The record of this read."""
         return self.release / f"split_read_{self.mode}.json"
+
+    @property
+    def out_as_made(self) -> Path:
+        """The record of the read against the labels as made, beside the judged one (the tests only)."""
+        return self.release / f"split_read_{self.mode}_labels_as_made.json"
 
     @property
     def claim(self) -> Path:
@@ -127,10 +169,36 @@ def ring_systems(split_dir: Path, split: FS.FrozenSplit) -> dict[str, tuple[str,
     return systems
 
 
+def sha256_of(path: Path) -> str:
+    """A file's sha256."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def check_provenance(request: Request, networks: list[Path]) -> dict[str, Any] | None:
+    """The network folder's provenance (`split_networks.py` writes it) against the network files and the training records
+    given: every network is the file it names, and the records given are the ones it names. None for a folder without
+    one, which only the validation read accepts (a folder built before 25 Dec 2026)."""
+    path = request.release / PROVENANCE
+    if not path.is_file():
+        if request.mode == "tests":
+            raise SystemExit(f"{path}: no such file; the registered read ties every network to its training record by it")
+        return None
+    held = json.loads(path.read_text(encoding="utf-8"))
+    if sorted(held) != [network.name for network in networks]:
+        raise SystemExit(f"{path} does not name exactly the folder's networks")
+    for network in networks:
+        if held[network.name].get("network_sha256") != sha256_of(network):
+            raise SystemExit(f"{request.release}: {network.name} is not the network its provenance names")
+    if sorted(one.get("training_record_sha256") for one in held.values()) != sorted(sha256_of(record) for record in request.records):
+        raise SystemExit(f"{request.release}: the training records given are not the ones the networks' provenance names")
+    return held
+
+
 def check_records(request: Request, split: FS.FrozenSplit) -> dict[str, Any]:
     """The training records against the split folder and the network folder: one record per network file, each made on this
-    split as it is today (by its checksums), each naming molecules of the validation file as the ones its seeds stopped on.
-    Returns what the read's record keeps of them: the records' names and the network files' checksums."""
+    split as it is today (by its checksums), each naming molecules of the validation file as the ones its seeds stopped on,
+    and the records the folder's provenance names. Returns what the read's record keeps of them: the records' names, the
+    network files' checksums and the provenance."""
     networks = sorted(request.release.glob(NETWORKS))
     if len({path.resolve() for path in request.records}) != len(request.records):
         raise SystemExit("a training record is named twice; one record per network")
@@ -147,7 +215,7 @@ def check_records(request: Request, split: FS.FrozenSplit) -> dict[str, Any]:
         if not stopped_on or not set(stopped_on) <= set(split.validation):
             raise SystemExit(f"{path.name}: the molecules its seeds stopped on are not molecules of the validation file")
     return {"training_records": [path.name for path in request.records],
-            "network_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in networks}}
+            "network_sha256": {path.name: sha256_of(path) for path in networks}, "provenance": check_provenance(request, networks)}
 
 
 def listed_sets(split: FS.FrozenSplit, mode: str) -> dict[str, tuple[str, ...]]:
@@ -348,14 +416,114 @@ def print_set(name: str, block: dict[str, Any]) -> None:
     print(f"  {block['verdict']}" + "".join(f"; {c}" for c in block["deciding_cells"] + block["not_tested_cells"]), flush=True)
 
 
+@dataclass(frozen=True)
+class Tree:
+    """One folder of molecule folders, as found before aromir is loaded: its drop-outs and its files per set."""
+
+    root: Path
+    gone: dict[str, dict[str, Any]]
+    files: dict[str, list[tuple[str, Path]]]
+
+
+def find_tree(root: Path, listed: dict[str, tuple[str, ...]]) -> Tree:
+    """The drop-outs and the molecule files of one folder of molecule folders."""
+    gone = dropped_out(root, listed)
+    return Tree(root, gone, molecule_files(root, listed, gone))
+
+
+def label_words(tree: Tree) -> dict[str, dict[str, str]]:
+    """Per set of the judged folders the word of every molecule's labels (MEASURED_WORDS), from the folders' list (the
+    registration, amendment 6). Refused: no list, a row with an unknown word or of a set this read does not have, and a
+    list that does not name exactly the set's molecule files once."""
+    path = tree.root / LABELS_MEASURED
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    strangers = [dict(r) for r in rows if r.get("set") not in tree.files or r.get("labels") not in MEASURED_WORDS]
+    if strangers:
+        raise SystemExit(f"{path}: rows of no set of this read, or without one of {MEASURED_WORDS}: {strangers[:3]}")
+    words: dict[str, dict[str, str]] = {}
+    for name, members in tree.files.items():
+        mine = [(r["id"], r["labels"]) for r in rows if r["set"] == name]
+        if sorted(i for i, _ in mine) != sorted(i for i, _ in members):
+            raise SystemExit(f"{path}: its rows of {name} are not the set's molecule files, each once")
+        words[name] = dict(mine)
+    return words
+
+
+def label_counts(words: dict[str, dict[str, str]]) -> dict[str, dict[str, Any]]:
+    """Per set how many molecules are read against which labels, and which ones had a mode below the threshold and are
+    read as made all the same: without a measurement, or with a measured low-level Hessian that has an imaginary mode."""
+    return {name: {"n_by_labels": {word: sum(w == word for w in mine.values()) for word in MEASURED_WORDS},
+                   "read_without_a_measurement": sorted(i for i, w in mine.items() if w == MEASURED_WORDS[2]),
+                   "measured_imaginary": sorted(i for i, w in mine.items() if w == MEASURED_WORDS[3])}
+            for name, mine in words.items()}
+
+
+def same_molecules(judged: Tree, as_made: Tree) -> None:
+    """Refuse two folders that do not hold the same molecule files and the same drop-outs: the two reads differ in the
+    labels and in nothing else."""
+    for name, members in judged.files.items():
+        if [p.name for _, p in members] != [p.name for _, p in as_made.files[name]] or judged.gone[name] != as_made.gone[name]:
+            raise SystemExit(f"{name}: {judged.root} and {as_made.root} do not hold the same molecule files and drop-outs")
+
+
+def same_contents(judged: dict[str, list[tuple[str, Any]]], as_made: dict[str, list[tuple[str, Any]]],
+                  words: dict[str, dict[str, str]]) -> None:
+    """Refuse, all named, a pair of molecule files that is not one molecule in one atom order, a molecule said to have
+    measured labels whose two files hold the same Hessians, and one said to be read as made whose files differ: a folder
+    left from another attempt does not pass for this one's."""
+    faults = []
+    for name, members in judged.items():
+        for (mol_id, mine), (_, theirs) in zip(members, as_made[name], strict=True):
+            if mine.geometry.symbols != theirs.geometry.symbols or not np.array_equal(mine.geometry.coords_bohr, theirs.geometry.coords_bohr):
+                faults.append(f"{mol_id}: another geometry or atom order")
+                continue
+            equal = np.array_equal(mine.hessian, theirs.hessian) and np.array_equal(mine.reference_hessian, theirs.reference_hessian)
+            if equal == (words[name][mol_id] == MEASURED_WORDS[0]):
+                faults.append(f"{mol_id}: said to be '{words[name][mol_id]}', and its two files hold {'the same' if equal else 'other'} Hessians")
+    if faults:
+        raise SystemExit(f"{len(faults)} molecules whose files in the two label folders do not fit their word in {LABELS_MEASURED}; "
+                         "nothing is read and nothing is claimed: " + "; ".join(faults))
+
+
+def read_tree(aromir: SimpleNamespace, release: Any, tree: Tree, references: dict[str, list[tuple[str, Any]]],
+              systems: dict[str, tuple[str, ...]]) -> tuple[dict[str, Any], Any]:
+    """The cells of every set of one folder of molecule folders, checked against aromir's own measurement of that folder."""
+    measured = aromir.evaluation.measure(release, tree.root, sc.LINE_CM)
+    sets: dict[str, Any] = {}
+    for name, members in references.items():
+        molecules = [molecule_bands(aromir, reference, release, systems[i]) for i, reference in members]
+        block = read_one_set(name, molecules, aromir.evaluation.interval)
+        agree(name, block, measured[name], block["resampling_unit"])
+        sets[name] = {"n_listed": len(tree.gone[name]) + len(tree.files[name]), "dropped_out": tree.gone[name], **block}
+    return sets, measured
+
+
+def read_beside(request: Request, aromir: SimpleNamespace, release: Any, beside: tuple[Tree, dict[str, Any]],
+                systems: dict[str, tuple[str, ...]], head: dict[str, Any]) -> None:
+    """The read against the labels as made, into a record of its own and then printed. It runs after the judged record is
+    written, so nothing that goes wrong here costs the judged read."""
+    tree, references = beside
+    sets, measured = read_tree(aromir, release, tree, references, systems)
+    write_new(request.out_as_made, {**head, "labels": "as made; beside the judged read (the registration, amendment 6)",
+                                    "judged_record": request.out.name, "sets": sets, "aromir_measure": measured})
+    for name, block in sets.items():
+        print("beside it, against the labels as made:")
+        print_set(name, block)
+
+
 def run(request: Request) -> dict[str, Any]:
-    """The read of one request; the record it has written."""
+    """The read of one request; the record it has written (the judged one)."""
     split = FS.load(request.split_dir)
     systems = ring_systems(request.split_dir, split)
     networks = check_records(request, split)
     listed = listed_sets(split, request.mode)
-    gone = dropped_out(request.molecules, listed)
-    files = molecule_files(request.molecules, listed, gone)
+    judged = find_tree(request.molecules, listed)
+    as_made = None if request.as_made is None else find_tree(request.as_made, listed)
+    words = None
+    if as_made is not None:
+        same_molecules(judged, as_made)
+        words = label_words(judged)
     aromir = load_aromir(request.aromir_src)
     if request.mode == "tests" and aromir.uncommitted_changes:
         raise SystemExit(f"{request.aromir_src}: tracked files differ from commit {aromir.commit}; the registered read runs on a "
@@ -365,33 +533,42 @@ def run(request: Request) -> dict[str, Any]:
             **networks, "release": str(request.release), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit,
             "aromir_uncommitted_changes": aromir.uncommitted_changes}
     release = aromir.release.load_unmeasured(request.release)
-    references = ready_references(aromir, files, release)
+    references = ready_references(aromir, judged.files, release)
+    beside = None
+    if as_made is not None:
+        beside = (as_made, ready_references(aromir, as_made.files, release))
+        same_contents(references, beside[1], words)
     if request.mode == "tests":
         write_new(request.claim, head)                 # from here on the test sets count as read, whatever happens next
-    measured = aromir.evaluation.measure(release, request.molecules, sc.LINE_CM)
-    sets: dict[str, Any] = {}
-    for name, members in references.items():
-        molecules = [molecule_bands(aromir, reference, release, systems[i]) for i, reference in members]
-        block = read_one_set(name, molecules, aromir.evaluation.interval)
-        agree(name, block, measured[name], block["resampling_unit"])
-        sets[name] = {"n_listed": len(listed[name]), "dropped_out": gone[name], **block}
+    sets, measured = read_tree(aromir, release, judged, references, systems)
     record = {**head, "network_version": release.network_version, "against": "ωB97X/6-31G*, harmonic",
               "range_cm": list(sc.RANGE_CM), "line_cm": sc.LINE_CM, "min_molecules_per_cell": sc.MIN_MOLECULES,
               "kinds": {kind: list(names) for kind, names in sc.KINDS.items()}, "judged_kinds": list(sc.JUDGED),
               "near_half": {"window_cm": list(OUT_OF_PLANE_WINDOW_CM), "share_between": list(NEAR_HALF)},
               "sets": sets, "aromir_measure": measured}
+    if words is not None:
+        record |= {"labels": LABELS_NOTE, "labels_per_set": label_counts(words), "labels_as_made_record": request.out_as_made.name}
     write_new(request.out, record)
     for name, block in sets.items():
         print_set(name, block)
+    if beside is not None:
+        read_beside(request, aromir, release, beside, systems, head)
     return record
 
 
 def main(argv: list[str] | None = None) -> int:
     """Read the command line (see the module's first lines) and run the read."""
-    args = sys.argv[1:] if argv is None else argv
+    args = list(sys.argv[1:] if argv is None else argv)
+    as_made = None
+    if AS_MADE_FLAG in args:
+        place = args.index(AS_MADE_FLAG)
+        if place + 1 == len(args):
+            raise SystemExit(f"{AS_MADE_FLAG} needs a folder")
+        as_made = Path(args[place + 1])
+        del args[place:place + 2]
     if len(args) < 6:
         raise SystemExit(__doc__)
-    run(Request(args[0], *(Path(a) for a in args[1:5]), tuple(Path(a) for a in args[5:])))
+    run(Request(args[0], *(Path(a) for a in args[1:5]), tuple(Path(a) for a in args[5:]), as_made))
     return 0
 
 

@@ -5,7 +5,8 @@
 
 One checkpoint and its training record per seed, as `probes/split_read.py` wants them: a record that names one seed, made on
 this split folder as it is today (by its checksums). `<out folder>` gets every seed's weights and recipe in aromir's own
-format (`seed-<n>.safetensors`, `seed-<n>.json`, written by aromir's converter) and `training.json`: the molecules a seed
+format (`seed-<n>.safetensors`, `seed-<n>.json`, written by aromir's converter), `provenance.json` (per network file the
+checkpoint and the training record it came from, each with its sha256, which the read checks) and `training.json`: the molecules a seed
 fitted or stopped on and the test sets it never saw, each as the SMILES aromir's admission gives it. `aromir.release.
 load_unmeasured` reads such a folder; it holds no `evaluation.json`, which exists only after the one read of the test sets.
 
@@ -76,6 +77,7 @@ class Seed:
     """One trained seed: its checkpoint, its number and the molecules it fitted and stopped on."""
 
     checkpoint: Path
+    record: Path
     seed: int
     fitted: tuple[str, ...]
     stopped_on: tuple[str, ...]
@@ -112,7 +114,7 @@ def trained_seed(checkpoint: Path, record_path: Path, split: FS.FrozenSplit) -> 
                          ("stopped on molecules that are not in the validation file", sorted(set(stopped_on) - set(split.validation)))):
         if wrong:
             raise SystemExit(f"{checkpoint.name}: {fault}" + (f" ({len(wrong)}): {wrong[:5]}" if isinstance(wrong, list) else ""))
-    return Seed(checkpoint, seed, fitted, stopped_on)
+    return Seed(checkpoint, record_path, seed, fitted, stopped_on)
 
 
 def trained_seeds(pairs: tuple[tuple[Path, Path], ...], split: FS.FrozenSplit) -> list[Seed]:
@@ -214,6 +216,11 @@ def write_folder(request: Request, aromir: SimpleNamespace, seeds: list[Seed], t
             if recipe.seed != one.seed:
                 raise SystemExit(f"{one.checkpoint.name}: aromir's conversion gives seed {recipe.seed}, the checkpoint holds {one.seed}")
         (scratch / TRAINING_FILE).write_text(json.dumps(training, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        provenance = {f"seed-{one.seed}.safetensors": {
+            "seed": one.seed, "checkpoint": one.checkpoint.name, "checkpoint_sha256": sr.sha256_of(one.checkpoint),
+            "training_record": one.record.name, "training_record_sha256": sr.sha256_of(one.record),
+            "network_sha256": sr.sha256_of(scratch / f"seed-{one.seed}.safetensors")} for one in seeds}
+        (scratch / sr.PROVENANCE).write_text(json.dumps(provenance, indent=1) + "\n", encoding="utf-8")
         loaded = aromir.release.load_unmeasured(scratch)
         os.replace(scratch, request.out)
     finally:

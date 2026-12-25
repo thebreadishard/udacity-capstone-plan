@@ -229,3 +229,88 @@ def test_the_out_folder_is_never_built_over_and_the_mode_is_checked(world):
         world.run("all")
     with pytest.raises(SystemExit, match=r"python split_molecules\.py tests"):
         SM.main(["tests"])
+
+
+def measured_folder(root: Path, ids: dict[str, tuple[str, ...]], below: float | None = SM.TEST_LABELS_BELOW_CM) -> Path:
+    """A patch folder: per molecule the named measured Hessians (the low-level one all 7, the reference one all 9)."""
+    patch = root / "patch"
+    patch.mkdir()
+    if below is not None:
+        (patch / SM.low_mode_patch.RUN_SETTINGS_NAME).write_text(json.dumps({"below_cm": below, "step_bohr": 0.01}), encoding="utf-8")
+    for mol_id, names in ids.items():
+        (patch / mol_id).mkdir()
+        for name in names:
+            np.savez(patch / mol_id / name, H_projected=np.full((6, 6), 7.0 if "b3lyp" in name else 9.0), below_cm=100.0,
+                     step_bohr=SM.STEP_BOHR)
+    return patch
+
+
+def test_measured_labels_are_taken_where_they_exist_and_every_molecule_gets_its_word(world, monkeypatch):
+    monkeypatch.setattr(SM, "modes_below", lambda folder: 2 if folder.name == "N_3" else 0)
+    patch = measured_folder(world.root, {"N_1": SM.MEASURED, "S_1": SM.MEASURED})
+    SM.run("tests", world.root, world.split, world.corpus, world.out, None, patch)
+    with np.load(world.out / NEW / "000_N_1.npz") as z:
+        assert np.all(z["hessian"] == 7.0) and np.all(z["reference_hessian"] == 9.0) and z["symbols"].tolist() == ["H", "C"]
+    with np.load(world.out / NEW / "001_N_2.npz") as z:
+        assert z["hessian"][0, 0] == 21.0                               # the label as made, moved into aromir's order
+    assert (world.out / SR.LABELS_MEASURED).read_text(encoding="utf-8").splitlines() == [
+        "set\tid\tlabels", f"{NEW}\tN_1\tmeasured", f"{NEW}\tN_2\t{SR.MEASURED_WORDS[1]}", f"{NEW}\tN_3\t{SR.MEASURED_WORDS[2]}",
+        f"{SIZE}\tS_1\tmeasured"]
+
+
+def test_without_the_option_the_labels_are_as_made_and_no_list_is_written(world):
+    world.run()
+    assert not (world.out / SR.LABELS_MEASURED).exists()
+
+
+@pytest.mark.parametrize(("mode", "below", "ids", "message"), [
+    ("validation", SM.TEST_LABELS_BELOW_CM, {}, "--measured is for the tests"),
+    ("tests", None, {}, r"run_settings\.json: no such file"),
+    ("tests", 20.0, {}, r"made with a threshold of 20\.0 cm-1, the registration's is 100\.0"),
+    ("tests", SM.TEST_LABELS_BELOW_CM, {"N_2": SM.MEASURED[:1]}, "one measured Hessian of the two"),
+], ids=["the validation set", "a folder without run settings", "another threshold", "one Hessian of the two"])
+def test_measured_labels_are_refused_and_nothing_is_written(world, mode, below, ids, message):
+    patch = measured_folder(world.root, ids, below)
+    with pytest.raises(SystemExit, match=message):
+        SM.run(mode, world.root, world.split, world.corpus, world.out, None, patch)
+    assert not world.out.exists()
+
+
+def test_the_command_line_takes_the_patch_folder(world, monkeypatch):
+    seen = []
+    monkeypatch.setattr(SM, "run", lambda *args: seen.append(args))
+    SM.main(["tests", "src", "split", "corpus", "--measured", "patch", "out"])
+    assert seen == [("tests", Path("src"), Path("split"), Path("corpus"), Path("out"), None, Path("patch"))]
+    with pytest.raises(SystemExit, match="--measured needs a folder"):
+        SM.main(["tests", "src", "split", "corpus", "out", "--measured"])
+
+
+def test_a_measurement_with_an_imaginary_low_level_mode_is_not_taken(world, monkeypatch):
+    monkeypatch.setattr(SM, "modes_below", lambda _folder: 1)
+    patch = measured_folder(world.root, {"N_1": SM.MEASURED})
+    np.savez(patch / "N_1" / SM.MEASURED[0], H_projected=np.full((6, 6), -7.0), below_cm=100.0, step_bohr=SM.STEP_BOHR)
+    SM.run("tests", world.root, world.split, world.corpus, world.out, None, patch)
+    with np.load(world.out / NEW / "000_N_1.npz") as z:
+        assert z["hessian"][0, 0] == 21.0                               # the label as made
+    assert f"{NEW}\tN_1\t{SR.MEASURED_WORDS[3]}" in (world.out / SR.LABELS_MEASURED).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("fields", "message"), [
+    ({"below_cm": 20.0, "step_bohr": 0.01}, r"measured below 20\.0 cm-1 with a step of 0\.01 bohr"),
+    ({"below_cm": 100.0, "step_bohr": 0.02}, r"with a step of 0\.02 bohr"),
+    ({"below_cm": 100.0, "step_bohr": 0.01, "atoms": 3}, r"a Hessian of shape \(9, 9\) for 2 atoms"),
+], ids=["another threshold", "another step", "another molecule's size"])
+def test_a_measured_hessian_made_otherwise_or_of_another_size_is_refused(world, monkeypatch, fields, message):
+    monkeypatch.setattr(SM, "modes_below", lambda _folder: 1)
+    patch = measured_folder(world.root, {"N_1": SM.MEASURED})
+    side = 3 * fields.pop("atoms", 2)
+    np.savez(patch / "N_1" / SM.MEASURED[1], H_projected=np.full((side, side), 9.0), **fields)
+    with pytest.raises(SystemExit, match=message):
+        SM.run("tests", world.root, world.split, world.corpus, world.out, None, patch)
+    assert not world.out.exists()
+
+
+def test_the_threshold_counts_the_directions_of_the_labels_below_it(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(SM.low_mode_patch, "label_directions", lambda folder, below: seen.append((folder, below)) or np.zeros((6, 2)))
+    assert SM.modes_below(tmp_path) == 2 and seen == [(tmp_path, 100.0)]

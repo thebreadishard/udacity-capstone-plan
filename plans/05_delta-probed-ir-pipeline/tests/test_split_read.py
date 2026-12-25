@@ -4,6 +4,7 @@ cells themselves are in test_split_cells.py; the registered folder's table is ch
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -36,7 +37,8 @@ def fake_read(path: Path) -> SimpleNamespace:
     fault = path.read_bytes().decode()
     if fault == "unreadable":
         raise FakeAromirError("no hessian in the file")
-    return SimpleNamespace(path=path, geometry=SimpleNamespace(symbols=("C", "Si") if fault == "silicon" else ("C", "H")), hessian=fault)
+    geometry = SimpleNamespace(symbols=("C", "Si") if fault == "silicon" else ("C", "H"), coords_bohr=np.full((2, 3), float(fault == "moved")))
+    return SimpleNamespace(path=path, geometry=geometry, hessian=fault, reference_hessian=fault)
 
 
 class FakeAromirError(Exception):
@@ -81,8 +83,9 @@ def fake_aromir(calls: list[str]) -> SimpleNamespace:
         calls.append("measure")
         out = {}
         for sub in sorted(p for p in Path(folder).iterdir() if p.is_dir()):
-            n = len(list(sub.glob("*.npz")))
-            cell = {"rms_cm": 1.0, "n_modes": n, "n_molecules": n, "interval_cm": [1.0, 1.0]}
+            off = [off_by(path.read_bytes().decode()) for path in sub.glob("*.npz")]
+            n, rms = len(off), round(float(np.sqrt(np.mean(np.square(off)))), 2) if off else None
+            cell = {"rms_cm": rms, "n_modes": n, "n_molecules": n, "interval_cm": [rms, rms]}
             empty = {"rms_cm": None, "n_modes": 0, "n_molecules": 0}
             out[sub.name] = {"band_error_seed_mean": {f: cell if f in SC.JUDGED_ON_20_DECEMBER else empty for f in SC.FAMILIES}}
         return out
@@ -107,14 +110,50 @@ def three_bands(name: str, error: float, systems) -> SC.MoleculeBands:
                             systems=systems, n_heavy=6)
 
 
+def off_by(content: str) -> float:
+    """The stand-in's error of a molecule file: 3 cm-1 with the labels as made, 1 cm-1 otherwise."""
+    return 3.0 if content == "as made" else 1.0
+
+
 def fake_bands(_aromir, reference, _release, systems):
-    """Three bands, 1 cm-1 off, per molecule file."""
-    return three_bands(reference.path.stem.partition("_")[2], 1.0, systems)
+    """Three bands per molecule file, off by what its content says."""
+    return three_bands(reference.path.stem.partition("_")[2], off_by(reference.hessian), systems)
+
+
+def write_provenance(release: Path, *records: Path) -> None:
+    """The provenance of a network folder: its networks in name order, each with one of the records."""
+    networks = sorted(release.glob(SR.NETWORKS))
+    (release / SR.PROVENANCE).write_text(json.dumps({network.name: {
+        "network_sha256": SR.sha256_of(network), "training_record_sha256": SR.sha256_of(record)}
+        for network, record in zip(networks, records, strict=True)}), encoding="utf-8")
+
+
+def other_release(world, name: str, provenance: bool = True) -> Path:
+    """A second network folder with the world's one network, with or without a provenance."""
+    folder = world.root / name
+    folder.mkdir()
+    (folder / "seed-0.safetensors").write_bytes(b"weights")
+    if provenance:
+        write_provenance(folder, world.record)
+    return folder
+
+
+def write_label_list(root: Path, words: dict[str, str] | None = None) -> None:
+    """The list of which molecule of the judged folders has measured labels: every file 'measured' but for `words`, whose
+    files get the content of the labels as made."""
+    for folder in (p for p in root.iterdir() if p.is_dir()):
+        for path in folder.glob("*.npz"):
+            if path.stem.partition("_")[2] in (words or {}):
+                path.write_bytes(b"as made")
+    rows = [f"{folder.name}\t{path.stem.partition('_')[2]}\t{(words or {}).get(path.stem.partition('_')[2], SR.MEASURED_WORDS[0])}"
+            for folder in sorted(p for p in root.iterdir() if p.is_dir()) for path in sorted(folder.glob("*.npz"))]
+    (root / SR.LABELS_MEASURED).write_text("\n".join(["set\tid\tlabels", *rows]) + "\n", encoding="utf-8")
 
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    """A split folder, the molecule folders of both modes, a release folder with one network and its training record."""
+    """A split folder, the molecule folders of both modes (the tests' twice: measured labels and labels as made), a release
+    folder with one network and its training record."""
     split = tmp_path / "split"
     split.mkdir()
     rows = ["id\tset\tstate\theavy\tsystems\tsmiles"]
@@ -127,10 +166,15 @@ def world(tmp_path, monkeypatch):
             (tmp_path / mode / folder).mkdir(parents=True)
             for n, i in enumerate(SETS[table_name][1]):
                 (tmp_path / mode / folder / f"{n:03d}_{i}.npz").write_bytes(b"")
+    shutil.copytree(tmp_path / "tests", tmp_path / "as_made")
+    for path in (tmp_path / "as_made").rglob("*.npz"):
+        path.write_bytes(b"as made")
+    write_label_list(tmp_path / "tests")
     (tmp_path / "release").mkdir()
     (tmp_path / "release" / "seed-0.safetensors").write_bytes(b"weights")
     record = tmp_path / "seed0.json"
     record.write_text(json.dumps({"frozen_split": {"sha256": SR.FS.load(split).sha256, "validation_ids": ["V_1", "V_2"]}}), encoding="utf-8")
+    write_provenance(tmp_path / "release", record)
     calls: list[str] = []
     monkeypatch.setattr(SR, "load_aromir", lambda _src: fake_aromir(calls))
     monkeypatch.setattr(SR, "molecule_bands", fake_bands)
@@ -138,7 +182,9 @@ def world(tmp_path, monkeypatch):
                            claim=split / SR.CLAIM,
                            request=lambda mode="tests", **k: SR.Request(**({"mode": mode, "aromir_src": tmp_path, "split_dir": split,
                                                                            "molecules": tmp_path / mode, "release": tmp_path / "release",
-                                                                           "records": (record,)} | k)))
+                                                                           "records": (record,),
+                                                                           "as_made": tmp_path / "as_made" if mode == "tests" else None}
+                                                                          | k)))
 
 
 def test_the_tests_are_read_from_the_id_files_and_written_once(world):
@@ -264,8 +310,11 @@ def test_a_molecule_without_a_file_must_be_named_as_dropped_out_with_its_reason(
     with pytest.raises(SystemExit, match=r"molecules without a file that dropped_out\.tsv does not name \(1\): \['N_2'\]"):
         SR.run(world.request())
     assert world.calls == [] and not world.claim.exists()
-    (world.root / "tests" / SR.DROPPED_OUT).write_text(f"set\tid\treason\tlabels\n{NEW}\tN_2\toptimisation failed\tabsent\n",
-                                                       encoding="utf-8")
+    (world.root / "as_made" / NEW / "001_N_2.npz").unlink()
+    for tree in ("tests", "as_made"):
+        (world.root / tree / SR.DROPPED_OUT).write_text(f"set\tid\treason\tlabels\n{NEW}\tN_2\toptimisation failed\tabsent\n",
+                                                        encoding="utf-8")
+    write_label_list(world.root / "tests")
     one = SR.run(world.request())["sets"][NEW]
     assert (one["n_listed"], one["n_molecules"], one["dropped_out"]) == (3, 2, {"N_2": {"reason": "optimisation failed", "labels": "absent"}})
 
@@ -432,3 +481,140 @@ def test_the_registered_folders_table_holds_every_molecule_with_a_ring_system():
     assert sorted(SR.listed_sets(split, "tests")) == ["split_test_known_ring_2026-12-20", "split_test_new_ring_2026-12-20",
                                                       "split_test_size_2026-12-20"]
     assert {len(v) for v in SR.listed_sets(split, "validation").values()} == {150}
+
+
+def test_the_tests_are_judged_on_the_measured_labels_with_the_labels_as_made_beside(world, capsys):
+    write_label_list(world.root / "tests", {"N_2": SR.MEASURED_WORDS[1], "N_3": SR.MEASURED_WORDS[2]})
+    request = world.request()
+    record = SR.run(request)
+    beside = json.loads(request.out_as_made.read_text(encoding="utf-8"))
+    assert list(beside["sets"]) == list(record["sets"]) == [KNOWN, NEW, SIZE] and beside["judged_record"] == world.out.name
+    family = SC.JUDGED_ON_20_DECEMBER[0]
+    rms = [one["sets"][SIZE]["beside"][SC.FAMILIES_EVERYWHERE][family]["rms_cm"] for one in (record, beside)]
+    assert rms == [1.0, 3.0]                                   # the judged read is of the measured labels, the other one beside it
+    assert record["labels"] == SR.LABELS_NOTE and record["labels_as_made_record"] == request.out_as_made.name
+    assert record["labels_per_set"][NEW] == {"n_by_labels": dict(zip(SR.MEASURED_WORDS, (1, 1, 1, 0), strict=True)),
+                                             "read_without_a_measurement": ["N_3"], "measured_imaginary": []}
+    assert record["labels_per_set"][KNOWN]["n_by_labels"][SR.MEASURED_WORDS[0]] == 2
+    assert world.calls.count("measure") == 2 and json.loads(world.out.read_text(encoding="utf-8")) == record
+    assert capsys.readouterr().out.count("beside it, against the labels as made") == 3
+
+
+def test_the_validation_read_has_one_folder_and_no_word_on_measured_labels(world):
+    record = SR.run(world.request("validation"))
+    assert not {"labels", "labels_per_set", "labels_as_made_record"} & set(record)
+    assert not world.request("validation", release=other_release(world, "second")).out_as_made.exists()
+
+
+@pytest.mark.parametrize(("mode", "change", "message"), [
+    ("tests", {"as_made": None}, "the tests are read with --as-made"),
+    ("validation", {"as_made": Path("as_made")}, "the validation read takes one folder"),
+    ("tests", {"as_made": Path("nowhere")}, "nowhere: no such folder"),
+], ids=["the tests without the labels as made", "the validation read with two folders", "a folder that is not there"])
+def test_the_label_folders_are_checked_as_the_request_is_made(world, mode, change, message):
+    with pytest.raises(SystemExit, match=message):
+        world.request(mode, **change)
+
+
+def test_a_folder_for_the_labels_as_made_does_not_hold_the_list_of_measured_ones(world):
+    write_label_list(world.root / "as_made")
+    with pytest.raises(SystemExit, match=r"holds labels_measured\.tsv: it is to hold the labels as made"):
+        world.request()
+    write_label_list(world.root / "validation")
+    with pytest.raises(SystemExit, match=r"holds labels_measured\.tsv"):
+        world.request("validation")
+
+
+@pytest.mark.parametrize(("text", "message"), [
+    (None, r"labels_measured\.tsv: no such file"),
+    (f"set\tid\tlabels\n{NEW}\tN_1\tguessed\n", "rows of no set of this read, or without one of"),
+    ("set\tid\tlabels\nvalidation\tV_1\tmeasured\n", "rows of no set of this read"),
+    (f"set\tid\tlabels\n{NEW}\tN_1\tmeasured\n", "are not the set's molecule files, each once"),
+], ids=["no list", "an unknown word", "a set of the other mode", "not every molecule"])
+def test_the_list_of_measured_labels_is_checked_before_the_claim(world, text, message):
+    path = world.root / "tests" / SR.LABELS_MEASURED
+    path.unlink() if text is None else path.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit, match=message):
+        SR.run(world.request())
+    assert world.calls == [] and not world.claim.exists()
+
+
+def test_the_two_label_folders_hold_the_same_molecules_and_drop_outs(world):
+    (world.root / "as_made" / NEW / "001_N_2.npz").unlink()
+    (world.root / "as_made" / SR.DROPPED_OUT).write_text(f"set\tid\treason\tlabels\n{NEW}\tN_2\tfailed\tabsent\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="do not hold the same molecule files and drop-outs"):
+        SR.run(world.request())
+    assert world.calls == [] and not world.claim.exists()
+
+
+def test_the_command_line_takes_the_folder_of_the_labels_as_made_anywhere(world, monkeypatch):
+    seen = []
+    monkeypatch.setattr(SR, "run", seen.append)
+    args = ["tests", str(world.root), str(world.split), str(world.root / "tests"), str(world.root / "release"), str(world.record)]
+    SR.main([*args[:3], "--as-made", str(world.root / "as_made"), *args[3:]])
+    assert seen[0].as_made == world.root / "as_made" and seen[0].records == (world.record,)
+    with pytest.raises(SystemExit, match="--as-made needs a folder"):
+        SR.main([*args, "--as-made"])
+
+
+def test_the_networks_are_tied_to_their_records_by_the_folders_provenance(world):
+    path = world.root / "release" / SR.PROVENANCE
+    assert SR.run(world.request("validation"))["provenance"] == json.loads(path.read_text(encoding="utf-8"))
+    path.unlink()
+    assert SR.run(world.request("validation", release=other_release(world, "old", provenance=False)))["provenance"] is None
+    with pytest.raises(SystemExit, match=r"provenance\.json: no such file; the registered read"):
+        SR.run(world.request(release=other_release(world, "bare", provenance=False)))
+    assert world.calls.count("measure") == 2 and not world.claim.exists()
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    ({"network_sha256": "0" * 64}, r"seed-0\.safetensors is not the network its provenance names"),
+    ({"training_record_sha256": "0" * 64}, "the training records given are not the ones the networks' provenance names"),
+], ids=["another network file", "another training record"])
+def test_a_network_or_record_that_the_provenance_does_not_name_is_refused_before_the_claim(world, change, message):
+    path = world.root / "release" / SR.PROVENANCE
+    held = json.loads(path.read_text(encoding="utf-8"))
+    held["seed-0.safetensors"] |= change
+    path.write_text(json.dumps(held), encoding="utf-8")
+    with pytest.raises(SystemExit, match=message):
+        SR.run(world.request())
+    assert world.calls == [] and not world.claim.exists()
+
+
+def test_a_network_without_a_row_in_the_provenance_is_refused(world):
+    (world.root / "release" / SR.PROVENANCE).write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit, match="does not name exactly the folder's networks"):
+        SR.run(world.request())
+
+
+@pytest.mark.parametrize(("judged", "as_made", "words", "message"), [
+    (b"as made", b"as made", {}, "N_1: said to be 'measured', and its two files hold the same Hessians"),
+    (b"", b"as made", {"N_1": SR.MEASURED_WORDS[2]}, "N_1: said to be 'as made: no measurement', and its two files hold other Hessians"),
+    (b"moved", b"as made", {}, "N_1: another geometry or atom order"),
+], ids=["measured, and the same files", "as made, and other files", "another geometry"])
+def test_the_two_files_of_a_molecule_fit_its_word_before_the_claim(world, judged, as_made, words, message):
+    write_label_list(world.root / "tests", words)
+    (world.root / "tests" / NEW / "000_N_1.npz").write_bytes(judged)
+    (world.root / "as_made" / NEW / "000_N_1.npz").write_bytes(as_made)
+    with pytest.raises(SystemExit, match=message):
+        SR.run(world.request())
+    assert world.calls == [] and not world.claim.exists()
+
+
+def test_a_fault_in_the_read_beside_costs_nothing_of_the_judged_read(world, monkeypatch):
+    def bands(aromir, reference, release, systems):
+        if reference.hessian == "as made":
+            raise RuntimeError("the read beside failed")
+        return fake_bands(aromir, reference, release, systems)
+
+    monkeypatch.setattr(SR, "molecule_bands", bands)
+    request = world.request()
+    with pytest.raises(RuntimeError, match="the read beside failed"):
+        SR.run(request)
+    assert json.loads(world.out.read_text(encoding="utf-8"))["sets"][SIZE]["n_molecules"] == 2 and not request.out_as_made.exists()
+
+
+def test_a_record_of_the_read_beside_is_never_overwritten(world):
+    world.request().out_as_made.write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"split_read_tests_labels_as_made\.json exists: a read is never overwritten"):
+        world.request()
