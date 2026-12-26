@@ -47,6 +47,27 @@ def test_pyscf_tests_are_found_by_their_importorskip(tmp_path):
     assert "tests/test_apt_route_c.py" in pyscf_tests()
 
 
+def test_a_file_that_only_writes_the_call_as_text_is_not_a_pyscf_test(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_writer.py").write_text("LINE = 'pytest.importorskip(\"pyscf\")'\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_comment.py").write_text('# pytest.importorskip("pyscf")\n', encoding="utf-8")
+    (tmp_path / "tests" / "test_other.py").write_text('import pytest\npytest.importorskip("psi4")\n', encoding="utf-8")
+    (tmp_path / "tests" / "test_kept.py").write_text('import pytest\npyscf = pytest.importorskip("pyscf")\n', encoding="utf-8")
+    (tmp_path / "tests" / "test_fixture.py").write_text(
+        'import pytest\n\n\ndef test_x():\n    pytest.importorskip("pyscf")\n', encoding="utf-8")
+    (tmp_path / "tests" / "conftest.py").write_text('import pytest\npytest.importorskip("pyscf")\n', encoding="utf-8")
+    (tmp_path / "tests" / "test_bare.py").write_text('from pytest import importorskip\nimportorskip("pyscf")\n', encoding="utf-8")
+    assert pyscf_tests(str(tmp_path)) == ["tests/test_bare.py", "tests/test_fixture.py", "tests/test_kept.py"]
+    assert "tests/test_run_test_suites.py" not in pyscf_tests()   # this file writes the line into a fixture file (TASKS 479)
+
+
+def test_a_test_file_that_does_not_parse_goes_to_pytest_and_does_not_stop_the_night(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_broken.py").write_text("def test_x(:\n    pass\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_plain.py").write_text("import numpy\n", encoding="utf-8")
+    assert pyscf_tests(str(tmp_path)) == ["tests/test_broken.py"]
+
+
 def test_summary_flags_failures_and_a_stale_result():
     now = datetime.datetime(2026, 10, 12, 4, 0)
     rows = [dict(suite="module 08", verdict="pass", counts={"passed": 11}), dict(suite="module 07", verdict="FAIL", counts={"passed": 28, "failed": 1})]

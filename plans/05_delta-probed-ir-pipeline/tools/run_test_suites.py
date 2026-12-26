@@ -22,6 +22,7 @@ see the suite, and a chain waiting for its start line is not counted and may rea
     python tools/run_test_suites.py --summary   # print the last result (for state.sh); no tests run
 """
 import argparse
+import ast
 import datetime
 import glob
 import json
@@ -80,11 +81,39 @@ def suite_env(base, git_exe):
     return env
 
 
-def pyscf_tests(plan=PLAN):
+def called_name(call: ast.Call) -> str:
+    """The name a call is made by: `importorskip` for both pytest.importorskip(...) and a bare importorskip(...)."""
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+    return ""
+
+
+def skips_without_pyscf(source: str) -> bool:
+    """Whether the code calls importorskip("pyscf"). The call counts, not its words: a file that only writes that line as text
+    is not a pyscf test. Code that does not parse counts as one, so that pytest reports the file and the night keeps its record."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return True
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not node.args or called_name(node) != "importorskip":
+            continue
+        module = node.args[0]
+        if isinstance(module, ast.Constant) and module.value == "pyscf":
+            return True
+    return False
+
+
+def pyscf_tests(plan: str = PLAN) -> list[str]:
     """The plan's test files that skip without pyscf: they run only in WSL (relative paths, sorted)."""
-    pat = re.compile(r"importorskip\(\s*[\"']pyscf[\"']\s*\)")
-    return sorted(os.path.relpath(p, plan).replace(os.sep, "/") for p in glob.glob(os.path.join(plan, "tests", "*.py"))
-                  if pat.search(open(p, encoding="utf-8").read()))
+    found = []
+    for path in glob.glob(os.path.join(plan, "tests", "test_*.py")):
+        with open(path, encoding="utf-8") as handle:
+            if skips_without_pyscf(handle.read()):
+                found.append(os.path.relpath(path, plan).replace(os.sep, "/"))
+    return sorted(found)
 
 
 def counts(text):
