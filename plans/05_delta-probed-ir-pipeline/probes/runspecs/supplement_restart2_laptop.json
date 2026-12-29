@@ -1,0 +1,39 @@
+{
+ "name": "supplement_restart2_laptop",
+ "purpose": "TASKS 475: L_7b13e318d2 (C#CCc1cncnc1, one imaginary B3LYP mode of -18.8 cm-1) restarted again from both sides of its saddle, 0.25 A along the imaginary mode (probes/saddle_restart_jobs.py), at the standard convergence of the optimisation. supplement_restart_laptop ended 29 Dec 22:07 with exit 1 on this molecule: its --tight optimisation (gau_tight) did not converge in 150 steps (psi4: 'Could not converge geometry optimization in 150 iterations', Hessian updates skipped for very small denominators), and the loop stopped before the minus side; the other nine restarts of that run ended without a failure. The standard convergence carried the ten other restarts and every label of the corpus. Same DFT step: B3LYP/6-31G* optimisation (psi4_worker.py), analytic B3LYP and wB97X Hessians with dipole derivatives (analytic_hessians.py), by the batch runner (labels_batch_ccx53.sh). To read at the end: no imaginary mode at either functional, an energy below the saddle's; the lower energy of the two sides is kept. Command, environments and cap as supplement_restart_laptop. No new library call.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/supplement_restart_2026-12-29",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/supplement_restart_2026-12-29; for b in plus_sp_known_std minus_sp_known_std; do bash $R/labels_batch_ccx53.sh $B/$b SS_$b $B/$b/ids.txt \"^#\"; done; echo \"=== (SS) every batch done\"'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(SS_[a-z_]+\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*_std/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(SS_[a-z_]+\\) .*(STOPPED|failed)|Traceback|KILLED|FAILED",
+ "end_regex": "^=== \\(SS\\) every batch done",
+ "fail_regex": "^=== \\(SS_[a-z_]+\\) STOPPED",
+ "threads": 8,
+ "estimate": {
+  "hours": 3.0,
+  "basis": "two optimisations and label sets of one 15-atom molecule, one at a time on eight threads; the two sides of L_bcf6df85e8 took 3,578 and 2,777 s for the labels and one to two minutes for the optimisation in supplement_restart_laptop"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; supplement_restart_laptop ran the same molecule class under the same cap"
+ },
+ "resumable": true
+}
