@@ -1,0 +1,39 @@
+{
+ "name": "supplement_restart_laptop",
+ "purpose": "TASKS 475: the nine supplementary test molecules whose B3LYP optimisation ended on a saddle (one imaginary B3LYP mode, -18.8 to -95.1 cm-1, none at wB97X; read with results_m1/training_saddles_2026-12-24/lowest_both.py on 25 and 29 Dec) through the same DFT step again - B3LYP/6-31G* optimisation (psi4_worker.py) and the analytic B3LYP and wB97X Hessians with dipole derivatives (analytic_hessians.py) by the batch runner (labels_batch_ccx53.sh) - from the optimised geometry displaced 0.25 A along the imaginary mode (probes/saddle_restart_jobs.py, as the five phosphines of TASKS 342 in list_new_dft_restart_laptop). Seven saddles have a mirror plane (every atom's mirror image within 0.03 A of an atom of its element), so their two sides are mirror images and one restart is enough: the four S-H/P-H molecules of batch_shph, L_dff1cc3caa, L_11ce2a7693, L_20146b8fef. The two propargyl molecules have none: L_bcf6df85e8 (-48.8) and L_7b13e318d2 (-18.8, restarted with --tight: its mode is the softest) run from both sides and the lower energy is kept. To read at the end: no imaginary mode at either functional, an energy below the saddle's. Command, environments and cap as supplement_thin_cells_laptop, which ended 29 Dec 13:00 with 0 failures. No new library call.",
+ "host": "laptop",
+ "workdir": "probes/results_m1/supplement_restart_2026-12-29",
+ "command": "MSYS_NO_PATHCONV=1 wsl -e bash /mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes/wsl_capped.sh 8192 -- env CODE=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/modules/05_support_predictor/corpus QC=/home/thebreadishard/miniforge3/envs/qc/bin/python QC05=/home/thebreadishard/qc2151/bin/python QC_TMP=/home/thebreadishard/qc_tmp LANES=1 THREADS=8 \"LABEL_ARGS=--max-memory 4500\" bash -c 'R=/mnt/c/Users/thebr/Documents/CapstonePlan/plans/05_delta-probed-ir-pipeline/probes; B=$R/results_m1/supplement_restart_2026-12-29; for b in plus_shph plus_shph_new plus_margin_known plus_sp_new minus_sp_new plus_sp_known minus_sp_known; do bash $R/labels_batch_ccx53.sh $B/$b SR_$b $B/$b/ids.txt \"^#\" || exit 1; done; echo \"=== (SR) every batch done\"'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh"
+  },
+  {
+   "local": "probes/wsl_capped.sh"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/psi4_worker.py"
+  },
+  {
+   "local": "modules/05_support_predictor/corpus/analytic_hessians.py"
+  }
+ ],
+ "progress": {
+  "regex": "^=== \\(SR_[a-z_]+\\) |^  L_",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "*/molecules/*/*"
+ },
+ "marker_regex": "^=== \\(SR_[a-z_]+\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(SR\\) every batch done",
+ "fail_regex": "^=== \\(SR_[a-z_]+\\) (all done: [1-9]|STOPPED)",
+ "threads": 8,
+ "estimate": {
+  "hours": 28.0,
+  "basis": "eleven optimisations and label sets of 12 to 19 atoms, one at a time on eight threads; the same molecules' label sets took 6,600 to 8,200 s each in supplement_thin_cells_laptop beside a measurement run, the optimisation a few minutes more"
+ },
+ "memory": {
+  "peak_gb": 8.0,
+  "basis": "a bound: probes/wsl_capped.sh stops the batch at 8,192 MB; one lane at pyscf max_memory 4,500 MB; supplement_thin_cells_laptop ran the same molecules under the same cap"
+ },
+ "resumable": true
+}
