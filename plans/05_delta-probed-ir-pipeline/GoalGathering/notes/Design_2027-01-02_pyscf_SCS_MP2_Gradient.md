@@ -83,7 +83,7 @@ in one sentence and does not ask.
   are written too differently for one shared helper; the factors go into `_gamma1_intermediates` (one side of the
   quadratic term) and into each file's own two-particle part.
 - `density_fit()` carries the factors to the new object. `_finalize` prints the factors and drops the fixed-factor SCS
-  line when they differ from 1. `__config__` defaults as the class's other settings have. `make_fno` then uses the
+  line when they differ from 1. (`__config__` defaults were planned here and dropped in the build, see 'As built'.) `make_fno` then uses the
   scaled density; the docstring says so.
 - `dfmp2_native` is not touched.
 - An example in `examples/mp/`.
@@ -132,3 +132,50 @@ Fifteen findings; all checked in the source where they are facts.
 | 13 | A third naming convention in core | Kept, with the reason and as the one stated open point. |
 | 14 | CCSD, the scanner and checkpoints unaffected | Noted. |
 | 15 | Further checks | All taken over. |
+
+## As built (2027-01-02 20:2x)
+
+WSL worktree `~/pyscf-wt-scsgrad`, branch `scs-mp2-grad`, one commit `562ff7596` on upstream master `23c4e3a15`, pushed
+to the fork; 27 files, +784/−40, most of it tests. Built by one agent from this note, reviewed cold by a second that did
+not see the first one's report, findings applied by the first. The PR text is `PR_2027-01-02_pyscf_SCS_MP2_Gradient.md`.
+
+**Where the build departs from this note, and why**
+
+- **No `__config__` default** (this note asked for one). The code review measured what it does: with the default set to
+  the SOS factors, CCSD's `mbpt2` path returned the SOS energy (−0.127447869 against −0.127993136 Eh on water/6-31G)
+  and FNO-CCSD took its natural orbitals from the scaled method. The factors define the method; they are set on the
+  object only.
+- **Support is opt-in per class** (`_scs_supported`, False on `MP2Base`), and the refusal is one function,
+  `_check_spin_scaling`, called by every kernel, by `_scs_factors` (so by every RMP2/UMP2-derived density and
+  gradient) and by the density functions of GMP2 and the k-point classes.
+- **A subclass whose energy carries no spin components raises** when scaled; before the review it returned 0.0.
+- `GMP2.density_fit()` carries the factors too, so that DF-GMP2 refuses instead of returning plain MP2.
+- DF-MP2 and the `*_slow` modules needed no code: they go through `MP2Base.kernel`.
+
+**Not taken over from the code review:** keeping the factors that `kernel()` used and raising on a later mismatch. A
+setting changed between `kernel()` and a later call is the user's responsibility everywhere in pyscf (`frozen` too).
+
+**Measured**
+
+| Check | Counterpart | Number |
+|---|---|---|
+| Gradient, water/6-31G, SCS and SOS, with and without frozen core | central differences of `e_tot`, step 5e-4 Bohr | RMP2 3.7e-8, UMP2 9.7e-8, DF-RMP2 3.6e-8 Eh/Bohr (plain MP2: the same) |
+| Gradient, NH3 and NH2/cc-pVDZ, factors (0.7, 1.9), (1.3, 0), (1, 1) — the reviewer's own run | Richardson differences, h 2e-3 Bohr | RMP2 2.5e-10; frozen [0,1,27] 6.8e-9; DF-RMP2 6.9e-9; UMP2 1.4e-9 Eh/Bohr |
+| Linearity of the gradient in the factors | — | 1.5e-10 |
+| RMP2 against UMP2, closed shell | each other | energy 4e-17, gradient 2.5e-10 |
+| Energy from `make_rdm1`/`make_rdm2` | `e_tot` | 4e-13 |
+| DF-RMP2 energy and relaxed density | `dfmp2_native.SCSDFRMP2`, same auxiliary basis | 1e-16 and 1e-9 |
+| Dipole from the relaxed density | finite field, step 1e-4 | 2.8e-8 a.u. (RMP2, DF-RMP2), 1.4e-9 (UMP2) |
+
+A frozen list that takes one orbital of a near-degenerate pair (NH3, [0,2,27]) gave 5e-7 to 7e-7 in the reviewer's run
+with scaling. Followed up: on a geometry with the pair 1e-3 Eh apart plain MP2 and SCS show the same residual at every
+step (8.6e-5 against 8.7e-5 at step 5e-4; 3.4e-6 against 3.5e-6 at 1e-4), and it falls to 4e-9 when the pair is
+separated further. It is the finite-difference reference breaking down for a frozen near-degenerate orbital, in plain
+MP2 as well; the reviewer's exact geometry was not reproduced.
+
+Existing test files of the touched modules pass, one file at a time (mp 8 files, grad 2, df 1, gw 2, pbc/mp 9); flake8
+with the repo's configuration is clean on the changed sources.
+
+**Not done:** a number from outside pyscf's core (forge's DFDH SCS gradient — forge is not installed here); anything
+with gpu4pyscf (no GPU). The test tolerances need tighter SCF convergence than the default (`conv_tol_grad` 1e-9), for
+plain MP2 as much as for the scaled method.
