@@ -103,8 +103,11 @@ in one sentence and does not ask.
 
 ## Not verified
 
-- Whether gpu4pyscf's MP2, reached through `to_gpu()`, would receive the attributes. Until looked up, `to_gpu()` with a
-  factor different from 1 belongs on the refusal list.
+- *Looked up 2027-01-02 19:3x:* gpu4pyscf's MP2 does **not** take the factors over. Its `MP2Base` is a class of its own with its
+  own kernel (`gpu4pyscf/mp/mp2.py`: `e_corr = e_corr_os + e_corr_ss`, the fixed-factor `emp2_scs` only) and `_keys`
+  without the factors; pyscf's `lib.to_gpu` (`lib/misc.py`) drops every key the GPU class does not declare. A CPU
+  object with `c_os = 1.2` would come back from `to_gpu()` as plain MP2, without a word. So `to_gpu()` raises
+  `NotImplementedError` when a factor differs from 1; honouring it is a change in gpu4pyscf, a PR of its own.
 - Whether the periodic `KMP2` energy should honour the factors in this PR (its kernel has both components) was left
   out to keep the PR small; a maintainer may ask for it.
 
