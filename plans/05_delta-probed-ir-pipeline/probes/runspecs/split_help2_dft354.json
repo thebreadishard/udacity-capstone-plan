@@ -1,0 +1,27 @@
+{
+ "name": "split_help2_dft354",
+ "purpose": "TASKS 448 (the user, 2 Jan 2027: 'Ja, tweede ronde' - dft354 helps the split's labels a second time before the size test): the analytic B3LYP/ωB97X labels (pyscf 2.15.1) of the 17 smallest molecules of split1 (9) and split2 (8) whose labels had not started there on 2 Jan 17:1x, chosen by probes/results_m1/split_help_2026-12-29/choose_help.py from the label times so far (probes/results_m1/split_help_2027-01-02/make_sizes.sh, the first round's 88 left out) so that the three servers end together; their optimised folders were copied from /root/split/molecules by split_help_2027-01-02/stage_help.sh. Waits for the end of split_help_dft354, whose four lanes hold the server's 32 cores. A finished molecule's Hessians are copied to its home server (split_help_2027-01-02/sync_help.sh), whose run then skips it. No new library call: the same runner, workers and label call as split_help_dft354, the code of /root/dft354b.",
+ "host": "dft354",
+ "workdir": "/root/splithelp2",
+ "command": "CODE=/root/dft354b/modules/05_support_predictor/corpus CAPPED=/root/dft354b/probes/wsl_capped.sh OOM_CHECK=/root/dft354b/probes/cation_oom_check.sh LANES=4 THREADS=8 CAP_MB=24576 LABEL_ARGS='--max-memory 16000' bash probes/labels_batch_ccx53.sh /root/splithelp2 SH2 /root/splithelp/split_help_dft354.log '=== \\(SH\\) all done'",
+ "sources": [
+  {
+   "local": "probes/labels_batch_ccx53.sh",
+   "remote": "/root/splithelp2/probes/labels_batch_ccx53.sh"
+  }
+ ],
+ "progress": {
+  "regex": "^  [A-Za-z0-9_]+ (optimised|labelled|labels started|KILLED|OPTIMISATION FAILED|LABELS FAILED) ",
+  "max_gap_minutes": 120,
+  "heartbeat_glob": "molecules/*/*",
+  "start_regex": "^=== \\(SH2\\) start: "
+ },
+ "marker_regex": "^=== \\(SH2\\) .*(STOPPED|failed)|Traceback|KILLED",
+ "end_regex": "^=== \\(SH2\\) all done: 0 failures",
+ "dry_run_args": "--dry-run",
+ "threads": 32,
+ "estimate": {
+  "hours": 45,
+  "basis": "about 14 h of waiting for split_help_dft354 (15 of its 88 molecules left on 2 Jan 17:0x at about 3 h each, four lanes), then 27 h: choose_help.py's power law in molecule size fitted on each split server to its 58 and 59 label times (exponents 2.74 and 2.76), 108 lane-hours at four lanes; the molecules' own logs are the heartbeat between label lines"
+ }
+}
