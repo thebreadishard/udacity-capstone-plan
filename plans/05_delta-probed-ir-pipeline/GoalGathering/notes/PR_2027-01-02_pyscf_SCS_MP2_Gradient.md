@@ -5,8 +5,8 @@ every sentence beside the code. The user opens the PR and posts. Branch `scs-mp2
 `a07008f2d` on upstream master `23c4e3a15` (20 files, +319/−34). Design, reviews and numbers:
 `Design_2027-01-02_pyscf_SCS_MP2_Gradient.md`.
 
-**Still to do before it is opened:** the comparison with pyscf-forge's DFDH SCS-MP2 gradient (after the laptop run; the
-row is marked below), and the three checklist boxes, which are the user's to tick.
+**Still to do before it is opened:** the three checklist boxes, which are the user's to tick. The forge comparison is
+in (2 January 22:3x).
 
 **Title:** mp: spin-component scaling factors `c_os`, `c_ss` for MP2 energies, densities and gradients
 
@@ -64,7 +64,7 @@ Beyond the test suite, in Eh/Bohr unless stated:
 | Relaxed dipole against a finite field, H2O cc-pVDZ | RMP2, DF-RMP2 1.4e-9 a.u.; UMP2 (H2O+) 2.1e-8 a.u. |
 | DF-RMP2 energy and relaxed density against `dfmp2_native.SCSDFRMP2` | 1e-16 Eh and 1e-9 |
 | psi4 1.11, H2O cc-pVDZ, frozen core, conventional integrals: SCS-MP2 energy, and psi4's SCS-MP2 gradient, which is a five-point finite difference | 1.6e-12 Eh; 1.8e-10 |
-| SCS-MP2 gradient against pyscf-forge's DFDH gradient | *to be measured* |
+| pyscf-forge `5eb2e8c`, DFDH run as HF + scaled MP2 (`['HF', 'HF', 1, c_os, c_ss]`), NH3 cc-pVDZ, cc-pvdz-jkfit and cc-pvdz-ri, SCF converged to 1e-12 on both sides; three factor pairs and plain MP2: energy and analytic gradient | 8.5e-14 Eh; 9.6e-10 |
 
 Nothing was run with gpu4pyscf.
 

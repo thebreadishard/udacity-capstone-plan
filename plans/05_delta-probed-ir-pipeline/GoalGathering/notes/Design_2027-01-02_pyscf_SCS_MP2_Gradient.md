@@ -312,3 +312,26 @@ behind; the example file; bases and steps in the table of checks. The text now f
 `.github/PULL_REQUEST_TEMPLATE.md`, with the checklist left for the user to tick. Confirmed true by runs: the quote
 and both numbers in the motivation, both usage lines, `density_fit()` on twelve class variants, and that old and new
 sources agree to 1e-13 with the default factors, the log included. The staggered k-point refusal, which the reader could only read, was run afterwards on the H2 cell and 2x2x2 mesh of pyscf's own `test_kpoint_stagger.py`: the plain object runs (e_corr -0.016705 Eh), the scaled one raises 'KMP2_stagger does not support c_os and c_ss' with `e_corr` still None.
+
+## Against pyscf-forge's analytic gradient (2027-01-02 22:3x)
+
+The one other analytic SCS-MP2 gradient in the pyscf family: forge's density-fitted double hybrid, run as Hartree-Fock
+plus scaled MP2 (`DFDH(ks, ['HF', 'HF', 1, c_os, c_ss])` on a `dft.RKS(mol, xc='HF')` with density fitting). Measured
+beside the laptop run, which was not interrupted, and without an install: forge `5eb2e8c` (14 Dec 2026) as source in
+`~/forge-src-scs` through `PYSCF_EXT_PATH`; its import of `pyscf.dispersion`, used only for D3/D4 functionals, is met
+by a stand-in that raises on use (`~/forge-stub-scs`). NH3 of forge's own `test_dfdh_grad.py`, cc-pVDZ, cc-pvdz-jkfit
+for the SCF and cc-pvdz-ri for MP2 on both sides, no frozen orbitals, SCF converged to 1e-12 (gradient 1e-9) on both
+sides; ours is commit `a07008f2d`, `mp.MP2(mf).density_fit(auxbasis=...)` on the density-fitted RHF
+(scratch `scs_forge_ks.py`).
+
+| (c_os, c_ss) | energy | gradient, largest component | SCS gradient minus plain MP2 |
+|---|---|---|---|
+| (1, 1) plain | 7.8e-14 Eh | 9.6e-10 Eh/Bohr | 0 |
+| (6/5, 1/3) | 7.8e-14 | 8.2e-10 | 1.9e-3 |
+| (1.3, 0) | 8.5e-14 | 9.2e-10 | 2.8e-3 |
+| (0.7, 1.9) | 7.8e-14 | 1.7e-10 | 2.9e-3 |
+
+With forge's default SCF convergence instead (it builds its own SCF from the molecule) the same comparison gives
+1.0e-7 Eh/Bohr and 4e-9 Eh, for plain MP2 as for the scaled pairs: that level is forge's default convergence, not a
+difference of method. Not compared: frozen orbitals (forge's default MP2 backend refuses them) and the unrestricted
+form.
