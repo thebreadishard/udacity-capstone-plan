@@ -449,3 +449,28 @@ tests and the product, decided on a measurement of the validation set.
   of a mode in (b) is the kind aromir's band rule gives the B3LYP mode as made at the same place, as the registered read
   files a band under the kind of its low-level mode; the imaginary modes as made are counted in the record. The read is
   refused until every listed molecule is measured.
+
+## Amendment 9 — the training labels are chosen in steps, on the validation set's skeleton kind (2027-01-02 17:5x; TASKS 218)
+
+Written before any network of this split is trained and before any validation read of such a network. The user, 2 January
+2027: 'Ja, getrapt' and 'Ja, 1,8'.
+
+- **What was known.** Amendment 8's read gave the rule's word 'train on the labels as made'. The user did not take that
+  as settled: a mean shift that is not told from zero does not say the error is unchanged (over the 104 modes below
+  100 cm⁻¹ of the 76 validation molecules the label's shift has a mean absolute of 0.89 cm⁻¹). Counted on 2 January: 554
+  of the 678 training molecules whose labels are in the corpus have a label mode below 100 cm⁻¹, four in five.
+- **The steps.** (1) The networks train on the labels as made (L1 of `DATA_VERSIONS.md`). (2) The validation set is read
+  twice with those networks: against its labels as made and against its labels with every mode below 100 cm⁻¹ measured
+  again (L2). No test set is read, and the claim file of the tests is not written. (3) The decision is read from the
+  skeleton kind against the measured labels, the only kind the choice moves (rms label shift 0.31 cm⁻¹ over the kind
+  on the 76; 0.00 for the three other kinds).
+- **The line.** If the skeleton kind's error on the validation set against the measured labels, as the mean of the three
+  seeds, is at most 1.8 cm⁻¹, the training labels stay as made and the registered read follows with these networks.
+  Above 1.8 cm⁻¹ the training labels are measured below 100 cm⁻¹, the networks are trained again on them with the same
+  recipe and seeds, and the registered read is made with those networks. The line is 1.8 and not 2 because the two kinds
+  of label differ by about 0.3 cm⁻¹ on this kind, and the choice is not to be what carries a result over the goal's line.
+- **What does not change.** The registered read: once, on the test sets, judged on the measured labels (Amendment 6).
+  The three other kinds take no part in this decision. A validation molecule without measured labels is measured before
+  the second validation read; that read is refused until every listed validation molecule is measured.
+- **What is reported.** Both validation reads, the skeleton number that decided and which way, and for a second training
+  the first networks' validation numbers beside the second's.
