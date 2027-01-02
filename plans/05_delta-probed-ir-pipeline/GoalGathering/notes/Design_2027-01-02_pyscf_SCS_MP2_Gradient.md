@@ -279,3 +279,36 @@ six frozen core orbitals, commit `52db63e84`, 142 s and 1.0 GB beside the laptop
 
 In Eh/Bohr. The scaled residuals are those of plain MP2 (set by the SCF's `conv_tol_grad` of 1e-8); the SCS and MP2
 gradients differ by 7.8e-4, the largest gradient component is 6.3e-2. Not run: UMP2 on an aromatic cation.
+
+## Error handling, and the PR text against the code (2027-01-02 22:2x)
+
+Two more fresh reviewers on the user's word; his question for the first: does the commit bring a way of handling
+errors that pyscf does not have?
+
+**Error handling: no new mechanism; one refusal was in an unusual place, and moved.** Each error path was laid beside
+precedents on master:
+- `NotImplementedError` for 'class Y does not support option X' is pyscf's main form (about 810 raises); refusing at
+  the entry of `kernel` is a house way (`gw/rpa.py:193` refuses complex orbitals two lines above ours), and so is the
+  wording (`mp/dfromp2.py:72`).
+- The singles refusal uses the `1e-8` that `mp2.py`, `ump2.py` and `gmp2.py` already use on the same quantity.
+- A `to_gpu` that raises on a condition exists in `solvent/grad/pcm.py:459`.
+- pyscf validates no user-set numeric attribute (`dfmp2_native.SCSDFRMP2` stores `ps`/`pt` unchecked): checking the
+  factors for sign or type would have been the new thing, and is not done. No class-level support flag exists anywhere
+  on master, so removing `_scs_supported` stands.
+- **Changed:** GMP2 refused through the check in `MP2Base.kernel` on a missing `e_corr_os` tag — after the amplitudes
+  had been computed, leaving the plain `e_corr` and `t2` on an object with the factors set (reproduced: `e_tot` then
+  returned plain GMP2). Now `GMP2.kernel` refuses at its entry, in the form of `ROMP2.kernel`, and the tag check is
+  gone (sunqm on another PR: no check that cannot fire). GMP2, DF-GMP2 and the periodic GMP2 raise with `e_corr` and
+  `t2` still None; the twelve test files of the touched modules pass. Commit **`a07008f2d`** (20 files, +319/−34)
+  replaces `52db63e84`; the formulas of energy, densities and gradients are untouched, so the numbers above stand.
+  What this gives up: a class outside pyscf that inherits `MP2Base`, tags no spin components and has no refusal of
+  its own would get an `e_corr` without its pair energy.
+
+**PR text against the code: nothing false; six statements were imprecise and are reworded.** The reader ran every
+class named in the text. Reworded or added: where each refusal happens; that `to_gpu()` refuses on the MP2 object (a
+gradient object's own `to_gpu` is unchanged); that the log of a scaled run prints the factors in place of the
+`E(SCS-…)` line; that `energy()` and `init_amps()` stay unscaled; that factors changed after `kernel()` leave `e_corr`
+behind; the example file; bases and steps in the table of checks. The text now follows the headings of
+`.github/PULL_REQUEST_TEMPLATE.md`, with the checklist left for the user to tick. Confirmed true by runs: the quote
+and both numbers in the motivation, both usage lines, `density_fit()` on twelve class variants, and that old and new
+sources agree to 1e-13 with the default factors, the log included. Read and not run: the staggered k-point refusal.
