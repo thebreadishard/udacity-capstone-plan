@@ -1,0 +1,131 @@
+# How SCS is selected for the MP2 gradient in pyscf — proposal (2 January 2027, 19:2x)
+
+TASKS 373. Written from the seat of a pyscf maintainer: which interface would I accept, given what the code base
+already does. Reviewed cold by a fresh agent against pyscf origin/master `23c4e3a1` (2 Jan 2027); its fifteen findings
+are answered at the end. Nothing here is posted or submitted.
+
+## What is there
+
+1. `mp2.MP2Base` stores the unscaled components `e_corr_ss`, `e_corr_os` and has two read-only properties, `emp2_scs`
+   and `e_tot_scs`, with Grimme's factors hard-coded (`mp2.py:706-721`). `_finalize` prints E(MP2) and E(SCS-MP2) on
+   every run. No attribute selects a scaling: `e_corr`, `e_tot`, the densities and the gradients are always plain MP2.
+2. `mp/dfmp2_native.py` — not exported from `pyscf.mp`, but public through `examples/mp/10-dfmp2.py` to `12-` — already
+   has the design proposed here: the factors sit on the base class `DFRMP2` (`self.ps = 1.0`, `self.pt = 1.0`, lines
+   86–87), `e_corr`, `e_tot` and the relaxed density are those of the scaled method, and `SCSDFRMP2(mf, ps=6/5, pt=1/3)`
+   only sets other defaults. It has no gradient. pyscf-forge's double hybrids translate to it
+   (`dh.py`: `mp2.ps = mf.c_os; mp2.pt = mf.c_ss`).
+3. `agf2/ragf2.py`: `os_factor`, `ss_factor`, default 1.0, with `__config__` keys.
+4. pyscf-forge `pyscf/dh/rdfdh.py`: `c_os`, `c_ss`; energy `(c_os + c_ss) * E_bi1 - c_ss * E_bi2`; it has a gradient.
+5. Upstream threads. Issue 1503 (closed): a user asked for the SCS-MP2 gradient and patched `mp.mp2` and `grad.mp2`
+   locally. Issue 1225 (closed): fishjojo — `dfmp2` and `dfmp2_native` are to be merged in a future refactor. Issue 2537:
+   the SCS line printed for GMP2, solved by GMP2 overriding `_finalize`. PR 3711, jeanwsr on 4 Dec 2026: "That will need
+   `c_os c_ss` baked into grad, changing MP2base", with forge's DFDH gradient as the reference. He is one collaborator
+   and left it to a future PR; the other maintainers have not spoken.
+6. Gradients exist for RMP2 (`grad/mp2.py`), UMP2 (`grad/ump2.py`) and DF-RMP2 (`df/grad/mp2.py`). They are written
+   differently: only the DF one forms `4t − 2tᵀ` on `t2` (line 86); the RMP2 one applies the factors to a
+   half-transformed array (62–66); the UMP2 one antisymmetrises the same-spin blocks (60–72). All three start from
+   `_gamma1_intermediates`, which is quadratic in `t2`.
+7. Twenty-odd classes inherit `MP2Base`: the molecular R/U/RO/G classes and their DF forms, `gw/rpa.py RPA` and
+   `gw/urpa.py URPA`, and the periodic ones. Of those, `KMP2` and `KsymAdaptedKMP2` store the spin components;
+   `KUMP2`, `KMP2_stagger` and `GMP2` do not.
+8. `density_fit()` builds a new object from `(_scf, frozen, mo_coeff, mo_occ)` (`mp2.py:843-851`): any other attribute
+   of the MP2 object is lost today.
+
+## The options
+
+A. **Two attributes on `MP2Base`, `c_os = 1.0` and `c_ss = 1.0`.** When changed, `e_corr`, `e_tot`, the densities and
+   the gradient are those of the scaled method: `mp.MP2(mf).set(c_os=6/5, c_ss=1/3).nuc_grad_method().kernel()`.
+B. **Subclasses** (`SCSMP2`, `SCSUMP2`, `SCSDFMP2`, …) that carry the method.
+C. **The object stays plain MP2 and the gradient gets a switch**, differentiating `e_tot_scs`.
+D. **A, plus thin aliases** `SCSMP2(mf, c_os=6/5, c_ss=1/3)` that only set the defaults, as `dfmp2_native` has.
+
+## The choice: A, narrow
+
+1. **One object describes one method.** With C the gradient belongs to SCS-MP2 while `e_tot`, `make_rdm1`,
+   `make_rdm1_relaxed` and `dip_moment` of the same object belong to MP2. A scanner could be made to return
+   `e_tot_scs`, but the densities cannot be repaired that way.
+2. **The package already made this choice once.** `dfmp2_native` puts the factors on the base class and lets `e_corr`
+   mean the scaled energy; the announced merge of `dfmp2` and `dfmp2_native` (issue 1225) has to end there anyway. A
+   switch on the gradient or a class tree would be a second design to merge away later.
+3. **Attributes configure a method; classes are a different reference or algorithm.** B multiplies every R/U/DF class
+   by the scaling, and `mp.MP2(mf)` and `.density_fit()` would each have to know the twins.
+4. **It is what the reviewing maintainer described**, with the names of forge's double hybrids, whose MP2 part and
+   gradient are the same mathematics.
+5. **SOS-MP2 and every other published scaling come with it**, with no further interface.
+6. **Nothing changes for existing users**: defaults 1.0; `e_corr_ss`, `e_corr_os`, `emp2_scs`, `e_tot_scs` keep their
+   meaning (unscaled components, Grimme's fixed factors).
+
+The strongest argument against A: an attribute on `MP2Base` reaches twenty classes, and any of them that does not look
+at it computes plain MP2 without saying so. That is why the choice is A *narrow*: **a class either honours the factors
+or raises `NotImplementedError` when one differs from 1 — never a silent ignore** — and the PR carries a test of each
+refusal.
+
+D is offered to the maintainers, not built unasked: it costs a few lines and matches `dfmp2_native`, but it is a second
+way to say the same thing.
+
+**Names: `c_os`, `c_ss`.** They match `e_corr_os`, `e_corr_ss` on the same object, the maintainer used them, and forge's
+double hybrids use them. Against: core has `ps`/`pt` (native) and `os_factor`/`ss_factor` (agf2), so this is a third
+spelling in core. It is the one point where a maintainer may decide otherwise, and it is a rename — the PR text says so
+in one sentence and does not ask.
+
+## What it means in the code
+
+- **Honoured:** RMP2, UMP2, DF-RMP2, DF-UMP2 (energy, densities; gradients where one exists: RMP2, UMP2, DF-RMP2) and
+  ROMP2, DF-ROMP2 (energy only — they have no gradient; the singles stay unscaled, as `emp2_scs` already does).
+- **Refused when a factor differs from 1:** GMP2 and DF-GMP2 (no spin components), RPA and URPA, and every periodic
+  class in this PR; and the densities and gradient when `t1` is not None (non-canonical reference: the singles–doubles
+  cross terms of a scaled method are not defined here).
+- **Where the scaling enters:** once, in `MP2Base.kernel`, after the components are read
+  (`e_corr = c_os·e_corr_os + c_ss·e_corr_ss + e_corr_singles`). `energy()` and `init_amps` keep returning the unscaled,
+  tagged energy; `t2` stays the unscaled first-order amplitude.
+- **Densities and gradients:** the closed-shell combination is `(c_os + c_ss) t_ijab − c_ss t_ijba` (twice that where
+  the code now has `4t − 2tᵀ`); unrestricted: `c_ss` on the aa and bb blocks, `c_os` on ab. The three gradient files
+  are written too differently for one shared helper; the factors go into `_gamma1_intermediates` (one side of the
+  quadratic term) and into each file's own two-particle part.
+- `density_fit()` carries the factors to the new object. `_finalize` prints the factors and drops the fixed-factor SCS
+  line when they differ from 1. `__config__` defaults as the class's other settings have. `make_fno` then uses the
+  scaled density; the docstring says so.
+- `dfmp2_native` is not touched.
+- An example in `examples/mp/`.
+
+## Checks the PR carries
+
+- Gradient against central finite differences of `e_tot` with the same factors: RMP2, UMP2, DF-RMP2, with and without
+  frozen core, for SCS and SOS.
+- Linearity: g(c_os, c_ss) = g_HF + c_os·g_os + c_ss·g_ss.
+- RMP2 equals UMP2 on a closed shell with the same factors.
+- Energy from the scaled `make_rdm1`/`make_rdm2` equals `e_tot`; dipole against a finite field.
+- Energy and relaxed density against `dfmp2_native.SCSDFRMP2` with the same factors (an independent implementation in
+  core; it has no gradient).
+- One number from outside pyscf's core: forge's DFDH SCS-MP2 gradient.
+- `density_fit()` and the scanner carry the factors; a refusal test for each refusing class.
+- With factors 1.0 every existing MP2 test value is unchanged.
+
+## Not verified
+
+- Whether gpu4pyscf's MP2, reached through `to_gpu()`, would receive the attributes. Until looked up, `to_gpu()` with a
+  factor different from 1 belongs on the refusal list.
+- Whether the periodic `KMP2` energy should honour the factors in this PR (its kernel has both components) was left
+  out to keep the PR small; a maintainer may ask for it.
+
+## The cold review, answered
+
+Fifteen findings; all checked in the source where they are facts.
+
+| # | Finding | Answer |
+|---|---------|--------|
+| 1 | The three gradients do not all build `4t − 2tᵀ` | True; point 6 rewritten, the 'one helper' dropped. |
+| 2 | ROMP2 is not iterative; no gradient; components tagged | True (`romp2.py:163-177, 267`); ROMP2 energy is honoured. |
+| 3 | More classes inherit than the draft named | True; point 7, and the honour-or-refuse rule. |
+| 4 | `density_fit()` drops attributes | True (`mp2.py:843-851`); it carries the factors. |
+| 5 | `to_gpu()` unchecked | Open; on the refusal list until looked up. |
+| 6 | `dfmp2_native` is the strongest precedent for A | True; now reason 2. |
+| 7 | Issues 1503, 1225, 2537, 3022 uncited; one collaborator spoke | Read and cited; the PR text does not claim agreement. |
+| 8 | The argument against C was weak | Replaced by the densities argument. |
+| 9 | Where the scaling is applied decides the diff | Decided: in `MP2Base.kernel`. |
+| 10 | Singles and non-canonical paths undefined | Densities and gradient refuse when `t1` is not None. |
+| 11 | Logging would print two contradicting lines | Fixed-factor line dropped when factors are set. |
+| 12 | Formula correct; `make_fno` uses the scaled density | Taken over. |
+| 13 | A third naming convention in core | Kept, with the reason and as the one stated open point. |
+| 14 | CCSD, the scanner and checkpoints unaffected | Noted. |
+| 15 | Further checks | All taken over. |
