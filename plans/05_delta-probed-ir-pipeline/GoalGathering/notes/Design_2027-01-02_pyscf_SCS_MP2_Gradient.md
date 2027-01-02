@@ -215,3 +215,49 @@ source lines, 145 test lines, a 56-line example; before: 27 files, +784/−40).
 The numbers of 'As built' were measured on the earlier commit; the formulas in energy, densities and gradients are
 unchanged by the rework, the kept tests and every test file naming a changed module were run again on the reworked
 tree and pass. The reviewer's NH3/NH2 runs were not repeated on it.
+
+## A cold review of the mathematics and the numbers (2027-01-02 21:2x)
+
+On the user's word, a fresh reviewer who had seen none of the earlier reviews, on the reworked commit `52db63e84`. He
+derived the scaled Hylleraas functional and its densities himself before reading the code, followed the unchanged
+gradient code for a place where an amplitude should carry a factor and does not, and compared with references of his
+own. **He found no error**, and no amplitude site that is unscaled and should not be.
+
+The reason the change is small: the functional is stationary at the unscaled amplitude for any factors, the densities
+carry the factors on exactly one of their two amplitudes, and everything downstream — the Lagrangian, the frozen–active
+terms, the Z-vector, the separable terms — is linear in those densities.
+
+Factor pairs in every row: (1, 1) as the control, (0.7, 1.9), (1.3, 0), (0, 1), (−0.5, 2), (6/5, 1/3). Numbers are the
+largest difference over all pairs; the plain-MP2 residual of the same case is in brackets.
+
+| Quantity | Counterpart | Systems | Largest difference |
+|---|---|---|---|
+| Gradient, all components, RMP2 | Richardson central differences of (E_hf, E_os, E_ss), h 0.004/0.008 Bohr | H2O cc-pVDZ; frozen none, 1, [0,20] | 5.1e-9 Eh/Bohr (4.1e-10) |
+| Gradient, DF-RMP2 | the same | H2O; conventional and density-fitted SCF; three auxiliary bases; frozen lists | 5.4e-9 (5.6e-10) |
+| Gradient, UMP2 | the same | H2O+ doublet, CH2 triplet, NH triplet; different frozen lists for the two spins | 2.8e-8 (1.8e-8) |
+| Gradient with symmetry on, linear molecules, cartesian d, degenerate occupied orbitals | the same | NH3, HCN, NH | 3.6e-9 (3.5e-9) |
+| Energy | his own evaluation from AO integrals, and his own three-index fit | RMP2, UMP2, ROMP2 with its singles, the DF forms | 3e-16; DF 9e-14 |
+| Unrelaxed density, oo and vv blocks | derivative of his own energy with respect to a Fock perturbation | RMP2, UMP2, DF-RMP2, DF-UMP2 | 2.3e-11 |
+| Relaxed dipole | Richardson finite field on `e_tot` | RMP2, DF-RMP2; UMP2 | 1.4e-9 a.u.; 2.1e-8 (1.9e-8) |
+| Gamma-point periodic RMP2, UMP2 (energy, density) | his formulas; each other | He2 cell, gth-dzvp | 3e-17; 1e-11 |
+
+The factors move the gradient by 4e-4 to 9e-2 Eh/Bohr and the dipole by 1e-3 to 4e-2 a.u., so these agreements could
+not come about with the factors ignored. The three cases with a frozen virtual sit at 5e-9 against 4e-10 for plain MP2;
+the reviewer did not mark it, and it is below what the comparison resolves elsewhere.
+
+**A number from outside pyscf: psi4 1.11** (already installed, environment `qc`), H2O cc-pVDZ, frozen core.
+psi4 has no analytic SCS-MP2 gradient: its DF-MP2 gradient does not change with the scaling options, and
+`gradient('scs-mp2')` is done by finite differences in its OCC module. Against that: the SCS total energy agrees to
+1.6e-12 Eh and our analytic gradient to 1.8e-10 Eh/Bohr of psi4's finite-difference one (plain MP2 control 1.7e-10; the
+SCS and MP2 gradients differ by 1.1e-3). With density fitting the two components and psi4's custom-scaled energies for
+(0.7, 1.9) and (1.3, 0) agree to 1.3e-12. The psi4 option names were read from its output, not from its manual.
+
+**What he notes, none of it an error:** factors changed after `kernel()` leave `e_tot` at the old method while the
+densities and the gradient follow the new one; GMP2, DF-GMP2 and KMP2 give the plain density when the factors are set
+after a plain kernel; `dfmp2_native` is not an `MP2Base` and ignores the attributes; `make_fno` follows the scaled
+density. The first two were weighed in the previous section and left to the user, as for every other setting. The
+commit's tests are neither vacuous nor wrong; not tested in the commit, and correct in his runs: scaled DF-UMP2, ROMP2
+and DF-ROMP2 energies, UMP2 with frozen orbitals, periodic UMP2.
+
+**Not checked:** the k-symmetry and staggered k-point refusals were read, not run; nothing above four atoms; no
+external *analytic* SCS gradient exists to compare with (the forge comparison is still owed).

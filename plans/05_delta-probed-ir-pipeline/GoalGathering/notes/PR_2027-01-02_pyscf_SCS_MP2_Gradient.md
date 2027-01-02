@@ -46,9 +46,10 @@ mp.MP2(mf).density_fit().set(c_os=1.3, c_ss=0).run()            # SOS-MP2
 
 | Check | Result |
 |---|---|
-| Gradient against finite differences of `e_tot` with the same factors (NH3, NH2 radical, cc-pVDZ; factors (6/5, 1/3), (1.3, 0), (0.7, 1.9); with frozen orbitals) | RMP2 6.8e-9, DF-RMP2 6.9e-9, UMP2 1.4e-9 Eh/Bohr; plain MP2 is at the same level |
+| Gradient, all components, against Richardson finite differences of the energy with the same factors (H2O, H2O+, CH2, NH, HCN; six factor pairs including (0.7, 1.9) and (−0.5, 2); frozen lists; symmetry on and off) | RMP2 5.1e-9, DF-RMP2 5.4e-9, UMP2 2.8e-8 Eh/Bohr; plain MP2: 4e-10 to 1.8e-8 |
+| Relaxed dipole against a finite field | RMP2, DF-RMP2 1.4e-9; UMP2 2.1e-8 a.u. |
 | DF-RMP2 energy and relaxed density against `dfmp2_native.SCSDFRMP2` | 1e-16 and 1e-9 |
-| Dipole from the relaxed density against a finite field | 2.8e-8 a.u. |
+| psi4 1.11, H2O/cc-pVDZ, frozen core: SCS-MP2 energy, and psi4's finite-difference SCS-MP2 gradient | 1.6e-12 Eh; 1.8e-10 Eh/Bohr |
 | SCS-MP2 gradient against pyscf-forge's DFDH gradient | *to be measured* |
 
 The tests added run in seconds; the existing test files of `mp`, `grad`, `df` (MP2 gradient), `gw` (RPA) and `pbc/mp`
