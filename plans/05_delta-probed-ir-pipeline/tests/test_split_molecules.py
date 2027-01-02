@@ -258,17 +258,26 @@ def test_measured_labels_are_taken_where_they_exist_and_every_molecule_gets_its_
         f"{SIZE}\tS_1\tmeasured"]
 
 
+def test_the_validation_set_takes_measured_labels_too(world, monkeypatch):
+    monkeypatch.setattr(SM, "modes_below", lambda folder: 0)
+    patch = measured_folder(world.root, {"V_1": SM.MEASURED})
+    SM.run("validation", world.root, world.split, world.corpus, world.out, None, patch)
+    assert (world.out / SR.LABELS_MEASURED).read_text(encoding="utf-8").splitlines() == [
+        "set\tid\tlabels", "validation\tV_1\tmeasured", f"validation\tV_2\t{SR.MEASURED_WORDS[1]}"]
+    with np.load(world.out / "validation" / "000_V_1.npz") as z:
+        assert z["hessian"][0, 0] == 7.0 and z["reference_hessian"][0, 0] == 9.0
+
+
 def test_without_the_option_the_labels_are_as_made_and_no_list_is_written(world):
     world.run()
     assert not (world.out / SR.LABELS_MEASURED).exists()
 
 
 @pytest.mark.parametrize(("mode", "below", "ids", "message"), [
-    ("validation", SM.TEST_LABELS_BELOW_CM, {}, "--measured is for the tests"),
     ("tests", None, {}, r"run_settings\.json: no such file"),
     ("tests", 20.0, {}, r"made with a threshold of 20\.0 cm-1, the registration's is 100\.0"),
     ("tests", SM.TEST_LABELS_BELOW_CM, {"N_2": SM.MEASURED[:1]}, "one measured Hessian of the two"),
-], ids=["the validation set", "a folder without run settings", "another threshold", "one Hessian of the two"])
+], ids=["a folder without run settings", "another threshold", "one Hessian of the two"])
 def test_measured_labels_are_refused_and_nothing_is_written(world, mode, below, ids, message):
     patch = measured_folder(world.root, ids, below)
     with pytest.raises(SystemExit, match=message):

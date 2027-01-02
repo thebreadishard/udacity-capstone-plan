@@ -500,6 +500,48 @@ def test_the_tests_are_judged_on_the_measured_labels_with_the_labels_as_made_bes
     assert capsys.readouterr().out.count("beside it, against the labels as made") == 3
 
 
+def validation_as_made(world) -> Path:
+    """The validation molecules a second time, with the labels as made; the first folder gets the list of measured ones."""
+    as_made = world.root / "validation_as_made"
+    shutil.copytree(world.root / "validation", as_made)
+    for path in as_made.rglob("*.npz"):
+        path.write_bytes(b"as made")
+    write_label_list(world.root / "validation", {"V_2": SR.MEASURED_WORDS[1]})
+    return as_made
+
+
+def test_the_validation_read_is_judged_on_measured_labels_when_it_has_two_folders(world, capsys):
+    request = world.request("validation", as_made=validation_as_made(world))
+    record = SR.run(request)
+    beside = json.loads(request.out_as_made.read_text(encoding="utf-8"))
+    assert request.out_as_made.name == "split_read_validation_labels_as_made.json" and beside["judged_record"] == request.out.name
+    assert record["read"] == beside["read"] == "validation" and record["note"] == SR.VALIDATION_NOTE
+    assert record["labels"] == SR.LABELS_NOTE and record["labels_as_made_record"] == request.out_as_made.name
+    assert record["labels_per_set"]["validation"]["n_by_labels"] == dict(zip(SR.MEASURED_WORDS, (1, 1, 0, 0), strict=True))
+    assert not world.claim.exists()                            # a validation read claims no test set, with one folder or two
+    assert world.calls.count("measure") == 2 and capsys.readouterr().out.count("beside it, against the labels as made") == 1
+
+
+def test_a_validation_read_with_two_folders_needs_the_list_of_measured_labels(world):
+    as_made = validation_as_made(world)
+    (world.root / "validation" / SR.LABELS_MEASURED).unlink()
+    with pytest.raises(SystemExit, match=r"labels_measured\.tsv: no such file; a read with --as-made is judged against the measured"):
+        world.request("validation", as_made=as_made)
+
+
+def test_a_validation_read_with_two_folders_waits_for_every_measurement(world):
+    as_made = validation_as_made(world)
+    write_label_list(world.root / "validation", {"V_2": SR.MEASURED_WORDS[2]})
+    with pytest.raises(SystemExit, match=r"1 validation molecules with a mode below the threshold have no measurement.*: V_2$"):
+        SR.run(world.request("validation", as_made=as_made))
+    assert not list((world.root / "release").glob("split_read_*.json")) and world.calls.count("measure") == 0
+
+
+def test_the_tests_are_read_with_an_unmeasured_molecule_as_before(world):
+    write_label_list(world.root / "tests", {"N_3": SR.MEASURED_WORDS[2]})
+    assert SR.run(world.request())["labels_per_set"][NEW]["read_without_a_measurement"] == ["N_3"]
+
+
 def test_the_validation_read_has_one_folder_and_no_word_on_measured_labels(world):
     record = SR.run(world.request("validation"))
     assert not {"labels", "labels_per_set", "labels_as_made_record"} & set(record)
@@ -508,9 +550,8 @@ def test_the_validation_read_has_one_folder_and_no_word_on_measured_labels(world
 
 @pytest.mark.parametrize(("mode", "change", "message"), [
     ("tests", {"as_made": None}, "the tests are read with --as-made"),
-    ("validation", {"as_made": Path("as_made")}, "the validation read takes one folder"),
     ("tests", {"as_made": Path("nowhere")}, "nowhere: no such folder"),
-], ids=["the tests without the labels as made", "the validation read with two folders", "a folder that is not there"])
+], ids=["the tests without the labels as made", "a folder that is not there"])
 def test_the_label_folders_are_checked_as_the_request_is_made(world, mode, change, message):
     with pytest.raises(SystemExit, match=message):
         world.request(mode, **change)

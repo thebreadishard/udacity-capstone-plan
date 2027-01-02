@@ -250,28 +250,26 @@
   },
   {
    "kind": "cmd",
-   "label": "aromir: the validation molecules in its layout",
+   "label": "aromir: the validation molecules in its layout, measured labels and labels as made (amendment 9)",
    "log": "modules/05_support_predictor/out/split_2026-12-20/aromir_molecules_validation.log",
    "argv": [
     "wsl",
     "-e",
     "bash",
-    "probes/split_aromir_wsl.sh",
-    "molecules",
-    "validation"
+    "-c",
+    "export MEASURED_VALIDATION=$PWD/probes/results_m1/low_mode_validation_labels_2026-12-25/patch_below100; exec bash probes/split_aromir_wsl.sh molecules validation"
    ]
   },
   {
    "kind": "cmd",
-   "label": "aromir: the validation read (no test of anything)",
+   "label": "aromir: the validation read, against measured labels with the labels as made beside it (no test of anything)",
    "log": "modules/05_support_predictor/out/split_2026-12-20/aromir_read_validation.log",
    "argv": [
     "wsl",
     "-e",
     "bash",
-    "probes/split_aromir_wsl.sh",
-    "read",
-    "validation"
+    "-c",
+    "export MEASURED_VALIDATION=$PWD/probes/results_m1/low_mode_validation_labels_2026-12-25/patch_below100; exec bash probes/split_aromir_wsl.sh read validation"
    ]
   }
  ]

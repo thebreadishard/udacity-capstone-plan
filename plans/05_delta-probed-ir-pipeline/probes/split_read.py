@@ -3,6 +3,7 @@
     python split_read.py tests      <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
                                     --as-made <molecule folders>
     python split_read.py validation <aromir src> <split folder> <molecule folders> <network folder> <training record> [...]
+                                    [--as-made <molecule folders>]
 
 `<network folder>` is the one `probes/split_networks.py` writes: the seeds and what they trained on, and no record of an
 error, which exists only after this read (`aromir.release.load_unmeasured`; a folder with such a record, or with release
@@ -22,10 +23,13 @@ again: `<molecule folders>` is then the folder `split_molecules.py --measured` w
 molecule has measured labels, which had nothing to measure, which had no measurement), and `--as-made` names the folder of
 the same molecules with the labels as they were made. Both are read by the same steps. The first is the judged read: its
 record is written as soon as it is read. The second stands beside it in a record of its own
-(`split_read_tests_labels_as_made.json`), read after that, so a fault there costs nothing of the judged read. Before the
-claim the two folders are checked against each other: the same files and drop-outs, per molecule the same geometry and atom
+(`split_read_tests_labels_as_made.json`), read after that, so a fault there costs nothing of the judged read. Before a
+network is run, and for the tests before the claim, the two
+folders are checked against each other: the same files and drop-outs, per molecule the same geometry and atom
 order, other Hessians where the list says measured and the same ones where it says as made. The validation read takes one
-folder, with the labels as made.
+folder, with the labels as made, or since amendment 9 the same two: judged against the measured labels, with the
+labels as made beside it (`split_read_validation_labels_as_made.json`), for the choice of the training labels; it
+claims nothing.
 
 The molecules are taken from the split folder's id files and from nowhere else: `<molecule folders>` holds one folder per set
 (a test set's folder is named as its id file, the validation set's `validation`), with the molecules in aromir's layout
@@ -71,7 +75,7 @@ LABELS_MEASURED = "labels_measured.tsv"       # in the judged molecule folders: 
 MEASURED_WORDS = ("measured", "as made: no mode below the threshold", "as made: no measurement",
                   "as made: the measured low-level Hessian has an imaginary mode")
 LABELS_NOTE = ("judged: against labels with the modes below the threshold measured again where a measurement exists; the same "
-               "molecules against the labels as made are in the record labels_as_made_record (the registration, amendment 6)")
+               "molecules against the labels as made are in the record labels_as_made_record (the registration, amendments 6 and 9)")
 AS_MADE_FLAG = "--as-made"
 PROVENANCE = "provenance.json"                 # in a network folder: per network its checkpoint, record and checksums
 # what the corpus has of a dropped-out molecule: no labels, or labels with an imaginary low-level mode
@@ -89,7 +93,7 @@ class Request:
     """One call: what is read, with what, and where the record goes. Refused as it is made: an unknown mode, a missing
     folder, no training record, a record that exists, for the tests a split that has been claimed, and label folders that
     are not the mode's (the tests: measured labels with their list, and the labels as made; the validation read: one
-    folder, as made)."""
+    folder, as made, or the same two as the tests)."""
 
     mode: str
     aromir_src: Path
@@ -116,18 +120,19 @@ class Request:
                              "is read once")
 
     def _check_label_folders(self) -> None:
-        """The tests take two folders, measured labels and labels as made; the validation read one, as made."""
-        if (self.mode == "tests") != (self.as_made is not None):
+        """The tests take two folders, measured labels and labels as made; the validation read one folder, as made, or
+        the same two (the registration, amendment 9)."""
+        if self.mode == "tests" and self.as_made is None:
             raise SystemExit(f"the tests are read with {AS_MADE_FLAG} <molecule folders> beside the measured labels (the registration, "
-                             "amendment 6); the validation read takes one folder")
+                             "amendment 6)")
         if self.as_made is not None and not self.as_made.is_dir():
             raise SystemExit(f"{self.as_made}: no such folder")
         holds_as_made = self.molecules if self.as_made is None else self.as_made
         if (holds_as_made / LABELS_MEASURED).exists():
             raise SystemExit(f"{holds_as_made} holds {LABELS_MEASURED}: it is to hold the labels as made")
         if self.as_made is not None and not (self.molecules / LABELS_MEASURED).is_file():
-            raise SystemExit(f"{self.molecules / LABELS_MEASURED}: no such file; the tests are read against the measured labels, "
-                             "and the list says which molecule has them")
+            raise SystemExit(f"{self.molecules / LABELS_MEASURED}: no such file; a read with {AS_MADE_FLAG} is judged against the "
+                             "measured labels, and the list says which molecule has them")
 
     @property
     def out(self) -> Path:
@@ -136,7 +141,7 @@ class Request:
 
     @property
     def out_as_made(self) -> Path:
-        """The record of the read against the labels as made, beside the judged one (the tests only)."""
+        """The record of the read against the labels as made, beside the judged one (a read with two folders)."""
         return self.network_folder / f"split_read_{self.mode}_labels_as_made.json"
 
     @property
@@ -450,6 +455,15 @@ def label_words(tree: Tree) -> dict[str, dict[str, str]]:
     return words
 
 
+def refuse_unmeasured(words: dict[str, dict[str, str]]) -> None:
+    """Refuse a validation read against measured labels while a molecule with a mode below the threshold has no
+    measurement (the registration, amendment 9): the number that decides on the training labels is of measured labels."""
+    missing = sorted(i for mine in words.values() for i, word in mine.items() if word == MEASURED_WORDS[2])
+    if missing:
+        raise SystemExit(f"{len(missing)} validation molecules with a mode below the threshold have no measurement; they are "
+                         "measured before this read (the registration, amendment 9): " + " ".join(missing))
+
+
 def label_counts(words: dict[str, dict[str, str]]) -> dict[str, dict[str, Any]]:
     """Per set how many molecules are read against which labels, and which ones had a mode below the threshold and are
     read as made all the same: without a measurement, or with a measured low-level Hessian that has an imaginary mode."""
@@ -505,7 +519,7 @@ def read_beside(request: Request, aromir: SimpleNamespace, release: Any, beside:
     written, so nothing that goes wrong here costs the judged read."""
     tree, references = beside
     sets, measured = read_tree(aromir, release, tree, references, systems)
-    write_new(request.out_as_made, {**head, "labels": "as made; beside the judged read (the registration, amendment 6)",
+    write_new(request.out_as_made, {**head, "labels": "as made; beside the judged read (the registration, amendments 6 and 9)",
                                     "judged_record": request.out.name, "sets": sets, "aromir_measure": measured})
     for name, block in sets.items():
         print("beside it, against the labels as made:")
@@ -524,6 +538,8 @@ def run(request: Request) -> dict[str, Any]:
     if as_made is not None:
         same_molecules(judged, as_made)
         words = label_words(judged)
+        if request.mode == "validation":
+            refuse_unmeasured(words)
     aromir = load_aromir(request.aromir_src)
     if request.mode == "tests" and aromir.uncommitted_changes:
         raise SystemExit(f"{request.aromir_src}: tracked files differ from commit {aromir.commit}; the registered read runs on a "

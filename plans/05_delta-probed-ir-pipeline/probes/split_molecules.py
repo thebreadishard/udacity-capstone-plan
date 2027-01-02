@@ -17,7 +17,8 @@ labels all the same must have an imaginary mode in its low-level Hessian, comput
 is checked here: no words in a file take a
 molecule with usable labels out of a test set.
 
-`--measured <patch folder>` (the tests only; the registration, amendment 6) takes both Hessians of a molecule from the
+`--measured <patch folder>` (the registration, amendment 6 for the tests, amendment 9 for the validation set) takes both
+Hessians of a molecule from the
 folder a `probes/low_mode_patch_run.py` run wrote with its threshold at TEST_LABELS_BELOW_CM
 (`<patch folder>/<id>/hessian_<xc>_analytic_grfpatch.npz`: the label with its modes below the threshold measured again by
 grid-response gradients), where the molecule has them. A molecule without them keeps its labels as made, and
@@ -50,7 +51,7 @@ LABELS = ("geometry.json", "hessian_b3lyp_analytic.npz", "hessian_wb97x_analytic
 AMEND = ("the registration lets a molecule drop out for a failed optimisation, an imaginary low-level mode or missing "
          "analytic labels; any other reason needs an amendment of the registration")
 MOST_MOLECULES = 1000          # NNN has three digits, and the files' order is the id file's
-TEST_LABELS_BELOW_CM = 100.0   # the registration, amendment 6: the test labels' modes below this are measured again
+TEST_LABELS_BELOW_CM = 100.0   # the registration, amendments 6 and 9: label modes below this are measured again (the tests', the validation set's)
 MEASURED = tuple(f"hessian_{tag}_analytic_grfpatch.npz" for tag in low_mode_patch.LABEL_TAGS)
 MEASURED_FLAG = "--measured"
 
@@ -94,13 +95,10 @@ def members(listed: dict[str, tuple[str, ...]], corpus: Path, gone: dict[str, st
     return wanted
 
 
-def check_measured(measured: Path | None, mode: str) -> None:
-    """Refuse measured labels for another mode than the tests, a missing patch folder, and one whose run settings do not
-    say the threshold of the registration."""
+def check_measured(measured: Path | None) -> None:
+    """Refuse a missing patch folder and one whose run settings do not say the threshold of the registration."""
     if measured is None:
         return
-    if mode != "tests":
-        raise SystemExit(f"{MEASURED_FLAG} is for the tests: the validation labels stay as made (the registration, amendment 6)")
     settings = measured / low_mode_patch.RUN_SETTINGS_NAME
     if not settings.is_file():
         raise SystemExit(f"{settings}: no such file; the folder is not one a low_mode_patch_run.py run wrote, or its threshold is unknown")
@@ -110,7 +108,7 @@ def check_measured(measured: Path | None, mode: str) -> None:
 
 
 def check_measurement(path: Path) -> None:
-    """ValueError for a measured Hessian made with another threshold or step than the registration's (amendment 6): the
+    """ValueError for a measured Hessian made with another threshold or step than the registration's (amendments 6 and 9): the
     patch folder holds the measurements of several machines, and each file says how it was made."""
     with np.load(path) as z:
         below, step = float(z["below_cm"]), float(z["step_bohr"])
@@ -254,7 +252,7 @@ def run(mode: str, aromir_src: Path, split_dir: Path, corpus: Path, out: Path, d
     """Write the sets of one mode; the out folder appears when all of it is written."""
     if mode not in sr.MODES:
         raise SystemExit(f"mode {mode!r}: one of {sr.MODES}")
-    check_measured(measured, mode)
+    check_measured(measured)
     if out.exists():
         raise SystemExit(f"{out} exists: remove it by hand to build it again")
     for path in (aromir_src, split_dir, corpus, out.parent):
