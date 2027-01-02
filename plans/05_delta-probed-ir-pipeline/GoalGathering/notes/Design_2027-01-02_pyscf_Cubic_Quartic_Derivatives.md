@@ -87,3 +87,20 @@ then only on the user's word.
    reusing its integral list is the short road, and the PR says so.
 3. The upstream search the rule asks for before any post: open and closed issues and PRs of pyscf/pyscf and sunqm/libcint for
    these integrals. pyscf's were searched on 2 Jan 2027 (none); libcint's not yet.
+
+## After reading Ringholm et al. 2014 in full (2 January 2027, 19:1x)
+
+Three things change in this design (the literature note's section 6 has the reading):
+
+1. **The grid weights.** The one existing analytic DFT implementation left the grid-weight derivatives out and used a very
+   large fixed grid, checked against numerical derivatives. Stage (c) is therefore split: (c1) the cubic constants without
+   weight derivatives, at a grid where the missing term is shown to be below the comparison — the published state of the
+   art; (c2) the third derivative of the Becke weights, which would go beyond it. Our labels carry the grid response at
+   second order, so (c2) is wanted; (c1) is not thrown away, it is (c2)'s check at the fine-grid limit.
+2. **A published counterpart for stage (e):** their B3LYP/cc-pVDZ GVPT2 fundamentals of benzene and aniline, with the
+   rotational and Coriolis terms left out and Bloino & Barone's Fermi thresholds.
+3. **The second-order solves of stage (d)** are one per pair of perturbations in their formulation too; contracting with
+   normal modes first, as planned here, is our own choice and has no published precedent that we found.
+
+Range-separated hybrids are outside their scope, so ωB97X at third order has no published counterpart: its check is
+differences of pyscf's own analytic ωB97X Hessian.

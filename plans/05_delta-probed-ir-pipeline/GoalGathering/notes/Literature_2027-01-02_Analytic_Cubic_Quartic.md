@@ -148,8 +148,55 @@ quartic force field at 6-31G* because TZ2P was too expensive.
 
 ## Not read, not found
 
-Ringholm 2014 and Cornaton 2016 beyond their abstracts (publisher blocked); Barone 2005
+Cornaton 2016 beyond its abstract (publisher blocked; Ringholm 2014 was read in full later the same evening, section 6); Barone 2005
 ([10.1063/1.1824881](https://doi.org/10.1063/1.1824881)) and Barone, Biczysko & Bloino 2014
 ([10.1039/C3CP53413H](https://doi.org/10.1039/C3CP53413H)), whose own grid and step advice is therefore not quoted (these two
 DOIs were looked up by the searching agent, not by the script); the current Dalton, MidasCpp and GAMESS manuals; the pyscf
 user forum.
+
+## 6. Ringholm et al. 2014, read in full (2 January 2027, 19:1x)
+
+The published version (CC BY 3.0) from the Norwegian Research Information Repository (hdl.handle.net/10852/42555), all
+eleven pages, on the user's word. What it says, and what it does not:
+
+- **No timing, no scaling, no memory figure anywhere in the paper.** The cost of finite differences is the motivation in
+  one sentence of the introduction ('the high cost of such finite-difference schemes and their numerical instability') and
+  is not measured. The search snippet's '8 % to 65 %' is not from this paper.
+- **The grid-weight derivatives are left out.** 'When differentiating the exchange-correlation energy and potential matrix
+  we ignore the contribution from the grid-weight derivatives … The extension to higher order is not straightforward'
+  (section II B). They compensate with a very large grid (radial accuracy 2e-15, angular order 64) and checked the result
+  against numerically calculated derivatives. So the one analytic DFT implementation is analytic on a fixed grid, not
+  for the moving grid that pyscf's gradient and Hessian use (and that our own labels carry since the grid-response repair).
+- **The rules they use.** Cubic: the form L(1,1) — density matrices to first order only, and zeroth-order multipliers;
+  no new response equations beyond the Hessian's. Quartic: either L(2,1), second-order density matrices with first-order
+  multipliers, or L(1,2); 'of similar complexity'. 'We must solve one set of linear response equations for each perturbed
+  density matrix', so the full quartic field needs one solve per pair of displacements. Response equations converged to a
+  relative norm of 1e-6, with a molecular-orbital solver under an atomic-orbital formulation.
+- **The exchange–correlation part.** The energy is variational in the density matrix, not in the density on the grid, so
+  the cubic term needs the second- and third-order perturbed density variables on the grid (built from first-order density
+  matrices and differentiated basis functions); XCFun contracts the functional's Taylor expansion with them, which is why
+  they never program the chain rule by hand.
+- **Scope.** GGA and global hybrids (BLYP, B3LYP) and Hartree–Fock. No range-separated hybrid and no meta-GGA; the
+  notation is prepared for more density variables. Integrals from three dedicated libraries (Gen1Int, cgto-diff-eri,
+  Dalton), recursive code (OpenRSP) without explicit formulas per order.
+- **Molecules.** Methane (6-31G to cc-pVQZ), ethane (cc-pVTZ), benzene and aniline (cc-pVDZ): at most 14 atoms. GVPT2
+  fundamentals with the Fermi thresholds of Bloino & Barone 2012; rotational and Coriolis terms left out.
+
+**What the paper finds, and why it matters for `DeltaCubicNetwork`.** On the B3LYP geometry and normal modes the
+Hartree–Fock anharmonic corrections agree with the B3LYP ones to about 10 % on most modes, and the BLYP corrections are
+close to both: the level of theory moves the harmonic part far more than the anharmonic part. Their benzene table
+(cc-pVDZ): the CH stretches' corrections are −144 to −165 cm⁻¹ at B3LYP and differ from HF by 5 to 8 cm⁻¹ and from BLYP
+by up to 23 (one of these through a different Fermi assignment); below 1,700 cm⁻¹ the three levels agree to 1–3 cm⁻¹
+on most modes, with exceptions of 10 to 16 cm⁻¹ (benzene modes 8 and 12, which they trace to the diagonal and
+semi-diagonal quartic constants) and one of 115 cm⁻¹ (aniline's NH2 inversion). Read as a size estimate, not as our
+number — none of these pairs is ωB97X against B3LYP: the label the second network would learn is a few cm⁻¹ on most
+modes, largest on the CH stretches and on a few modes with large quartic constants. That is above the 2 cm⁻¹ line on the
+CH stretch, so the level of the anharmonic part is not negligible for the goal, and it is small enough that label noise of
+the size Boese 2005 reports for differenced Hessians would bury it.
+
+**For our build.** (1) Their cubic route confirms stage (b) and (c) of the design: first-order response only. (2) A third
+derivative of the Becke weights would be new work that even this implementation did not do; the alternative they took — a
+fixed, very fine grid, validated against differences — is a legitimate first version, stated as such. (3) Their benzene
+and aniline tables are a published counterpart for our stage (e), at B3LYP/cc-pVDZ, with their choices (no Coriolis terms,
+the same Fermi thresholds we use) to be matched. (4) No published timing exists to compare with, so ours would be the
+first.
