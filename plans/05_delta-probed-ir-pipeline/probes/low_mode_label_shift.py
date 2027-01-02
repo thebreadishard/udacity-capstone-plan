@@ -70,7 +70,7 @@ class Request:
             raise SystemExit(f"{self.ids_file}: no such file")
         if self.out.exists():
             raise SystemExit(f"{self.out} exists: the rule is read once")
-        sm.check_measured(self.patch, "tests")        # the helper's mode word: it refuses measured labels for a validation *read*
+        sm.check_measured(self.patch)
 
     @property
     def ids(self) -> tuple[str, ...]:
