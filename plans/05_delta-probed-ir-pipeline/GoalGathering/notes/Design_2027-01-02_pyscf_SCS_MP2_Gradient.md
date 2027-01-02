@@ -311,4 +311,4 @@ gradient object's own `to_gpu` is unchanged); that the log of a scaled run print
 behind; the example file; bases and steps in the table of checks. The text now follows the headings of
 `.github/PULL_REQUEST_TEMPLATE.md`, with the checklist left for the user to tick. Confirmed true by runs: the quote
 and both numbers in the motivation, both usage lines, `density_fit()` on twelve class variants, and that old and new
-sources agree to 1e-13 with the default factors, the log included. Read and not run: the staggered k-point refusal.
+sources agree to 1e-13 with the default factors, the log included. The staggered k-point refusal, which the reader could only read, was run afterwards on the H2 cell and 2x2x2 mesh of pyscf's own `test_kpoint_stagger.py`: the plain object runs (e_corr -0.016705 Eh), the scaled one raises 'KMP2_stagger does not support c_os and c_ss' with `e_corr` still None.
