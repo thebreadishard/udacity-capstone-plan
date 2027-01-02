@@ -219,6 +219,25 @@
   },
   {
    "kind": "cmd",
+   "label": "register the split's candidates",
+   "cwd": "modules/05_support_predictor",
+   "log": "modules/05_support_predictor/out/split_2026-12-20/E7_rungC_split1220_registry.log",
+   "argv": [
+    "{python}",
+    "m05/model_registry.py",
+    "--add-candidates",
+    "out/split_2026-12-20/E7_rungC_split1220_seed0_model_n*_seed0.pt",
+    "out/split_2026-12-20/E7_rungC_split1220_seed1_model_n*_seed1.pt",
+    "out/split_2026-12-20/E7_rungC_split1220_seed2_model_n*_seed2.pt",
+    "--chain",
+    "split_2026-12-20_train",
+    "--note",
+    "the carried recipe with --phosphorus on the definitive split of 20 Dec 2026 (TASKS 455); measurement networks"
+   ],
+   "glob_args": true
+  },
+  {
+   "kind": "cmd",
    "label": "aromir: the folder of unmeasured networks",
    "log": "modules/05_support_predictor/out/split_2026-12-20/aromir_networks.log",
    "argv": [

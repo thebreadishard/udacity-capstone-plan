@@ -95,7 +95,7 @@ class Request:
     aromir_src: Path
     split_dir: Path
     molecules: Path
-    release: Path
+    network_folder: Path
     records: tuple[Path, ...]
     as_made: Path | None = None
 
@@ -105,7 +105,7 @@ class Request:
         self._check_label_folders()
         if not self.records:
             raise SystemExit("no training record: the read checks the split's checksums against the record of every seed")
-        for path in (self.aromir_src, self.split_dir, self.molecules, self.release):
+        for path in (self.aromir_src, self.split_dir, self.molecules, self.network_folder):
             if not path.is_dir():
                 raise SystemExit(f"{path}: no such folder")
         for record in (self.out, self.out_as_made):
@@ -132,12 +132,12 @@ class Request:
     @property
     def out(self) -> Path:
         """The record of this read."""
-        return self.release / f"split_read_{self.mode}.json"
+        return self.network_folder / f"split_read_{self.mode}.json"
 
     @property
     def out_as_made(self) -> Path:
         """The record of the read against the labels as made, beside the judged one (the tests only)."""
-        return self.release / f"split_read_{self.mode}_labels_as_made.json"
+        return self.network_folder / f"split_read_{self.mode}_labels_as_made.json"
 
     @property
     def claim(self) -> Path:
@@ -178,7 +178,7 @@ def check_provenance(request: Request, networks: list[Path]) -> dict[str, Any] |
     """The network folder's provenance (`split_networks.py` writes it) against the network files and the training records
     given: every network is the file it names, and the records given are the ones it names. None for a folder without
     one, which only the validation read accepts (a folder built before 25 Dec 2026)."""
-    path = request.release / PROVENANCE
+    path = request.network_folder / PROVENANCE
     if not path.is_file():
         if request.mode == "tests":
             raise SystemExit(f"{path}: no such file; the registered read ties every network to its training record by it")
@@ -188,9 +188,9 @@ def check_provenance(request: Request, networks: list[Path]) -> dict[str, Any] |
         raise SystemExit(f"{path} does not name exactly the folder's networks")
     for network in networks:
         if held[network.name].get("network_sha256") != sha256_of(network):
-            raise SystemExit(f"{request.release}: {network.name} is not the network its provenance names")
+            raise SystemExit(f"{request.network_folder}: {network.name} is not the network its provenance names")
     if sorted(one.get("training_record_sha256") for one in held.values()) != sorted(sha256_of(record) for record in request.records):
-        raise SystemExit(f"{request.release}: the training records given are not the ones the networks' provenance names")
+        raise SystemExit(f"{request.network_folder}: the training records given are not the ones the networks' provenance names")
     return held
 
 
@@ -199,11 +199,11 @@ def check_records(request: Request, split: FS.FrozenSplit) -> dict[str, Any]:
     split as it is today (by its checksums), each naming molecules of the validation file as the ones its seeds stopped on,
     and the records the folder's provenance names. Returns what the read's record keeps of them: the records' names, the
     network files' checksums and the provenance."""
-    networks = sorted(request.release.glob(NETWORKS))
+    networks = sorted(request.network_folder.glob(NETWORKS))
     if len({path.resolve() for path in request.records}) != len(request.records):
         raise SystemExit("a training record is named twice; one record per network")
     if len(networks) != len(request.records):
-        raise SystemExit(f"{request.release}: {len(networks)} networks ({NETWORKS}), {len(request.records)} training records; one "
+        raise SystemExit(f"{request.network_folder}: {len(networks)} networks ({NETWORKS}), {len(request.records)} training records; one "
                          "record per network")
     for path in request.records:
         frozen = json.loads(path.read_text(encoding="utf-8")).get("frozen_split")
@@ -530,9 +530,9 @@ def run(request: Request) -> dict[str, Any]:
                          "commit, so that its record names the code")
     head = {"read": request.mode, "note": VALIDATION_NOTE if request.mode == "validation" else None,
             "started": datetime.now().isoformat(timespec="seconds"), "split_dir": split.folder, "split_sha256": split.sha256,
-            **networks, "release": str(request.release), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit,
+            **networks, "network_folder": str(request.network_folder), "aromir_src": str(request.aromir_src), "aromir_commit": aromir.commit,
             "aromir_uncommitted_changes": aromir.uncommitted_changes}
-    release = aromir.release.load_unmeasured(request.release)
+    release = aromir.release.load_unmeasured(request.network_folder)
     references = ready_references(aromir, judged.files, release)
     beside = None
     if as_made is not None:

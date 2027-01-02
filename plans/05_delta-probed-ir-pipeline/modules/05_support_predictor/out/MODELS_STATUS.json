@@ -1248,5 +1248,17 @@
   "chain": "release_v18",
   "note": "carried since 15 Dec 13:0x (TASKS 407; the user, 15 Dec: 'Ja, dragen'): v1.8's release networks (decision 66) — v1.8's recipe on the 1,253 labelled entries of the training pool, hold-outs (a) and (b) included, symmetrized; the five checks passed, check 5 without a previous version beside it (out/v18/E7_rungC_v18_c07_release_release_checks.md); error bars and licence from v1.8's measurement networks",
   "network_kind": "release"
+ },
+ "split_smoke_2026-12-24/E7_rungC_splitsmoke_seed0_model_n676_seed0.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "split_2026-12-20_train smoke",
+  "note": "the smoke of chain split_2026-12-20_train on the frozen split (24 Dec 04:2x, two seeds of six epochs on 676 molecules, TASKS 455); not a model"
+ },
+ "split_smoke_2026-12-24/E7_rungC_splitsmoke_seed1_model_n676_seed1.pt": {
+  "status": "smoke",
+  "network": "ΔH-network",
+  "chain": "split_2026-12-20_train smoke",
+  "note": "the smoke of chain split_2026-12-20_train on the frozen split (24 Dec 04:2x, two seeds of six epochs on 676 molecules, TASKS 455); not a model"
  }
 }

@@ -120,15 +120,15 @@ def fake_bands(_aromir, reference, _release, systems):
     return three_bands(reference.path.stem.partition("_")[2], off_by(reference.hessian), systems)
 
 
-def write_provenance(release: Path, *records: Path) -> None:
+def write_provenance(network_folder: Path, *records: Path) -> None:
     """The provenance of a network folder: its networks in name order, each with one of the records."""
-    networks = sorted(release.glob(SR.NETWORKS))
-    (release / SR.PROVENANCE).write_text(json.dumps({network.name: {
+    networks = sorted(network_folder.glob(SR.NETWORKS))
+    (network_folder / SR.PROVENANCE).write_text(json.dumps({network.name: {
         "network_sha256": SR.sha256_of(network), "training_record_sha256": SR.sha256_of(record)}
         for network, record in zip(networks, records, strict=True)}), encoding="utf-8")
 
 
-def other_release(world, name: str, provenance: bool = True) -> Path:
+def other_network_folder(world, name: str, provenance: bool = True) -> Path:
     """A second network folder with the world's one network, with or without a provenance."""
     folder = world.root / name
     folder.mkdir()
@@ -152,7 +152,7 @@ def write_label_list(root: Path, words: dict[str, str] | None = None) -> None:
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    """A split folder, the molecule folders of both modes (the tests' twice: measured labels and labels as made), a release
+    """A split folder, the molecule folders of both modes (the tests' twice: measured labels and labels as made), a network
     folder with one network and its training record."""
     split = tmp_path / "split"
     split.mkdir()
@@ -181,7 +181,7 @@ def world(tmp_path, monkeypatch):
     return SimpleNamespace(root=tmp_path, split=split, record=record, calls=calls, out=tmp_path / "release" / "split_read_tests.json",
                            claim=split / SR.CLAIM,
                            request=lambda mode="tests", **k: SR.Request(**({"mode": mode, "aromir_src": tmp_path, "split_dir": split,
-                                                                           "molecules": tmp_path / mode, "release": tmp_path / "release",
+                                                                           "molecules": tmp_path / mode, "network_folder": tmp_path / "release",
                                                                            "records": (record,),
                                                                            "as_made": tmp_path / "as_made" if mode == "tests" else None}
                                                                           | k)))
@@ -208,22 +208,22 @@ def test_the_tests_are_read_from_the_id_files_and_written_once(world):
     assert list(record["network_sha256"]) == ["seed-0.safetensors"] and record["aromir_commit"] == "abc123"
     assert json.loads(world.out.read_text(encoding="utf-8")) == record
     claim = json.loads(world.claim.read_text(encoding="utf-8"))
-    assert claim["release"] == record["release"] and claim["network_sha256"] == record["network_sha256"]
+    assert claim["network_folder"] == record["network_folder"] and claim["network_sha256"] == record["network_sha256"]
     SR.FS.load(world.split)                                                     # the claim does not disturb the split folder
 
 
-def test_a_claimed_split_is_not_read_again_from_another_release_folder(world):
+def test_a_claimed_split_is_not_read_again_from_another_network_folder(world):
     SR.run(world.request())
     other = world.root / "release2"
     other.mkdir()
     (other / "seed-0.safetensors").write_bytes(b"weights")
     world.calls.clear()
     with pytest.raises(SystemExit, match=r"tests_read_claim\.json exists: .* a test set is read once"):
-        world.request(release=other)
+        world.request(network_folder=other)
     with pytest.raises(SystemExit, match=r"split_read_tests\.json exists: a read is never overwritten"):
         world.request()
     assert world.calls == []
-    SR.run(world.request("validation", release=other))                         # the validation read is not the tests'
+    SR.run(world.request("validation", network_folder=other))                 # the validation read is not the tests'
 
 
 def test_a_read_that_stops_after_its_claim_stays_claimed(world, monkeypatch):
@@ -414,7 +414,7 @@ def test_a_training_record_named_twice_does_not_stand_for_two_networks(world):
 
 
 @pytest.mark.parametrize(("change", "message"), [
-    ({"mode": "all"}, "mode 'all'"), ({"records": ()}, "no training record"), ({"release": Path("nowhere")}, "nowhere: no such folder")])
+    ({"mode": "all"}, "mode 'all'"), ({"records": ()}, "no training record"), ({"network_folder": Path("nowhere")}, "nowhere: no such folder")])
 def test_a_request_is_checked_as_it_is_made(world, change, message):
     with pytest.raises(SystemExit, match=message):
         world.request(**change)
@@ -503,7 +503,7 @@ def test_the_tests_are_judged_on_the_measured_labels_with_the_labels_as_made_bes
 def test_the_validation_read_has_one_folder_and_no_word_on_measured_labels(world):
     record = SR.run(world.request("validation"))
     assert not {"labels", "labels_per_set", "labels_as_made_record"} & set(record)
-    assert not world.request("validation", release=other_release(world, "second")).out_as_made.exists()
+    assert not world.request("validation", network_folder=other_network_folder(world, "second")).out_as_made.exists()
 
 
 @pytest.mark.parametrize(("mode", "change", "message"), [
@@ -561,9 +561,9 @@ def test_the_networks_are_tied_to_their_records_by_the_folders_provenance(world)
     path = world.root / "release" / SR.PROVENANCE
     assert SR.run(world.request("validation"))["provenance"] == json.loads(path.read_text(encoding="utf-8"))
     path.unlink()
-    assert SR.run(world.request("validation", release=other_release(world, "old", provenance=False)))["provenance"] is None
+    assert SR.run(world.request("validation", network_folder=other_network_folder(world, "old", provenance=False)))["provenance"] is None
     with pytest.raises(SystemExit, match=r"provenance\.json: no such file; the registered read"):
-        SR.run(world.request(release=other_release(world, "bare", provenance=False)))
+        SR.run(world.request(network_folder=other_network_folder(world, "bare", provenance=False)))
     assert world.calls.count("measure") == 2 and not world.claim.exists()
 
 
