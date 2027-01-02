@@ -47,6 +47,7 @@ mp.MP2(mf).density_fit().set(c_os=1.3, c_ss=0).run()            # SOS-MP2
 | Check | Result |
 |---|---|
 | Gradient, all components, against Richardson finite differences of the energy with the same factors (H2O, H2O+, CH2, NH, HCN; six factor pairs including (0.7, 1.9) and (−0.5, 2); frozen lists; symmetry on and off) | RMP2 5.1e-9, DF-RMP2 5.4e-9, UMP2 2.8e-8 Eh/Bohr; plain MP2: 4e-10 to 1.8e-8 |
+| Benzene (distorted, cc-pVDZ, frozen core), RMP2 and DF-RMP2: the same comparison; and the gradient with `max_memory = 0`, every block loop one item per block, against the normal one | 2.3e-8 Eh/Bohr (plain MP2 1.9e-8); 3e-14 |
 | Relaxed dipole against a finite field | RMP2, DF-RMP2 1.4e-9; UMP2 2.1e-8 a.u. |
 | DF-RMP2 energy and relaxed density against `dfmp2_native.SCSDFRMP2` | 1e-16 and 1e-9 |
 | psi4 1.11, H2O/cc-pVDZ, frozen core: SCS-MP2 energy, and psi4's finite-difference SCS-MP2 gradient | 1.6e-12 Eh; 1.8e-10 Eh/Bohr |

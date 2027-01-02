@@ -261,3 +261,21 @@ and DF-ROMP2 energies, UMP2 with frozen orbitals, periodic UMP2.
 
 **Not checked:** the k-symmetry and staggered k-point refusals were read, not run; nothing above four atoms; no
 external *analytic* SCS gradient exists to compare with (the forge comparison is still owed).
+
+## Benzene, and the block loops (2027-01-02 22:0x)
+
+The reviews stopped at four atoms, where every block loop of the gradient code runs a single block; the change in
+`df/grad/mp2.py` sits inside such a loop. So, on the user's word, one larger molecule and the loops forced open.
+Benzene with every atom moved by up to 0.03 Å (fixed seed, so no gradient component vanishes by symmetry), cc-pVDZ,
+six frozen core orbitals, commit `52db63e84`, 142 s and 1.0 GB beside the laptop run
+(scratch `scs_benzene.py`).
+
+| | (1, 1) plain | (6/5, 1/3) | (1.3, 0) | (0.7, 1.9) |
+|---|---|---|---|---|
+| RMP2: analytic against Richardson differences (h 0.004/0.008 Bohr), four components on C and H | 1.9e-8 | 1.6e-8 | 1.5e-8 | 2.3e-8 |
+| DF-RMP2 on the conventional SCF: the same | 1.9e-8 | 1.6e-8 | 1.5e-8 | 2.3e-8 |
+| RMP2: whole gradient with `max_memory = 0` (one shell per block) against the normal one | 3.0e-14 | 3.2e-14 | | |
+| DF-RMP2: whole gradient with `max_memory = 0` (one occupied orbital and one auxiliary shell per block) against the normal one | 7.1e-15 | 3.4e-14 | | |
+
+In Eh/Bohr. The scaled residuals are those of plain MP2 (set by the SCF's `conv_tol_grad` of 1e-8); the SCS and MP2
+gradients differ by 7.8e-4, the largest gradient component is 6.3e-2. Not run: UMP2 on an aromatic cation.
