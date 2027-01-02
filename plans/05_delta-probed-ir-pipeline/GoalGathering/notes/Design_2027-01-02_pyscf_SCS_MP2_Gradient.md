@@ -179,3 +179,39 @@ with the repo's configuration is clean on the changed sources.
 **Not done:** a number from outside pyscf's core (forge's DFDH SCS gradient — forge is not installed here); anything
 with gpu4pyscf (no GPU). The test tolerances need tighter SCF convergence than the default (`conv_tol_grad` 1e-9), for
 plain MP2 as much as for the scaled method.
+
+## After two reviews of the writing (2027-01-02 20:5x)
+
+On the user's word: two further fresh reviewers, on the writing only. The first laid every added line beside its
+neighbours in the same file, every finding with an upstream line as evidence; the second read pyscf's written rules
+(`agent-recipes/`, `AI_POLICY.md`, the PR template) and about a thousand review comments of the maintainers, and marked
+where those apply. A count by script beside them: our added source lines carried 22 to 100 comment lines per 100 code
+lines where the files around them carry 6 to 14.
+
+The commit was reworked and replaces the one described under 'As built': **`52db63e84`**, 20 files, +317/−34 (116
+source lines, 145 test lines, a 56-line example; before: 27 files, +784/−40).
+
+- **The flag is gone.** `_scs_supported` and the check spread over twelve files were a mechanism pyscf does not have
+  (one private class flag on all of master; sunqm on other PRs: 'Is this flag necessary?'). Now: one predicate,
+  `_is_scs`; `MP2Base.kernel` raises when the factors are set and the energy carries no spin components — that is what
+  makes GMP2 and DF-GMP2 refuse, with no code of their own; the four classes with a kernel of their own (RPA, and the
+  three k-point classes) raise in two lines each.
+- **Gamma-point `pbc.mp` RMP2/UMP2 now apply the factors** instead of refusing: they run the molecular kernel, and the
+  refusal was code without a reason. This departs from 'every periodic class refuses' above; the k-point classes still
+  refuse. Tested on the existing periodic fixture (`e_corr = 6/5·e_os + 1/3·e_ss` to 9 places).
+- **What is no longer guarded:** the densities of a refusing class when the factors are set after `kernel()` — the
+  kernel has refused before that, and a setting changed afterwards is the user's, as everywhere in pyscf — and a
+  third-party subclass with a kernel of its own that tags spin components but ignores the factors.
+- `T1_THRESHOLD` removed; the three upstream lines it had touched are upstream again.
+- Comments and docstrings cut to the neighbours' length: now 0 to 6 comment lines per 100 code lines in `mp/`, one
+  short line each in the two gradient files.
+- Tests cut from 34 to those that catch a real error (sunqm on an earlier PR of ours: 'Regression tests should catch
+  meaningful errors/bugs rather than simply satisfy code coverage'): one finite-difference gradient per gradient class
+  (3.4e-8, 6.1e-8, 1.4e-7 Eh/Bohr at the tests' own plain central step), linearity, RMP2 against UMP2, energy from the
+  densities, `dfmp2_native`, one dipole, the carrying of the factors, and one refusal per kind.
+- The PR's Notes sentence now names the tool and what it did, as `AI_POLICY.md` asks and as PR 3711's accepted text
+  did. The policy also says not to let an AI speak in the discussion: replies under the PR are the user's own words.
+
+The numbers of 'As built' were measured on the earlier commit; the formulas in energy, densities and gradients are
+unchanged by the rework, the kept tests and every test file naming a changed module were run again on the reworked
+tree and pass. The reviewer's NH3/NH2 runs were not repeated on it.
